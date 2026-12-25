@@ -5,7 +5,7 @@
 - C# 15 / .NET 11，开启可空引用类型，**警告视为错误**。
 - NuGet 版本集中在 `Directory.Packages.props`，锁文件提交到仓库。新增依赖要先核对许可证与 GPL-3.0 兼容。
 - `Core` 不引用 WPF，不直接调用 Windows API。
-- 两套界面共用 ViewModel 和同一条“计划 → 确认 → 执行”代码路径。
+- 两套界面共用 ViewModel；任何改动类操作都经 `ApprovalGate`，不另开确认路径。开发参数只能预览结果，不能调用批准。
 - 换行统一 LF。含中文的 `.ps1` 保存为带 BOM 的 UTF-8（Windows PowerShell 5.1 需要）。
 
 ## 界面
@@ -38,11 +38,11 @@
 | 手段 | 命令 | 说明 |
 |---|---|---|
 | 单元测试 | `dotnet test --solution openPCManager.slnx` | Microsoft.Testing.Platform |
-| 点击和按键测试 | `tools/ui-smoke.ps1 -Exe <exe>` | 使用临时设置；按键只在本程序位于前台时发送 |
+| 点击和按键测试 | `tools/ui-smoke.ps1 -Exe <exe> [-Stress]` | 使用临时设置；按键只在本程序位于前台时发送；跳过时结果为 `PARTIAL` |
 | 内置截图 | `--screenshot <png>` | 快，但**画不出模糊和阴影** |
 | 系统窗口截图 | `tools/capture-window.ps1` | 检查玻璃效果时用 |
 
-报告结果时说明哪些检查没有做。
+分层和各阶段要求见[测试策略](testing.md)。报告结果时说明哪些检查没有做。
 
 ## 版本与提交
 

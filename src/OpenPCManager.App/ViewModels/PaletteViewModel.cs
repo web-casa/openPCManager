@@ -63,10 +63,9 @@ public sealed partial class PaletteViewModel : ObservableObject
             var upTo = SampleCatalog.TotalOf(Risk.Low) + SampleCatalog.TotalOf(Risk.Review);
             return
             [
-                new(Loc.Format("Palette_Conservative", Text.Gb(conservative.TotalGb)),
-                    conservative.ShortfallGb(target) is var gap && gap > 0 ? Loc.Format("Plans_Shortfall", Text.Gb(gap)) : Loc.Get("Plans_Reached"),
-                    SymbolRegular.Broom24, () => _plan(target)),
-                new(Loc.Format("Palette_Balanced", Text.Gb(upTo)), Loc.Get("Plans_OfflineNo"), SymbolRegular.TargetArrow24, () => _plan(target)),
+                new(Loc.Format("Palette_Plans", Text.Gb(target)),
+                    Loc.Format("Palette_PlansNote", Text.Gb(conservative.TotalGb), Text.Gb(upTo)),
+                    SymbolRegular.TargetArrow24, () => _plan(target)),
             ];
         }
 

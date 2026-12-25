@@ -20,12 +20,13 @@ try {
     $process.Refresh()
     if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No window.' }
     $rect = New-Object Win+Rect
-    [void][Win]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+    if (-not [Win]::GetWindowRect($process.MainWindowHandle, [ref]$rect)) { throw 'GetWindowRect failed.' }
     $bitmap = New-Object System.Drawing.Bitmap ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $dc = $graphics.GetHdc()
-    [void][Win]::PrintWindow($process.MainWindowHandle, $dc, 2)
+    $printed = [Win]::PrintWindow($process.MainWindowHandle, $dc, 2)
     $graphics.ReleaseHdc($dc)
+    if (-not $printed) { throw 'PrintWindow failed.' }
     $bitmap.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose()
     $bitmap.Dispose()

@@ -40,6 +40,9 @@ public sealed partial class CheckRow : ObservableObject
     public string Emoji { get; }
     public IReadOnlyList<PlanEntry> Entries { get; }
 
+    /// <summary>Stable across languages, for automation.</summary>
+    public string AutomationId => $"Row_{Entries[0].Id}";
+
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
 

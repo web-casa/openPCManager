@@ -8,15 +8,15 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="TabTemplate">
-            <Button Style="{StaticResource Flat}" Padding="0" Margin="0,0,4,0" MinWidth="104"
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="0,0,4,0" VerticalContentAlignment="Stretch"
                     AutomationProperties.AutomationId="{Binding AutomationId}"
                     AutomationProperties.Name="{Binding Title}"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Page}">
-                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="10,11,10,10" Background="Transparent">
-                    <StackPanel>
+                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="6,11,6,10" Background="Transparent">
+                    <StackPanel MinWidth="80">
                         <Image Style="{StaticResource Emoji}" Width="36" Height="36" HorizontalAlignment="Center" Source="{Binding Emoji}" />
-                        <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" Foreground="White" Text="{Binding Title}" />
+                        <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" Text="{Binding Title}" />
                     </StackPanel>
                 </Border>
             </Button>
@@ -34,13 +34,14 @@
         <Border DockPanel.Dock="Top" Background="{StaticResource BrandBrush}">
             <StackPanel>
                 <ui:TitleBar Title="{l:T AppTitleSample}" Foreground="White" ButtonsForeground="White" />
-                <ItemsControl x:Name="Tabs" Margin="20,4,20,0" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
+                <ItemsControl x:Name="Tabs" Margin="20,4,20,0" HorizontalAlignment="Left" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
                     <ItemsControl.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
                     </ItemsControl.LayoutTransform>
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <!-- One row at every size; long labels wrap inside their tab. -->
+                            <UniformGrid Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
@@ -48,6 +49,9 @@
         </Border>
 
         <Border x:Name="Footer" DockPanel.Dock="Bottom" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="24,7">
+            <Border.LayoutTransform>
+                <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
+            </Border.LayoutTransform>
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="8,3" FontSize="13"
                         AutomationProperties.AutomationId="SwitchShell"

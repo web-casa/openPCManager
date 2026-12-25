@@ -52,7 +52,7 @@
   <data name="Language_System" xml:space="preserve"><value>Follow Windows</value></data>
   <data name="Language_Pseudo" xml:space="preserve"><value>Long-text test</value></data>
   <data name="Choose_Title" xml:space="preserve"><value>Choose your interface</value></data>
-  <data name="Choose_Subtitle" xml:space="preserve"><value>Both have the same features. You can switch at any time in Settings.</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>Both do the same core jobs in different ways. You can switch at any time in Settings.</value></data>
   <data name="Choose_SimpleDescription" xml:space="preserve"><value>Side navigation and more detail. Good for developers and enthusiasts.</value></data>
   <data name="Choose_ClassicDescription" xml:space="preserve"><value>Large icons, a health score and one big button.</value></data>
   <data name="Placeholder_Text" xml:space="preserve"><value>This page is not part of the interface prototype. It will be built in a later stage.</value></data>
@@ -80,7 +80,7 @@
   <data name="Item_models" xml:space="preserve"><value>Local AI models</value></data>
   <data name="Impact_temp" xml:space="preserve"><value>Apps recreate these when needed</value></data>
   <data name="Impact_browser" xml:space="preserve"><value>Sites load a little slower once. Sign-ins are kept.</value></data>
-  <data name="Impact_logs" xml:space="preserve"><value>Past crash reports can no longer be looked up</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>Only logs older than 7 days are removed</value></data>
   <data name="Impact_appcache" xml:space="preserve"><value>Rebuilt the next time the app starts</value></data>
   <data name="Impact_thumbs" xml:space="preserve"><value>Folder previews are generated again</value></data>
   <data name="Impact_gradle" xml:space="preserve"><value>The next build downloads dependencies again</value></data>
@@ -118,12 +118,11 @@
   <data name="Plans_Shortfall" xml:space="preserve"><value>{0} short of the goal</value></data>
   <data name="Plans_Reached" xml:space="preserve"><value>Goal reached</value></data>
   <data name="Plans_Includes" xml:space="preserve"><value>Everything in the conservative plan</value></data>
-  <data name="Plans_TickEach" xml:space="preserve"><value>Tick each cache you agree to delete:</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>Tick each item you agree to delete:</value></data>
   <data name="Plans_Protected" xml:space="preserve"><value>Neither plan touches source code, AI sessions, local models or WSL disks.</value></data>
-  <data name="Plans_Id" xml:space="preserve"><value>Plan {0}. If the content changes, the approval is void.</value></data>
   <data name="Plans_ApproveConservative" xml:space="preserve"><value>Approve conservative</value></data>
   <data name="Plans_ApproveBalanced" xml:space="preserve"><value>Approve balanced</value></data>
-  <data name="Plans_Blocked" xml:space="preserve"><value>Untick &quot;I need to work offline&quot; to approve items that must be downloaded again.</value></data>
+  <data name="Plans_Blocked" xml:space="preserve"><value>Untick "I need to work offline" to approve items that must be downloaded again.</value></data>
   <data name="Report_Heading" xml:space="preserve"><value>{0} suggestions</value></data>
   <data name="Report_CleanupHeading" xml:space="preserve"><value>Junk you can clean</value></data>
   <data name="Report_Subtitle" xml:space="preserve"><value>Safe items are already ticked for you</value></data>
@@ -173,9 +172,8 @@
   <data name="Result_Note" xml:space="preserve"><value>This prototype uses sample data. Nothing was deleted or changed.</value></data>
   <data name="Result_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Palette_Open" xml:space="preserve"><value>Command center (Ctrl+K)</value></data>
-  <data name="Palette_Hint" xml:space="preserve"><value>Type a page name, or &quot;free 20 GB&quot;</value></data>
-  <data name="Palette_Conservative" xml:space="preserve"><value>Conservative plan: {0}</value></data>
-  <data name="Palette_Balanced" xml:space="preserve"><value>Balanced plan: up to {0}</value></data>
+  <data name="Palette_Hint" xml:space="preserve"><value>Type a page name, or "free 20 GB"</value></data>
+  
   <data name="Palette_Page" xml:space="preserve"><value>Open page</value></data>
   <data name="Palette_Empty" xml:space="preserve"><value>No match</value></data>
   <data name="Home_SetTarget" xml:space="preserve"><value>Set a space goal</value></data>
@@ -183,4 +181,11 @@
   <data name="Settings_Effects" xml:space="preserve">
     <value>Animations and glass effects</value>
   </data>
+  <data name="Confirm_PlanId" xml:space="preserve"><value>Plan {0}</value></data>
+  <data name="Impact_crashdumps" xml:space="preserve"><value>Past crash reports can no longer be looked up</value></data>
+  <data name="Item_crashdumps" xml:space="preserve"><value>Crash dumps</value></data>
+  <data name="Palette_Plans" xml:space="preserve"><value>Compare two plans to free {0}</value></data>
+  <data name="Palette_PlansNote" xml:space="preserve"><value>Conservative {0}, balanced up to {1}</value></data>
+  <data name="Plans_InvalidTarget" xml:space="preserve"><value>Enter a number above 0, up to 100000</value></data>
+  <data name="Report_LeftoverAdminNote" xml:space="preserve"><value>The app is already uninstalled. Needs administrator rights, so it is not ticked for you.</value></data>
 </root>

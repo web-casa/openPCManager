@@ -20,14 +20,14 @@
 
 ```text
 openPCManager.slnx
-├─ src/OpenPCManager.Core   net11.0          示例数据、清理方案、设置；不依赖 WPF
+├─ src/OpenPCManager.Core   net11.0          示例数据、清理方案、批准、设置；不依赖 WPF
 ├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
-├─ tests/OpenPCManager.Tests net11.0         只引用 Core
+├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core 和 App（测试 ViewModel）
 ├─ tools/                                    点击测试与窗口截图脚本（PowerShell 5.1）
 └─ docs/、design/                            文档与界面稿
 ```
 
-依赖方向只有 `App → Core`。
+产品代码的依赖方向只有 `App → Core`。
 
 ## 构建配置
 
@@ -37,7 +37,7 @@ openPCManager.slnx
 | 版本号 `0.1.0-dev`、目标架构、启用锁文件 | `Directory.Build.props` |
 | NuGet 版本集中管理 | `Directory.Packages.props` |
 | SDK 版本与测试运行器 | `global.json` |
-| 以普通权限运行（`asInvoker`）、每显示器 DPI 感知（`PerMonitorV2`） | `src/OpenPCManager.App/app.manifest` |
+| 继承启动者权限（`asInvoker`，不主动提权）、每显示器 DPI 感知（`PerMonitorV2`） | `src/OpenPCManager.App/app.manifest` |
 
 ## 依赖
 
@@ -71,7 +71,7 @@ openPCManager.slnx
 | 切换语言、外观、界面 | 重建主窗口 |
 | 多语言 | `.resx` 资源 + `{l:T Key}` 标记扩展；现有英文、简体中文；`pseudo` 伪语言检查长文本 |
 | 设置存储 | `System.Text.Json`，`%LocalAppData%\openPCManager\settings.json`，先写临时文件再替换 |
-| 执行路径 | 所有流程走同一个“方案 → 确认 → 模拟执行” |
+| 执行路径 | 所有流程经 Core 的 `ApprovalGate`（提出 → 批准一次）后模拟执行；向导以提问页代替确认框 |
 | 动效 | WPF 动画（`Motion.cs`），遵从 Windows 动画设置 |
 | 磨砂玻璃 | `BlurEffect` 模糊背景（`Glass.cs`），遵从透明度和高对比度设置 |
 | 自绘控件 | 分数环、磁盘占用条 |
@@ -82,12 +82,12 @@ openPCManager.slnx
 
 | 项目 | 做法 |
 |---|---|
-| 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core 和各语言资源的键与占位符一致性 |
-| 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键 |
+| 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core、主要 ViewModel 流程和语言资源一致性 |
+| 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键，`-Stress` 反复切换界面；详见[测试策略](testing.md) |
 | 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1` |
 | 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 156 MB、x64 约 145 MB |
 
-ViewModel 在 App 工程里，单元测试覆盖不到，目前只靠界面测试。进入阶段 2 时，新的业务逻辑应放在 Core。
+新的业务逻辑应放在 Core，ViewModel 只负责展示和转发用户选择。
 
 ## 计划中（尚未实现）
 

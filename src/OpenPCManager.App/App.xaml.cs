@@ -19,20 +19,27 @@ public partial class App : Application
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
-    private Dictionary<string, string> _args = [];
+    private readonly Dictionary<string, string> _args = [];
+    private (ShellMode? Shell, AppTheme Theme, string? Language) _saved;
+    private (ShellMode? Shell, AppTheme Theme, string? Language) _switched;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _args = e.Args.Chunk(2).Where(p => p.Length == 2)
-            .ToDictionary(p => p[0].TrimStart('-'), p => p[1]);
+        foreach (var pair in e.Args.Chunk(2).Where(p => p.Length == 2))
+        {
+            _args[pair[0].TrimStart('-')] = pair[1];
+        }
 
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
         _settings = _store.Load();
-        if (_args.TryGetValue("shell", out var shell)) _settings.Shell = Enum.Parse<ShellMode>(shell, true);
-        if (_args.TryGetValue("theme", out var theme)) _settings.Theme = Enum.Parse<AppTheme>(theme, true);
+        _saved = (_settings.Shell, _settings.Theme, _settings.Language);
+        if (_args.TryGetValue("shell", out var shell) && Enum.TryParse<ShellMode>(shell, true, out var mode)) _settings.Shell = mode;
+        if (_args.TryGetValue("theme", out var theme) && Enum.TryParse<AppTheme>(theme, true, out var look)) _settings.Theme = look;
         if (_args.TryGetValue("lang", out var lang)) _settings.Language = lang;
-        if (_args.TryGetValue("page", out var page)) _page = Enum.Parse<Page>(page, true);
+        if (_args.TryGetValue("page", out var page) && Enum.TryParse<Page>(page, true, out var start)) _page = start;
+        _settings.Sanitize();
+        _switched = (_settings.Shell, _settings.Theme, _settings.Language);
 
         ShowCurrent();
     }
@@ -83,10 +90,13 @@ public partial class App : Application
                 _main.Palette.OpenCommand.Execute(null);
                 _main.Palette.Query = _args.GetValueOrDefault("query", "");
             }
+            else if (open == "result")
+            {
+                _main.Overlay.PreviewResult(Planner.Build(SampleCatalog.Candidates));
+            }
             else
             {
                 _main.Workbench.PreviewCommand.Execute(null);
-                if (open == "result") _main.Overlay.ConfirmCommand.Execute(null);
             }
         }
 
@@ -126,7 +136,7 @@ public partial class App : Application
     private void Rebuild()
     {
         _page = _main?.CurrentPage ?? _page;
-        if (!_args.ContainsKey("screenshot") && !_store.Save(_settings))
+        if (!_args.ContainsKey("screenshot") && !_store.Save(SettingsToSave()))
         {
             MessageBox.Show(Loc.Get("Error_SaveSettings"), Loc.Get("AppName"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -134,6 +144,16 @@ public partial class App : Application
         // Deferred: this is usually called from a control inside the window being replaced.
         Dispatcher.BeginInvoke(ShowCurrent);
     }
+
+    // Command-line switches apply to one run: keep the saved value unless the user changed it.
+    private AppSettings SettingsToSave() => new()
+    {
+        Shell = _settings.Shell == _switched.Shell ? _saved.Shell ?? _settings.Shell : _settings.Shell,
+        Theme = _settings.Theme == _switched.Theme ? _saved.Theme : _settings.Theme,
+        Language = _settings.Language == _switched.Language ? _saved.Language : _settings.Language,
+        LargeText = _settings.LargeText,
+        Effects = _settings.Effects,
+    };
 
     private static void SaveScreenshot(Window window, string path)
     {

@@ -12,7 +12,7 @@ public sealed record ResultLine(string Name, string SizeText);
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject
 {
-    private OperationPlan? _pending;
+    private readonly ApprovalGate _gate = new();
 
     [ObservableProperty]
     public partial bool IsOpen { get; private set; }
@@ -21,6 +21,9 @@ public sealed partial class OverlayViewModel : ObservableObject
     public partial bool IsResult { get; private set; }
 
     public bool IsConfirm => !IsResult;
+
+    [ObservableProperty]
+    public partial string PlanId { get; private set; } = "";
 
     [ObservableProperty]
     public partial string Summary { get; private set; } = "";
@@ -35,12 +38,12 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public void Request(OperationPlan plan)
     {
-        if (plan.Entries.Count == 0)
+        if (!_gate.Propose(plan))
         {
             return;
         }
 
-        _pending = plan;
+        PlanId = Loc.Format("Confirm_PlanId", plan.Id);
         Lines = Describe(plan);
         Summary = Loc.Format("Confirm_Summary", plan.Entries.Count, Text.Gb(plan.TotalGb));
         NeedsNetwork = plan.NeedsNetwork;
@@ -51,13 +54,24 @@ public sealed partial class OverlayViewModel : ObservableObject
     [RelayCommand]
     private void Confirm()
     {
-        // Single use: the pending plan is consumed before anything runs.
-        if (_pending is not { } plan)
+        if (_gate.Approve() is { } plan)
         {
-            return;
+            ShowResult(plan);
         }
+    }
 
-        _pending = null;
+    /// <summary>Draws the result screen for screenshots. Nothing is proposed or approved.</summary>
+    public void PreviewResult(OperationPlan plan)
+    {
+        _gate.Cancel();
+        PlanId = Loc.Format("Confirm_PlanId", plan.Id);
+        Lines = Describe(plan);
+        ShowResult(plan);
+        IsOpen = true;
+    }
+
+    private void ShowResult(OperationPlan plan)
+    {
         Summary = Loc.Format("Result_Text", plan.Entries.Count, Text.Gb(plan.TotalGb));
         NeedsNetwork = false;
         IsResult = true;
@@ -66,7 +80,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        _pending = null;
+        _gate.Cancel();
         IsOpen = false;
     }
 

@@ -31,6 +31,7 @@
                         <TextBlock Text="{l:T Plans_OfflineOk}" />
                     </StackPanel>
                     <TextBlock FontSize="34" FontWeight="SemiBold" Text="{Binding ConservativeTotal}" />
+                    <TextBlock Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Plans_ConservativeId" Text="{Binding ConservativeId}" />
                     <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding ConservativeProgress, Mode=OneWay}" Foreground="{StaticResource BrandBrush}" />
                     <TextBlock Margin="0,8" TextWrapping="Wrap" Text="{Binding ConservativeShortfall}" />
                     <ItemsControl Focusable="False" ItemsSource="{Binding ConservativeLines}">
@@ -59,6 +60,7 @@
                         </StackPanel>
                     </Grid>
                     <TextBlock FontSize="34" FontWeight="SemiBold" Text="{Binding BalancedTotal}" />
+                    <TextBlock Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Plans_BalancedId" Text="{Binding BalancedId}" />
                     <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding BalancedProgress, Mode=OneWay}" Foreground="{StaticResource BrandBrush}" />
                     <TextBlock Margin="0,8" TextWrapping="Wrap" Text="{Binding BalancedShortfall}" />
                     <DockPanel Margin="0,4">
@@ -71,7 +73,7 @@
                             <DataTemplate>
                                 <DockPanel Margin="0,2">
                                     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="{Binding SizeText}" />
-                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Note}">
+                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Note}">
                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                     </CheckBox>
                                 </DockPanel>
@@ -83,7 +85,6 @@
         </Grid>
 
         <TextBlock Margin="0,14,0,0" Text="{l:T Plans_Protected}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Secondary}" Text="{Binding PlanId}" />
         <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" Text="{l:T Plans_Blocked}"
                    Visibility="{Binding IsBlocked, Converter={StaticResource Visible}}" />
         <WrapPanel Margin="0,10,0,0" HorizontalAlignment="Right">

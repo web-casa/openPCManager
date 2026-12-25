@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <!-- Windows-only so view models in the App project can be tested without clicking through the UI. -->
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -9,6 +11,8 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="..\..\src\OpenPCManager.Core\OpenPCManager.Core.csproj" />
+    <ProjectReference Include="..\..\src\OpenPCManager.App\OpenPCManager.App.csproj" />
+    <Using Include="System.IO" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\src\OpenPCManager.App\Resources\*.resx" LinkBase="resx" CopyToOutputDirectory="PreserveNewest" />

@@ -23,7 +23,8 @@
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Secondary}" Margin="6,12" Text="{l:T Palette_Empty}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                 <ListBox x:Name="Results" Margin="0,8,0,0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
-                         AutomationProperties.AutomationId="Palette_Results" ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex}">
+                         AutomationProperties.AutomationId="Palette_Results" PreviewKeyDown="Navigate" ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex}"
+                         ItemContainerStyle="{StaticResource Row}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource Flat}" Padding="6" Focusable="False" AutomationProperties.Name="{Binding Title}"

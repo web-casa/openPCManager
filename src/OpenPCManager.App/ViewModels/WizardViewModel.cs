@@ -7,12 +7,14 @@ namespace OpenPCManager.App.ViewModels;
 /// <summary>Check, clean, startup, done. Each question screen lists exactly what its button will do.</summary>
 public sealed partial class WizardViewModel : ObservableObject
 {
+    private readonly ApprovalGate _gate = new();
+    private readonly OperationPlan _cleanPlan = Planner.Build(SampleCatalog.Candidates);
     private double _cleanedGb;
     private int _disabled;
 
     public WizardViewModel()
     {
-        CleanLines = Planner.Build(SampleCatalog.Candidates).Entries
+        CleanLines = _cleanPlan.Entries
             .Select(e => new ResultLine(Text.NameOf(e), Text.Gb(e.SizeGb))).ToList();
         StartupRows = SampleCatalog.Startup
             .Select(e => new CheckRow(Text.NameOf(e), "", "", [e], false, () => DisableCommand?.NotifyCanExecuteChanged()))
@@ -42,7 +44,9 @@ public sealed partial class WizardViewModel : ObservableObject
     [RelayCommand]
     private void Clean()
     {
-        _cleanedGb = Planner.Build(SampleCatalog.Candidates).TotalGb;
+        // The question screen lists the plan, so its button is the approval.
+        _gate.Propose(_cleanPlan);
+        _cleanedGb = _gate.Approve()?.TotalGb ?? 0;
         Step = 2;
     }
 
@@ -58,7 +62,8 @@ public sealed partial class WizardViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDisable))]
     private void Disable()
     {
-        _disabled = StartupRows.Count(r => r.IsChecked);
+        _gate.Propose(new OperationPlan(StartupRows.Where(r => r.IsChecked).SelectMany(r => r.Entries).ToList()));
+        _disabled = _gate.Approve()?.Entries.Count ?? 0;
         Step = 3;
     }
 

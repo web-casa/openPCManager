@@ -122,7 +122,7 @@
             <ItemsControl Focusable="False" HorizontalAlignment="Center" Margin="0,0,0,20" ItemsSource="{Binding StartupRows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <CheckBox FontSize="17" Margin="0,2" IsChecked="{Binding IsChecked}" Content="{Binding Title}" />
+                        <CheckBox FontSize="17" Margin="0,2" AutomationProperties.AutomationId="{Binding AutomationId}" IsChecked="{Binding IsChecked}" Content="{Binding Title}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -1,6 +1,8 @@
-﻿# Clicks through first launch, interface switching and language switching with
+﻿# Clicks and types through first launch, the main flows and the settings with
 # Windows UI Automation. Uses a throwaway settings file; real settings are untouched.
-param([Parameter(Mandatory)][string]$Exe)
+# Ends with PASS (exit 0), PARTIAL (exit 2: something could not be checked) or an error.
+# -Stress also switches interface 50 times and reports memory, handles and windows.
+param([Parameter(Mandatory)][string]$Exe, [switch]$Stress)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
@@ -16,6 +18,7 @@ public static class Foreground {
 $work = Join-Path $env:TEMP ('openpcmanager-smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 $settings = Join-Path $work 'settings.json'
+$skipped = @()
 $app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`" --lang en"
 
 function Find-One($property, $value, [int]$seconds = 15) {
@@ -89,6 +92,14 @@ function Assert-Name($id, $pattern) {
     } while ((Get-Date) -lt $end)
     throw "$id shows '$name', expected '$pattern'"
 }
+function Get-Ticked($id) { (Find-Id $id).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
+function Switch-Box($id) { (Find-Id $id).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
+function Measure-App {
+    $app.Refresh()
+    $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll('Children',
+        (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id)).Count
+    [pscustomobject]@{ MB = [math]::Round($app.PrivateMemorySize64 / 1MB); Handles = $app.HandleCount; Windows = $windows }
+}
 function Assert-Disabled($id) { if ((Find-Id $id).Current.IsEnabled) { throw "$id should be disabled" } }
 function Assert-Gone($id) {
     $end = (Get-Date).AddSeconds(10)
@@ -124,10 +135,13 @@ try {
 
     # Classic: check -> large-text report -> confirm -> result
     Invoke-Id 'Classic_Optimize'
+    # Needs-administrator leftovers and startup apps must not be ticked for the user.
+    if (-not (Get-Ticked 'Row_menu') -or -not (Get-Ticked 'Row_autorun')) { throw 'backable leftovers should start ticked' }
+    if ((Get-Ticked 'Row_task') -or (Get-Ticked 'Row_sync')) { throw 'task and startup rows should start unticked' }
     Invoke-Id 'Report_Process'
     Invoke-Id 'Overlay_Cancel'
     Invoke-Id 'Report_Process'
-    Complete-Operation '5.2 GB'
+    Complete-Operation '7 items, 5.2 GB'
     'ok  classic report flow'
 
     # Classic wizard
@@ -147,20 +161,20 @@ try {
     # Simple: workbench -> preview -> confirm -> result
     Invoke-Id 'Nav_Cleanup'
     Invoke-Id 'Work_Preview'
-    Complete-Operation '5.2 GB'
+    Complete-Operation '5 items, 5.2 GB'
     'ok  workbench flow'
 
     # Command center -> plans; balanced stays blocked while offline is required
     Invoke-Id 'Nav_Palette'
     Set-Value 'Palette_Query' 'free 20 GB'
-    Invoke-Name 'Conservative plan: 5.2 GB'
+    Invoke-Name 'Compare two plans to free 20 GB'
     $null = Find-Id 'Plans_ApproveConservative'
     Assert-Disabled 'Plans_ApproveBalanced'
-    Toggle-Name 'npm cache'
+    Switch-Box 'Row_npm'
     Assert-Disabled 'Plans_ApproveBalanced'
-    Toggle-Name 'I need to work offline'
+    Switch-Box 'Plans_Offline'
     Invoke-Id 'Plans_ApproveBalanced'
-    Complete-Operation '9 GB'
+    Complete-Operation '6 items, 9 GB'
     'ok  plan comparison flow'
 
     if (Test-InFront) {
@@ -184,10 +198,36 @@ try {
         Start-Sleep -Milliseconds 500
         Send-Key '{ESC}'
         Assert-Gone 'Overlay_Confirm'
-        'ok  keyboard: Ctrl+K, arrows, Enter, Esc'
+        # Open from the keyboard, close, and the focus is back on the button that opened it.
+        (Find-Id 'Work_Preview').SetFocus()
+        Send-Key '{ENTER}'
+        $null = Find-Id 'Overlay_Confirm'
+        Start-Sleep -Milliseconds 500
+        Send-Key '{ESC}'
+        Assert-Gone 'Overlay_Confirm'
+        $focused = [Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
+        if ($focused -ne 'Work_Preview') { throw "focus went to '$focused' after closing the dialog" }
+        'ok  keyboard: Ctrl+K, arrows, Enter, Esc, focus restore'
     }
     else {
-        'SKIPPED keyboard checks: could not bring the app to the front'
+        $skipped += 'keyboard checks: could not bring the app to the front'
+        "SKIPPED $($skipped[-1])"
+    }
+
+    if ($Stress) {
+        Invoke-Id 'Nav_Settings'
+        foreach ($round in 1..25) {
+            Select-Combo 'Settings_Interface' 'Classic'
+            Assert-Setting 'Shell' 'Classic' | Out-Null
+            Invoke-Id 'SwitchShell'
+            Assert-Setting 'Shell' 'Simple' | Out-Null
+            Start-Sleep -Milliseconds 300
+            if ($round -eq 5) { $early = Measure-App }
+        }
+        $late = Measure-App
+        "stress after 10 switches: $($early.MB) MB, $($early.Handles) handles, $($early.Windows) window(s)"
+        "stress after 50 switches: $($late.MB) MB, $($late.Handles) handles, $($late.Windows) window(s)"
+        if ($late.Windows -ne 1) { throw 'old windows were left behind' }
     }
 
     Invoke-Id 'Nav_Settings'
@@ -204,7 +244,8 @@ try {
     $null = Find-Id 'Settings_LargeText'
     'ok  settings survive rebuilds'
     if ($app.HasExited) { throw 'app exited unexpectedly' }
-    'PASS'
+    if ($skipped.Count) { "PARTIAL: $($skipped.Count) check group(s) not run"; $script:partial = $true }
+    else { 'PASS' }
 }
 catch {
     "app exited: $($app.HasExited)"
@@ -219,3 +260,4 @@ finally {
     if (-not $app.HasExited) { $app.Kill() }
     Remove-Item -Recurse -Force $work
 }
+if ($partial) { exit 2 }

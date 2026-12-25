@@ -12,14 +12,16 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
 
     public bool NeedsNetwork => Entries.Any(e => e.NeedsNetwork);
 
-    public double ShortfallGb(double targetGb) => Math.Max(0, Math.Round(targetGb - TotalGb, 1));
+    // Rounded up, so a small remaining gap is never reported as "reached".
+    public double ShortfallGb(double targetGb) =>
+        targetGb - TotalGb is var gap && gap > 1e-9 ? Math.Ceiling(Math.Round(gap * 10, 6)) / 10 : 0;
 
     public string Id
     {
         get
         {
             var content = string.Join('\n', Entries
-                .Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.Kind}|{e.Id}|{e.SizeGb}"))
+                .Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.Kind}|{e.Id}|{e.SizeGb}|{e.NeedsNetwork}|{e.NeedsElevation}"))
                 .Order(StringComparer.Ordinal));
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
             return $"{hash[..4]}-{hash[4..8]}";
@@ -29,6 +31,17 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
 
 public static class Planner
 {
+    /// <summary>
+    /// What may be ticked before the user has looked: low-risk files, and leftovers of the current
+    /// user that can be backed up. Anything needing administrator rights waits for its own tick.
+    /// </summary>
+    public static bool IsSelectedByDefault(PlanEntry entry) => entry.Kind switch
+    {
+        ActionKind.Clean => SampleCatalog.Candidates.Any(c => c.Id == entry.Id && c.Risk == Risk.Low),
+        ActionKind.RemoveLeftover => !entry.NeedsElevation,
+        _ => false,
+    };
+
     /// <summary>Builds a plan from the chosen ids. Protected candidates are refused.</summary>
     public static OperationPlan FromSelection(IEnumerable<CleanupCandidate> candidates, IReadOnlySet<string> chosen) =>
         new(candidates
@@ -48,14 +61,45 @@ public static class Planner
 
 public static partial class CommandParser
 {
-    [GeneratedRegex(@"^\s*(?:释放|腾出|清出|free(?:\s+up)?)\s*(\d{1,4}(?:\.\d+)?)\s*(?:g|gb)?\s*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:释放|腾出|清出|free(?:\s+up)?)\s*([0-9]{1,6}(?:\.[0-9]+)?)\s*(?:g|gb)?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex SpaceTarget();
 
     /// <summary>Understands a few fixed phrases such as "释放 20 GB". No AI involved.</summary>
     public static bool TryParseSpaceTarget(string text, out double targetGb)
     {
-        var match = SpaceTarget().Match(text);
-        targetGb = match.Success ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-        return targetGb > 0;
+        var match = SpaceTarget().Match(SpaceGoal.ToHalfWidth(text));
+        targetGb = 0;
+        return match.Success && SpaceGoal.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out targetGb);
     }
+}
+
+public static class SpaceGoal
+{
+    public const double MaxGb = 100_000;
+
+    /// <summary>A typed goal in GB. Anything that is not a number above zero is refused.</summary>
+    public static bool TryParse(string text, CultureInfo culture, out double gb)
+    {
+        if (double.TryParse(ToHalfWidth(text), NumberStyles.Float, culture, out gb) && gb > 0 && gb <= MaxGb)
+        {
+            return true;
+        }
+
+        gb = 0;
+        return false;
+    }
+
+    // Chinese input methods can type full-width digits and letters.
+    public static string ToHalfWidth(string text) => string.Create(text.Length, text, static (span, source) =>
+    {
+        for (var i = 0; i < source.Length; i++)
+        {
+            span[i] = source[i] switch
+            {
+                >= '\uFF01' and <= '\uFF5E' => (char)(source[i] - 0xFEE0),
+                '\u3000' => ' ',
+                var other => other,
+            };
+        }
+    });
 }

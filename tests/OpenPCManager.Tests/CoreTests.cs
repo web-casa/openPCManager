@@ -73,6 +73,27 @@ public sealed class CoreTests
     }
 
     [Fact]
+    public void Values_this_version_does_not_know_are_dropped_and_the_rest_kept()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, """{ "Shell": 99, "Theme": "Dark", "Language": "!!!", "LargeText": true }""");
+
+            var loaded = new SettingsStore(file).Load();
+
+            Assert.Null(loaded.Shell);
+            Assert.Null(loaded.Language);
+            Assert.Equal(AppTheme.Dark, loaded.Theme);
+            Assert.True(loaded.LargeText);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void Every_language_has_the_same_keys_and_placeholders()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "resx");

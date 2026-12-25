@@ -52,7 +52,7 @@
   <data name="Language_System" xml:space="preserve"><value>跟随系统</value></data>
   <data name="Language_Pseudo" xml:space="preserve"><value>长文本测试</value></data>
   <data name="Choose_Title" xml:space="preserve"><value>选择你喜欢的界面</value></data>
-  <data name="Choose_Subtitle" xml:space="preserve"><value>两种界面功能相同，之后可随时在设置中切换</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>两种界面的主要功能相同、操作方式不同，之后可随时在设置中切换</value></data>
   <data name="Choose_SimpleDescription" xml:space="preserve"><value>侧边导航，信息更详细，适合开发者和极客</value></data>
   <data name="Choose_ClassicDescription" xml:space="preserve"><value>大图标、体检分数和一键处理，简单直接</value></data>
   <data name="Placeholder_Text" xml:space="preserve"><value>界面原型阶段还不包含这个页面，会在后续阶段实现。</value></data>
@@ -80,7 +80,7 @@
   <data name="Item_models" xml:space="preserve"><value>本地 AI 模型</value></data>
   <data name="Impact_temp" xml:space="preserve"><value>程序需要时会重新生成</value></data>
   <data name="Impact_browser" xml:space="preserve"><value>首次打开网页会稍慢，登录状态保留</value></data>
-  <data name="Impact_logs" xml:space="preserve"><value>之后无法再查看过去的崩溃记录</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>只删除 7 天前的日志</value></data>
   <data name="Impact_appcache" xml:space="preserve"><value>下次启动软件时重建</value></data>
   <data name="Impact_thumbs" xml:space="preserve"><value>文件夹预览图会重新生成</value></data>
   <data name="Impact_gradle" xml:space="preserve"><value>下次构建需要重新下载依赖</value></data>
@@ -118,9 +118,8 @@
   <data name="Plans_Shortfall" xml:space="preserve"><value>距目标还差 {0}</value></data>
   <data name="Plans_Reached" xml:space="preserve"><value>已达到目标</value></data>
   <data name="Plans_Includes" xml:space="preserve"><value>保守方案全部内容</value></data>
-  <data name="Plans_TickEach" xml:space="preserve"><value>逐项勾选你同意删除的缓存：</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>逐项勾选你同意删除的内容：</value></data>
   <data name="Plans_Protected" xml:space="preserve"><value>两个方案都不会动源码、AI 会话、本地模型和 WSL 虚拟磁盘</value></data>
-  <data name="Plans_Id" xml:space="preserve"><value>方案编号 {0}，内容变化后批准失效</value></data>
   <data name="Plans_ApproveConservative" xml:space="preserve"><value>批准保守方案</value></data>
   <data name="Plans_ApproveBalanced" xml:space="preserve"><value>批准平衡方案</value></data>
   <data name="Plans_Blocked" xml:space="preserve"><value>要批准需重新下载的项目，请先取消“需要离线开发”</value></data>
@@ -174,8 +173,7 @@
   <data name="Result_Close" xml:space="preserve"><value>关闭</value></data>
   <data name="Palette_Open" xml:space="preserve"><value>命令中心（Ctrl+K）</value></data>
   <data name="Palette_Hint" xml:space="preserve"><value>输入功能名，或“释放 20 GB”</value></data>
-  <data name="Palette_Conservative" xml:space="preserve"><value>保守清理，释放 {0}</value></data>
-  <data name="Palette_Balanced" xml:space="preserve"><value>平衡清理，最多释放 {0}</value></data>
+  
   <data name="Palette_Page" xml:space="preserve"><value>打开页面</value></data>
   <data name="Palette_Empty" xml:space="preserve"><value>没有匹配的结果</value></data>
   <data name="Home_SetTarget" xml:space="preserve"><value>设置空间目标</value></data>
@@ -183,4 +181,11 @@
   <data name="Settings_Effects" xml:space="preserve">
     <value>动画与玻璃效果</value>
   </data>
+  <data name="Confirm_PlanId" xml:space="preserve"><value>方案编号 {0}</value></data>
+  <data name="Impact_crashdumps" xml:space="preserve"><value>之后无法再查看过去的崩溃记录</value></data>
+  <data name="Item_crashdumps" xml:space="preserve"><value>崩溃转储</value></data>
+  <data name="Palette_Plans" xml:space="preserve"><value>比较两个释放 {0} 的方案</value></data>
+  <data name="Palette_PlansNote" xml:space="preserve"><value>保守 {0}，平衡最多 {1}</value></data>
+  <data name="Plans_InvalidTarget" xml:space="preserve"><value>请输入大于 0、不超过 100000 的数字</value></data>
+  <data name="Report_LeftoverAdminNote" xml:space="preserve"><value>原软件已经卸载；需要管理员权限，默认不勾选</value></data>
 </root>

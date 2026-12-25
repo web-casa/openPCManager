@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace OpenPCManager.App.Views;
@@ -12,6 +13,9 @@ public partial class OperationOverlay
         IsVisibleChanged += (_, _) => FocusSafeButton();
         CloseButton.IsVisibleChanged += (_, _) => FocusSafeButton();
     }
+
+    /// <summary>The classic interface's larger text applies to the dialog too.</summary>
+    public void SetScale(double factor) => Dialog.LayoutTransform = new ScaleTransform(factor, factor);
 
     private void FocusSafeButton() => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
     {

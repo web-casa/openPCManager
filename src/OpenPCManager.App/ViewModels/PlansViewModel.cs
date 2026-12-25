@@ -34,9 +34,10 @@ public sealed partial class PlansViewModel : ObservableObject
     [ObservableProperty]
     public partial bool RequireOffline { get; set; } = true;
 
-    public double Target => double.TryParse(TargetText, NumberStyles.Float, CultureInfo.CurrentCulture, out var v) && v is > 0 and <= 100_000 ? v : 0;
+    public double Target => SpaceGoal.TryParse(TargetText, CultureInfo.CurrentCulture, out var gb) ? gb : 0;
+    public bool IsTargetInvalid => Target <= 0;
 
-    public string Heading => Loc.Format("Plans_Heading", Text.Gb(Target));
+    public string Heading => IsTargetInvalid ? Loc.Get("Title_Plans") : Loc.Format("Plans_Heading", Text.Gb(Target));
     public string ConservativeTotal => Text.Gb(Conservative.TotalGb);
     public string BalancedTotal => Text.Gb(Balanced.TotalGb);
     public string ConservativeShortfall => Shortfall(Conservative);
@@ -46,30 +47,45 @@ public sealed partial class PlansViewModel : ObservableObject
     public bool BalancedNeedsNetwork => Balanced.NeedsNetwork;
     public bool BalancedWorksOffline => !BalancedNeedsNetwork;
     public bool IsBlocked => RequireOffline && Balanced.NeedsNetwork;
-    public string PlanId => Loc.Format("Plans_Id", Balanced.NeedsNetwork ? Balanced.Id : Conservative.Id);
+    public string ConservativeId => Loc.Format("Confirm_PlanId", Conservative.Id);
+    public string BalancedId => Loc.Format("Confirm_PlanId", Balanced.Id);
 
-    public void SetTarget(double gb) => TargetText = gb.ToString("0.#", CultureInfo.CurrentCulture);
+    /// <summary>A new request starts over: nothing ticked earlier carries into it.</summary>
+    public void Request(double gb)
+    {
+        foreach (var row in ReviewRows)
+        {
+            row.IsChecked = false;
+        }
+
+        RequireOffline = true;
+        TargetText = gb.ToString("0.###", CultureInfo.CurrentCulture);
+    }
 
     partial void OnTargetTextChanged(string value) => Update();
 
     partial void OnRequireOfflineChanged(bool value) => Update();
 
-    private string Shortfall(OperationPlan plan) => plan.ShortfallGb(Target) is var gap && gap > 0
-        ? Loc.Format("Plans_Shortfall", Text.Gb(gap))
+    private string Shortfall(OperationPlan plan) =>
+        IsTargetInvalid ? Loc.Get("Plans_InvalidTarget")
+        : plan.ShortfallGb(Target) is var gap && gap > 0 ? Loc.Format("Plans_Shortfall", Text.Gb(gap))
         : Loc.Get("Plans_Reached");
 
-    private double Progress(OperationPlan plan) => Target > 0 ? Math.Min(100, plan.TotalGb / Target * 100) : 100;
+    private double Progress(OperationPlan plan) => IsTargetInvalid ? 0 : Math.Min(100, plan.TotalGb / Target * 100);
 
     private void Update()
     {
         OnPropertyChanged(string.Empty);
+        ApproveConservativeCommand.NotifyCanExecuteChanged();
         ApproveBalancedCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand]
+    private bool CanApproveConservative() => !IsTargetInvalid;
+
+    [RelayCommand(CanExecute = nameof(CanApproveConservative))]
     private void ApproveConservative() => _overlay.Request(Conservative);
 
-    private bool CanApproveBalanced() => !IsBlocked && (ReviewRows?.Any(r => r.IsChecked) ?? false);
+    private bool CanApproveBalanced() => !IsTargetInvalid && !IsBlocked && (ReviewRows?.Any(r => r.IsChecked) ?? false);
 
     [RelayCommand(CanExecute = nameof(CanApproveBalanced))]
     private void ApproveBalanced() => _overlay.Request(Balanced);

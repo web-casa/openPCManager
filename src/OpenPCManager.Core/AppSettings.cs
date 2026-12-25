@@ -22,6 +22,17 @@ public sealed class AppSettings
 
     /// <summary>Culture name, or null to follow Windows.</summary>
     public string? Language { get; set; }
+
+    public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", PseudoText.Code];
+
+    /// <summary>Drops values this version does not understand, keeping the rest.</summary>
+    public AppSettings Sanitize()
+    {
+        if (Shell is { } shell && !Enum.IsDefined(shell)) Shell = null;
+        if (!Enum.IsDefined(Theme)) Theme = AppTheme.System;
+        if (Language is not null && !Languages.Contains(Language)) Language = null;
+        return this;
+    }
 }
 
 public sealed class SettingsStore(string path)
@@ -41,7 +52,7 @@ public sealed class SettingsStore(string path)
     {
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new();
+            return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new()).Sanitize();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {

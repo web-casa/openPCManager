@@ -20,8 +20,10 @@ public sealed partial class ReportViewModel : ObservableObject
         ];
         _others =
         [
-            .. SampleCatalog.Leftovers.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_LeftoverNote"), "", [e], true, Update, Emoji.Shield)),
-            .. SampleCatalog.Startup.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_StartupNote"), "", [e], false, Update, Emoji.HighVoltage)),
+            .. SampleCatalog.Leftovers.Select(e => new CheckRow(
+                Text.NameOf(e), Loc.Get(e.NeedsElevation ? "Report_LeftoverAdminNote" : "Report_LeftoverNote"), "",
+                [e], Planner.IsSelectedByDefault(e), Update, Emoji.Shield)),
+            .. SampleCatalog.Startup.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_StartupNote"), "", [e], Planner.IsSelectedByDefault(e), Update, Emoji.HighVoltage)),
         ];
     }
 
@@ -45,7 +47,7 @@ public sealed partial class ReportViewModel : ObservableObject
     private CheckRow Group(string titleKey, string noteKey, string emoji, params string[] ids)
     {
         var items = SampleCatalog.Candidates.Where(c => ids.Contains(c.Id)).ToList();
-        var entries = items.Select(c => new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork)).ToList();
+        var entries = Planner.FromSelection(items, items.Select(c => c.Id).ToHashSet()).Entries;
         var details = string.Join(Environment.NewLine, items.Select(c => $"{Loc.Get("Item_" + c.Id)}  {Text.Gb(c.SizeGb)}  {c.Path}"));
         return new CheckRow(Loc.Get(titleKey), Loc.Get(noteKey), Text.Gb(items.Sum(c => c.SizeGb)), entries, true, Update, emoji, details);
     }

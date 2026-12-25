@@ -8,7 +8,7 @@ public sealed record CleanupCandidate(
 
 public enum ActionKind { Clean, RemoveLeftover, DisableStartup }
 
-public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false);
+public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false, bool NeedsElevation = false);
 
 /// <summary>Fixed demo data. Nothing is read from the real machine.</summary>
 public static class SampleCatalog
@@ -17,9 +17,11 @@ public static class SampleCatalog
     [
         new("temp", 1.8, Risk.Low, false, @"%LocalAppData%\Temp", "windows.temp", 6120),
         new("browser", 1.6, Risk.Low, false, @"%LocalAppData%\Microsoft\Edge\User Data\Default\Cache", "browser.edge.cache", 8412, InUse: true),
-        new("logs", 0.9, Risk.Low, false, @"%LocalAppData%\CrashDumps", "windows.logs", 214),
+        new("logs", 0.9, Risk.Low, false, @"%LocalAppData%\SampleApp\Logs", "app.sample.oldlogs", 214),
         new("appcache", 0.5, Risk.Low, false, @"%LocalAppData%\SampleApp\Cache", "app.sample.cache", 930),
         new("thumbs", 0.4, Risk.Low, false, @"%LocalAppData%\Microsoft\Windows\Explorer", "windows.thumbnails", 18),
+        // The only record of what went wrong: never removed without its own tick.
+        new("crashdumps", 0.6, Risk.Review, false, @"%LocalAppData%\CrashDumps", "windows.crashdumps", 12),
         new("gradle", 4.9, Risk.Review, true, @"%UserProfile%\.gradle\caches", "dev.gradle.cache", 41200),
         new("npm", 3.8, Risk.Review, true, @"%LocalAppData%\npm-cache", "dev.npm.cache", 67310),
         new("nuget", 2.9, Risk.Review, true, @"%UserProfile%\.nuget\packages", "dev.nuget.packages", 22840),
@@ -31,7 +33,7 @@ public static class SampleCatalog
     [
         new("menu", ActionKind.RemoveLeftover),
         new("autorun", ActionKind.RemoveLeftover),
-        new("task", ActionKind.RemoveLeftover),
+        new("task", ActionKind.RemoveLeftover, NeedsElevation: true),
     ];
 
     public static IReadOnlyList<PlanEntry> Startup { get; } =

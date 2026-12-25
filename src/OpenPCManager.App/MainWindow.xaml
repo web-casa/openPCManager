@@ -17,6 +17,6 @@
         <v:ClassicShell x:Name="Classic" />
         <!-- The top margin leaves the window buttons usable. -->
         <v:PaletteView Margin="0,36,0,0" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Visible}}" />
-        <v:OperationOverlay Margin="0,36,0,0" Visibility="{Binding Overlay.IsOpen, Converter={StaticResource Visible}}" />
+        <v:OperationOverlay x:Name="Dialogs" Margin="0,36,0,0" Visibility="{Binding Overlay.IsOpen, Converter={StaticResource Visible}}" />
     </Grid>
 </ui:FluentWindow>

@@ -204,7 +204,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void PlanFor(double targetGb)
     {
-        Plans.SetTarget(targetGb);
+        Plans.Request(targetGb);
         Navigate(Page.Plans);
     }
     [RelayCommand]
