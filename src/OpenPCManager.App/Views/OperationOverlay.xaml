@@ -6,12 +6,19 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </UserControl.Resources>
-    <Grid Background="#80000000" DataContext="{Binding Overlay}">
-        <Border x:Name="Dialog" Width="520" MaxHeight="520" CornerRadius="9" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Background="{DynamicResource ApplicationBackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
-            <DockPanel>
+    <Grid Background="{DynamicResource ScrimBrush}" DataContext="{Binding Overlay}">
+        <Grid x:Name="Dialog" l:Motion.Pop="True" Width="520" MaxHeight="540" HorizontalAlignment="Center" VerticalAlignment="Center"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Border CornerRadius="12" Background="{DynamicResource ApplicationBackgroundBrush}" Opacity="{DynamicResource GlassTintOpacity}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.28" />
+                </Border.Effect>
+            </Border>
+            <Border CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" />
+            <DockPanel Margin="27,23">
                 <StackPanel DockPanel.Dock="Top">
+                    <Image l:Motion.Pop="True" Style="{StaticResource Emoji}" Width="56" Height="56" HorizontalAlignment="Left" Margin="0,0,0,8"
+                           Source="/Assets/Emoji/party_popper.png" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
                     <TextBlock FontSize="22" FontWeight="SemiBold" Text="{l:T Confirm_Title}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
                     <TextBlock FontSize="22" FontWeight="SemiBold" Text="{l:T Result_Title}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
                     <TextBlock AutomationProperties.AutomationId="Overlay_Summary" Margin="0,6,0,10" Text="{Binding Summary}" TextWrapping="Wrap" />
@@ -44,6 +51,6 @@
                     </ItemsControl>
                 </ScrollViewer>
             </DockPanel>
-        </Border>
+        </Grid>
     </Grid>
 </UserControl>

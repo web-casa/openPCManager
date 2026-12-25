@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenPCManager.App.Views.PlansView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
              Focusable="False">
     <UserControl.Resources>
@@ -26,7 +27,7 @@
                 <StackPanel>
                     <TextBlock FontSize="17" FontWeight="SemiBold" Text="{l:T Plans_Conservative}" />
                     <StackPanel Orientation="Horizontal" Margin="0,2">
-                        <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" Text="&#xE73E;" />
+                        <ui:SymbolIcon Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Checkmark20" />
                         <TextBlock Text="{l:T Plans_OfflineOk}" />
                     </StackPanel>
                     <TextBlock FontSize="34" FontWeight="SemiBold" Text="{Binding ConservativeTotal}" />
@@ -49,11 +50,11 @@
                     <TextBlock FontSize="17" FontWeight="SemiBold" Text="{l:T Plans_Balanced}" />
                     <Grid Margin="0,2">
                         <StackPanel Orientation="Horizontal" Visibility="{Binding BalancedNeedsNetwork, Converter={StaticResource Visible}}">
-                            <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource WarnBrush}" Margin="0,0,6,0" Text="&#xE7BA;" />
+                            <ui:SymbolIcon Foreground="{StaticResource WarnBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Warning20" />
                             <TextBlock Text="{l:T Plans_OfflineNo}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Visibility="{Binding BalancedWorksOffline, Converter={StaticResource Visible}}">
-                            <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" Text="&#xE73E;" />
+                            <ui:SymbolIcon Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Checkmark20" />
                             <TextBlock Text="{l:T Plans_OfflineOk}" />
                         </StackPanel>
                     </Grid>

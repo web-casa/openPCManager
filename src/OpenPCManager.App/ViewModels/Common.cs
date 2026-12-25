@@ -21,13 +21,14 @@ public sealed partial class CheckRow : ObservableObject
 {
     private readonly Action _changed;
 
-    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string details = "")
+    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string emoji = "", string details = "")
     {
         Title = title;
         Note = note;
         SizeText = sizeText;
         Entries = entries;
         Details = details;
+        Emoji = emoji;
         _changed = changed;
         IsChecked = isChecked;
     }
@@ -36,6 +37,7 @@ public sealed partial class CheckRow : ObservableObject
     public string Note { get; }
     public string SizeText { get; }
     public string Details { get; }
+    public string Emoji { get; }
     public IReadOnlyList<PlanEntry> Entries { get; }
 
     [ObservableProperty]

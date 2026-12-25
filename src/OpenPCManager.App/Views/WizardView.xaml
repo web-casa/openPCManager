@@ -36,7 +36,7 @@
     </UserControl.Resources>
 
     <StackPanel DataContext="{Binding Wizard}">
-        <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,26">
+        <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,16">
             <TextBlock x:Name="Step0" Text="{l:T Wizard_StepCheck}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource Step}">
@@ -90,13 +90,15 @@
             </TextBlock>
         </WrapPanel>
 
-        <StackPanel Visibility="{Binding IsCheck, Converter={StaticResource Visible}}">
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding IsCheck, Converter={StaticResource Visible}}">
+            <Image l:Motion.Pop="True" Style="{StaticResource Emoji}" Width="72" Height="72" Margin="0,0,0,10" Source="/Assets/Emoji/stethoscope.png" />
             <TextBlock Style="{StaticResource Big}" Text="{l:T Wizard_CheckTitle}" />
             <TextBlock Style="{StaticResource Sub}" Text="{l:T Wizard_CheckText}" />
             <Button Style="{StaticResource Main}" AutomationProperties.AutomationId="Wizard_Start" Command="{Binding StartCommand}" Content="{l:T Wizard_Start}" />
         </StackPanel>
 
-        <StackPanel Visibility="{Binding IsClean, Converter={StaticResource Visible}}">
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding IsClean, Converter={StaticResource Visible}}">
+            <Image l:Motion.Pop="True" Style="{StaticResource Emoji}" Width="72" Height="72" Margin="0,0,0,10" Source="/Assets/Emoji/broom.png" />
             <TextBlock Style="{StaticResource Big}" Text="{Binding CleanTitle}" />
             <TextBlock Style="{StaticResource Sub}" Text="{l:T Wizard_CleanText}" />
             <ItemsControl Focusable="False" MaxWidth="460" Margin="0,0,0,20" ItemsSource="{Binding CleanLines}">
@@ -113,7 +115,8 @@
             <Button Style="{StaticResource Link}" AutomationProperties.AutomationId="Wizard_SkipClean" Command="{Binding SkipCleanCommand}" Content="{l:T Wizard_SkipClean}" />
         </StackPanel>
 
-        <StackPanel Visibility="{Binding IsStartup, Converter={StaticResource Visible}}">
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding IsStartup, Converter={StaticResource Visible}}">
+            <Image l:Motion.Pop="True" Style="{StaticResource Emoji}" Width="72" Height="72" Margin="0,0,0,10" Source="/Assets/Emoji/rocket.png" />
             <TextBlock Style="{StaticResource Big}" Text="{l:T Wizard_StartupTitle}" />
             <TextBlock Style="{StaticResource Sub}" Text="{l:T Wizard_StartupText}" />
             <ItemsControl Focusable="False" HorizontalAlignment="Center" Margin="0,0,0,20" ItemsSource="{Binding StartupRows}">
@@ -127,7 +130,8 @@
             <Button Style="{StaticResource Link}" AutomationProperties.AutomationId="Wizard_SkipStartup" Command="{Binding SkipStartupCommand}" Content="{l:T Wizard_Skip}" />
         </StackPanel>
 
-        <StackPanel Visibility="{Binding IsDone, Converter={StaticResource Visible}}">
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding IsDone, Converter={StaticResource Visible}}">
+            <Image l:Motion.Pop="True" Style="{StaticResource Emoji}" Width="72" Height="72" Margin="0,0,0,10" Source="/Assets/Emoji/party_popper.png" />
             <TextBlock Style="{StaticResource Big}" Text="{l:T Wizard_DoneTitle}" />
             <TextBlock Style="{StaticResource Sub}" AutomationProperties.AutomationId="Wizard_DoneText" Text="{Binding DoneText}" />
             <TextBlock Style="{StaticResource Sub}" Text="{l:T Result_Note}" />

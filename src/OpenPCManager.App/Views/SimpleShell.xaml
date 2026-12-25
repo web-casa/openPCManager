@@ -20,7 +20,7 @@
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="Mark" Background="{StaticResource BrandBrush}" CornerRadius="2" Visibility="Hidden" />
-                        <TextBlock Grid.Column="1" Style="{StaticResource Icon}" FontSize="16" HorizontalAlignment="Center" Text="{Binding Icon}" />
+                        <ui:SymbolIcon x:Name="Glyph" Grid.Column="1" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Symbol="{Binding Icon}" />
                         <TextBlock Grid.Column="2" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
@@ -29,6 +29,7 @@
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                     <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Glyph" Property="Filled" Value="True" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -36,7 +37,7 @@
 
     <DockPanel>
         <ui:TitleBar DockPanel.Dock="Top" Title="{l:T AppTitleSample}" />
-        <DockPanel DockPanel.Dock="Left" Width="220" Margin="8,4,8,10" LastChildFill="False">
+        <DockPanel x:Name="Nav" DockPanel.Dock="Left" Width="220" Margin="8,4,8,10" LastChildFill="False">
             <StackPanel DockPanel.Dock="Top">
                 <ContentControl Focusable="False" Content="{Binding Home}" ContentTemplate="{StaticResource NavTemplate}" />
                 <ItemsControl Focusable="False" ItemsSource="{Binding Modules}" ItemTemplate="{StaticResource NavTemplate}" />
@@ -51,7 +52,7 @@
             </StackPanel>
         </DockPanel>
 
-        <Grid>
+        <Grid x:Name="Body">
         <v:WorkbenchView Visibility="{Binding IsWorkbench, Converter={StaticResource Visible}}" />
         <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}">
@@ -59,7 +60,7 @@
                 <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" TextWrapping="Wrap" />
 
                 <StackPanel Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
-                    <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,18">
+                    <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,18" l:Motion.Enter="True">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -109,19 +110,19 @@
                                         AutomationProperties.Name="{Binding Title}"
                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding Page}">
-                                    <Border Style="{StaticResource Card}" Padding="18,11">
+                                    <Border Style="{StaticResource Card}" Padding="18,11" l:Motion.Enter="True">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="40" />
                                                 <ColumnDefinition />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource Icon}" FontSize="20" Text="{Binding Icon}" />
+                                            <Image Style="{StaticResource Emoji}" Width="30" Height="30" HorizontalAlignment="Left" Source="{Binding Emoji}" />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
                                                 <TextBlock Style="{StaticResource Secondary}" Text="{Binding Status}" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="2" Style="{StaticResource Icon}" Text="&#xE76C;" />
+                                            <ui:SymbolIcon Grid.Column="2" VerticalAlignment="Center" Symbol="ChevronRight24" />
                                         </Grid>
                                     </Border>
                                 </Button>
@@ -130,10 +131,10 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <v:PlansView Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
+                <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
                 <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
-                <v:SettingsView Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
-                <v:PlaceholderView Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}" />
+                <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
+                <v:PlaceholderView l:Motion.Enter="True" Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}" />
             </StackPanel>
         </ScrollViewer>
         </Grid>

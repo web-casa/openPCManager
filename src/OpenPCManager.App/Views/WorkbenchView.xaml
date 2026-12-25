@@ -15,14 +15,14 @@
 
         <DockPanel Margin="20,6,14,0">
             <TextBlock DockPanel.Dock="Top" FontSize="24" FontWeight="SemiBold" Text="{l:T Title_Cleanup}" />
-            <DockPanel DockPanel.Dock="Top" Margin="0,10">
-                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" AutomationProperties.AutomationId="Work_Preview"
-                        Command="{Binding Workbench.PreviewCommand}" Content="{Binding Workbench.PreviewText}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="8,0" AutomationProperties.AutomationId="Work_SetTarget"
+            <ui:TextBox DockPanel.Dock="Top" Margin="0,10,0,8" AutomationProperties.AutomationId="Work_Filter" PlaceholderText="{l:T Work_Filter}"
+                        Text="{Binding Workbench.Filter, UpdateSourceTrigger=PropertyChanged}" />
+            <WrapPanel DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,0,0,8">
+                <Button Style="{StaticResource Outline}" Margin="0,0,8,0" AutomationProperties.AutomationId="Work_SetTarget"
                         Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Plans}" Content="{l:T Work_SetTarget}" />
-                <ui:TextBox AutomationProperties.AutomationId="Work_Filter" PlaceholderText="{l:T Work_Filter}"
-                            Text="{Binding Workbench.Filter, UpdateSourceTrigger=PropertyChanged}" />
-            </DockPanel>
+                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Work_Preview"
+                        Command="{Binding Workbench.PreviewCommand}" Content="{Binding Workbench.PreviewText}" />
+            </WrapPanel>
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Secondary}" FontSize="12" Margin="0,6,0,8" Text="{l:T Work_Status}" />
             <Grid DockPanel.Dock="Top" Margin="8,0,8,4">
                 <Grid.ColumnDefinitions>
@@ -56,7 +56,7 @@
                                 <ColumnDefinition Width="74" />
                                 <ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox MinWidth="0" Focusable="False" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
+                            <CheckBox MinWidth="0" Padding="0" VerticalAlignment="Center" Focusable="False" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
                                       AutomationProperties.Name="{Binding Name}" />
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Name}" />
                             <TextBlock Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding SizeText}" />
@@ -95,7 +95,7 @@
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource Icon}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{StaticResource WarnBrush}" Text="&#xE7BA;" />
+                        <ui:SymbolIcon VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{StaticResource WarnBrush}" Symbol="Warning20" />
                         <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{l:T Work_InUse}" />
                     </Grid>
                     <TextBlock Style="{StaticResource Secondary}" Margin="0,22,0,6" Text="{l:T Work_Command}" />

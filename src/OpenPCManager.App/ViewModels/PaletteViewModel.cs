@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public sealed record PaletteItem(string Title, string Note, string Icon, Action Run)
+public sealed record PaletteItem(string Title, string Note, SymbolRegular Icon, Action Run)
 {
     public override string ToString() => Title;
 }
@@ -12,11 +13,11 @@ public sealed record PaletteItem(string Title, string Note, string Icon, Action 
 /// <summary>Ctrl+K. It can open pages and prepare plans, never delete.</summary>
 public sealed partial class PaletteViewModel : ObservableObject
 {
-    private static readonly (Page Page, string Icon)[] Pages =
+    private static readonly (Page Page, SymbolRegular Icon)[] Pages =
     [
-        (Page.Home, "\uE80F"), (Page.Cleanup, "\uEA99"), (Page.Plans, "\uE9D9"), (Page.Boost, "\uEC4A"),
-        (Page.Startup, "\uE7E8"), (Page.Uninstall, "\uE71D"), (Page.Leftovers, "\uEA18"),
-        (Page.History, "\uE81C"), (Page.Settings, "\uE713"),
+        (Page.Home, SymbolRegular.Home24), (Page.Cleanup, SymbolRegular.Broom24), (Page.Plans, SymbolRegular.TargetArrow24), (Page.Boost, SymbolRegular.Rocket24),
+        (Page.Startup, SymbolRegular.Power24), (Page.Uninstall, SymbolRegular.AppsList24), (Page.Leftovers, SymbolRegular.Shield24),
+        (Page.History, SymbolRegular.History24), (Page.Settings, SymbolRegular.Settings24),
     ];
 
     private readonly Action<Page> _navigate;
@@ -45,30 +46,32 @@ public sealed partial class PaletteViewModel : ObservableObject
 
     partial void OnQueryChanged(string value) => Refresh();
 
-    partial void OnItemsChanged(IReadOnlyList<PaletteItem> value)
+    private void Refresh()
     {
+        Items = Matches();
         OnPropertyChanged(nameof(IsEmpty));
-        SelectedIndex = value.Count > 0 ? 0 : -1;
+        // The list drops its selection when it receives new items, so select only afterwards.
+        SelectedIndex = -1;
+        SelectedIndex = Items.Count > 0 ? 0 : -1;
     }
 
-    private void Refresh()
+    private IReadOnlyList<PaletteItem> Matches()
     {
         if (CommandParser.TryParseSpaceTarget(Query, out var target))
         {
             var conservative = Planner.Build(SampleCatalog.Candidates);
             var upTo = SampleCatalog.TotalOf(Risk.Low) + SampleCatalog.TotalOf(Risk.Review);
-            Items =
+            return
             [
                 new(Loc.Format("Palette_Conservative", Text.Gb(conservative.TotalGb)),
                     conservative.ShortfallGb(target) is var gap && gap > 0 ? Loc.Format("Plans_Shortfall", Text.Gb(gap)) : Loc.Get("Plans_Reached"),
-                    "\uEA99", () => _plan(target)),
-                new(Loc.Format("Palette_Balanced", Text.Gb(upTo)), Loc.Get("Plans_OfflineNo"), "\uE9D9", () => _plan(target)),
+                    SymbolRegular.Broom24, () => _plan(target)),
+                new(Loc.Format("Palette_Balanced", Text.Gb(upTo)), Loc.Get("Plans_OfflineNo"), SymbolRegular.TargetArrow24, () => _plan(target)),
             ];
-            return;
         }
 
         var text = Query.Trim();
-        Items = Pages
+        return Pages
             .Select(p => (p.Page, p.Icon, Title: Loc.Get("Title_" + p.Page)))
             .Where(p => p.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase))
             .Select(p => new PaletteItem(p.Title, Loc.Get("Palette_Page"), p.Icon, () => _navigate(p.Page)))

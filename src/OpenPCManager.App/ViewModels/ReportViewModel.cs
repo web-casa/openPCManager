@@ -15,13 +15,13 @@ public sealed partial class ReportViewModel : ObservableObject
         _overlay = overlay;
         _cleanup =
         [
-            Group("Report_GroupFiles", "Report_GroupFilesNote", "temp", "logs", "appcache", "thumbs"),
-            Group("Report_Browser", "Report_BrowserNote", "browser"),
+            Group("Report_GroupFiles", "Report_GroupFilesNote", Emoji.Wastebasket, "temp", "logs", "appcache", "thumbs"),
+            Group("Report_Browser", "Report_BrowserNote", Emoji.Globe, "browser"),
         ];
         _others =
         [
-            .. SampleCatalog.Leftovers.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_LeftoverNote"), "", [e], true, Update)),
-            .. SampleCatalog.Startup.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_StartupNote"), "", [e], false, Update)),
+            .. SampleCatalog.Leftovers.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_LeftoverNote"), "", [e], true, Update, Emoji.Shield)),
+            .. SampleCatalog.Startup.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_StartupNote"), "", [e], false, Update, Emoji.HighVoltage)),
         ];
     }
 
@@ -42,12 +42,12 @@ public sealed partial class ReportViewModel : ObservableObject
 
     partial void OnCleanupOnlyChanged(bool value) => OnPropertyChanged(string.Empty);
 
-    private CheckRow Group(string titleKey, string noteKey, params string[] ids)
+    private CheckRow Group(string titleKey, string noteKey, string emoji, params string[] ids)
     {
         var items = SampleCatalog.Candidates.Where(c => ids.Contains(c.Id)).ToList();
         var entries = items.Select(c => new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork)).ToList();
         var details = string.Join(Environment.NewLine, items.Select(c => $"{Loc.Get("Item_" + c.Id)}  {Text.Gb(c.SizeGb)}  {c.Path}"));
-        return new CheckRow(Loc.Get(titleKey), Loc.Get(noteKey), Text.Gb(items.Sum(c => c.SizeGb)), entries, true, Update, details);
+        return new CheckRow(Loc.Get(titleKey), Loc.Get(noteKey), Text.Gb(items.Sum(c => c.SizeGb)), entries, true, Update, emoji, details);
     }
 
     private void Update() => OnPropertyChanged(nameof(TotalText));

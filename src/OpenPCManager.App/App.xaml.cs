@@ -46,6 +46,8 @@ public partial class App : Application
                 && ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.CapturedMotion or SystemTheme.Glow);
         ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
 
+        ApplyEffects(dark);
+
         Window next;
         if (_settings.Shell is null)
         {
@@ -106,6 +108,19 @@ public partial class App : Application
                 Shutdown();
             });
         }
+    }
+
+    private void ApplyEffects(bool dark)
+    {
+        var effects = _settings.Effects && !_args.ContainsKey("screenshot");
+        Motion.Enabled = effects && SystemParameters.ClientAreaAnimation;
+
+        // Frosted glass needs a see-through dialog, so Windows' transparency and contrast settings turn it off.
+        var transparency = Microsoft.Win32.Registry.GetValue(
+            @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
+        Glass.Enabled = _settings.Effects && !SystemParameters.HighContrast && transparency is not 0;
+        Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.78 : 0.82) : 1.0;
+        Resources["ScrimBrush"] = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
     }
 
     private void Rebuild()

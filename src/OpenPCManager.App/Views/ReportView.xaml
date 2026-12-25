@@ -26,15 +26,18 @@
             <ItemsControl Focusable="False" Margin="40,0" ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="0,10">
+                        <Border l:Motion.Enter="True" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="0,10">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding SizeText}" />
                                 <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}" VerticalContentAlignment="Center">
+                                    <DockPanel>
+                                    <Image Style="{StaticResource Emoji}" Width="32" Height="32" Margin="8,0,4,0" Source="{Binding Emoji}" />
                                     <StackPanel Margin="8,0">
                                         <TextBlock FontSize="17" TextWrapping="Wrap" Text="{Binding Title}" />
                                         <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" />
                                         <TextBlock x:Name="Details" Style="{StaticResource Secondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Details}" Visibility="Collapsed" />
                                     </StackPanel>
+                                    </DockPanel>
                                 </CheckBox>
                             </DockPanel>
                         </Border>

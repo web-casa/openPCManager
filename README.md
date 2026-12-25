@@ -1,6 +1,6 @@
 # openPCManager
 
-开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前是 **1A 界面原型**：只显示示例数据，不扫描也不更改电脑。
+开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前是 **1B 界面原型**：只显示示例数据，不扫描也不更改电脑。
 
 ## 环境
 
@@ -26,13 +26,16 @@ powershell -ExecutionPolicy Bypass -File tools/ui-smoke.ps1 -Exe artifacts/win-a
 
 ## 开发参数
 
-`--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--settings <文件>`、`--screenshot <png>`（渲染后退出，不保存设置）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
+`--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--settings <文件>`、`--open palette|confirm|result`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`（渲染后退出，不保存设置；画不出模糊和阴影）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
 
 用户设置保存在 `%LocalAppData%\openPCManager\settings.json`。
 
 ## 文档
 
+- [背景与需求决策](docs/background.md)
+- [调研记录](docs/research.md)
 - [开发方案](docs/development-plan.md)
+- [开发规范](docs/conventions.md)
 - [进度与验收记录](docs/progress.md)
 - [界面稿](design/ui-concepts.html)
 - [第三方组件](THIRD-PARTY-NOTICES.md)

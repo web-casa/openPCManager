@@ -33,8 +33,10 @@ public sealed class CoreTests
             var store = new SettingsStore(Path.Combine(folder.FullName, "sub", "settings.json"));
             Assert.Null(store.Load().Shell);
 
-            Assert.True(store.Save(new AppSettings { Shell = ShellMode.Classic, Theme = AppTheme.Dark, Language = "en" }));
+            Assert.True(store.Save(new AppSettings { Shell = ShellMode.Classic, Theme = AppTheme.Dark, Language = "en", Effects = false }));
             var loaded = store.Load();
+            Assert.False(loaded.Effects);
+            Assert.True(new AppSettings().Effects);
 
             Assert.Equal(ShellMode.Classic, loaded.Shell);
             Assert.Equal(AppTheme.Dark, loaded.Theme);

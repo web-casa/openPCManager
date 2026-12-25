@@ -15,7 +15,7 @@
                     CommandParameter="{Binding Page}">
                 <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="10,11,10,10" Background="Transparent">
                     <StackPanel>
-                        <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" FontSize="30" HorizontalAlignment="Center" Foreground="White" Text="{Binding Icon}" />
+                        <Image Style="{StaticResource Emoji}" Width="36" Height="36" HorizontalAlignment="Center" Source="{Binding Emoji}" />
                         <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" Foreground="White" Text="{Binding Title}" />
                     </StackPanel>
                 </Border>
@@ -23,7 +23,6 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter TargetName="Tab" Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
-                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
@@ -35,7 +34,7 @@
         <Border DockPanel.Dock="Top" Background="{StaticResource BrandBrush}">
             <StackPanel>
                 <ui:TitleBar Title="{l:T AppTitleSample}" Foreground="White" ButtonsForeground="White" />
-                <ItemsControl Margin="20,4,20,0" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
+                <ItemsControl x:Name="Tabs" Margin="20,4,20,0" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
                     <ItemsControl.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
                     </ItemsControl.LayoutTransform>
@@ -48,7 +47,7 @@
             </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="24,7">
+        <Border x:Name="Footer" DockPanel.Dock="Bottom" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="24,7">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="8,3" FontSize="13"
                         AutomationProperties.AutomationId="SwitchShell"
@@ -57,7 +56,7 @@
             </DockPanel>
         </Border>
 
-        <Grid>
+        <Grid x:Name="Body">
         <Grid.LayoutTransform>
             <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
         </Grid.LayoutTransform>
@@ -66,7 +65,7 @@
             <StackPanel Margin="80,26,80,20">
                 <StackPanel Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
                     <DockPanel Margin="0,6,0,26">
-                        <Grid DockPanel.Dock="Left" Width="190" Height="190" Margin="0,0,46,0">
+                        <Grid l:Motion.Pop="True" DockPanel.Dock="Left" Width="190" Height="190" Margin="0,0,46,0">
                             <v:ScoreRing Score="{Binding Score}" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock FontSize="60" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding Score}" />
@@ -90,15 +89,15 @@
                     <ItemsControl Focusable="False" ItemsSource="{Binding Issues}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="4,11">
+                                <Border l:Motion.Enter="True" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="4,9">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
+                                            <ColumnDefinition Width="44" />
                                             <ColumnDefinition />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource WarnBrush}" Text="&#xE7BA;" />
+                                        <Image Style="{StaticResource Emoji}" Width="30" Height="30" HorizontalAlignment="Left" Source="{Binding Emoji}" />
                                         <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
                                         <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
                                         <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="90"
@@ -111,15 +110,15 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <v:PlansView Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
+                <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
                 <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
 
-                <StackPanel Visibility="{Binding IsSettings, Converter={StaticResource Visible}}">
+                <StackPanel l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}">
                     <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
                     <v:SettingsView />
                 </StackPanel>
 
-                <StackPanel Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}">
+                <StackPanel l:Motion.Enter="True" Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}">
                     <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
                     <v:PlaceholderView />
                 </StackPanel>

@@ -3,7 +3,15 @@
 param([Parameter(Mandatory)][string]$Exe)
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class Foreground {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+'@
 
 $work = Join-Path $env:TEMP ('openpcmanager-smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
@@ -82,6 +90,27 @@ function Assert-Name($id, $pattern) {
     throw "$id shows '$name', expected '$pattern'"
 }
 function Assert-Disabled($id) { if ((Find-Id $id).Current.IsEnabled) { throw "$id should be disabled" } }
+function Assert-Gone($id) {
+    $end = (Get-Date).AddSeconds(10)
+    do {
+        try { $null = Find-One ([Windows.Automation.AutomationElement]::AutomationIdProperty) $id 0 } catch { return }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $end)
+    throw "$id is still shown"
+}
+# Real key presses go to whatever window is in front, so only send them to the app.
+function Test-InFront {
+    $app.Refresh()
+    [void][Foreground]::SetForegroundWindow($app.MainWindowHandle)
+    Start-Sleep -Milliseconds 200
+    [Foreground]::GetForegroundWindow() -eq $app.MainWindowHandle
+}
+function Send-Key($keys) {
+    $app.Refresh()
+    if ([Foreground]::GetForegroundWindow() -ne $app.MainWindowHandle) { throw "app is not in front; did not send $keys" }
+    [Windows.Forms.SendKeys]::SendWait($keys)
+    Start-Sleep -Milliseconds 300
+}
 function Complete-Operation($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"
     Invoke-Id 'Overlay_Confirm'
@@ -134,7 +163,36 @@ try {
     Complete-Operation '9 GB'
     'ok  plan comparison flow'
 
+    if (Test-InFront) {
+        Send-Key '^k'
+        $null = Find-Id 'Palette_Query'
+        Send-Key '{ESC}'
+        Assert-Gone 'Palette_Query'
+        Send-Key '^k'
+        Send-Key '{DOWN}'
+        Send-Key '{ENTER}'
+        $null = Find-Id 'Work_Preview'
+        # Focus starts on Cancel, so a stray Enter must not run anything.
+        Invoke-Id 'Work_Preview'
+        $null = Find-Id 'Overlay_Confirm'
+        Start-Sleep -Milliseconds 500
+        Send-Key '{ENTER}'
+        Assert-Gone 'Overlay_Confirm'
+        Assert-Gone 'Overlay_Close'
+        Invoke-Id 'Work_Preview'
+        $null = Find-Id 'Overlay_Confirm'
+        Start-Sleep -Milliseconds 500
+        Send-Key '{ESC}'
+        Assert-Gone 'Overlay_Confirm'
+        'ok  keyboard: Ctrl+K, arrows, Enter, Esc'
+    }
+    else {
+        'SKIPPED keyboard checks: could not bring the app to the front'
+    }
+
     Invoke-Id 'Nav_Settings'
+    (Find-Id 'Settings_Effects').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Assert-Setting 'Effects' $false
     Select-Combo 'Settings_Theme' 'Dark'
     Assert-Setting 'Theme' 'Dark'
     Select-Combo 'Settings_Language' '简体中文'

@@ -2,15 +2,17 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
 public enum Page { Home, Cleanup, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
 
-public sealed partial class NavItem(Page page, string icon, string title, string status) : ObservableObject
+public sealed partial class NavItem(Page page, SymbolRegular icon, string emoji, string title, string status) : ObservableObject
 {
     public Page Page { get; } = page;
-    public string Icon { get; } = icon;
+    public SymbolRegular Icon { get; } = icon;
+    public string Emoji { get; } = emoji;
     public string Title { get; } = title;
     public string Status { get; } = status;
     public string AutomationId { get; } = $"Nav_{page}";
@@ -19,7 +21,7 @@ public sealed partial class NavItem(Page page, string icon, string title, string
     public partial bool IsSelected { get; set; }
 }
 
-public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target);
+public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Emoji);
 
 public sealed record Choice<T>(T Value, string Label)
 {
@@ -41,16 +43,16 @@ public sealed partial class MainViewModel : ObservableObject
 
         Modules =
         [
-            new(Page.Cleanup, "\uEA99", Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb))),
-            new(Page.Boost, "\uEC4A", Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb))),
-            new(Page.Startup, "\uE7E8", Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested)),
-            new(Page.Uninstall, "\uE71D", Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps)),
-            new(Page.Leftovers, "\uEA18", Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers)),
+            new(Page.Cleanup, SymbolRegular.Broom24, Emoji.Broom, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb))),
+            new(Page.Boost, SymbolRegular.Rocket24, Emoji.Rocket, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb))),
+            new(Page.Startup, SymbolRegular.Power24, Emoji.HighVoltage, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested)),
+            new(Page.Uninstall, SymbolRegular.AppsList24, Emoji.Package, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps)),
+            new(Page.Leftovers, SymbolRegular.Shield24, Emoji.Shield, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers)),
         ];
-        Home = new(Page.Home, "\uE80F", Loc.Get("Nav_Home"), "");
-        CheckTab = new(Page.Home, "\uE9D9", Loc.Get("Nav_Check"), "");
-        History = new(Page.History, "\uE81C", Loc.Get("Nav_History"), "");
-        SettingsItem = new(Page.Settings, "\uE713", Loc.Get("Nav_Settings"), "");
+        Home = new(Page.Home, SymbolRegular.Home24, Emoji.House, Loc.Get("Nav_Home"), "");
+        CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Emoji.Stethoscope, Loc.Get("Nav_Check"), "");
+        History = new(Page.History, SymbolRegular.History24, Emoji.Scroll, Loc.Get("Nav_History"), "");
+        SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Emoji.Gear, Loc.Get("Nav_Settings"), "");
 
         ClassicTabs = [CheckTab, .. Modules, History, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
@@ -75,6 +77,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get => _settings.LargeText;
         set { if (value != _settings.LargeText) { _settings.LargeText = value; _rebuild(); } }
+    }
+
+    public bool Effects
+    {
+        get => _settings.Effects;
+        set { if (value != _settings.Effects) { _settings.Effects = value; _rebuild(); } }
     }
 
     public HealthSnapshot Snapshot { get; }
@@ -113,6 +121,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsPlaceholder => CurrentPage is Page.Boost or Page.Startup or Page.Uninstall or Page.Leftovers or Page.History;
     public bool IsScrolling => !IsWorkbench && !IsReport;
     public string PageTitle => Loc.Get("Title_" + CurrentPage);
+    public string PageEmoji => AllItems.FirstOrDefault(i => i.Page == CurrentPage)?.Emoji ?? Emoji.Sparkles;
 
     private IEnumerable<NavItem> AllItems => [Home, .. Modules, History, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
@@ -207,9 +216,9 @@ public sealed partial class MainViewModel : ObservableObject
         var deduction = Loc.Format("Classic_Deduction", issue.Deduction);
         return issue.Kind switch
         {
-            IssueKind.LowDiskSpace => new(Loc.Format("Issue_Disk", Gb(Snapshot.CleanableGb)), deduction, Loc.Get("Action_Clean"), Page.Cleanup),
-            IssueKind.SlowStartup => new(Loc.Format("Issue_Startup", Snapshot.StartupSuggested), deduction, Loc.Get("Action_View"), Page.Startup),
-            IssueKind.Leftovers => new(Loc.Format("Issue_Leftovers", Snapshot.Leftovers), deduction, Loc.Get("Action_Handle"), Page.Leftovers),
+            IssueKind.LowDiskSpace => new(Loc.Format("Issue_Disk", Gb(Snapshot.CleanableGb)), deduction, Loc.Get("Action_Clean"), Page.Cleanup, Emoji.Broom),
+            IssueKind.SlowStartup => new(Loc.Format("Issue_Startup", Snapshot.StartupSuggested), deduction, Loc.Get("Action_View"), Page.Startup, Emoji.HighVoltage),
+            IssueKind.Leftovers => new(Loc.Format("Issue_Leftovers", Snapshot.Leftovers), deduction, Loc.Get("Action_Handle"), Page.Leftovers, Emoji.Shield),
             _ => throw new ArgumentOutOfRangeException(nameof(issue)),
         };
     }

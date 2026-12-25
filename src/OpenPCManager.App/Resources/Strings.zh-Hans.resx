@@ -55,7 +55,7 @@
   <data name="Choose_Subtitle" xml:space="preserve"><value>两种界面功能相同，之后可随时在设置中切换</value></data>
   <data name="Choose_SimpleDescription" xml:space="preserve"><value>侧边导航，信息更详细，适合开发者和极客</value></data>
   <data name="Choose_ClassicDescription" xml:space="preserve"><value>大图标、体检分数和一键处理，简单直接</value></data>
-  <data name="Placeholder_Text" xml:space="preserve"><value>这个页面不在 1A 原型范围内，会在后续阶段实现。</value></data>
+  <data name="Placeholder_Text" xml:space="preserve"><value>界面原型阶段还不包含这个页面，会在后续阶段实现。</value></data>
   <data name="Error_SaveSettings" xml:space="preserve"><value>设置未能保存。</value></data>
   <data name="Title_Home" xml:space="preserve"><value>首页</value></data>
   <data name="Title_Cleanup" xml:space="preserve"><value>清理</value></data>
@@ -180,4 +180,7 @@
   <data name="Palette_Empty" xml:space="preserve"><value>没有匹配的结果</value></data>
   <data name="Home_SetTarget" xml:space="preserve"><value>设置空间目标</value></data>
   <data name="Settings_LargeText" xml:space="preserve"><value>经典界面使用大字</value></data>
+  <data name="Settings_Effects" xml:space="preserve">
+    <value>动画与玻璃效果</value>
+  </data>
 </root>

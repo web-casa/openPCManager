@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>Larger text in the classic interface.</summary>
     public bool LargeText { get; set; }
 
+    /// <summary>Animations and the frosted glass behind dialogs. Windows accessibility settings still win.</summary>
+    public bool Effects { get; set; } = true;
+
     /// <summary>Culture name, or null to follow Windows.</summary>
     public string? Language { get; set; }
 }

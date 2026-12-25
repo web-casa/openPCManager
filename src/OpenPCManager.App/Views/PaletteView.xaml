@@ -7,11 +7,16 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </UserControl.Resources>
-    <Grid Background="#66000000" DataContext="{Binding Palette}" MouseDown="CloseOnBackdrop">
-        <Border x:Name="Box" Width="620" MaxHeight="520" Margin="0,40,0,0" VerticalAlignment="Top" CornerRadius="9" Padding="12"
-                Background="{DynamicResource ApplicationBackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                KeyboardNavigation.TabNavigation="Cycle">
-            <DockPanel>
+    <Grid Background="{DynamicResource ScrimBrush}" DataContext="{Binding Palette}" MouseDown="CloseOnBackdrop">
+        <Grid x:Name="Box" l:Motion.Pop="True" Width="620" MaxHeight="520" Margin="0,40,0,0" VerticalAlignment="Top"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border CornerRadius="12" Background="{DynamicResource ApplicationBackgroundBrush}" Opacity="{DynamicResource GlassTintOpacity}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.28" />
+                </Border.Effect>
+            </Border>
+            <Border CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" />
+            <DockPanel Margin="13">
                 <ui:TextBox x:Name="Query" DockPanel.Dock="Top" FontSize="18" AutomationProperties.AutomationId="Palette_Query"
                             AutomationProperties.Name="{l:T Palette_Hint}" PlaceholderText="{l:T Palette_Hint}"
                             Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="Navigate" />
@@ -24,7 +29,7 @@
                             <Button Style="{StaticResource Flat}" Padding="6" Focusable="False" AutomationProperties.Name="{Binding Title}"
                                     Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
                                 <DockPanel>
-                                    <TextBlock Style="{StaticResource Icon}" Width="30" FontSize="17" Text="{Binding Icon}" />
+                                    <ui:SymbolIcon Width="30" FontSize="18" VerticalAlignment="Center" Symbol="{Binding Icon}" />
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding Note}" />
                                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
                                 </DockPanel>
@@ -33,6 +38,6 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
-        </Border>
+        </Grid>
     </Grid>
 </UserControl>
