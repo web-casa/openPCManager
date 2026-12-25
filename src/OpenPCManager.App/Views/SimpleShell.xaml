@@ -36,10 +36,11 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <ui:TitleBar DockPanel.Dock="Top" Title="{l:T AppTitleSample}" />
+        <ui:TitleBar DockPanel.Dock="Top" Title="{Binding WindowTitle}" />
         <DockPanel x:Name="Nav" DockPanel.Dock="Left" Width="220" Margin="8,4,8,10" LastChildFill="False">
             <StackPanel DockPanel.Dock="Top">
                 <ContentControl Focusable="False" Content="{Binding Home}" ContentTemplate="{StaticResource NavTemplate}" />
+                <ContentControl Focusable="False" Content="{Binding Security}" ContentTemplate="{StaticResource NavTemplate}" />
                 <ItemsControl Focusable="False" ItemsSource="{Binding Modules}" ItemTemplate="{StaticResource NavTemplate}" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Bottom">
@@ -131,6 +132,7 @@
                     </ItemsControl>
                 </StackPanel>
 
+                <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
                 <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
                 <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
                 <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />

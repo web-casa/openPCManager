@@ -24,9 +24,36 @@
       },
       "openpcmanager.core": {
         "type": "Project"
+      },
+      "openpcmanager.windows": {
+        "type": "Project",
+        "dependencies": {
+          "OpenPCManager.Core": "[0.1.0-dev, )",
+          "System.Management": "[11.0.1, )"
+        }
+      },
+      "System.Management": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jHh/AtKO2R9moMhMPHVSXVzF65iJdVHvLS8Fx7o8lGU41iveMNxUR5GPMSNR6BwC5UMcBAExcd8jai7//pYMrA=="
       }
     },
-    "net11.0-windows7.0/win-arm64": {},
-    "net11.0-windows7.0/win-x64": {}
+    "net11.0-windows7.0/win-arm64": {
+      "System.Management": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jHh/AtKO2R9moMhMPHVSXVzF65iJdVHvLS8Fx7o8lGU41iveMNxUR5GPMSNR6BwC5UMcBAExcd8jai7//pYMrA=="
+      }
+    },
+    "net11.0-windows7.0/win-x64": {
+      "System.Management": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jHh/AtKO2R9moMhMPHVSXVzF65iJdVHvLS8Fx7o8lGU41iveMNxUR5GPMSNR6BwC5UMcBAExcd8jai7//pYMrA=="
+      }
+    }
   }
 }

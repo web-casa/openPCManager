@@ -1,6 +1,6 @@
 # openPCManager
 
-开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前是 **1B 界面原型**：只显示示例数据，不扫描也不更改电脑。
+开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前在**阶段 2**：“安全驾驶舱”页读取本机的实际防护状态和资源占用（只读）；其他页面仍是示例数据。程序不更改电脑设置，也不删除文件。
 
 ## 环境
 
@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File tools/ui-smoke.ps1 -Exe artifacts/win-a
 
 ## 开发参数
 
-`--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--settings <文件>`、`--open palette|confirm|result`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`（渲染后退出，不保存设置；画不出模糊和阴影）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
+`--shell Simple|Classic`（页面名称如 `security`、`cleanup`）、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--settings <文件>`、`--open palette|confirm|result`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`（渲染后退出，不保存设置；画不出模糊和阴影）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
 
 用户设置保存在 `%LocalAppData%\openPCManager\settings.json`。
 

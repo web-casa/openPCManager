@@ -22,6 +22,8 @@ public sealed partial class CandidateRow(CleanupCandidate candidate, Action chan
     public partial bool IsSelected { get; set; } = candidate.Risk == Risk.Low;
 
     partial void OnIsSelectedChanged(bool value) => changed();
+
+    public override string ToString() => Name;
 }
 
 public sealed partial class WorkbenchViewModel : ObservableObject

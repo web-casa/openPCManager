@@ -14,8 +14,8 @@
                     AutomationProperties.Name="{Binding Title}"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Page}">
-                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="6,11,6,10" Background="Transparent">
-                    <StackPanel MinWidth="80">
+                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="4,11,4,10" Background="Transparent">
+                    <StackPanel MinWidth="72">
                         <!-- A white disc keeps dark and blue emoji visible on the blue header and in dark mode. -->
                         <Border Width="46" Height="46" CornerRadius="23" Background="#F5FFFFFF" HorizontalAlignment="Center">
                             <Image Style="{StaticResource Emoji}" Width="32" Height="32" HorizontalAlignment="Center" Source="{Binding Emoji}" />
@@ -37,7 +37,7 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{StaticResource BrandBrush}">
             <StackPanel>
-                <ui:TitleBar Title="{l:T AppTitleSample}" Foreground="White" ButtonsForeground="White" />
+                <ui:TitleBar Title="{Binding WindowTitle}" Foreground="White" ButtonsForeground="White" />
                 <ItemsControl x:Name="Tabs" Margin="20,4,20,0" HorizontalAlignment="Left" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
                     <ItemsControl.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
@@ -60,7 +60,7 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="8,3" FontSize="13"
                         AutomationProperties.AutomationId="SwitchShell"
                         Command="{Binding SwitchShellCommand}" Content="{l:T Classic_SwitchToSimple}" />
-                <TextBlock FontSize="13" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{l:T Classic_SampleNote}" />
+                <TextBlock FontSize="13" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding FooterNote}" />
             </DockPanel>
         </Border>
 
@@ -118,6 +118,10 @@
                     </ItemsControl>
                 </StackPanel>
 
+                <StackPanel Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" Text="{Binding PageTitle}" />
+                    <v:CockpitView />
+                </StackPanel>
                 <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
                 <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
 

@@ -1,0 +1,124 @@
+<UserControl x:Class="OpenPCManager.App.Views.CockpitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:l="clr-namespace:OpenPCManager.App"
+             Focusable="False">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="StateIcon" TargetType="ui:SymbolIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Check.State}" Value="Good">
+                    <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Check.State}" Value="Attention">
+                    <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Check.State}" Value="Risk">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel DataContext="{Binding Cockpit}">
+        <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" VerticalAlignment="Center" Margin="12,0,0,0"
+                    AutomationProperties.AutomationId="Cockpit_Refresh" Command="{Binding RefreshCommand}" Content="{l:T Cockpit_Refresh}" />
+            <StackPanel>
+                <TextBlock FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.AutomationId="Cockpit_Summary" Text="{Binding Summary}" />
+                <TextBlock Style="{StaticResource Secondary}" Text="{Binding CheckedAt}" />
+                <TextBlock Style="{StaticResource Secondary}" Text="{l:T Cockpit_ReadOnly}" />
+            </StackPanel>
+        </DockPanel>
+
+        <ItemsControl Focusable="False" Margin="-4,0,-4,10" ItemsSource="{Binding Meters}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="4" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="12,10" Margin="4">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Secondary}" Text="{Binding Name}" />
+                            <TextBlock FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Value}" />
+                            <TextBlock Style="{StaticResource Secondary}" FontSize="12" Text="{Binding Note}" />
+                            <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                         AutomationProperties.Name="{Binding Name}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl Focusable="False" ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8" l:Motion.Enter="True">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Left" Width="34" VerticalAlignment="Center" FontSize="24" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                    Visibility="{Binding HasSettings, Converter={StaticResource Visible}}"
+                                    AutomationProperties.AutomationId="{Binding AutomationId}"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding Settings}" Content="{l:T Cockpit_Open}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <!-- The state is always written out as well; colour is not the only signal. -->
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                    <Run Text="{Binding Name, Mode=OneWay}" />
+                                    <Run Text="·" />
+                                    <Run Text="{Binding State, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource Secondary}" Margin="0,2,0,0" Text="{Binding Detail}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,10,0,4" Text="{l:T Cockpit_Others}" />
+        <ItemsControl Focusable="False" Margin="-4,0" ItemsSource="{Binding Others}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="12,8" Margin="4">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Left" Width="30" VerticalAlignment="Top" FontSize="20" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" AutomationProperties.AutomationId="{Binding AutomationId}">
+                                    <Run Text="{Binding Name, Mode=OneWay}" />
+                                    <Run Text="·" />
+                                    <Run Text="{Binding State, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource Secondary}" FontSize="12" Text="{Binding Detail}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8" Text="{l:T Cockpit_Threats}" />
+        <TextBlock Style="{StaticResource Secondary}" Text="{Binding ThreatNote}" />
+        <ItemsControl Focusable="False" ItemsSource="{Binding Threats}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="0,8">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Secondary}" Margin="12,0,0,0" Text="{Binding Time}" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding Name}" />
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

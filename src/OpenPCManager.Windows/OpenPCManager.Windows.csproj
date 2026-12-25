@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything that talks to Windows. It reads only; nothing here changes the PC. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" />
+    <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
+  </ItemGroup>
+</Project>

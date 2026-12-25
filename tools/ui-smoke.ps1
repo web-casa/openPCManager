@@ -122,6 +122,21 @@ function Send-Key($keys) {
     [Windows.Forms.SendKeys]::SendWait($keys)
     Start-Sleep -Milliseconds 300
 }
+# Reads this PC only. The buttons that open Windows settings are never pressed.
+function Test-Cockpit {
+    Invoke-Id 'Nav_Security'
+    $null = Find-Id 'Cockpit_firewall'
+    Invoke-Id 'Cockpit_Refresh'
+    # The button is disabled while reading; the checks must be reachable again afterwards.
+    Start-Sleep -Milliseconds 500
+    $end = (Get-Date).AddSeconds(30)
+    while (-not (Find-Id 'Cockpit_Refresh').Current.IsEnabled) {
+        if ((Get-Date) -gt $end) { throw 'refresh did not finish' }
+        Start-Sleep -Milliseconds 200
+    }
+    Start-Sleep -Seconds 1
+    $null = Find-Id 'Cockpit_firewall'
+}
 function Complete-Operation($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"
     Invoke-Id 'Overlay_Confirm'
@@ -155,8 +170,13 @@ try {
     Invoke-Id 'Wizard_Home'
     'ok  wizard flow'
 
+    Test-Cockpit
+    'ok  classic security cockpit'
+
     Invoke-Id 'SwitchShell'
     Assert-Setting 'Shell' 'Simple'
+    Test-Cockpit
+    'ok  simple security cockpit'
 
     # Simple: workbench -> preview -> confirm -> result
     Invoke-Id 'Nav_Cleanup'
@@ -183,6 +203,8 @@ try {
         Send-Key '{ESC}'
         Assert-Gone 'Palette_Query'
         Send-Key '^k'
+        # Home, Security, then Cleanup.
+        Send-Key '{DOWN}'
         Send-Key '{DOWN}'
         Send-Key '{ENTER}'
         $null = Find-Id 'Work_Preview'

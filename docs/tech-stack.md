@@ -1,6 +1,6 @@
 # 技术栈
 
-最后更新：2026-12-26（阶段 1B）。版本号取自工程文件和锁文件；标为“计划”的部分**尚未实现**。
+最后更新：2026-12-26（阶段 2，安全驾驶舱）。版本号取自工程文件和锁文件；标为“计划”的部分**尚未实现**。
 
 ## 总览
 
@@ -21,13 +21,14 @@
 ```text
 openPCManager.slnx
 ├─ src/OpenPCManager.Core   net11.0          示例数据、清理方案、批准、设置；不依赖 WPF
+├─ src/OpenPCManager.Windows net11.0-windows Windows 适配层：防护状态、资源占用（只读）
 ├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
-├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core 和 App（测试 ViewModel）
+├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core、Windows 和 App
 ├─ tools/                                    点击测试与窗口截图脚本（PowerShell 5.1）
 └─ docs/、design/                            文档与界面稿
 ```
 
-产品代码的依赖方向只有 `App → Core`。
+依赖方向是 `App → Windows → Core` 和 `App → Core`。Core 定义接口和判断规则，Windows 层只负责读取。
 
 ## 构建配置
 
@@ -48,8 +49,9 @@ openPCManager.slnx
 | .NET 运行时与 WPF | 11.0 | MIT | 自带运行时的发布版包含 |
 | WPF-UI | 4.3.0 | MIT | Fluent 控件、主题、标题栏、图标字体 |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | 属性通知与命令的源码生成 |
+| System.Management | 11.0.1 | MIT | 读取 Defender 的 WMI 接口 |
 | Fluent UI System Icons | 随 WPF-UI | MIT | 功能图标 |
-| Fluent Emoji | 14 张 3D PNG | MIT | 装饰 |
+| Fluent Emoji | 15 张 3D PNG | MIT | 装饰 |
 
 ### 仅测试
 
@@ -78,11 +80,23 @@ openPCManager.slnx
 
 没有使用依赖注入容器、数据库、网络请求或后台服务。
 
+## 安全驾驶舱读取的接口
+
+| 内容 | 接口 |
+|---|---|
+| 杀毒软件列表、安全中心结论 | `IWSCProductList`、`WscGetSecurityProviderHealth` |
+| Defender 状态、设置、拦截记录 | WMI `root\Microsoft\Windows\Defender` |
+| SmartScreen、UAC、安全启动、远程桌面 | 注册表（只读） |
+| 最近一次系统更新 | `Microsoft.Update.AutoUpdate` |
+| 处理器、内存、磁盘、网速 | `GetSystemTimes`、`GlobalMemoryStatusEx`、`DriveInfo`、`NetworkInterface` |
+
+每一项单独读取，失败记为“读不到”。页面可见时每秒采样一次资源占用。能打开的 Windows 设置页是代码里固定的几个地址。
+
 ## 测试与发布
 
 | 项目 | 做法 |
 |---|---|
-| 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core、主要 ViewModel 流程和语言资源一致性 |
+| 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core、主要 ViewModel 流程和语言资源一致性；一项在本机只读执行真实读取 |
 | 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键，`-Stress` 反复切换界面；详见[测试策略](testing.md) |
 | 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1` |
 | 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 156 MB、x64 约 145 MB |

@@ -9,6 +9,7 @@ public static class Emoji
     public static string Gear => Folder + "gear.png";
     public static string Globe => Folder + "globe_with_meridians.png";
     public static string HighVoltage => Folder + "high_voltage.png";
+    public static string Locked => Folder + "locked.png";
     public static string House => Folder + "house.png";
     public static string Magnifier => Folder + "magnifying_glass_tilted_left.png";
     public static string Package => Folder + "package.png";

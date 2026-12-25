@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="AppName" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>openPCManager</value></data>
   <data name="AppTitleSample" xml:space="preserve"><value>openPCManager  ·  示例数据</value></data>
   <data name="Nav_Home" xml:space="preserve"><value>首页</value></data>
   <data name="Nav_Check" xml:space="preserve"><value>体检</value></data>
@@ -188,4 +189,214 @@
   <data name="Palette_PlansNote" xml:space="preserve"><value>保守 {0}，平衡最多 {1}</value></data>
   <data name="Plans_InvalidTarget" xml:space="preserve"><value>请输入大于 0、不超过 100000 的数字</value></data>
   <data name="Report_LeftoverAdminNote" xml:space="preserve"><value>原软件已经卸载；需要管理员权限，默认不勾选</value></data>
+  <data name="Nav_Security" xml:space="preserve">
+    <value>安全</value>
+  </data>
+  <data name="Title_Security" xml:space="preserve">
+    <value>安全驾驶舱</value>
+  </data>
+  <data name="Classic_RealNote" xml:space="preserve">
+    <value>这一页是本机的实际状态，只读取、不修改</value>
+  </data>
+  <data name="Cockpit_ReadOnly" xml:space="preserve">
+    <value>本页读取的是这台电脑的实际状态，不做任何更改。其他页面仍是示例数据。</value>
+  </data>
+  <data name="Cockpit_Reading" xml:space="preserve">
+    <value>正在检查…</value>
+  </data>
+  <data name="Cockpit_Refresh" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Cockpit_CheckedAt" xml:space="preserve">
+    <value>检查时间 {0}</value>
+  </data>
+  <data name="Cockpit_Problems" xml:space="preserve">
+    <value>有 {0} 项建议处理</value>
+  </data>
+  <data name="Cockpit_Fine" xml:space="preserve">
+    <value>读到的项目都正常</value>
+  </data>
+  <data name="Cockpit_Unknown" xml:space="preserve">
+    <value>（{0} 项读不到）</value>
+  </data>
+  <data name="Cockpit_Unreadable" xml:space="preserve">
+    <value>读不到防护状态</value>
+  </data>
+  <data name="Cockpit_Open" xml:space="preserve">
+    <value>打开系统设置</value>
+  </data>
+  <data name="Cockpit_OpenFailed" xml:space="preserve">
+    <value>系统没能打开这个设置页面</value>
+  </data>
+  <data name="Cockpit_Threats" xml:space="preserve">
+    <value>近 30 天的 Defender 拦截记录</value>
+  </data>
+  <data name="Cockpit_NoThreats" xml:space="preserve">
+    <value>没有记录</value>
+  </data>
+  <data name="Cockpit_ThreatsUnknown" xml:space="preserve">
+    <value>读不到记录</value>
+  </data>
+  <data name="Meter_Cpu" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="Meter_Memory" xml:space="preserve">
+    <value>内存</value>
+  </data>
+  <data name="Meter_Disk" xml:space="preserve">
+    <value>系统盘</value>
+  </data>
+  <data name="Meter_Network" xml:space="preserve">
+    <value>网速</value>
+  </data>
+  <data name="State_Good" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="State_Attention" xml:space="preserve">
+    <value>建议处理</value>
+  </data>
+  <data name="State_Risk" xml:space="preserve">
+    <value>有风险</value>
+  </data>
+  <data name="State_Info" xml:space="preserve">
+    <value>可选</value>
+  </data>
+  <data name="State_Unknown" xml:space="preserve">
+    <value>读不到</value>
+  </data>
+  <data name="State_NotApplicable" xml:space="preserve">
+    <value>不适用</value>
+  </data>
+  <data name="Check_antivirus" xml:space="preserve">
+    <value>杀毒软件</value>
+  </data>
+  <data name="Check_signatures" xml:space="preserve">
+    <value>病毒库</value>
+  </data>
+  <data name="Check_firewall" xml:space="preserve">
+    <value>防火墙</value>
+  </data>
+  <data name="Check_pua" xml:space="preserve">
+    <value>流氓软件拦截</value>
+  </data>
+  <data name="Check_smartscreen" xml:space="preserve">
+    <value>下载与程序检查</value>
+  </data>
+  <data name="Check_uac" xml:space="preserve">
+    <value>用户账户控制</value>
+  </data>
+  <data name="Check_updates" xml:space="preserve">
+    <value>系统更新</value>
+  </data>
+  <data name="Check_tamper" xml:space="preserve">
+    <value>防篡改保护</value>
+  </data>
+  <data name="Check_secureboot" xml:space="preserve">
+    <value>安全启动</value>
+  </data>
+  <data name="Check_remotedesktop" xml:space="preserve">
+    <value>远程桌面</value>
+  </data>
+  <data name="Check_network" xml:space="preserve">
+    <value>网络保护</value>
+  </data>
+  <data name="Check_folders" xml:space="preserve">
+    <value>勒索软件防护</value>
+  </data>
+  <data name="Detail_unknown" xml:space="preserve">
+    <value>系统没有提供这项信息，可能需要管理员权限。</value>
+  </data>
+  <data name="Detail_other_antivirus" xml:space="preserve">
+    <value>当前由 {0} 防护，这项 Defender 设置不起作用。</value>
+  </data>
+  <data name="Detail_antivirus_on" xml:space="preserve">
+    <value>{0} 正在运行。</value>
+  </data>
+  <data name="Detail_antivirus_healthy" xml:space="preserve">
+    <value>系统报告杀毒防护正常。</value>
+  </data>
+  <data name="Detail_antivirus_off" xml:space="preserve">
+    <value>没有正在运行的杀毒软件。</value>
+  </data>
+  <data name="Detail_antivirus_realtime_off" xml:space="preserve">
+    <value>Defender 实时防护已关闭。</value>
+  </data>
+  <data name="Detail_signatures_days" xml:space="preserve">
+    <value>{0} 天前更新</value>
+  </data>
+  <data name="Detail_signatures_current" xml:space="preserve">
+    <value>杀毒软件报告病毒库是最新的。</value>
+  </data>
+  <data name="Detail_signatures_old" xml:space="preserve">
+    <value>杀毒软件报告病毒库已过期。</value>
+  </data>
+  <data name="Detail_firewall_on" xml:space="preserve">
+    <value>系统报告防火墙正常。</value>
+  </data>
+  <data name="Detail_firewall_off" xml:space="preserve">
+    <value>防火墙未开启或有问题。</value>
+  </data>
+  <data name="Detail_pua_on" xml:space="preserve">
+    <value>捆绑软件和流氓软件会被拦截。</value>
+  </data>
+  <data name="Detail_pua_audit" xml:space="preserve">
+    <value>目前只记录流氓和捆绑软件，不拦截。</value>
+  </data>
+  <data name="Detail_pua_off" xml:space="preserve">
+    <value>目前不拦截流氓和捆绑软件。</value>
+  </data>
+  <data name="Detail_smartscreen_on" xml:space="preserve">
+    <value>下载的程序运行前会被检查。</value>
+  </data>
+  <data name="Detail_smartscreen_off" xml:space="preserve">
+    <value>下载的程序运行前不做检查。</value>
+  </data>
+  <data name="Detail_uac_on" xml:space="preserve">
+    <value>程序修改系统前会先征求同意。</value>
+  </data>
+  <data name="Detail_uac_off" xml:space="preserve">
+    <value>程序可以不经同意修改系统。</value>
+  </data>
+  <data name="Detail_updates_days" xml:space="preserve">
+    <value>上次安装更新是 {0} 天前</value>
+  </data>
+  <data name="Detail_tamper_on" xml:space="preserve">
+    <value>其他程序不能关闭 Defender。</value>
+  </data>
+  <data name="Detail_tamper_off" xml:space="preserve">
+    <value>其他程序有可能关闭 Defender。</value>
+  </data>
+  <data name="Detail_secureboot_on" xml:space="preserve">
+    <value>开机时只加载经过签名的启动程序。</value>
+  </data>
+  <data name="Detail_secureboot_off" xml:space="preserve">
+    <value>安全启动未开启，需要在主板固件里设置。</value>
+  </data>
+  <data name="Detail_remotedesktop_on" xml:space="preserve">
+    <value>别人可以通过网络登录这台电脑，不用的话建议关闭。</value>
+  </data>
+  <data name="Detail_remotedesktop_off" xml:space="preserve">
+    <value>未开启远程登录。</value>
+  </data>
+  <data name="Detail_network_on" xml:space="preserve">
+    <value>会阻止访问危险网站。</value>
+  </data>
+  <data name="Detail_network_off" xml:space="preserve">
+    <value>系统默认不开启；开启后个别正常连接可能被拦。</value>
+  </data>
+  <data name="Detail_folders_on" xml:space="preserve">
+    <value>不受信任的程序不能改动你的文档。</value>
+  </data>
+  <data name="Detail_folders_off" xml:space="preserve">
+    <value>系统默认不开启；开启后部分软件可能无法保存文件。</value>
+  </data>
+  <data name="Cockpit_Others" xml:space="preserve">
+    <value>其他检查项</value>
+  </data>
+  <data name="Detail_signatures_today" xml:space="preserve">
+    <value>今天已更新</value>
+  </data>
+  <data name="Detail_updates_today" xml:space="preserve">
+    <value>今天安装过更新</value>
+  </data>
 </root>

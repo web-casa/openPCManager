@@ -47,4 +47,6 @@ public sealed partial class CheckRow : ObservableObject
     public partial bool IsChecked { get; set; }
 
     partial void OnIsCheckedChanged(bool value) => _changed();
+
+    public override string ToString() => Title;
 }

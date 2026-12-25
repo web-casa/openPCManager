@@ -8,6 +8,7 @@
     <SolidColorBrush x:Key="FreeBrush" Color="#40808890" />
     <SolidColorBrush x:Key="GoodBrush" Color="#1E9E34" />
     <SolidColorBrush x:Key="WarnBrush" Color="#C98600" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#D13438" />
 
     <Style x:Key="Emoji" TargetType="Image">
         <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />

@@ -4,7 +4,10 @@ using OpenPCManager.Core;
 
 namespace OpenPCManager.App.ViewModels;
 
-public sealed record ResultLine(string Name, string SizeText);
+public sealed record ResultLine(string Name, string SizeText)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>
 /// The one confirm-then-execute path shared by every flow. In this prototype

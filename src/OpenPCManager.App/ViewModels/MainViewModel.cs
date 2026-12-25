@@ -6,7 +6,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Cleanup, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
+public enum Page { Home, Security, Cleanup, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string emoji, string title, string status) : ObservableObject
 {
@@ -19,9 +19,14 @@ public sealed partial class NavItem(Page page, SymbolRegular icon, string emoji,
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
+
+    public override string ToString() => Title;
 }
 
-public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Emoji);
+public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Emoji)
+{
+    public override string ToString() => Text;
+}
 
 public sealed record Choice<T>(T Value, string Label)
 {
@@ -35,8 +40,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly Action _rebuild;
 
-    public MainViewModel(HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start)
+    public MainViewModel(
+        HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter)
     {
+        Cockpit = new(security, meter);
         Snapshot = snapshot;
         _settings = settings;
         _rebuild = rebuild;
@@ -51,10 +58,11 @@ public sealed partial class MainViewModel : ObservableObject
         ];
         Home = new(Page.Home, SymbolRegular.Home24, Emoji.House, Loc.Get("Nav_Home"), "");
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Emoji.Stethoscope, Loc.Get("Nav_Check"), "");
+        Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Emoji.Locked, Loc.Get("Nav_Security"), "");
         History = new(Page.History, SymbolRegular.History24, Emoji.Scroll, Loc.Get("Nav_History"), "");
         SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Emoji.Gear, Loc.Get("Nav_Settings"), "");
 
-        ClassicTabs = [CheckTab, .. Modules, History, SettingsItem];
+        ClassicTabs = [CheckTab, Security, .. Modules, History, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Workbench = new(Overlay);
         Plans = new(Overlay);
@@ -64,6 +72,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public OverlayViewModel Overlay { get; } = new();
+    public CockpitViewModel Cockpit { get; }
     public WorkbenchViewModel Workbench { get; }
     public PlansViewModel Plans { get; }
     public ReportViewModel Report { get; }
@@ -88,6 +97,7 @@ public sealed partial class MainViewModel : ObservableObject
     public HealthSnapshot Snapshot { get; }
     public NavItem Home { get; }
     public NavItem CheckTab { get; }
+    public NavItem Security { get; }
     public NavItem History { get; }
     public NavItem SettingsItem { get; }
     public IReadOnlyList<NavItem> Modules { get; }
@@ -113,6 +123,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsHome => CurrentPage == Page.Home;
     public bool IsSettings => CurrentPage == Page.Settings;
+    public bool IsSecurity => CurrentPage == Page.Security;
+    // The security page shows this PC; every other page is still sample data.
+    public string WindowTitle => Loc.Get(IsSecurity ? "AppTitle" : "AppTitleSample");
+    public string FooterNote => Loc.Get(IsSecurity ? "Classic_RealNote" : "Classic_SampleNote");
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
     // The classic interface shows cleanup as the large-text checklist, not the workbench.
@@ -123,7 +137,7 @@ public sealed partial class MainViewModel : ObservableObject
     public string PageTitle => Loc.Get("Title_" + CurrentPage);
     public string PageEmoji => AllItems.FirstOrDefault(i => i.Page == CurrentPage)?.Emoji ?? Emoji.Sparkles;
 
-    private IEnumerable<NavItem> AllItems => [Home, .. Modules, History, SettingsItem];
+    private IEnumerable<NavItem> AllItems => [Home, Security, .. Modules, History, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
     [
         new(ShellMode.Simple, Loc.Get("Shell_Simple")),

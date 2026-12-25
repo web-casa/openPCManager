@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
+using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
 
 namespace OpenPCManager.App;
@@ -66,7 +67,7 @@ public partial class App : Application
         }
         else
         {
-            _main = new MainViewModel(HealthSnapshot.Sample, _settings, Rebuild, _page);
+            _main = new MainViewModel(HealthSnapshot.Sample, _settings, Rebuild, _page, new SecurityReader(), new SystemMeter());
             next = new MainWindow { DataContext = _main };
         }
 
