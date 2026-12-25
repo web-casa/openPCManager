@@ -79,15 +79,35 @@
                     </Setter.Value>
                 </Setter>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                <Setter TargetName="Frame" Property="BorderThickness" Value="2" />
-            </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
+    <!-- Focus rings. WPF draws these only for keyboard users, never after a mouse click.
+         They sit just outside the button, so they contrast with the page rather than the button. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2" RadiusX="8" RadiusY="8" StrokeThickness="2" Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- For buttons on the brand-coloured header. -->
+    <Style x:Key="FocusRingOnBrand">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2" RadiusX="8" RadiusY="8" StrokeThickness="2" Stroke="White" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Flat" TargetType="Button">
         <Setter Property="Template" Value="{StaticResource FlatTemplate}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />

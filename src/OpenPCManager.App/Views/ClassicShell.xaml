@@ -9,13 +9,17 @@
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="TabTemplate">
             <Button Style="{StaticResource Flat}" Padding="0" Margin="0,0,4,0" VerticalContentAlignment="Stretch"
+                    FocusVisualStyle="{StaticResource FocusRingOnBrand}"
                     AutomationProperties.AutomationId="{Binding AutomationId}"
                     AutomationProperties.Name="{Binding Title}"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Page}">
                 <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="6,11,6,10" Background="Transparent">
                     <StackPanel MinWidth="80">
-                        <Image Style="{StaticResource Emoji}" Width="36" Height="36" HorizontalAlignment="Center" Source="{Binding Emoji}" />
+                        <!-- A white disc keeps dark and blue emoji visible on the blue header and in dark mode. -->
+                        <Border Width="46" Height="46" CornerRadius="23" Background="#F5FFFFFF" HorizontalAlignment="Center">
+                            <Image Style="{StaticResource Emoji}" Width="32" Height="32" HorizontalAlignment="Center" Source="{Binding Emoji}" />
+                        </Border>
                         <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" Text="{Binding Title}" />
                     </StackPanel>
                 </Border>

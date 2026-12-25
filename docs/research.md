@@ -27,6 +27,42 @@
 
 只用解析、检测和路径展开。不用它的默认勾选、`AnalyzeAsync` 和 `CleanAsync`。它的解析器忽略不认识的字段，需要在外层检查并停用整条规则。
 
+## 安全能力参考（2026-12-26，读过部分源码，未运行）
+
+### [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security)（MIT）
+
+WinUI 3 应用，x64 和 ARM64，维护活跃（约 4,900 星）。加固项是 JSON 数据：两百多条，含注册表位置、目标值和微软文档链接。
+
+- **可借鉴：** 数据化的规则格式；应用、验证、撤销三件套；逐条附官方依据。
+- **不能照搬：** 它面向高安全场景，整套用在家用电脑上需要逐条挑选。撤销是删除该值或写回预设默认值（`RegistryManager/Manager.cs`），**不记录原值**；我们要先记录原值再改。
+- **用法：** 不能当库引用，按条挑选规则数据，记入 `THIRD-PARTY-NOTICES.md`。
+
+### [Scan-the-computer-for-viruses](https://github.com/yuchen0x1/Scan-the-computer-for-viruses)（MIT）
+
+C#/.NET 10 WPF，2026-11 创建，2 星，发布版为 x64。查杀靠 Microsoft Defender，另有少量启发式脚本规则；“实时防护”是监视启动位置和轮询，只提示不拦截。
+
+- **可借鉴：** 检查项清单；读不到的项目不计分、不默认显示安全；如实声明检测能力。
+- **不要照搬：**
+  - 禁用注册表启动项是在同一个 `Run` 键里给值改名（`WindowsStartupManager.cs`）。`Run` 键下的值无论叫什么都会执行，所以**读代码判断该禁用无效**（未实机验证）。
+  - 启动文件夹项禁用后，界面上无法恢复。
+  - 通过 `powershell -ExecutionPolicy Bypass -EncodedCommand` 调用系统接口，这种用法容易被安全软件当作可疑行为。我们直接用 WMI 和系统接口。
+
+### 与 360 安全卫士、火绒的差距
+
+| 能力 | 本项目的做法 | 能否做到 |
+|---|---|---|
+| 清理、启动项、卸载、残留、右键菜单、弹窗记录 | 自己实现 | 能 |
+| 病毒扫描 | 调用 Defender | 能（依赖 Defender） |
+| 流氓软件安装拦截 | 开启 Defender 的 PUA 防护 | 能（依赖 Defender） |
+| 系统加固、安全体检 | 读取和设置 Windows 自带防护 | 能（改动需管理员） |
+| 自研查杀引擎、行为拦截、自我保护 | — | **当前做不到** |
+
+做不到的原因：事前拦截需要内核驱动，或 [Windows endpoint security platform](https://learn.microsoft.com/en-us/windows/win32/wesp/windows-endpoint-security-platform-portal)。后者首个版本只向 [Microsoft Virus Initiative](https://learn.microsoft.com/en-us/defender-xdr/virus-initiative-criteria) 成员开放，并要求 Azure Artifact Signing；加入该计划需要已发布的防护产品和独立实验室认证。
+
+装有 360 或火绒时，Defender 通常会让出实时防护，相关功能要先识别当前由谁防护。
+
+[PUA 防护](https://learn.microsoft.com/en-us/defender-endpoint/detect-block-potentially-unwanted-apps-microsoft-defender-antivirus)在未接入企业管理的电脑上默认是审核模式：只记录，不拦截。本机实测为审核模式，网络保护、受控文件夹访问和 ASR 规则均未开启，篡改防护开启。篡改防护是否影响程序修改这些设置，尚未验证。
+
 ## 技术选型
 
 - **.NET 11：** 与 .NET 10 终止支持日期相同（2028-11-14）。注意 .NET 11 对 x64 处理器的最低指令集要求提高到 x86-64-v2。
