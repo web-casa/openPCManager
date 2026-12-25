@@ -2,6 +2,9 @@ namespace OpenPCManager.Core;
 
 public enum IssueKind { LowDiskSpace, SlowStartup, Leftovers }
 
+/// <summary>The score told as weather. There is deliberately no storm: nothing here is meant to scare.</summary>
+public enum Weather { Clear, Fair, Overcast }
+
 public sealed record HealthIssue(IssueKind Kind, int Deduction);
 
 /// <summary>
@@ -23,6 +26,11 @@ public sealed record HealthSnapshot(
 {
     public int Score => Math.Clamp(100 - Issues.Sum(i => i.Deduction), 0, 100);
 
+    public Weather Weather => WeatherFor(Score);
+
+    public static Weather WeatherFor(int score) =>
+        score >= 90 ? Weather.Clear : score >= 60 ? Weather.Fair : Weather.Overcast;
+
     public double OtherUsedGb => DiskTotalGb - DiskFreeGb - CleanableGb - NeedsReviewGb;
 
     /// <summary>Fixed demo data. Nothing is read from the real machine.</summary>
@@ -31,12 +39,12 @@ public sealed record HealthSnapshot(
         DiskFreeGb: 8.4,
         CleanableGb: SampleCatalog.TotalOf(Risk.Low),
         NeedsReviewGb: SampleCatalog.TotalOf(Risk.Review),
-        StartupEnabled: 14,
+        StartupEnabled: SampleLists.Startup.Count,
         StartupSuggested: SampleCatalog.Startup.Count,
         InstalledApps: 86,
         Leftovers: SampleCatalog.Leftovers.Count,
-        BackgroundApps: 4,
-        BackgroundMemoryGb: 2.1,
+        BackgroundApps: SampleLists.BackgroundApps.Count,
+        BackgroundMemoryGb: Math.Round(SampleLists.BackgroundApps.Sum(a => a.MemoryGb), 1),
         Issues:
         [
             new(IssueKind.LowDiskSpace, 10),

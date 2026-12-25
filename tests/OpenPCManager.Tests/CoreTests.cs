@@ -7,6 +7,55 @@ namespace OpenPCManager.Tests;
 
 public sealed class CoreTests
 {
+    // Something else reading the file for a moment must not lose the user's choice.
+    [Fact]
+    public void Saving_waits_for_a_reader_to_let_go_of_the_file()
+    {
+        var folder = Directory.CreateTempSubdirectory("openpcmanager-test-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            var store = new SettingsStore(path);
+            Assert.True(store.Save(new AppSettings { Shell = ShellMode.Classic }));
+
+            var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var release = new Thread(() =>
+            {
+                Thread.Sleep(150);
+                reader.Dispose();
+            });
+            release.Start();
+            var saved = store.Save(new AppSettings { Shell = ShellMode.Simple });
+            release.Join();
+
+            Assert.True(saved);
+            Assert.Equal(ShellMode.Simple, store.Load().Shell);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Saving_reports_failure_when_the_file_stays_locked()
+    {
+        var folder = Directory.CreateTempSubdirectory("openpcmanager-test-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            var store = new SettingsStore(path);
+            Assert.True(store.Save(new AppSettings()));
+            using var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            Assert.False(store.Save(new AppSettings { Shell = ShellMode.Simple }));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void Score_is_100_minus_the_visible_deductions()
     {

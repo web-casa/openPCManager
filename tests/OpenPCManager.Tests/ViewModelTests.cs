@@ -131,9 +131,15 @@ public sealed class ViewModelTests
     {
         var keys = SampleCatalog.Candidates.SelectMany(c => new[] { "Item_" + c.Id, "Impact_" + c.Id })
             .Concat(SampleCatalog.Leftovers.Select(e => "Leftover_" + e.Id))
-            .Concat(SampleCatalog.Startup.Select(e => "Startup_" + e.Id))
+            .Concat(SampleLists.Startup.Select(s => "App_" + s.Id))
+            .Concat(SampleLists.Apps.Select(a => "App_" + a.Id))
+            .Concat(SampleLists.BackgroundApps.Select(a => "App_" + a.Id))
+            .Concat(SampleLists.History.Select(h => "History_" + h.Id))
+            .Concat(Enum.GetNames<StartupImpact>().Select(i => "StartupImpact_" + i))
+            .Concat(Enum.GetNames<StartupSource>().Select(s => "StartupSource_" + s))
+            .Concat(Enum.GetNames<Weather>().Select(w => "Weather_" + w))
             .Concat(Enum.GetNames<Page>().Select(p => "Title_" + p))
-            .Concat(Enum.GetNames<Risk>().Select(r => "Risk_" + r));
+            .Concat(Enum.GetNames<Risk>().SelectMany(r => new[] { "Risk_" + r, "Group_" + r }));
 
         Assert.All(keys, key => Assert.NotEqual(key, Loc.Get(key)));
     }

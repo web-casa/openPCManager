@@ -3,35 +3,66 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:c="clr-namespace:OpenPCManager.App.Controls"
              Focusable="False">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </UserControl.Resources>
     <Grid Background="{DynamicResource ScrimBrush}" DataContext="{Binding Palette}" MouseDown="CloseOnBackdrop">
-        <Grid x:Name="Box" l:Motion.Pop="True" Width="620" MaxHeight="520" Margin="0,40,0,0" VerticalAlignment="Top"
+        <Grid x:Name="Box" l:Motion.Pop="True" MaxWidth="620" MaxHeight="560" Margin="40,40,40,20" VerticalAlignment="Top"
               KeyboardNavigation.TabNavigation="Cycle">
-            <Border CornerRadius="12" Background="{DynamicResource ApplicationBackgroundBrush}" Opacity="{DynamicResource GlassTintOpacity}">
+            <Border CornerRadius="16" Background="{DynamicResource SurfaceBrush}" Opacity="{DynamicResource GlassTintOpacity}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.28" />
+                    <DropShadowEffect BlurRadius="48" ShadowDepth="14" Direction="270" Opacity="0.3" />
                 </Border.Effect>
             </Border>
-            <Border CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" />
-            <DockPanel Margin="13">
-                <ui:TextBox x:Name="Query" DockPanel.Dock="Top" FontSize="18" AutomationProperties.AutomationId="Palette_Query"
-                            AutomationProperties.Name="{l:T Palette_Hint}" PlaceholderText="{l:T Palette_Hint}"
-                            Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="Navigate" />
-                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Secondary}" Margin="6,12" Text="{l:T Palette_Empty}"
+            <DockPanel Margin="12,14,12,12">
+                <DockPanel DockPanel.Dock="Top" Margin="10,0,0,0">
+                    <ui:SymbolIcon Width="34" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource InkSoftBrush}" Symbol="Search24" />
+                    <!-- The field has no frame of its own: the whole panel is the field. -->
+                    <Grid>
+                        <TextBlock Style="{StaticResource Secondary}" FontSize="19" FontWeight="Light" VerticalAlignment="Center" Margin="5,0,0,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                   Text="{l:T Palette_Hint}" Visibility="{Binding IsBlank, Converter={StaticResource Visible}}" />
+                        <TextBox x:Name="Query" Padding="0" FontSize="19" FontWeight="Light" VerticalAlignment="Center" AutomationProperties.AutomationId="Palette_Query" AutomationProperties.Name="{l:T Palette_Hint}"
+                                 Foreground="{DynamicResource InkBrush}" CaretBrush="{DynamicResource BrandInkBrush}"
+                                 Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="Navigate">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <ScrollViewer x:Name="PART_ContentHost" Margin="2,8" Focusable="False" VerticalScrollBarVisibility="Hidden" />
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+                    </Grid>
+                </DockPanel>
+                <Rectangle DockPanel.Dock="Top" Height="1" Margin="-12,10,-12,8" Fill="{DynamicResource LineBrush}" />
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="12,10,0,0" Text="{l:T Palette_Keys}" xml:space="preserve" />
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Secondary}" Margin="12" Text="{l:T Palette_Empty}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
-                <ListBox x:Name="Results" Margin="0,8,0,0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
-                         AutomationProperties.AutomationId="Palette_Results" PreviewKeyDown="Navigate" ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex}"
-                         ItemContainerStyle="{StaticResource Row}">
+                <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.AutomationId="Palette_Results" PreviewKeyDown="Navigate" ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
+                            <Setter Property="Padding" Value="0" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Button Style="{StaticResource Flat}" Padding="6" Focusable="False" AutomationProperties.Name="{Binding Title}"
+                            <Button Style="{StaticResource Flat}" c:Hover.Fill="Transparent" Padding="12,9" Focusable="False" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Note}"
                                     Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
                                 <DockPanel>
-                                    <ui:SymbolIcon Width="30" FontSize="18" VerticalAlignment="Center" Symbol="{Binding Icon}" />
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding Note}" />
+                                    <ui:SymbolIcon Width="34" HorizontalAlignment="Left" FontSize="20" VerticalAlignment="Center" Foreground="{DynamicResource BrandInkBrush}" Symbol="{Binding Icon}" />
+                                    <!-- Only the row that Enter would run explains itself. -->
+                                    <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Note}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
                                 </DockPanel>
                             </Button>
@@ -39,6 +70,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
+            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" IsHitTestVisible="False" />
         </Grid>
     </Grid>
 </UserControl>

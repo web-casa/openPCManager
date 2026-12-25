@@ -3,31 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:c="clr-namespace:OpenPCManager.App.Controls"
              xmlns:v="clr-namespace:OpenPCManager.App.Views"
              FontSize="15">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="TabTemplate">
-            <Button Style="{StaticResource Flat}" Padding="0" Margin="0,0,4,0" VerticalContentAlignment="Stretch"
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="2,0" VerticalContentAlignment="Stretch" c:Hover.Fill="#1FFFFFFF"
                     FocusVisualStyle="{StaticResource FocusRingOnBrand}"
                     AutomationProperties.AutomationId="{Binding AutomationId}"
                     AutomationProperties.Name="{Binding Title}"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Page}">
-                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="4,11,4,10" Background="Transparent">
-                    <StackPanel MinWidth="72">
-                        <!-- A white disc keeps dark and blue emoji visible on the blue header and in dark mode. -->
-                        <Border Width="46" Height="46" CornerRadius="23" Background="#F5FFFFFF" HorizontalAlignment="Center">
-                            <Image Style="{StaticResource Emoji}" Width="32" Height="32" HorizontalAlignment="Center" Source="{Binding Emoji}" />
-                        </Border>
-                        <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" Text="{Binding Title}" />
-                    </StackPanel>
-                </Border>
+                <StackPanel MinWidth="76" Margin="4,9,4,9">
+                    <!-- The icons are blue like the sky, so each sits on a white disc. -->
+                    <Border Width="46" Height="46" CornerRadius="23" Background="#F7FFFFFF" HorizontalAlignment="Center">
+                        <Image Style="{StaticResource Art}" Width="33" Height="33" HorizontalAlignment="Center" Source="{Binding Picture}" />
+                    </Border>
+                    <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" Text="{Binding Title}" />
+                </StackPanel>
             </Button>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter TargetName="Tab" Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
-                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -35,29 +32,78 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource BrandBrush}">
+        <!-- One sky runs behind the window buttons, the tabs and, on the first page, the result. -->
+        <Grid x:Name="Header" DockPanel.Dock="Top" ClipToBounds="True">
+            <Canvas x:Name="SkyHost">
+                <c:SkyScene x:Name="Sky" Weather="{Binding Weather}" Shade="0.65" Veil="0.74" />
+            </Canvas>
             <StackPanel>
-                <ui:TitleBar Title="{Binding WindowTitle}" Foreground="White" ButtonsForeground="White" />
-                <ItemsControl x:Name="Tabs" Margin="20,4,20,0" HorizontalAlignment="Left" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
-                    <ItemsControl.LayoutTransform>
+                <ui:TitleBar Title="{Binding WindowTitle}" Foreground="White" ButtonsForeground="White">
+                    <ui:TitleBar.Icon>
+                        <ui:ImageIcon Source="/Assets/AppIcon.ico" />
+                    </ui:TitleBar.Icon>
+                </ui:TitleBar>
+                <Grid x:Name="Tabs" Margin="22,2,22,12" HorizontalAlignment="Left">
+                    <Grid.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
-                    </ItemsControl.LayoutTransform>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <!-- One row at every size; long labels wrap inside their tab. -->
-                            <UniformGrid Rows="1" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
+                    </Grid.LayoutTransform>
+                    <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=TabItems}" CornerRadius="12" Background="#2EFFFFFF" BorderBrush="#4DFFFFFF" BorderThickness="1" />
+                    <ItemsControl x:Name="TabItems" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <!-- One row at every size; long labels wrap inside their tab. -->
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </Grid>
 
-        <Border x:Name="Footer" DockPanel.Dock="Bottom" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="24,7">
+                <Grid x:Name="Hero" MinHeight="270" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
+                    <Grid.LayoutTransform>
+                        <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
+                    </Grid.LayoutTransform>
+                    <Grid MaxWidth="1040" Margin="48,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel l:Motion.Enter="True" VerticalAlignment="Center" Margin="0,0,32,34" TextElement.Foreground="White">
+                            <TextBlock TextWrapping="Wrap">
+                                <Run Text="{l:T Weather_Label}" /><Run Text=" · " /><Run Text="{Binding WeatherText, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock FontSize="31" FontWeight="Light" Margin="-1,6,0,0" TextWrapping="Wrap" Text="{Binding ScoreTitle}" />
+                            <WrapPanel Margin="0,20,0,0">
+                                <Button Style="{StaticResource OnSky}" FontSize="19" Padding="46,12" Margin="0,0,12,8"
+                                        AutomationProperties.AutomationId="Classic_Optimize"
+                                        Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Report}"
+                                        Content="{l:T Classic_Optimize}" />
+                                <Button Style="{StaticResource OnSkyGlass}" Margin="0,0,0,8" Padding="20,12"
+                                        AutomationProperties.AutomationId="Classic_Wizard"
+                                        Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Wizard}"
+                                        Content="{l:T Wizard_Entry}" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <Grid x:Name="Arc" Grid.Column="1" Width="380" Height="212" VerticalAlignment="Top" Margin="0,2,0,0" ToolTip="{l:T Weather_Explain}" Background="Transparent">
+                            <c:SunPath Score="{Binding Score}" />
+                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6" TextElement.Foreground="White">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:CountText FontSize="84" FontWeight="Light" LineStackingStrategy="BlockLineHeight" LineHeight="92" Value="{Binding Score}" AutomationProperties.Name="{Binding ScoreName}" />
+                                    <TextBlock VerticalAlignment="Bottom" Margin="6,0,0,17" Text="{l:T Classic_ScoreUnit}" />
+                                </StackPanel>
+                                <TextBlock HorizontalAlignment="Center" FontSize="13" Margin="0,-4,0,0" Text="{l:T Classic_CheckedAt}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Border x:Name="Footer" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}" Padding="24,5">
             <Border.LayoutTransform>
                 <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
             </Border.LayoutTransform>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="8,3" FontSize="13"
+                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="10,5" FontSize="13"
                         AutomationProperties.AutomationId="SwitchShell"
                         Command="{Binding SwitchShellCommand}" Content="{l:T Classic_SwitchToSimple}" />
                 <TextBlock FontSize="13" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding FooterNote}" />
@@ -65,77 +111,36 @@
         </Border>
 
         <Grid x:Name="Body">
-        <Grid.LayoutTransform>
-            <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
-        </Grid.LayoutTransform>
-        <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}">
-            <StackPanel Margin="80,26,80,20">
-                <StackPanel Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
-                    <DockPanel Margin="0,6,0,26">
-                        <Grid l:Motion.Pop="True" DockPanel.Dock="Left" Width="190" Height="190" Margin="0,0,46,0">
-                            <v:ScoreRing Score="{Binding Score}" />
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock FontSize="60" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding Score}" />
-                                <TextBlock HorizontalAlignment="Center" Text="{l:T Classic_ScoreUnit}" />
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ScoreTitle}" />
-                            <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,20" Text="{l:T Classic_CheckedAt}" />
-                            <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" FontSize="20" FontWeight="SemiBold" Padding="44,12"
-                                    AutomationProperties.AutomationId="Classic_Optimize"
-                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Report}"
-                                    Content="{l:T Classic_Optimize}" />
-                            <Button Style="{StaticResource Flat}" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="4"
-                                    AutomationProperties.AutomationId="Classic_Wizard"
-                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Wizard}"
-                                    Content="{l:T Wizard_Entry}" />
-                        </StackPanel>
-                    </DockPanel>
-
-                    <ItemsControl Focusable="False" ItemsSource="{Binding Issues}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border l:Motion.Enter="True" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="4,9">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="44" />
-                                            <ColumnDefinition />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Image Style="{StaticResource Emoji}" Width="30" Height="30" HorizontalAlignment="Left" Source="{Binding Emoji}" />
-                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
-                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
-                                        <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="90"
-                                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <StackPanel Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}">
-                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" Text="{Binding PageTitle}" />
-                    <v:CockpitView />
-                </StackPanel>
-                <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
-                <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
-
-                <StackPanel l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}">
-                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
-                    <v:SettingsView />
-                </StackPanel>
-
-                <StackPanel l:Motion.Enter="True" Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}">
-                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
-                    <v:PlaceholderView />
-                </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            <Grid.LayoutTransform>
+                <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
+            </Grid.LayoutTransform>
+            <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
+            <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
+            <v:PagesView Margin="0,8,0,0" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
+                <ItemsControl MaxWidth="1040" Margin="28,10" Focusable="False" ItemsSource="{Binding Issues}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border l:Motion.Enter="True" Style="{StaticResource Line}" Padding="20,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Left" Source="{Binding Picture}" />
+                                    <TextBlock Grid.Column="1" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,20,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
+                                    <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="96"
+                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
     </DockPanel>
 </UserControl>

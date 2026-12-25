@@ -4,13 +4,14 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>openPCManager</AssemblyName>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="WPF-UI" />
-    <Resource Include="Assets\Emoji\*.png" />
+    <Resource Include="Assets\AppIcon.ico;Assets\Icons\*.png;Assets\Sky\*.jpg;Assets\Steps\*.jpg" />
     <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
     <ProjectReference Include="..\OpenPCManager.Windows\OpenPCManager.Windows.csproj" />

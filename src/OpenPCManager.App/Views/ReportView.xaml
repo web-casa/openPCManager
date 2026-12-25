@@ -2,53 +2,55 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:c="clr-namespace:OpenPCManager.App.Controls"
              Focusable="False">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
-    </UserControl.Resources>
     <DockPanel DataContext="{Binding Report}">
-        <Border DockPanel.Dock="Top" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="40,16">
-            <StackPanel>
-                <TextBlock FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Heading}" />
-                <TextBlock FontSize="16" TextWrapping="Wrap" Text="{l:T Report_Subtitle}" />
-            </StackPanel>
-        </Border>
-        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="40,12">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" FontSize="18" Padding="28,11" AutomationProperties.AutomationId="Report_Process"
+        <!-- The total and the one action stay in view while the list scrolls. -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}">
+            <DockPanel MaxWidth="1040" Margin="36,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" FontSize="18" Padding="30,11" AutomationProperties.AutomationId="Report_Process"
                         Command="{Binding ProcessCommand}" Content="{l:T Report_Process}" />
-                <CheckBox DockPanel.Dock="Right" Margin="0,0,20,0" AutomationProperties.AutomationId="Report_Details"
+                <CheckBox DockPanel.Dock="Right" Margin="16,0,24,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Report_Details"
                           IsChecked="{Binding ShowDetails}" Content="{l:T Report_Details}" />
-                <TextBlock FontSize="18" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding TotalText}" />
+                <TextBlock FontSize="24" FontWeight="Light" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding TotalText}" />
             </DockPanel>
         </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl Focusable="False" Margin="40,0" ItemsSource="{Binding Rows}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border l:Motion.Enter="True" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="0,10">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding SizeText}" />
-                                <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Title}" VerticalContentAlignment="Center">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel MaxWidth="1040" Margin="36,26,36,24">
+                <c:PageHeader Title="{Binding Heading}" Subtitle="{l:T Report_Subtitle}" Margin="0,0,0,18" />
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" l:Motion.Enter="True">
                                     <DockPanel>
-                                    <Image Style="{StaticResource Emoji}" Width="32" Height="32" Margin="8,0,4,0" Source="{Binding Emoji}" />
-                                    <StackPanel Margin="8,0">
-                                        <TextBlock FontSize="17" TextWrapping="Wrap" Text="{Binding Title}" />
-                                        <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" />
-                                        <TextBlock x:Name="Details" Style="{StaticResource Secondary}" FontSize="13" Margin="0,4,0,0" Text="{Binding Details}" Visibility="Collapsed" />
-                                    </StackPanel>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Figure}" FontSize="18" Text="{Binding SizeText}" />
+                                        <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Title}" VerticalContentAlignment="Center" Margin="-10,0,0,0">
+                                            <DockPanel>
+                                                <Image Style="{StaticResource Art}" Width="38" Height="38" Margin="10,0,6,0" Source="{Binding Picture}" />
+                                                <StackPanel Margin="10,0">
+                                                    <TextBlock FontSize="17" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                    <TextBlock Style="{StaticResource Secondary}" Margin="0,2,0,0" Text="{Binding Note}" />
+                                                    <TextBlock x:Name="Details" Style="{StaticResource Mono}" Margin="0,8,0,2" LineHeight="20" Text="{Binding Details}" Visibility="Collapsed" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </CheckBox>
                                     </DockPanel>
-                                </CheckBox>
-                            </DockPanel>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
-                                <Setter TargetName="Details" Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                                            <Condition Binding="{Binding HasDetails}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter TargetName="Details" Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </UserControl>

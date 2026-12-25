@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
 using Wpf.Ui.Controls;
 
@@ -23,7 +24,7 @@ public sealed record CheckCard(SecurityCheck Check, string Name, string State, s
 }
 
 /// <summary>Updated in place once a second, so the same elements stay on screen.</summary>
-public sealed partial class MeterCard(string name) : ObservableObject
+public sealed partial class MeterCard(string name, double scale = 100) : ObservableObject
 {
     public string Name { get; } = name;
 
@@ -33,8 +34,14 @@ public sealed partial class MeterCard(string name) : ObservableObject
     [ObservableProperty]
     public partial string Note { get; set; } = "";
 
+    /// <summary>The last minute, for the line under the value.</summary>
     [ObservableProperty]
-    public partial double Percent { get; set; }
+    public partial IReadOnlyList<double> Recent { get; private set; } = [];
+
+    /// <summary>What the line's top edge stands for; 0 fits the highest reading.</summary>
+    public double Scale { get; } = scale;
+
+    public void Add(double reading) => Recent = [.. Recent.TakeLast(Sparkline.Capacity - 1), reading];
 
     public override string ToString() => Name;
 }
@@ -83,6 +90,9 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string CheckedAt { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string Counts { get; private set; } = "";
 
     [ObservableProperty]
     public partial IReadOnlyList<CheckCard> Checks { get; private set; } = [];
@@ -148,6 +158,7 @@ public sealed partial class CockpitViewModel : ObservableObject
             : Loc.Get("Cockpit_Unreadable");
         Summary = unknown > 0 && good + problems > 0 ? title + " " + Loc.Format("Cockpit_Unknown", unknown) : title;
         CheckedAt = Loc.Format("Cockpit_CheckedAt", DateTime.Now.ToString("t"));
+        Counts = Loc.Format("Cockpit_Counts", good, checks.Count);
 
         Threats = facts.Threats?.Select(t => new ThreatRow(t.Time.LocalDateTime.ToString("g"), t.Name)).ToList() ?? [];
         ThreatNote = facts.Threats is null ? Loc.Get("Cockpit_ThreatsUnknown")
@@ -187,17 +198,20 @@ public sealed partial class CockpitViewModel : ObservableObject
 
         if (Meters.Count == 0)
         {
-            Meters = [new(Loc.Get("Meter_Cpu")), new(Loc.Get("Meter_Memory")), new(Loc.Get("Meter_Disk")), new(Loc.Get("Meter_Network"))];
+            Meters = [new(Loc.Get("Meter_Cpu")), new(Loc.Get("Meter_Memory")), new(Loc.Get("Meter_Disk")), new(Loc.Get("Meter_Network"), scale: 0)];
         }
 
         Set(Meters[0], sample.CpuPercent is double cpu ? $"{cpu:0}%" : "…", "", sample.CpuPercent ?? 0);
         Share(Meters[1], sample.MemoryUsed, sample.MemoryTotal);
         Share(Meters[2], sample.DiskUsed, sample.DiskTotal);
-        Set(Meters[3], "↓ " + Rate(sample.DownPerSecond), "↑ " + Rate(sample.UpPerSecond), 0);
+        Set(Meters[3], "↓ " + Rate(sample.DownPerSecond), "↑ " + Rate(sample.UpPerSecond), sample.DownPerSecond / 1024.0);
     }
 
-    private static void Set(MeterCard card, string value, string note, double percent) =>
-        (card.Value, card.Note, card.Percent) = (value, note, percent);
+    private static void Set(MeterCard card, string value, string note, double reading)
+    {
+        (card.Value, card.Note) = (value, note);
+        card.Add(reading);
+    }
 
     private static void Share(MeterCard card, long used, long total)
     {

@@ -24,7 +24,7 @@ openPCManager.slnx
 ├─ src/OpenPCManager.Windows net11.0-windows Windows 适配层：防护状态、资源占用（只读）
 ├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
 ├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core、Windows 和 App
-├─ tools/                                    点击测试与窗口截图脚本（PowerShell 5.1）
+├─ tools/                                    界面测试、截图和素材脚本（PowerShell 5.1，生成图片用 Node）
 └─ docs/、design/                            文档与界面稿
 ```
 
@@ -51,7 +51,6 @@ openPCManager.slnx
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | 属性通知与命令的源码生成 |
 | System.Management | 11.0.1 | MIT | 读取 Defender 的 WMI 接口 |
 | Fluent UI System Icons | 随 WPF-UI | MIT | 功能图标 |
-| Fluent Emoji | 15 张 3D PNG | MIT | 装饰 |
 
 ### 仅测试
 
@@ -76,7 +75,11 @@ openPCManager.slnx
 | 执行路径 | 所有流程经 Core 的 `ApprovalGate`（提出 → 批准一次）后模拟执行；向导以提问页代替确认框 |
 | 动效 | WPF 动画（`Motion.cs`），遵从 Windows 动画设置 |
 | 磨砂玻璃 | `BlurEffect` 模糊背景（`Glass.cs`），遵从透明度和高对比度设置 |
-| 自绘控件 | 分数环、磁盘占用条 |
+| 颜色 | `Palette.cs` 统一定义深浅两套和高对比度映射，启动时写入应用资源 |
+
+**自绘控件**在 `Controls/`：`SkyScene`（天空，随天气和昼夜切换）、`SunPath`（分数即太阳高度）、`TilePanel`（自适应卡片）、`Sparkline`（近一分钟曲线）、`ShareBar`、`SlidingMarker`（导航选中块）、`FadePicture`、`PageHeader`、`Chip`。
+
+**素材：** 6 张天空、4 张步骤图（JPEG，约 1.2 MB）和 11 个图标（PNG，约 0.3 MB），由 gpt-image-2.5 生成，提示词在 `design/art`；应用图标由脚本绘制。应用运行时不联网。
 
 没有使用依赖注入容器、数据库、网络请求或后台服务。
 
@@ -98,8 +101,8 @@ openPCManager.slnx
 |---|---|
 | 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core、主要 ViewModel 流程和语言资源一致性；一项在本机只读执行真实读取 |
 | 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键，`-Stress` 反复切换界面；详见[测试策略](testing.md) |
-| 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1` |
-| 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 156 MB、x64 约 145 MB |
+| 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1`，成批检查用 `tools/capture-sheet.ps1` |
+| 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 158 MB、x64 约 147 MB |
 
 新的业务逻辑应放在 Core，ViewModel 只负责展示和转发用户选择。
 

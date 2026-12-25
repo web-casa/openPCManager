@@ -6,7 +6,7 @@ public enum Risk { Low, Review, Protected }
 public sealed record CleanupCandidate(
     string Id, double SizeGb, Risk Risk, bool NeedsNetwork, string Path, string RuleId, int Files, bool InUse = false);
 
-public enum ActionKind { Clean, RemoveLeftover, DisableStartup }
+public enum ActionKind { Clean, RemoveLeftover, DisableStartup, CloseApp, Uninstall, Restore }
 
 public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false, bool NeedsElevation = false);
 
@@ -37,12 +37,7 @@ public static class SampleCatalog
     ];
 
     public static IReadOnlyList<PlanEntry> Startup { get; } =
-    [
-        new("sync", ActionKind.DisableStartup),
-        new("music", ActionKind.DisableStartup),
-        new("games", ActionKind.DisableStartup),
-        new("chat", ActionKind.DisableStartup),
-    ];
+        [.. SampleLists.Startup.Where(s => s.Suggested).Select(s => s.Entry)];
 
     public static double TotalOf(Risk risk) => Math.Round(Candidates.Where(c => c.Risk == risk).Sum(c => c.SizeGb), 1);
 }

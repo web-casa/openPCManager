@@ -14,6 +14,8 @@ public partial class MainWindow
         {
             var main = (MainViewModel)DataContext;
             Root.Children.Remove(main.IsClassic ? Simple : (UIElement)Classic);
+            // The simple interface folds its navigation away; the classic tabs need their width.
+            (MinWidth, MinHeight) = main.IsClassic ? (900, 600) : (720, 540);
             Dialogs.SetScale(main.IsClassic ? main.ClassicScale : 1);
             main.Overlay.PropertyChanged += (_, e) =>
             {
@@ -59,7 +61,7 @@ public partial class MainWindow
 
     private void FrostBackground(MainViewModel main)
     {
-        UIElement[] behind = main.IsClassic ? [Classic.Tabs, Classic.Body, Classic.Footer] : [Simple.Nav, Simple.Body];
+        UIElement[] behind = main.IsClassic ? [Classic.SkyHost, Classic.Tabs, Classic.Hero, Classic.Body, Classic.Footer] : [Simple.Nav, Simple.Body];
         Glass.Frost(behind, main.Overlay.IsOpen || main.Palette.IsOpen);
     }
 

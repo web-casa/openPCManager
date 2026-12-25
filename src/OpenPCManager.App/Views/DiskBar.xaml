@@ -2,16 +2,17 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Focusable="False">
-    <Grid Height="8">
+    <!-- Rounded only at the two ends, so it reads as one disk. -->
+    <Grid Height="12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{Binding OtherWidth}" />
-            <ColumnDefinition Width="{Binding ReviewWidth}" />
             <ColumnDefinition Width="{Binding CleanWidth}" />
+            <ColumnDefinition Width="{Binding ReviewWidth}" />
+            <ColumnDefinition Width="{Binding OtherWidth}" />
             <ColumnDefinition Width="{Binding FreeWidth}" />
         </Grid.ColumnDefinitions>
-        <Border Margin="0,0,2,0" CornerRadius="4" Background="{StaticResource UsedBrush}" />
-        <Border Grid.Column="1" Margin="0,0,2,0" CornerRadius="4" Background="{StaticResource BrandLightBrush}" />
-        <Border Grid.Column="2" Margin="0,0,2,0" CornerRadius="4" Background="{StaticResource BrandBrush}" />
-        <Border Grid.Column="3" CornerRadius="4" Background="{StaticResource FreeBrush}" />
+        <Border Margin="0,0,2,0" CornerRadius="6,2,2,6" Background="{DynamicResource CleanBrush}" />
+        <Border Grid.Column="1" Margin="0,0,2,0" CornerRadius="2" Background="{DynamicResource ReviewBrush}" />
+        <Border Grid.Column="2" Margin="0,0,2,0" CornerRadius="2" Background="{DynamicResource UsedBrush}" />
+        <Border Grid.Column="3" CornerRadius="2,6,6,2" Background="{DynamicResource FreeBrush}" />
     </Grid>
 </UserControl>

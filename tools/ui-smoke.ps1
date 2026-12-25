@@ -70,7 +70,7 @@ function Assert-Setting($name, $expected) {
         if ((Test-Path $settings) -and (Get-Content $settings -Raw | ConvertFrom-Json).$name -eq $expected) { "ok  $name = $expected"; return }
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $end)
-    throw "setting $name is not $expected"
+    throw "setting $name is not $expected; file: $((Get-Content $settings -Raw) -replace '\s+', ' ')"
 }
 
 function Set-Value($id, $text) { (Find-Id $id).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
@@ -184,6 +184,31 @@ try {
     Complete-Operation '5 items, 5.2 GB'
     'ok  workbench flow'
 
+    # The five list pages: nothing runs before something is ticked and confirmed.
+    Invoke-Id 'Nav_Boost'
+    Assert-Disabled 'Boost_Apply'
+    Switch-Box 'Row_chat'
+    Invoke-Id 'Boost_Apply'
+    Complete-Operation 'Items: 1'
+    Invoke-Id 'Nav_Startup'
+    Assert-Disabled 'Startup_Apply'
+    Switch-Box 'Row_music'
+    Invoke-Id 'Startup_Apply'
+    Complete-Operation 'Items: 1'
+    Invoke-Id 'Nav_Uninstall'
+    Set-Value 'Uninstall_Search' 'video'
+    Assert-Gone 'Uninstall_games'
+    Invoke-Id 'Uninstall_video'
+    Complete-Operation 'Items: 1'
+    Invoke-Id 'Nav_Leftovers'
+    if (Get-Ticked 'Row_task') { throw 'the leftover that needs an administrator should start unticked' }
+    Invoke-Id 'Leftovers_Apply'
+    Complete-Operation 'Items: 2'
+    Invoke-Id 'Nav_History'
+    Invoke-Id 'History_dumps_3'
+    Complete-Operation 'Items: 1'
+    'ok  speed up, startup, uninstall, leftovers and history'
+
     # Command center -> plans; balanced stays blocked while offline is required
     Invoke-Id 'Nav_Palette'
     Set-Value 'Palette_Query' 'free 20 GB'
@@ -238,17 +263,22 @@ try {
 
     if ($Stress) {
         Invoke-Id 'Nav_Settings'
+        $slowest = 0
         foreach ($round in 1..25) {
             Select-Combo 'Settings_Interface' 'Classic'
             Assert-Setting 'Shell' 'Classic' | Out-Null
+            $watch = [Diagnostics.Stopwatch]::StartNew()
             Invoke-Id 'SwitchShell'
             Assert-Setting 'Shell' 'Simple' | Out-Null
+            $null = Find-Id 'Settings_Interface'
+            $slowest = [Math]::Max($slowest, $watch.ElapsedMilliseconds)
             Start-Sleep -Milliseconds 300
             if ($round -eq 5) { $early = Measure-App }
         }
         $late = Measure-App
         "stress after 10 switches: $($early.MB) MB, $($early.Handles) handles, $($early.Windows) window(s)"
         "stress after 50 switches: $($late.MB) MB, $($late.Handles) handles, $($late.Windows) window(s)"
+        "stress slowest switch: $slowest ms"
         if ($late.Windows -ne 1) { throw 'old windows were left behind' }
     }
 

@@ -3,7 +3,6 @@
 | 组件 | 版本 | 许可证 | 用途 |
 |---|---|---|---|
 | [WPF-UI](https://github.com/lepoco/wpfui) | 4.3.0 | MIT | 随应用分发 |
-| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)（15 张 3D PNG） | main 分支，2026-12-26 下载 | MIT | 随应用分发，见 `src/OpenPCManager.App/Assets/Emoji` |
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)（图标字体，由 WPF-UI 打包） | 随 WPF-UI 4.3.0 | MIT | 随应用分发 |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | 8.4.2 | MIT | 随应用分发 |
 | [System.Management](https://github.com/dotnet/runtime) | 11.0.1 | MIT | 读取 Defender 状态（WMI），随应用分发 |
@@ -12,26 +11,6 @@
 
 目前没有移植任何第三方项目的源码。正式发布前需要在发布包中附上各许可证全文。
 
-## Fluent Emoji
+## 图片素材
 
-MIT License
-
-Copyright (c) Microsoft Corporation.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+`Assets/Sky`、`Assets/Steps` 和 `Assets/Icons` 由 gpt-image-2.5 为本项目生成，提示词见 `design/art/prompts.json`；`AppIcon.ico` 由 `tools/make-icon.ps1` 绘制。没有使用第三方图片。AI 生成内容的版权保护在各国规定不同，公开发布前再确认一次。

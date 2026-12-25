@@ -56,7 +56,6 @@
   <data name="Choose_Subtitle" xml:space="preserve"><value>Both do the same core jobs in different ways. You can switch at any time in Settings.</value></data>
   <data name="Choose_SimpleDescription" xml:space="preserve"><value>Side navigation and more detail. Good for developers and enthusiasts.</value></data>
   <data name="Choose_ClassicDescription" xml:space="preserve"><value>Large icons, a health score and one big button.</value></data>
-  <data name="Placeholder_Text" xml:space="preserve"><value>This page is not part of the interface prototype. It will be built in a later stage.</value></data>
   <data name="Error_SaveSettings" xml:space="preserve"><value>Your settings could not be saved.</value></data>
   <data name="Title_Home" xml:space="preserve"><value>Home</value></data>
   <data name="Title_Cleanup" xml:space="preserve"><value>Cleanup</value></data>
@@ -139,10 +138,6 @@
   <data name="Leftover_menu" xml:space="preserve"><value>Right-click menu entry of an uninstalled app</value></data>
   <data name="Leftover_autorun" xml:space="preserve"><value>Broken startup entry</value></data>
   <data name="Leftover_task" xml:space="preserve"><value>Scheduled task whose program is gone</value></data>
-  <data name="Startup_sync" xml:space="preserve"><value>Turn off at startup: Cloud sync</value></data>
-  <data name="Startup_music" xml:space="preserve"><value>Turn off at startup: Music player</value></data>
-  <data name="Startup_games" xml:space="preserve"><value>Turn off at startup: Game launcher</value></data>
-  <data name="Startup_chat" xml:space="preserve"><value>Turn off at startup: Chat app</value></data>
   <data name="Wizard_StepCheck" xml:space="preserve"><value>Check</value></data>
   <data name="Wizard_StepClean" xml:space="preserve"><value>Clean up</value></data>
   <data name="Wizard_StepStartup" xml:space="preserve"><value>Faster startup</value></data>
@@ -160,6 +155,7 @@
   <data name="Wizard_Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="Wizard_DoneTitle" xml:space="preserve"><value>All done</value></data>
   <data name="Wizard_DoneText" xml:space="preserve"><value>Cleaned {0}, turned off {1} startup apps</value></data>
+  <data name="Wizard_DoneNothing" xml:space="preserve"><value>You skipped every step, so nothing was changed</value></data>
   <data name="Wizard_Back" xml:space="preserve"><value>Previous</value></data>
   <data name="Wizard_Home" xml:space="preserve"><value>Back to home</value></data>
   <data name="Wizard_Entry" xml:space="preserve"><value>Guide me step by step</value></data>
@@ -172,7 +168,7 @@
   <data name="Result_Text" xml:space="preserve"><value>{0} items, {1} in total</value></data>
   <data name="Result_Note" xml:space="preserve"><value>This prototype uses sample data. Nothing was deleted or changed.</value></data>
   <data name="Result_Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Palette_Open" xml:space="preserve"><value>Command center (Ctrl+K)</value></data>
+  <data name="Palette_Open" xml:space="preserve"><value>Command center</value></data>
   <data name="Palette_Hint" xml:space="preserve"><value>Type a page name, or "free 20 GB"</value></data>
   
   <data name="Palette_Page" xml:space="preserve"><value>Open page</value></data>
@@ -197,9 +193,6 @@
   </data>
   <data name="Classic_RealNote" xml:space="preserve">
     <value>This page shows this PC. Nothing is changed.</value>
-  </data>
-  <data name="Cockpit_ReadOnly" xml:space="preserve">
-    <value>This page shows the real state of this PC and changes nothing. Other pages still use sample data.</value>
   </data>
   <data name="Cockpit_Reading" xml:space="preserve">
     <value>Checking…</value>
@@ -398,5 +391,284 @@
   </data>
   <data name="Detail_updates_today" xml:space="preserve">
     <value>An update was installed today</value>
+  </data>
+  <data name="Startup_Off" xml:space="preserve">
+    <value>Turn off at startup: {0}</value>
+  </data>
+  <data name="App_sync" xml:space="preserve">
+    <value>Cloud sync</value>
+  </data>
+  <data name="App_music" xml:space="preserve">
+    <value>Music player</value>
+  </data>
+  <data name="App_games" xml:space="preserve">
+    <value>Game launcher</value>
+  </data>
+  <data name="App_chat" xml:space="preserve">
+    <value>Chat app</value>
+  </data>
+  <data name="App_browser" xml:space="preserve">
+    <value>Web browser</value>
+  </data>
+  <data name="App_input" xml:space="preserve">
+    <value>Input method</value>
+  </data>
+  <data name="App_audio" xml:space="preserve">
+    <value>Audio console</value>
+  </data>
+  <data name="App_touchpad" xml:space="preserve">
+    <value>Touchpad driver</value>
+  </data>
+  <data name="App_graphics" xml:space="preserve">
+    <value>Graphics driver</value>
+  </data>
+  <data name="App_password" xml:space="preserve">
+    <value>Password manager</value>
+  </data>
+  <data name="App_vpn" xml:space="preserve">
+    <value>VPN client</value>
+  </data>
+  <data name="App_backup" xml:space="preserve">
+    <value>File backup</value>
+  </data>
+  <data name="App_notes" xml:space="preserve">
+    <value>Sticky notes</value>
+  </data>
+  <data name="App_clipboard" xml:space="preserve">
+    <value>Clipboard tool</value>
+  </data>
+  <data name="App_printer" xml:space="preserve">
+    <value>Printer monitor</value>
+  </data>
+  <data name="App_video" xml:space="preserve">
+    <value>Video editor</value>
+  </data>
+  <data name="App_editor" xml:space="preserve">
+    <value>Code editor</value>
+  </data>
+  <data name="App_office" xml:space="preserve">
+    <value>Office suite</value>
+  </data>
+  <data name="App_photo" xml:space="preserve">
+    <value>Photo editor</value>
+  </data>
+  <data name="Weather_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Weather_Fair" xml:space="preserve">
+    <value>Mostly clear</value>
+  </data>
+  <data name="Weather_Overcast" xml:space="preserve">
+    <value>Overcast</value>
+  </data>
+  <data name="Weather_Label" xml:space="preserve">
+    <value>PC weather today</value>
+  </data>
+  <data name="Weather_Explain" xml:space="preserve">
+    <value>The higher the sun, the better the condition of your PC. 100 is noon.</value>
+  </data>
+  <data name="Score_Name" xml:space="preserve">
+    <value>Health score {0} of 100</value>
+  </data>
+  <data name="Home_Greeting" xml:space="preserve">
+    <value>Your PC today</value>
+  </data>
+  <data name="Home_Disk" xml:space="preserve">
+    <value>Drive C:</value>
+  </data>
+  <data name="Home_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Sub_Security" xml:space="preserve">
+    <value>Read from this PC. Nothing is changed.</value>
+  </data>
+  <data name="Sub_Cleanup" xml:space="preserve">
+    <value>Every item shows where it is, why it is listed and what happens after cleaning.</value>
+  </data>
+  <data name="Sub_Plans" xml:space="preserve">
+    <value>Two ways to reach your goal. Nothing happens until you approve one.</value>
+  </data>
+  <data name="Sub_Boost" xml:space="preserve">
+    <value>Close background apps you are not using. They open again whenever you start them.</value>
+  </data>
+  <data name="Sub_Startup" xml:space="preserve">
+    <value>Fewer apps at sign-in, a quicker start. Everything here can be turned back on.</value>
+  </data>
+  <data name="Sub_Uninstall" xml:space="preserve">
+    <value>Runs each app's own uninstaller, then looks for what it left behind.</value>
+  </data>
+  <data name="Sub_Leftovers" xml:space="preserve">
+    <value>What uninstalled software left behind, with the evidence for each item.</value>
+  </data>
+  <data name="Sub_History" xml:space="preserve">
+    <value>Everything openPCManager has done, and what can still be undone.</value>
+  </data>
+  <data name="Sub_Settings" xml:space="preserve">
+    <value>How openPCManager looks and speaks.</value>
+  </data>
+  <data name="Boost_Memory" xml:space="preserve">
+    <value>{0} of memory</value>
+  </data>
+  <data name="Boost_Cpu" xml:space="preserve">
+    <value>{0}% CPU</value>
+  </data>
+  <data name="Tick_None" xml:space="preserve">
+    <value>Tick items first</value>
+  </data>
+  <data name="Boost_Close" xml:space="preserve">
+    <value>Close {0} selected</value>
+  </data>
+  <data name="Boost_Note" xml:space="preserve">
+    <value>Apps are asked to close normally, so they can save first. Nothing is forced.</value>
+  </data>
+  <data name="Boost_Total" xml:space="preserve">
+    <value>memory used by {0} background apps</value>
+  </data>
+  <data name="Startup_Suggested" xml:space="preserve">
+    <value>Consider turning off</value>
+  </data>
+  <data name="Startup_Keep" xml:space="preserve">
+    <value>Keep on</value>
+  </data>
+  <data name="Startup_Disable" xml:space="preserve">
+    <value>Turn off {0} selected</value>
+  </data>
+  <data name="StartupImpact_High" xml:space="preserve">
+    <value>High impact</value>
+  </data>
+  <data name="StartupImpact_Medium" xml:space="preserve">
+    <value>Medium impact</value>
+  </data>
+  <data name="StartupImpact_Low" xml:space="preserve">
+    <value>Low impact</value>
+  </data>
+  <data name="StartupSource_Registry" xml:space="preserve">
+    <value>Registry</value>
+  </data>
+  <data name="StartupSource_Folder" xml:space="preserve">
+    <value>Startup folder</value>
+  </data>
+  <data name="StartupSource_Task" xml:space="preserve">
+    <value>Scheduled task, needs administrator rights</value>
+  </data>
+  <data name="Uninstall_Search" xml:space="preserve">
+    <value>Search apps</value>
+  </data>
+  <data name="Uninstall_Action" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="Uninstall_Unused" xml:space="preserve">
+    <value>Not opened for {0} days</value>
+  </data>
+  <data name="Uninstall_Recent" xml:space="preserve">
+    <value>Used recently</value>
+  </data>
+  <data name="Uninstall_Store" xml:space="preserve">
+    <value>Microsoft Store</value>
+  </data>
+  <data name="Uninstall_Desktop" xml:space="preserve">
+    <value>Desktop app</value>
+  </data>
+  <data name="Uninstall_Count" xml:space="preserve">
+    <value>Showing the {0} largest of {1} apps</value>
+  </data>
+  <data name="Leftovers_Remove" xml:space="preserve">
+    <value>Remove {0} selected</value>
+  </data>
+  <data name="Leftovers_Location" xml:space="preserve">
+    <value>Found at</value>
+  </data>
+  <data name="Leftovers_Missing" xml:space="preserve">
+    <value>Points to a program that no longer exists</value>
+  </data>
+  <data name="Leftovers_Backup" xml:space="preserve">
+    <value>Backed up before removal, can be restored for 30 days</value>
+  </data>
+  <data name="Leftovers_Admin" xml:space="preserve">
+    <value>Needs administrator rights</value>
+  </data>
+  <data name="History_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="History_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="History_Left" xml:space="preserve">
+    <value>Can be undone for {0} more days</value>
+  </data>
+  <data name="History_Final" xml:space="preserve">
+    <value>Cannot be undone</value>
+  </data>
+  <data name="History_Items" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="History_startup" xml:space="preserve">
+    <value>Turned off startup apps</value>
+  </data>
+  <data name="History_cache" xml:space="preserve">
+    <value>Cleaned caches and temporary files</value>
+  </data>
+  <data name="History_leftover" xml:space="preserve">
+    <value>Removed leftovers</value>
+  </data>
+  <data name="History_dumps" xml:space="preserve">
+    <value>Moved crash dumps to quarantine</value>
+  </data>
+  <data name="History_uninstall" xml:space="preserve">
+    <value>Uninstalled an app</value>
+  </data>
+  <data name="Confirm_SummaryPlain" xml:space="preserve">
+    <value>Items: {0}</value>
+  </data>
+  <data name="Result_TextPlain" xml:space="preserve">
+    <value>Items: {0}</value>
+  </data>
+  <data name="Confirm_Subtitle" xml:space="preserve">
+    <value>This is everything that will be done.</value>
+  </data>
+  <data name="Settings_InterfaceNote" xml:space="preserve">
+    <value>Simple shows more detail. Classic uses large icons and one main button.</value>
+  </data>
+  <data name="Settings_ThemeNote" xml:space="preserve">
+    <value>The dark theme shows the same landscape at night.</value>
+  </data>
+  <data name="Settings_LanguageNote" xml:space="preserve">
+    <value>Changes right away. No restart needed.</value>
+  </data>
+  <data name="Settings_LargeTextNote" xml:space="preserve">
+    <value>Makes the whole classic interface 15% larger.</value>
+  </data>
+  <data name="Settings_EffectsNote" xml:space="preserve">
+    <value>Windows' own animation, transparency and contrast settings always come first.</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>Free and open source under GPL-3.0. No ads, no account, no data collected.</value>
+  </data>
+  <data name="Work_Selected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="Work_Items" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Group_Low" xml:space="preserve">
+    <value>Safe to clean</value>
+  </data>
+  <data name="Group_Review" xml:space="preserve">
+    <value>Look before you clean</value>
+  </data>
+  <data name="Group_Protected" xml:space="preserve">
+    <value>Never cleaned</value>
+  </data>
+  <data name="Palette_Keys" xml:space="preserve">
+    <value>↑↓ choose    Enter open    Esc close</value>
+  </data>
+  <data name="Plans_Goal" xml:space="preserve">
+    <value>Goal {0}</value>
+  </data>
+  <data name="Meter_LastMinute" xml:space="preserve">
+    <value>Last 60 seconds</value>
+  </data>
+  <data name="Cockpit_Counts" xml:space="preserve">
+    <value>{0} of {1} checks are fine</value>
   </data>
 </root>

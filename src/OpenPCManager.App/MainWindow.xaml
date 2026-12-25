@@ -5,14 +5,16 @@
                  xmlns:l="clr-namespace:OpenPCManager.App"
                  xmlns:v="clr-namespace:OpenPCManager.App.Views"
                  Title="{l:T AppName}" Width="1120" Height="720" MinWidth="960" MinHeight="620"
-                 Background="{DynamicResource ApplicationBackgroundBrush}"
-                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                 Icon="/Assets/AppIcon.ico" FontFamily="{StaticResource UiFont}"
+                 Background="{DynamicResource GroundBrush}"
+                 Foreground="{DynamicResource InkBrush}"
                  WindowBackdropType="None" ExtendsContentIntoTitleBar="True"
                  WindowStartupLocation="CenterScreen" PreviewKeyDown="HandleShortcuts">
     <ui:FluentWindow.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </ui:FluentWindow.Resources>
-    <Grid x:Name="Root">
+    <!-- WPF-UI repaints the window itself when the theme changes, so the ground belongs to the content. -->
+    <Grid x:Name="Root" Background="{DynamicResource GroundBrush}">
         <v:SimpleShell x:Name="Simple" />
         <v:ClassicShell x:Name="Classic" />
         <!-- The top margin leaves the window buttons usable. -->

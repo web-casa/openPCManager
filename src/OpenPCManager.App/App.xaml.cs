@@ -54,12 +54,14 @@ public partial class App : Application
                 && ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.CapturedMotion or SystemTheme.Glow);
         ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
 
+        ApplicationAccentColorManager.Apply(Palette.Brand(dark), dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
+        Palette.Apply(Resources, dark);
         ApplyEffects(dark);
 
         Window next;
         if (_settings.Shell is null)
         {
-            next = new ChooseShellWindow(choice =>
+            next = new ChooseShellWindow(NewMain, choice =>
             {
                 _settings.Shell = choice;
                 Rebuild();
@@ -67,20 +69,24 @@ public partial class App : Application
         }
         else
         {
-            _main = new MainViewModel(HealthSnapshot.Sample, _settings, Rebuild, _page, new SecurityReader(), new SystemMeter());
+            _main = NewMain(_settings, _page);
             next = new MainWindow { DataContext = _main };
         }
+
+        if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h])
+        {
+            (next.Width, next.Height) = (double.Parse(w), double.Parse(h));
+        }
+
+        // Small or strongly scaled screens: never open larger than the desktop.
+        next.Width = Math.Max(next.MinWidth, Math.Min(next.Width, SystemParameters.WorkArea.Width));
+        next.Height = Math.Max(next.MinHeight, Math.Min(next.Height, SystemParameters.WorkArea.Height));
 
         if (_window is { IsLoaded: true } old)
         {
             next.WindowStartupLocation = WindowStartupLocation.Manual;
             next.Left = old.Left + (old.ActualWidth - next.Width) / 2;
             next.Top = old.Top + (old.ActualHeight - next.Height) / 2;
-        }
-
-        if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h])
-        {
-            (next.Width, next.Height) = (double.Parse(w), double.Parse(h));
         }
 
         // Screenshot helpers for pages that only appear after an action.
@@ -121,6 +127,9 @@ public partial class App : Application
         }
     }
 
+    private MainViewModel NewMain(AppSettings settings, Page page) =>
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter());
+
     private void ApplyEffects(bool dark)
     {
         var effects = _settings.Effects && !_args.ContainsKey("screenshot");
@@ -130,7 +139,7 @@ public partial class App : Application
         var transparency = Microsoft.Win32.Registry.GetValue(
             @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
         Glass.Enabled = _settings.Effects && !SystemParameters.HighContrast && transparency is not 0;
-        Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.78 : 0.82) : 1.0;
+        Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.9 : 0.92) : 1.0;
         Resources["ScrimBrush"] = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
     }
 

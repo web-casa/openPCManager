@@ -25,6 +25,9 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public bool IsConfirm => !IsResult;
 
+    /// <summary>The sky over the dialog clears once the work is done.</summary>
+    public Weather Weather => IsResult ? Weather.Clear : HealthSnapshot.Sample.Weather;
+
     [ObservableProperty]
     public partial string PlanId { get; private set; } = "";
 
@@ -37,7 +40,11 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<ResultLine> Lines { get; private set; } = [];
 
-    partial void OnIsResultChanged(bool value) => OnPropertyChanged(nameof(IsConfirm));
+    partial void OnIsResultChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsConfirm));
+        OnPropertyChanged(nameof(Weather));
+    }
 
     public void Request(OperationPlan plan)
     {
@@ -48,7 +55,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
         PlanId = Loc.Format("Confirm_PlanId", plan.Id);
         Lines = Describe(plan);
-        Summary = Loc.Format("Confirm_Summary", plan.Entries.Count, Text.Gb(plan.TotalGb));
+        Summary = Describe("Confirm_Summary", plan);
         NeedsNetwork = plan.NeedsNetwork;
         IsResult = false;
         IsOpen = true;
@@ -75,7 +82,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     private void ShowResult(OperationPlan plan)
     {
-        Summary = Loc.Format("Result_Text", plan.Entries.Count, Text.Gb(plan.TotalGb));
+        Summary = Describe("Result_Text", plan);
         NeedsNetwork = false;
         IsResult = true;
     }
@@ -86,6 +93,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         _gate.Cancel();
         IsOpen = false;
     }
+
+    // Only plans that free disk space mention a size.
+    private static string Describe(string key, OperationPlan plan) => plan.TotalGb > 0
+        ? Loc.Format(key, plan.Entries.Count, Text.Gb(plan.TotalGb))
+        : Loc.Format(key + "Plain", plan.Entries.Count);
 
     private static List<ResultLine> Describe(OperationPlan plan) => plan.Entries
         .Select(e => new ResultLine(Text.NameOf(e), e.Kind == ActionKind.Clean ? Text.Gb(e.SizeGb) : ""))

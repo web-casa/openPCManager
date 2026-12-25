@@ -61,6 +61,8 @@ public sealed class SettingsStore(string path)
     }
 
     /// <summary>Returns false when the settings could not be written.</summary>
+    /// <remarks>Virus scanners, indexers and other readers can hold the file for a moment, so a
+    /// refused replace is retried for about half a second before it counts as a failure.</remarks>
     public bool Save(AppSettings settings)
     {
         try
@@ -68,8 +70,18 @@ public sealed class SettingsStore(string path)
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(settings, Options));
-            File.Move(temp, path, overwrite: true);
-            return true;
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.Move(temp, path, overwrite: true);
+                    return true;
+                }
+                catch (Exception e) when (attempt < 10 && e is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(50);
+                }
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

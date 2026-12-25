@@ -44,6 +44,8 @@ public sealed partial class PlansViewModel : ObservableObject
     public string BalancedShortfall => Shortfall(Balanced);
     public double ConservativeProgress => Progress(Conservative);
     public double BalancedProgress => Progress(Balanced);
+    public double ConservativeShare => ConservativeProgress / 100;
+    public double BalancedShare => BalancedProgress / 100;
     public bool BalancedNeedsNetwork => Balanced.NeedsNetwork;
     public bool BalancedWorksOffline => !BalancedNeedsNetwork;
     public bool IsBlocked => RequireOffline && Balanced.NeedsNetwork;

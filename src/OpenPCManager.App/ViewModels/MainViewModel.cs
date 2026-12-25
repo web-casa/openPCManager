@@ -8,11 +8,11 @@ namespace OpenPCManager.App.ViewModels;
 
 public enum Page { Home, Security, Cleanup, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
 
-public sealed partial class NavItem(Page page, SymbolRegular icon, string emoji, string title, string status) : ObservableObject
+public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
     public Page Page { get; } = page;
     public SymbolRegular Icon { get; } = icon;
-    public string Emoji { get; } = emoji;
+    public string Picture { get; } = picture;
     public string Title { get; } = title;
     public string Status { get; } = status;
     public string AutomationId { get; } = $"Nav_{page}";
@@ -23,7 +23,7 @@ public sealed partial class NavItem(Page page, SymbolRegular icon, string emoji,
     public override string ToString() => Title;
 }
 
-public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Emoji)
+public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Picture)
 {
     public override string ToString() => Text;
 }
@@ -50,20 +50,25 @@ public sealed partial class MainViewModel : ObservableObject
 
         Modules =
         [
-            new(Page.Cleanup, SymbolRegular.Broom24, Emoji.Broom, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb))),
-            new(Page.Boost, SymbolRegular.Rocket24, Emoji.Rocket, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb))),
-            new(Page.Startup, SymbolRegular.Power24, Emoji.HighVoltage, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested)),
-            new(Page.Uninstall, SymbolRegular.AppsList24, Emoji.Package, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps)),
-            new(Page.Leftovers, SymbolRegular.Shield24, Emoji.Shield, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers)),
+            new(Page.Cleanup, SymbolRegular.Broom24, Art.Clean, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb))),
+            new(Page.Boost, SymbolRegular.Rocket24, Art.Boost, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb))),
+            new(Page.Startup, SymbolRegular.Power24, Art.Startup, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested)),
+            new(Page.Uninstall, SymbolRegular.AppsList24, Art.Uninstall, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps)),
+            new(Page.Leftovers, SymbolRegular.Shield24, Art.Leftovers, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers)),
         ];
-        Home = new(Page.Home, SymbolRegular.Home24, Emoji.House, Loc.Get("Nav_Home"), "");
-        CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Emoji.Stethoscope, Loc.Get("Nav_Check"), "");
-        Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Emoji.Locked, Loc.Get("Nav_Security"), "");
-        History = new(Page.History, SymbolRegular.History24, Emoji.Scroll, Loc.Get("Nav_History"), "");
-        SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Emoji.Gear, Loc.Get("Nav_Settings"), "");
+        Home = new(Page.Home, SymbolRegular.Home24, Art.Check, Loc.Get("Nav_Home"), "");
+        CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
+        Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Art.Security, Loc.Get("Nav_Security"), "");
+        HistoryItem = new(Page.History, SymbolRegular.History24, Art.History, Loc.Get("Nav_History"), "");
+        SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Art.Settings, Loc.Get("Nav_Settings"), "");
 
-        ClassicTabs = [CheckTab, Security, .. Modules, History, SettingsItem];
+        ClassicTabs = [CheckTab, Security, .. Modules, HistoryItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
+        Boost = new(Overlay);
+        Startup = new(Overlay);
+        Uninstall = new(Overlay);
+        Leftovers = new(Overlay);
+        History = new(Overlay);
         Workbench = new(Overlay);
         Plans = new(Overlay);
         Report = new(Overlay);
@@ -73,6 +78,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public OverlayViewModel Overlay { get; } = new();
     public CockpitViewModel Cockpit { get; }
+    public BoostViewModel Boost { get; }
+    public StartupViewModel Startup { get; }
+    public UninstallViewModel Uninstall { get; }
+    public LeftoversViewModel Leftovers { get; }
+    public HistoryViewModel History { get; }
     public WorkbenchViewModel Workbench { get; }
     public PlansViewModel Plans { get; }
     public ReportViewModel Report { get; }
@@ -98,7 +108,7 @@ public sealed partial class MainViewModel : ObservableObject
     public NavItem Home { get; }
     public NavItem CheckTab { get; }
     public NavItem Security { get; }
-    public NavItem History { get; }
+    public NavItem HistoryItem { get; }
     public NavItem SettingsItem { get; }
     public IReadOnlyList<NavItem> Modules { get; }
     public IReadOnlyList<IssueRow> Issues { get; }
@@ -116,6 +126,9 @@ public sealed partial class MainViewModel : ObservableObject
     public string LegendClean => Loc.Format("Legend_Clean", Gb(Snapshot.CleanableGb));
     public string LegendFree => Loc.Format("Legend_Free", Gb(Snapshot.DiskFreeGb));
     public int Score => Snapshot.Score;
+    public string ScoreName => Loc.Format("Score_Name", Snapshot.Score);
+    public Weather Weather => Snapshot.Weather;
+    public string WeatherText => Loc.Get("Weather_" + Snapshot.Weather);
     public string ScoreTitle => Loc.Format("Classic_Title", Snapshot.Issues.Count);
 
     [ObservableProperty]
@@ -132,12 +145,14 @@ public sealed partial class MainViewModel : ObservableObject
     // The classic interface shows cleanup as the large-text checklist, not the workbench.
     public bool IsWorkbench => CurrentPage == Page.Cleanup && !IsClassic;
     public bool IsReport => CurrentPage == Page.Report || (CurrentPage == Page.Cleanup && IsClassic);
-    public bool IsPlaceholder => CurrentPage is Page.Boost or Page.Startup or Page.Uninstall or Page.Leftovers or Page.History;
-    public bool IsScrolling => !IsWorkbench && !IsReport;
-    public string PageTitle => Loc.Get("Title_" + CurrentPage);
-    public string PageEmoji => AllItems.FirstOrDefault(i => i.Page == CurrentPage)?.Emoji ?? Emoji.Sparkles;
+    public bool IsBoost => CurrentPage == Page.Boost;
+    public bool IsStartup => CurrentPage == Page.Startup;
+    public bool IsUninstall => CurrentPage == Page.Uninstall;
+    public bool IsLeftovers => CurrentPage == Page.Leftovers;
+    public bool IsHistory => CurrentPage == Page.History;
+    public bool IsScrolling => !IsWorkbench && !IsReport && !IsHome && !IsWizard;
 
-    private IEnumerable<NavItem> AllItems => [Home, Security, .. Modules, History, SettingsItem];
+    private IEnumerable<NavItem> AllItems => [Home, Security, .. Modules, HistoryItem, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
     [
         new(ShellMode.Simple, Loc.Get("Shell_Simple")),
@@ -230,9 +245,9 @@ public sealed partial class MainViewModel : ObservableObject
         var deduction = Loc.Format("Classic_Deduction", issue.Deduction);
         return issue.Kind switch
         {
-            IssueKind.LowDiskSpace => new(Loc.Format("Issue_Disk", Gb(Snapshot.CleanableGb)), deduction, Loc.Get("Action_Clean"), Page.Cleanup, Emoji.Broom),
-            IssueKind.SlowStartup => new(Loc.Format("Issue_Startup", Snapshot.StartupSuggested), deduction, Loc.Get("Action_View"), Page.Startup, Emoji.HighVoltage),
-            IssueKind.Leftovers => new(Loc.Format("Issue_Leftovers", Snapshot.Leftovers), deduction, Loc.Get("Action_Handle"), Page.Leftovers, Emoji.Shield),
+            IssueKind.LowDiskSpace => new(Loc.Format("Issue_Disk", Gb(Snapshot.CleanableGb)), deduction, Loc.Get("Action_Clean"), Page.Cleanup, Art.Clean),
+            IssueKind.SlowStartup => new(Loc.Format("Issue_Startup", Snapshot.StartupSuggested), deduction, Loc.Get("Action_View"), Page.Startup, Art.Startup),
+            IssueKind.Leftovers => new(Loc.Format("Issue_Leftovers", Snapshot.Leftovers), deduction, Loc.Get("Action_Handle"), Page.Leftovers, Art.Leftovers),
             _ => throw new ArgumentOutOfRangeException(nameof(issue)),
         };
     }

@@ -1,0 +1,231 @@
+<!-- The pages both interfaces share, in one scrolling column that stays readable on wide windows. -->
+<ScrollViewer x:Class="OpenPCManager.App.Views.PagesView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+              xmlns:l="clr-namespace:OpenPCManager.App"
+              xmlns:c="clr-namespace:OpenPCManager.App.Controls"
+              xmlns:v="clr-namespace:OpenPCManager.App.Views"
+              Focusable="False" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="Tick" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,0,0,0" />
+            <!-- The control reserves space around its box; the box itself should meet the card padding. -->
+            <Setter Property="Margin" Value="-10,0,0,0" />
+            <Setter Property="IsChecked" Value="{Binding IsChecked}" />
+            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        </Style>
+        <DataTemplate x:Key="StartupLine">
+            <Border Style="{StaticResource Line}">
+                <DockPanel>
+                    <c:Chip DockPanel.Dock="Right" Margin="16,0,0,0" Text="{Binding Impact}" Tone="{Binding Tone}" />
+                    <CheckBox Style="{StaticResource Tick}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Note}" />
+                        </StackPanel>
+                    </CheckBox>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </ScrollViewer.Resources>
+
+    <StackPanel MaxWidth="1040" Margin="36,18,36,36">
+        <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
+        <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
+        <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
+
+        <!-- Speed up -->
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsBoost, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Boost}">
+            <c:PageHeader Title="{l:T Title_Boost}" Subtitle="{l:T Sub_Boost}">
+                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Boost_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+            </c:PageHeader>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                <TextBlock Style="{StaticResource Display}" Text="{Binding Total}" />
+                <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Bottom" Margin="14,0,0,13" Text="{Binding TotalNote}" />
+            </StackPanel>
+            <Border Style="{StaticResource Card}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Line}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1.1*" MaxWidth="380" />
+                                        <ColumnDefinition Width="86" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Style="{StaticResource Tick}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <c:ShareBar Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Share="{Binding Share}" />
+                                    <TextBlock Grid.Column="2" Style="{StaticResource Figure}" Text="{Binding SizeText}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <TextBlock Style="{StaticResource Caption}" Margin="4,14,0,0" Text="{l:T Boost_Note}" />
+        </StackPanel>
+
+        <!-- Startup apps -->
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsStartup, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Startup}">
+            <c:PageHeader Title="{l:T Title_Startup}" Subtitle="{l:T Sub_Startup}">
+                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Startup_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+            </c:PageHeader>
+            <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{l:T Startup_Suggested}" />
+            <Border Style="{StaticResource Card}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Suggested}" ItemTemplate="{StaticResource StartupLine}" />
+            </Border>
+            <TextBlock Style="{StaticResource Section}" Text="{l:T Startup_Keep}" />
+            <Border Style="{StaticResource Card}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Keep}" ItemTemplate="{StaticResource StartupLine}" />
+            </Border>
+        </StackPanel>
+
+        <!-- Uninstall -->
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsUninstall, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Uninstall}">
+            <c:PageHeader Title="{l:T Title_Uninstall}" Subtitle="{l:T Sub_Uninstall}">
+                <ui:TextBox Width="220" AutomationProperties.AutomationId="Uninstall_Search" AutomationProperties.Name="{l:T Uninstall_Search}"
+                            PlaceholderText="{l:T Uninstall_Search}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:TextBox.Icon>
+                        <ui:SymbolIcon Symbol="Search20" />
+                    </ui:TextBox.Icon>
+                </ui:TextBox>
+            </c:PageHeader>
+            <TextBlock Style="{StaticResource Secondary}" Margin="4,24" Text="{l:T Palette_Empty}" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
+            <Border Style="{StaticResource Card}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Shown}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Line}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="1.3*" />
+                                        <ColumnDefinition Width="*" MaxWidth="260" />
+                                        <ColumnDefinition Width="86" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="9" Margin="0,0,14,0" Background="{DynamicResource BrandSoftBrush}">
+                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding Initial}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                            <Run Text="{Binding Source, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LastUsed, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <c:ShareBar Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Share="{Binding Share}" />
+                                    <TextBlock Grid.Column="3" Style="{StaticResource Figure}" Text="{Binding SizeText}" />
+                                    <Button Grid.Column="4" Style="{StaticResource Outline}" Margin="20,0,0,0" Padding="16,6"
+                                            AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding ActionName}"
+                                            Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" Content="{l:T Uninstall_Action}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <TextBlock Style="{StaticResource Caption}" Margin="4,14,0,0" Text="{Binding CountText}" />
+        </StackPanel>
+
+        <!-- Leftovers: each item carries its evidence. -->
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsLeftovers, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Leftovers}">
+            <c:PageHeader Title="{l:T Title_Leftovers}" Subtitle="{l:T Sub_Leftovers}">
+                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Leftovers_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+            </c:PageHeader>
+            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,18">
+                            <StackPanel>
+                                <CheckBox Style="{StaticResource Tick}">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                </CheckBox>
+                                <Grid Margin="31,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Style="{StaticResource Caption}" Text="{l:T Leftovers_Location}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource Mono}" Foreground="{DynamicResource InkBrush}" Text="{Binding Location}" />
+                                    <TextBlock Grid.Row="1" Style="{StaticResource Caption}" Margin="0,8,16,0" Text="{l:T Leftovers_Missing}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Mono}" Margin="0,8,0,0" TextDecorations="Strikethrough" Text="{Binding MissingTarget}" />
+                                </Grid>
+                                <c:Chip Margin="31,14,0,0" Text="{Binding Note}">
+                                    <c:Chip.Style>
+                                        <Style TargetType="c:Chip" BasedOn="{StaticResource {x:Type c:Chip}}">
+                                            <Setter Property="Tone" Value="Good" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NeedsElevation}" Value="True">
+                                                    <Setter Property="Tone" Value="Warn" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </c:Chip.Style>
+                                </c:Chip>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- History: a timeline, newest first. -->
+        <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsHistory, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding History}">
+            <c:PageHeader Title="{l:T Title_History}" Subtitle="{l:T Sub_History}" />
+            <ItemsControl x:Name="DayList" Focusable="False" ItemsSource="{Binding Days}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="112" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontSize="18" FontWeight="Light" Margin="0,18,16,0" TextWrapping="Wrap" Text="{Binding Key}" />
+                            <Border Grid.Column="1" Style="{StaticResource Card}">
+                                <ItemsControl Focusable="False" ItemsSource="{Binding}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Line}">
+                                                <DockPanel>
+                                                    <ui:SymbolIcon DockPanel.Dock="Left" Width="38" Margin="-9,0,0,0" FontSize="20" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                                   Foreground="{DynamicResource BrandInkBrush}" Symbol="{Binding Icon}" />
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="16,6" VerticalAlignment="Center"
+                                                            Visibility="{Binding CanRestore, Converter={StaticResource Visible}}"
+                                                            AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding ActionName}"
+                                                            Command="{Binding DataContext.History.RestoreCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                            CommandParameter="{Binding}" Content="{l:T History_Restore}" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                                            <Run Text="{Binding Time, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Detail, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</ScrollViewer>

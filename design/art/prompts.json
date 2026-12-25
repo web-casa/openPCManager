@@ -1,0 +1,63 @@
+{
+  "model": "gpt-image-2.5",
+  "size": "2048x1152",
+  "style": "Style: contemporary gouache and screen-print landscape illustration. Broad flat planes with crisp silhouettes, very fine paper grain, soft atmospheric perspective. Strictly limited palette: deep cobalt #1458B8, mid blue #3F86DB, ice blue #BBD9F5, slate navy #17304F, and one small accent of warm apricot #F3A860. Quiet, precise, optimistic. No text, no letters, no numbers, no logos, no people, no user interface, no frame, no border, no vignette.",
+  "iconStyle": "Style: Microsoft Fluent UI product-icon language: simple rounded geometry built from two or three overlapping solid shapes, soft satin gradients inside each shape, gentle light from the upper left, a hint of depth where shapes overlap, crisp clean edges. Front view, never tilted perspective, never photorealistic. All icons share the same visual weight, corner radius and level of detail, and stay readable at 32 pixels: no thin lines, no tiny parts. Strictly limited palette: mid cobalt #2A74DB for the main shape, bright sky blue #6FB1F7 and pale ice blue #D3E6FB for secondary shapes, and exactly one small accent of warm apricot #F6A85C per icon. No navy, no black, no grey, no green, no red, no purple. No outlines, no drop shadows on the ground, no glow, no text, no letters, no numbers.",
+  "pictures": {
+    "icons": {
+      "size": "2048x1536",
+      "style": "iconStyle",
+      "background": "transparent",
+      "prompt": "A sheet of 12 application icons on a completely transparent background, arranged in an exact grid of 4 columns and 3 rows. Every icon is centred in its own equal square cell, fills about 70 percent of it, and never touches a neighbour. No grid lines, no cell backgrounds, no labels. Row 1: (1) a round gauge dial, open at the bottom, with a chunky apricot needle pointing to upper right; (2) a shield with a bold pale check mark and an apricot dot at its lower edge; (3) a broom standing upright, slightly angled, with a pale handle, cobalt head and an apricot band; (4) a small rocket pointing to the upper right, cobalt fins, pale body, apricot flame. Row 2: (5) a round power button: a cobalt disc with a bold pale power symbol whose vertical bar is apricot; (6) an open cardboard-style box in blue with a rounded app tile in ice blue rising out of it that has an apricot corner; (7) a jigsaw puzzle: one large cobalt piece and one small separate apricot piece that has come loose at the upper right; (8) a clock face in pale blue with bold cobalt hands, wrapped by a thick cobalt counter-clockwise arrow with an apricot arrowhead. Row 3: (9) a gear with eight rounded teeth in cobalt and sky blue and an apricot round hub; (10) a waste bin with lid in cobalt and sky blue with an apricot lid handle; (11) a globe in sky blue with bold pale latitude and longitude bands and one apricot location dot; (12) a rounded folder in sky blue with a cobalt front and an apricot tab."
+    },
+    "icon-shield": {
+      "from": "icons",
+      "size": "1024x1024",
+      "background": "transparent",
+      "prompt": "From this icon sheet take only the shield (first row, second icon) and draw it alone, large and centred, filling about 75 percent of a completely transparent square. Keep the same shape, cobalt gradient, softness and lighting. Remove the orange dot at the bottom completely so the shield ends in a clean rounded point, and colour the bold check mark warm apricot #F6A85C. Nothing else, no shadow, no text."
+    },
+    "fair-day": {
+      "prompt": "Extra-wide panoramic landscape used behind the header of a desktop application. The upper 65 percent is open, uninterrupted sky: deep cobalt at the very top, easing evenly to ice blue just above the horizon. Two or three small, flat, elongated clouds sit low near the horizon on the right; the upper sky is empty. Along the lower third: three layers of distant mountain ridges in misty blues, a mirror-still lake reflecting them, and in the bottom right corner a low dark navy headland with a few tiny pines and one very small cabin with a single lit apricot window. No sun and no moon anywhere, no sun rays. Late morning."
+    },
+    "clear-day": {
+      "from": "fair-day",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Remove every cloud so the sky is perfectly clear and smooth, and make the air crisper with slightly brighter light on the ridges and water. Do not add a sun, moon, birds or text."
+    },
+    "overcast-day": {
+      "from": "fair-day",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the weather to a calm overcast day: a broad flat layer of soft slate-blue cloud covers most of the sky in a few wide horizontal bands, mist hides part of the far ridges, light is muted. Not stormy, not threatening, no rain, no lightning. Keep the very top of the sky dark enough for white text. No sun, moon, birds or text."
+    },
+    "fair-night": {
+      "from": "fair-day",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the time to a calm night: deep navy sky #0B1A30 at the top easing to #24486F near the horizon, a sparse scatter of tiny faint stars in the upper sky, the same small clouds in dark slate blue, ridges as darker silhouettes, lake dark and still, the cabin window glowing apricot with a short reflection. No moon and no text."
+    },
+    "clear-night": {
+      "from": "clear-day",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the time to a calm, perfectly clear night: deep navy sky #0B1A30 at the top easing to #24486F near the horizon, a sparse scatter of tiny faint stars in the upper sky, no clouds, ridges as darker silhouettes, lake dark and still, the cabin window glowing apricot with a short reflection. No moon and no text."
+    },
+    "overcast-night": {
+      "from": "overcast-day",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the time to a calm overcast night: deep navy tones, the cloud bands in dark slate blue, no stars, ridges as darker silhouettes, lake dark and still, the cabin window glowing apricot with a short reflection. No moon and no text."
+    },
+    "step-check": {
+      "from": "fair-day",
+      "size": "1280x1152",
+      "prompt": "Using exactly the same illustration style, palette and world as this picture, draw a new scene: a small white weather station with a wind vane and a three-cup anemometer standing on a grassy navy headland, seen from slightly below, with the wide lake and misty blue ridges far behind. The station is the single clear subject, centred a little right. Large calm cobalt sky, one flat cloud. One small apricot accent on the vane. No people, no text, no letters, no numbers, no sun."
+    },
+    "step-clean": {
+      "from": "fair-day",
+      "size": "1280x1152",
+      "prompt": "Using exactly the same illustration style, palette and world as this picture, draw a new scene: a fresh wind sweeping the last low mist off the lake. The mist is a single broad, elegant ribbon curling up and away to the upper right, and behind it the water and ridges are perfectly clear and crisp. A few tiny apricot leaves ride on the wind. Large calm cobalt sky. No people, no text, no letters, no numbers, no sun."
+    },
+    "step-startup": {
+      "from": "fair-day",
+      "size": "1280x1152",
+      "prompt": "Using exactly the same illustration style, palette and world as this picture, draw a new scene at first light: one small sailing boat with a white sail glides away from a wooden jetty across the still lake, while three identical boats stay moored at the jetty with their sails furled. The sailing boat is the clear subject, slightly right of centre, with a tiny apricot pennant. Misty blue ridges behind, large calm cobalt sky. No people, no text, no letters, no numbers, no sun."
+    },
+    "step-done": {
+      "from": "clear-day",
+      "size": "1280x1152",
+      "prompt": "Using exactly the same illustration style, palette and world as this picture, draw a new scene: a simple diamond kite in white and apricot flying high in a perfectly clear cobalt sky, its long string curving down to the headland with the small cabin and pines at the lower right. Crisp misty ridges and still lake below. Spacious, light, finished feeling. No people, no text, no letters, no numbers, no sun, no clouds."
+    }
+  }
+}

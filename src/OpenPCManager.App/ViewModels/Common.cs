@@ -7,28 +7,32 @@ public static class Text
 {
     public static string Gb(double value) => Loc.Format("Unit_Gb", value);
 
+    public static string App(string id) => Loc.Get("App_" + id);
+
     public static string NameOf(PlanEntry entry) => entry.Kind switch
     {
         ActionKind.Clean => Loc.Get("Item_" + entry.Id),
         ActionKind.RemoveLeftover => Loc.Get("Leftover_" + entry.Id),
-        ActionKind.DisableStartup => Loc.Get("Startup_" + entry.Id),
+        ActionKind.DisableStartup => Loc.Format("Startup_Off", App(entry.Id)),
+        ActionKind.CloseApp or ActionKind.Uninstall => App(entry.Id),
+        ActionKind.Restore => Loc.Get("History_" + entry.Id),
         _ => throw new ArgumentOutOfRangeException(nameof(entry)),
     };
 }
 
 /// <summary>A tickable line. Every page that selects things uses this.</summary>
-public sealed partial class CheckRow : ObservableObject
+public partial class CheckRow : ObservableObject
 {
     private readonly Action _changed;
 
-    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string emoji = "", string details = "")
+    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string picture = "", string details = "")
     {
         Title = title;
         Note = note;
         SizeText = sizeText;
         Entries = entries;
         Details = details;
-        Emoji = emoji;
+        Picture = picture;
         _changed = changed;
         IsChecked = isChecked;
     }
@@ -37,7 +41,8 @@ public sealed partial class CheckRow : ObservableObject
     public string Note { get; }
     public string SizeText { get; }
     public string Details { get; }
-    public string Emoji { get; }
+    public bool HasDetails => Details.Length > 0;
+    public string Picture { get; }
     public IReadOnlyList<PlanEntry> Entries { get; }
 
     /// <summary>Stable across languages, for automation.</summary>

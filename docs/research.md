@@ -81,7 +81,7 @@ C#/.NET 10 WPF，2026-11 创建，2 星，发布版为 x64。查杀靠 Microsoft
 | 素材 | 许可证 | 结论 |
 |---|---|---|
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) | MIT | 采用，WPF-UI 已内置 |
-| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) | MIT | 只取 14 张 3D PNG |
+| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) | MIT | 1B 用过 15 张 3D PNG，视觉优化后换成自有图标 |
 
 ### 液态玻璃
 

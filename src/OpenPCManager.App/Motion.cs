@@ -6,11 +6,16 @@ using System.Windows.Media.Animation;
 namespace OpenPCManager.App;
 
 /// <summary>
-/// Fluent motion: decelerate easing and the 167/250 ms durations Windows uses.
+/// Fluent motion: decelerate easing and the 167/250 ms durations Windows uses. The sky is the one
+/// exception: weather and the sun move slowly, because they carry the state of the PC.
 /// Base values are always the final state, so turning motion off changes nothing else.
 /// </summary>
 public static class Motion
 {
+    public const int Quick = 167;
+    public const int Normal = 250;
+    public const int Sky = 1100;
+
     private const int StaggerStepMs = 35;
     private const int MaxStaggerSteps = 8;
 
@@ -26,6 +31,37 @@ public static class Motion
     public static readonly DependencyProperty PopProperty = DependencyProperty.RegisterAttached(
         "Pop", typeof(bool), typeof(Motion), new PropertyMetadata(false, (d, _) => Hook((FrameworkElement)d, Pop)));
 
+    /// <summary>Fades an element to fully visible or fully clear, for hover and selection fills.</summary>
+    public static readonly DependencyProperty ShownProperty = DependencyProperty.RegisterAttached(
+        "Shown", typeof(bool), typeof(Motion), new PropertyMetadata(true, (d, e) =>
+        {
+            var element = (FrameworkElement)d;
+            var from = element.Opacity;
+            element.Opacity = (bool)e.NewValue ? 1 : 0;
+            // The first value arrives with the template; only later changes are worth showing.
+            if (element.IsLoaded)
+            {
+                Play(element, UIElement.OpacityProperty, from, element.Opacity, Quick);
+            }
+        }));
+
+    /// <summary>Gives slightly under the pointer while pressed.</summary>
+    public static readonly DependencyProperty PressedProperty = DependencyProperty.RegisterAttached(
+        "Pressed", typeof(bool), typeof(Motion), new PropertyMetadata(false, (d, e) =>
+        {
+            var element = (FrameworkElement)d;
+            if (element.RenderTransform is not ScaleTransform { IsFrozen: false } scale)
+            {
+                element.RenderTransformOrigin = new Point(0.5, 0.5);
+                element.RenderTransform = scale = new ScaleTransform();
+            }
+
+            var from = scale.ScaleX;
+            scale.ScaleX = scale.ScaleY = (bool)e.NewValue ? 0.975 : 1;
+            Play(scale, ScaleTransform.ScaleXProperty, from, scale.ScaleX, Quick);
+            Play(scale, ScaleTransform.ScaleYProperty, from, scale.ScaleY, Quick);
+        }));
+
     public static void SetEnter(DependencyObject element, bool value) => element.SetValue(EnterProperty, value);
 
     public static bool GetEnter(DependencyObject element) => (bool)element.GetValue(EnterProperty);
@@ -33,6 +69,27 @@ public static class Motion
     public static void SetPop(DependencyObject element, bool value) => element.SetValue(PopProperty, value);
 
     public static bool GetPop(DependencyObject element) => (bool)element.GetValue(PopProperty);
+
+    public static void SetShown(DependencyObject element, bool value) => element.SetValue(ShownProperty, value);
+
+    public static bool GetShown(DependencyObject element) => (bool)element.GetValue(ShownProperty);
+
+    public static void SetPressed(DependencyObject element, bool value) => element.SetValue(PressedProperty, value);
+
+    public static bool GetPressed(DependencyObject element) => (bool)element.GetValue(PressedProperty);
+
+    /// <summary>Animates towards a base value that has already been set.</summary>
+    public static void Play(IAnimatable target, DependencyProperty property, double from, double to, int ms, int delayMs = 0)
+    {
+        if (Enabled && from != to)
+        {
+            target.BeginAnimation(property, Tween(from, to, ms, delayMs));
+        }
+        else
+        {
+            target.BeginAnimation(property, null);
+        }
+    }
 
     public static DoubleAnimationUsingKeyFrames Tween(double from, double to, int ms, int delayMs = 0) => new()
     {
@@ -68,8 +125,8 @@ public static class Motion
         var delay = StaggerIndex(element) * StaggerStepMs;
         var move = new TranslateTransform();
         element.RenderTransform = move;
-        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, element.Opacity, 250, delay));
-        move.BeginAnimation(TranslateTransform.YProperty, Tween(14, 0, 250, delay));
+        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, element.Opacity, Normal, delay));
+        move.BeginAnimation(TranslateTransform.YProperty, Tween(14, 0, Normal, delay));
     }
 
     private static void Pop(FrameworkElement element)
@@ -77,9 +134,9 @@ public static class Motion
         var scale = new ScaleTransform();
         element.RenderTransformOrigin = new Point(0.5, 0.5);
         element.RenderTransform = scale;
-        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, 1, 167));
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Tween(0.95, 1, 250));
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Tween(0.95, 1, 250));
+        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, 1, Quick));
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Tween(0.95, 1, Normal));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Tween(0.95, 1, Normal));
     }
 
     private static int StaggerIndex(FrameworkElement element)

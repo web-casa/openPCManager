@@ -43,6 +43,7 @@ public sealed partial class PaletteViewModel : ObservableObject
     public partial int SelectedIndex { get; set; }
 
     public bool IsEmpty => Items.Count == 0;
+    public bool IsBlank => Query.Length == 0;
 
     partial void OnQueryChanged(string value) => Refresh();
 
@@ -50,6 +51,7 @@ public sealed partial class PaletteViewModel : ObservableObject
     {
         Items = Matches();
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsBlank));
         // The list drops its selection when it receives new items, so select only afterwards.
         SelectedIndex = -1;
         SelectedIndex = Items.Count > 0 ? 0 : -1;

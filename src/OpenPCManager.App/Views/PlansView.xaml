@@ -3,95 +3,102 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:c="clr-namespace:OpenPCManager.App.Controls"
              Focusable="False">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="PlanCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="24,20,24,22" />
+        </Style>
     </UserControl.Resources>
     <StackPanel DataContext="{Binding Plans}">
-        <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Heading}" />
-        <TextBlock Style="{StaticResource Secondary}" Text="{l:T Plans_Source}" />
-        <WrapPanel Margin="0,10,0,14">
-            <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{l:T Plans_Target}" />
-            <TextBox Width="90" Margin="0,0,24,0" AutomationProperties.AutomationId="Plans_Target" AutomationProperties.Name="{l:T Plans_Target}"
-                     Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
-            <CheckBox AutomationProperties.AutomationId="Plans_Offline" IsChecked="{Binding RequireOffline}" Content="{l:T Plans_Offline}" />
-        </WrapPanel>
+        <c:PageHeader Title="{Binding Heading}" Subtitle="{l:T Plans_Source}">
+            <WrapPanel>
+                <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Text="{l:T Plans_Target}" />
+                <TextBox Width="84" AutomationProperties.AutomationId="Plans_Target" AutomationProperties.Name="{l:T Plans_Target}"
+                         Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
+            </WrapPanel>
+        </c:PageHeader>
+        <CheckBox Margin="-10,-8,0,14" AutomationProperties.AutomationId="Plans_Offline" IsChecked="{Binding RequireOffline}" Content="{l:T Plans_Offline}" />
 
+        <!-- Same structure on both sides, so the eye can compare line by line. -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
-                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="16" />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}" Padding="20,16">
-                <StackPanel>
-                    <TextBlock FontSize="17" FontWeight="SemiBold" Text="{l:T Plans_Conservative}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,2">
-                        <ui:SymbolIcon Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Checkmark20" />
-                        <TextBlock Text="{l:T Plans_OfflineOk}" />
+            <Border Style="{StaticResource PlanCard}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource Primary}" Margin="0,20,0,0" AutomationProperties.AutomationId="Plans_ApproveConservative"
+                            Command="{Binding ApproveConservativeCommand}" Content="{l:T Plans_ApproveConservative}" />
+                    <StackPanel>
+                        <DockPanel>
+                            <c:Chip DockPanel.Dock="Right" Tone="Good" Text="{l:T Plans_OfflineOk}" />
+                            <TextBlock FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Text="{l:T Plans_Conservative}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Display}" FontSize="48" LineHeight="60" Margin="-2,4,0,0" Text="{Binding ConservativeTotal}" />
+                        <c:ShareBar Height="8" Margin="0,8,0,8" Share="{Binding ConservativeShare}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding ConservativeShortfall}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,14" AutomationProperties.AutomationId="Plans_ConservativeId" Text="{Binding ConservativeId}" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding ConservativeLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel MinHeight="32">
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Figure}" Text="{Binding SizeText}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
-                    <TextBlock FontSize="34" FontWeight="SemiBold" Text="{Binding ConservativeTotal}" />
-                    <TextBlock Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Plans_ConservativeId" Text="{Binding ConservativeId}" />
-                    <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding ConservativeProgress, Mode=OneWay}" Foreground="{StaticResource BrandBrush}" />
-                    <TextBlock Margin="0,8" TextWrapping="Wrap" Text="{Binding ConservativeShortfall}" />
-                    <ItemsControl Focusable="False" ItemsSource="{Binding ConservativeLines}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" />
-                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                </DockPanel>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,16">
-                <StackPanel>
-                    <TextBlock FontSize="17" FontWeight="SemiBold" Text="{l:T Plans_Balanced}" />
-                    <Grid Margin="0,2">
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding BalancedNeedsNetwork, Converter={StaticResource Visible}}">
-                            <ui:SymbolIcon Foreground="{StaticResource WarnBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Warning20" />
-                            <TextBlock Text="{l:T Plans_OfflineNo}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding BalancedWorksOffline, Converter={StaticResource Visible}}">
-                            <ui:SymbolIcon Foreground="{StaticResource GoodBrush}" Margin="0,0,6,0" VerticalAlignment="Center" Symbol="Checkmark20" />
-                            <TextBlock Text="{l:T Plans_OfflineOk}" />
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock FontSize="34" FontWeight="SemiBold" Text="{Binding BalancedTotal}" />
-                    <TextBlock Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Plans_BalancedId" Text="{Binding BalancedId}" />
-                    <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding BalancedProgress, Mode=OneWay}" Foreground="{StaticResource BrandBrush}" />
-                    <TextBlock Margin="0,8" TextWrapping="Wrap" Text="{Binding BalancedShortfall}" />
-                    <DockPanel Margin="0,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding ConservativeTotal}" />
-                        <TextBlock Text="{l:T Plans_Includes}" TextWrapping="Wrap" />
-                    </DockPanel>
-                    <TextBlock Style="{StaticResource Secondary}" Margin="0,8,0,2" Text="{l:T Plans_TickEach}" />
-                    <ItemsControl Focusable="False" ItemsSource="{Binding ReviewRows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,2">
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="{Binding SizeText}" />
-                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Note}">
-                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                    </CheckBox>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+            <Border Grid.Column="2" Style="{StaticResource PlanCard}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource Outline}" Margin="0,20,0,0" AutomationProperties.AutomationId="Plans_ApproveBalanced"
+                            Command="{Binding ApproveBalancedCommand}" Content="{l:T Plans_ApproveBalanced}" />
+                    <StackPanel>
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Right">
+                                <c:Chip Tone="Warn" Text="{l:T Plans_OfflineNo}" Visibility="{Binding BalancedNeedsNetwork, Converter={StaticResource Visible}}" />
+                                <c:Chip Tone="Good" Text="{l:T Plans_OfflineOk}" Visibility="{Binding BalancedWorksOffline, Converter={StaticResource Visible}}" />
+                            </Grid>
+                            <TextBlock FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Text="{l:T Plans_Balanced}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Display}" FontSize="48" LineHeight="60" Margin="-2,4,0,0" Text="{Binding BalancedTotal}" />
+                        <c:ShareBar Height="8" Margin="0,8,0,8" Share="{Binding BalancedShare}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding BalancedShortfall}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,14" AutomationProperties.AutomationId="Plans_BalancedId" Text="{Binding BalancedId}" />
+                        <DockPanel MinHeight="32">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Figure}" Text="{Binding ConservativeTotal}" />
+                            <TextBlock VerticalAlignment="Center" Text="{l:T Plans_Includes}" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,2" Text="{l:T Plans_TickEach}" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding ReviewRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Figure}" Text="{Binding SizeText}" />
+                                        <CheckBox Margin="-10,0,0,0" IsChecked="{Binding IsChecked}" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Note}">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
             </Border>
         </Grid>
 
-        <TextBlock Margin="0,14,0,0" Text="{l:T Plans_Protected}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" Text="{l:T Plans_Blocked}"
-                   Visibility="{Binding IsBlocked, Converter={StaticResource Visible}}" />
-        <WrapPanel Margin="0,10,0,0" HorizontalAlignment="Right">
-            <Button Style="{StaticResource Outline}" Margin="0,0,8,0" AutomationProperties.AutomationId="Plans_ApproveBalanced"
-                    Command="{Binding ApproveBalancedCommand}" Content="{l:T Plans_ApproveBalanced}" />
-            <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Plans_ApproveConservative"
-                    Command="{Binding ApproveConservativeCommand}" Content="{l:T Plans_ApproveConservative}" />
-        </WrapPanel>
+        <DockPanel Margin="4,18,0,0">
+            <ui:SymbolIcon Width="28" Margin="-5,0,0,0" FontSize="18" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="{DynamicResource GoodBrush}" Symbol="ShieldCheckmark24" />
+            <StackPanel>
+                <TextBlock Text="{l:T Plans_Protected}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" Text="{l:T Plans_Blocked}"
+                           Visibility="{Binding IsBlocked, Converter={StaticResource Visible}}" />
+            </StackPanel>
+        </DockPanel>
     </StackPanel>
 </UserControl>
