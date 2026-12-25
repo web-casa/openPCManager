@@ -1,0 +1,130 @@
+<UserControl x:Class="OpenPCManager.App.Views.ClassicShell"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:v="clr-namespace:OpenPCManager.App.Views"
+             FontSize="15">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <DataTemplate x:Key="TabTemplate">
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="0,0,4,0" MinWidth="104"
+                    AutomationProperties.AutomationId="{Binding AutomationId}"
+                    AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding Page}">
+                <Border x:Name="Tab" CornerRadius="6,6,0,0" Padding="10,11,10,10" Background="Transparent">
+                    <StackPanel>
+                        <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" FontSize="30" HorizontalAlignment="Center" Foreground="White" Text="{Binding Icon}" />
+                        <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" Foreground="White" Text="{Binding Title}" />
+                    </StackPanel>
+                </Border>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Tab" Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource BrandBrush}">
+            <StackPanel>
+                <ui:TitleBar Title="{l:T AppTitleSample}" Foreground="White" ButtonsForeground="White" />
+                <ItemsControl Margin="20,4,20,0" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
+                    <ItemsControl.LayoutTransform>
+                        <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
+                    </ItemsControl.LayoutTransform>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="24,7">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="8,3" FontSize="13"
+                        AutomationProperties.AutomationId="SwitchShell"
+                        Command="{Binding SwitchShellCommand}" Content="{l:T Classic_SwitchToSimple}" />
+                <TextBlock FontSize="13" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{l:T Classic_SampleNote}" />
+            </DockPanel>
+        </Border>
+
+        <Grid>
+        <Grid.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
+        </Grid.LayoutTransform>
+        <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}">
+            <StackPanel Margin="80,26,80,20">
+                <StackPanel Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
+                    <DockPanel Margin="0,6,0,26">
+                        <Grid DockPanel.Dock="Left" Width="190" Height="190" Margin="0,0,46,0">
+                            <v:ScoreRing Score="{Binding Score}" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock FontSize="60" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding Score}" />
+                                <TextBlock HorizontalAlignment="Center" Text="{l:T Classic_ScoreUnit}" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ScoreTitle}" />
+                            <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,20" Text="{l:T Classic_CheckedAt}" />
+                            <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" FontSize="20" FontWeight="SemiBold" Padding="44,12"
+                                    AutomationProperties.AutomationId="Classic_Optimize"
+                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Report}"
+                                    Content="{l:T Classic_Optimize}" />
+                            <Button Style="{StaticResource Flat}" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="4"
+                                    AutomationProperties.AutomationId="Classic_Wizard"
+                                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Wizard}"
+                                    Content="{l:T Wizard_Entry}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Issues}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="4,11">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource WarnBrush}" Text="&#xE7BA;" />
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
+                                        <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="90"
+                                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <v:PlansView Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
+                <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
+
+                <StackPanel Visibility="{Binding IsSettings, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
+                    <v:SettingsView />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" Text="{Binding PageTitle}" />
+                    <v:PlaceholderView />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

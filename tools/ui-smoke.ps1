@@ -1,14 +1,14 @@
-# Clicks through first launch, interface switching and language switching with
+﻿# Clicks through first launch, interface switching and language switching with
 # Windows UI Automation. Uses a throwaway settings file; real settings are untouched.
 param([Parameter(Mandatory)][string]$Exe)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
-$work = Join-Path $env:TEMP ('pccare-smoke-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path $env:TEMP ('openpcmanager-smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 $settings = Join-Path $work 'settings.json'
-$app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`""
+$app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`" --lang en"
 
 function Find-One($property, $value, [int]$seconds = 15) {
     $byProcess = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
@@ -26,6 +26,19 @@ function Find-One($property, $value, [int]$seconds = 15) {
 function Find-Id($id) { Find-One ([Windows.Automation.AutomationElement]::AutomationIdProperty) $id }
 function Find-Name($name) { Find-One ([Windows.Automation.AutomationElement]::NameProperty) $name }
 function Invoke-Id($id) { (Find-Id $id).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Invoke-Name($name) {
+    $named = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name
+    $invokable = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::IsInvokePatternAvailableProperty), $true
+    $window = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children',
+        (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id))
+    $end = (Get-Date).AddSeconds(10)
+    do {
+        $button = $window.FindFirst('Descendants', (New-Object Windows.Automation.AndCondition $named, $invokable))
+        if (-not $button) { Start-Sleep -Milliseconds 200 }
+    } while (-not $button -and (Get-Date) -lt $end)
+    if (-not $button) { throw "button not found: $name" }
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
 function Select-Combo($id, $item) {
     $combo = Find-Id $id
     $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
@@ -49,25 +62,100 @@ function Assert-Setting($name, $expected) {
     throw "setting $name is not $expected"
 }
 
+function Set-Value($id, $text) { (Find-Id $id).GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
+function Toggle-Name($name) {
+    $type = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::CheckBox)
+    $named = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name
+    $window = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children',
+        (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id))
+    $box = $window.FindFirst('Descendants', (New-Object Windows.Automation.AndCondition $type, $named))
+    if (-not $box) { throw "checkbox not found: $name" }
+    $box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+}
+function Assert-Name($id, $pattern) {
+    $end = (Get-Date).AddSeconds(10)
+    do {
+        $name = (Find-Id $id).Current.Name
+        if ($name -like $pattern) { return }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $end)
+    throw "$id shows '$name', expected '$pattern'"
+}
+function Assert-Disabled($id) { if ((Find-Id $id).Current.IsEnabled) { throw "$id should be disabled" } }
+function Complete-Operation($expected) {
+    Assert-Name 'Overlay_Summary' "*$expected*"
+    Invoke-Id 'Overlay_Confirm'
+    Assert-Name 'Overlay_Summary' "*$expected*"
+    Invoke-Id 'Overlay_Close'
+}
+
 try {
     Invoke-Id 'Choose_Classic'
     Assert-Setting 'Shell' 'Classic'
+
+    # Classic: check -> large-text report -> confirm -> result
+    Invoke-Id 'Classic_Optimize'
+    Invoke-Id 'Report_Process'
+    Invoke-Id 'Overlay_Cancel'
+    Invoke-Id 'Report_Process'
+    Complete-Operation '5.2 GB'
+    'ok  classic report flow'
+
+    # Classic wizard
+    Invoke-Id 'Nav_Home'
+    Invoke-Id 'Classic_Wizard'
+    Invoke-Id 'Wizard_Start'
+    Invoke-Id 'Wizard_Clean'
+    Assert-Disabled 'Wizard_Disable'
+    Invoke-Id 'Wizard_SkipStartup'
+    Assert-Name 'Wizard_DoneText' '*5.2 GB*'
+    Invoke-Id 'Wizard_Home'
+    'ok  wizard flow'
+
     Invoke-Id 'SwitchShell'
     Assert-Setting 'Shell' 'Simple'
+
+    # Simple: workbench -> preview -> confirm -> result
+    Invoke-Id 'Nav_Cleanup'
+    Invoke-Id 'Work_Preview'
+    Complete-Operation '5.2 GB'
+    'ok  workbench flow'
+
+    # Command center -> plans; balanced stays blocked while offline is required
+    Invoke-Id 'Nav_Palette'
+    Set-Value 'Palette_Query' 'free 20 GB'
+    Invoke-Name 'Conservative plan: 5.2 GB'
+    $null = Find-Id 'Plans_ApproveConservative'
+    Assert-Disabled 'Plans_ApproveBalanced'
+    Toggle-Name 'npm cache'
+    Assert-Disabled 'Plans_ApproveBalanced'
+    Toggle-Name 'I need to work offline'
+    Invoke-Id 'Plans_ApproveBalanced'
+    Complete-Operation '9 GB'
+    'ok  plan comparison flow'
+
     Invoke-Id 'Nav_Settings'
-    Select-Combo 'Settings_Language' 'English'
-    Assert-Setting 'Language' 'en'
-    $null = Find-Name 'Interface'
-    'ok  settings page stays open in English'
     Select-Combo 'Settings_Theme' 'Dark'
     Assert-Setting 'Theme' 'Dark'
-    Select-Combo 'Settings_Interface' 'Classic'
+    Select-Combo 'Settings_Language' '简体中文'
+    Assert-Setting 'Language' 'zh-Hans'
+    Select-Combo 'Settings_Interface' '经典'
     Assert-Setting 'Shell' 'Classic'
-    Invoke-Id 'Nav_Cleanup'
-    $null = Find-Id 'Placeholder_Text'
-    'ok  navigation works after switching'
+    (Find-Id 'Settings_LargeText').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Assert-Setting 'LargeText' $true
+    $null = Find-Id 'Settings_LargeText'
+    'ok  settings survive rebuilds'
     if ($app.HasExited) { throw 'app exited unexpectedly' }
     'PASS'
+}
+catch {
+    "app exited: $($app.HasExited)"
+    if (-not $app.HasExited) {
+        foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id))) {
+            $w.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId } | ForEach-Object { "  $($_.Current.AutomationId)" }
+        }
+    }
+    throw
 }
 finally {
     if (-not $app.HasExited) { $app.Kill() }

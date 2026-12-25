@@ -1,4 +1,4 @@
-# PC Care（暂定代号）
+# openPCManager
 
 开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前是 **1A 界面原型**：只显示示例数据，不扫描也不更改电脑。
 
@@ -10,25 +10,25 @@
 ## 构建与运行
 
 ```powershell
-dotnet build PcCare.slnx
-dotnet test --solution PcCare.slnx
-dotnet run --project src/PcCare.App
+dotnet build openPCManager.slnx
+dotnet test --solution openPCManager.slnx
+dotnet run --project src/OpenPCManager.App
 
 # 发布自带运行时的版本（win-x64 或 win-arm64）
-dotnet publish src/PcCare.App -c Release -r win-arm64 --self-contained -o artifacts/win-arm64
+dotnet publish src/OpenPCManager.App -c Release -r win-arm64 --self-contained -o artifacts/win-arm64
 ```
 
 界面点击测试（需要已登录的桌面，使用临时设置文件）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/ui-smoke.ps1 -Exe artifacts/win-arm64/PcCare.exe
+powershell -ExecutionPolicy Bypass -File tools/ui-smoke.ps1 -Exe artifacts/win-arm64/openPCManager.exe
 ```
 
 ## 开发参数
 
 `--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--settings <文件>`、`--screenshot <png>`（渲染后退出，不保存设置）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
 
-用户设置保存在 `%LocalAppData%\PcCare\settings.json`。
+用户设置保存在 `%LocalAppData%\openPCManager\settings.json`。
 
 ## 文档
 

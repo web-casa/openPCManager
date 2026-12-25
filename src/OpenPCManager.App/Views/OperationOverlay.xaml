@@ -1,0 +1,49 @@
+<UserControl x:Class="OpenPCManager.App.Views.OperationOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:OpenPCManager.App"
+             Focusable="False">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <Grid Background="#80000000" DataContext="{Binding Overlay}">
+        <Border x:Name="Dialog" Width="520" MaxHeight="520" CornerRadius="9" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{DynamicResource ApplicationBackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="{l:T Confirm_Title}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="{l:T Result_Title}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
+                    <TextBlock AutomationProperties.AutomationId="Overlay_Summary" Margin="0,6,0,10" Text="{Binding Summary}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Text="{l:T Confirm_Network}"
+                               Visibility="{Binding NeedsNetwork, Converter={StaticResource Visible}}" />
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,10,0,0" Text="{l:T Result_Note}" />
+                    <Grid Margin="0,14,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}">
+                            <Button x:Name="CancelButton" Style="{StaticResource Outline}" Margin="0,0,8,0" AutomationProperties.AutomationId="Overlay_Cancel"
+                                    Command="{Binding CloseCommand}" Content="{l:T Confirm_Cancel}" />
+                            <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Overlay_Confirm"
+                                    Command="{Binding ConfirmCommand}" Content="{l:T Confirm_Ok}" />
+                        </StackPanel>
+                        <Button x:Name="CloseButton" Style="{StaticResource Primary}" HorizontalAlignment="Right" AutomationProperties.AutomationId="Overlay_Close"
+                                Command="{Binding CloseCommand}" Content="{l:T Result_Close}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
+                    </Grid>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4,12,4">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" />
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpenPCManager.App/OpenPCManager.App.csproj" />
+    <Project Path="src/OpenPCManager.Core/OpenPCManager.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenPCManager.Tests/OpenPCManager.Tests.csproj" />
+  </Folder>
+</Solution>

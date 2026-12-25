@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitleSample" xml:space="preserve"><value>openPCManager  ·  示例数据</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>首页</value></data>
+  <data name="Nav_Check" xml:space="preserve"><value>体检</value></data>
+  <data name="Nav_Cleanup" xml:space="preserve"><value>清理</value></data>
+  <data name="Nav_Boost" xml:space="preserve"><value>加速</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>启动项</value></data>
+  <data name="Nav_Uninstall" xml:space="preserve"><value>软件卸载</value></data>
+  <data name="Nav_Leftovers" xml:space="preserve"><value>残留治理</value></data>
+  <data name="Nav_History" xml:space="preserve"><value>操作记录</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Status_Cleanup" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Status_Boost" xml:space="preserve"><value>{0} 个后台程序占用 {1} 内存</value></data>
+  <data name="Status_Startup" xml:space="preserve"><value>已启用 {0} 个，建议关闭 {1} 个</value></data>
+  <data name="Status_Uninstall" xml:space="preserve"><value>已安装 {0} 个软件</value></data>
+  <data name="Status_Leftovers" xml:space="preserve"><value>发现 {0} 项确定的残留</value></data>
+  <data name="Unit_Gb" xml:space="preserve"><value>{0:0.#} GB</value></data>
+  <data name="Home_DiskFree" xml:space="preserve"><value>C 盘剩余空间</value></data>
+  <data name="Home_DiskTotal" xml:space="preserve"><value>共 {0}，今天 09:40 检查</value></data>
+  <data name="Home_ViewCleanable" xml:space="preserve"><value>查看可清理项</value></data>
+  <data name="Legend_Other" xml:space="preserve"><value>其他已用 {0}</value></data>
+  <data name="Legend_Review" xml:space="preserve"><value>需确认 {0}</value></data>
+  <data name="Legend_Clean" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Legend_Free" xml:space="preserve"><value>剩余 {0}</value></data>
+  <data name="Classic_Title" xml:space="preserve"><value>电脑状态良好，有 {0} 项可以优化</value></data>
+  <data name="Classic_CheckedAt" xml:space="preserve"><value>今天 09:40 完成体检</value></data>
+  <data name="Classic_Optimize" xml:space="preserve"><value>一键优化</value></data>
+  <data name="Classic_ScoreUnit" xml:space="preserve"><value>分</value></data>
+  <data name="Classic_Deduction" xml:space="preserve"><value>扣 {0} 分</value></data>
+  <data name="Classic_SwitchToSimple" xml:space="preserve"><value>切换到简约界面</value></data>
+  <data name="Classic_SampleNote" xml:space="preserve"><value>示例数据，不会扫描或更改这台电脑</value></data>
+  <data name="Issue_Disk" xml:space="preserve"><value>C 盘空间不足，可清理 {0}</value></data>
+  <data name="Issue_Startup" xml:space="preserve"><value>{0} 个启动项拖慢开机</value></data>
+  <data name="Issue_Leftovers" xml:space="preserve"><value>{0} 项软件卸载后的残留</value></data>
+  <data name="Action_Clean" xml:space="preserve"><value>去清理</value></data>
+  <data name="Action_View" xml:space="preserve"><value>去查看</value></data>
+  <data name="Action_Handle" xml:space="preserve"><value>去处理</value></data>
+  <data name="Settings_Interface" xml:space="preserve"><value>界面</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>外观</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>语言</value></data>
+  <data name="Shell_Simple" xml:space="preserve"><value>简约</value></data>
+  <data name="Shell_Classic" xml:space="preserve"><value>经典</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Language_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Language_Pseudo" xml:space="preserve"><value>长文本测试</value></data>
+  <data name="Choose_Title" xml:space="preserve"><value>选择你喜欢的界面</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>两种界面功能相同，之后可随时在设置中切换</value></data>
+  <data name="Choose_SimpleDescription" xml:space="preserve"><value>侧边导航，信息更详细，适合开发者和极客</value></data>
+  <data name="Choose_ClassicDescription" xml:space="preserve"><value>大图标、体检分数和一键处理，简单直接</value></data>
+  <data name="Placeholder_Text" xml:space="preserve"><value>这个页面不在 1A 原型范围内，会在后续阶段实现。</value></data>
+  <data name="Error_SaveSettings" xml:space="preserve"><value>设置未能保存。</value></data>
+  <data name="Title_Home" xml:space="preserve"><value>首页</value></data>
+  <data name="Title_Cleanup" xml:space="preserve"><value>清理</value></data>
+  <data name="Title_Plans" xml:space="preserve"><value>清理方案</value></data>
+  <data name="Title_Report" xml:space="preserve"><value>体检结果</value></data>
+  <data name="Title_Wizard" xml:space="preserve"><value>一步一步帮我处理</value></data>
+  <data name="Title_Boost" xml:space="preserve"><value>加速</value></data>
+  <data name="Title_Startup" xml:space="preserve"><value>启动项</value></data>
+  <data name="Title_Uninstall" xml:space="preserve"><value>软件卸载</value></data>
+  <data name="Title_Leftovers" xml:space="preserve"><value>残留治理</value></data>
+  <data name="Title_History" xml:space="preserve"><value>操作记录</value></data>
+  <data name="Title_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Item_temp" xml:space="preserve"><value>临时文件</value></data>
+  <data name="Item_browser" xml:space="preserve"><value>浏览器缓存</value></data>
+  <data name="Item_logs" xml:space="preserve"><value>旧日志</value></data>
+  <data name="Item_appcache" xml:space="preserve"><value>应用缓存</value></data>
+  <data name="Item_thumbs" xml:space="preserve"><value>缩略图缓存</value></data>
+  <data name="Item_gradle" xml:space="preserve"><value>Gradle 缓存</value></data>
+  <data name="Item_npm" xml:space="preserve"><value>npm 缓存</value></data>
+  <data name="Item_nuget" xml:space="preserve"><value>NuGet 缓存</value></data>
+  <data name="Item_wsl" xml:space="preserve"><value>WSL 虚拟磁盘</value></data>
+  <data name="Item_models" xml:space="preserve"><value>本地 AI 模型</value></data>
+  <data name="Impact_temp" xml:space="preserve"><value>程序需要时会重新生成</value></data>
+  <data name="Impact_browser" xml:space="preserve"><value>首次打开网页会稍慢，登录状态保留</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>之后无法再查看过去的崩溃记录</value></data>
+  <data name="Impact_appcache" xml:space="preserve"><value>下次启动软件时重建</value></data>
+  <data name="Impact_thumbs" xml:space="preserve"><value>文件夹预览图会重新生成</value></data>
+  <data name="Impact_gradle" xml:space="preserve"><value>下次构建需要重新下载依赖</value></data>
+  <data name="Impact_npm" xml:space="preserve"><value>下次安装需要重新下载包</value></data>
+  <data name="Impact_nuget" xml:space="preserve"><value>下次还原需要重新下载包</value></data>
+  <data name="Impact_wsl" xml:space="preserve"><value>里面是你的 Linux 文件，永远不会清理</value></data>
+  <data name="Impact_models" xml:space="preserve"><value>你下载保存的模型，永远不会清理</value></data>
+  <data name="Risk_Low" xml:space="preserve"><value>低</value></data>
+  <data name="Risk_Review" xml:space="preserve"><value>需确认</value></data>
+  <data name="Risk_Protected" xml:space="preserve"><value>受保护</value></data>
+  <data name="Offline_None" xml:space="preserve"><value>无</value></data>
+  <data name="Offline_Download" xml:space="preserve"><value>需重新下载</value></data>
+  <data name="Work_Filter" xml:space="preserve"><value>筛选名称、路径或规则</value></data>
+  <data name="Work_Name" xml:space="preserve"><value>项目</value></data>
+  <data name="Work_Size" xml:space="preserve"><value>大小</value></data>
+  <data name="Work_Risk" xml:space="preserve"><value>风险</value></data>
+  <data name="Work_Offline" xml:space="preserve"><value>离线影响</value></data>
+  <data name="Work_SetTarget" xml:space="preserve"><value>设置空间目标</value></data>
+  <data name="Work_Preview" xml:space="preserve"><value>预览清理 {0}</value></data>
+  <data name="Work_Path" xml:space="preserve"><value>路径</value></data>
+  <data name="Work_Rule" xml:space="preserve"><value>规则</value></data>
+  <data name="Work_Files" xml:space="preserve"><value>文件数</value></data>
+  <data name="Work_InUse" xml:space="preserve"><value>软件正在运行，部分文件会跳过</value></data>
+  <data name="Work_Impact" xml:space="preserve"><value>影响</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>等价命令（阶段 2 提供）</value></data>
+  <data name="Work_Status" xml:space="preserve"><value>示例数据 · 已检查 184,206 个文件 · 跳过 37 个无权限目录</value></data>
+  <data name="Plans_Heading" xml:space="preserve"><value>腾出 {0}</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>示例请求。命令行和 AI 只能提交方案，批准权在你这里。</value></data>
+  <data name="Plans_Target" xml:space="preserve"><value>目标（GB）</value></data>
+  <data name="Plans_Offline" xml:space="preserve"><value>需要离线开发</value></data>
+  <data name="Plans_Conservative" xml:space="preserve"><value>保守方案</value></data>
+  <data name="Plans_Balanced" xml:space="preserve"><value>平衡方案</value></data>
+  <data name="Plans_OfflineOk" xml:space="preserve"><value>符合离线要求</value></data>
+  <data name="Plans_OfflineNo" xml:space="preserve"><value>影响离线开发</value></data>
+  <data name="Plans_Shortfall" xml:space="preserve"><value>距目标还差 {0}</value></data>
+  <data name="Plans_Reached" xml:space="preserve"><value>已达到目标</value></data>
+  <data name="Plans_Includes" xml:space="preserve"><value>保守方案全部内容</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>逐项勾选你同意删除的缓存：</value></data>
+  <data name="Plans_Protected" xml:space="preserve"><value>两个方案都不会动源码、AI 会话、本地模型和 WSL 虚拟磁盘</value></data>
+  <data name="Plans_Id" xml:space="preserve"><value>方案编号 {0}，内容变化后批准失效</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>批准保守方案</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>批准平衡方案</value></data>
+  <data name="Plans_Blocked" xml:space="preserve"><value>要批准需重新下载的项目，请先取消“需要离线开发”</value></data>
+  <data name="Report_Heading" xml:space="preserve"><value>有 {0} 项建议处理</value></data>
+  <data name="Report_CleanupHeading" xml:space="preserve"><value>可以清理的垃圾</value></data>
+  <data name="Report_Subtitle" xml:space="preserve"><value>已经帮您勾选了可以放心处理的项目</value></data>
+  <data name="Report_GroupFiles" xml:space="preserve"><value>清理临时文件和旧日志</value></data>
+  <data name="Report_GroupFilesNote" xml:space="preserve"><value>不会删除照片、文档和聊天记录</value></data>
+  <data name="Report_Browser" xml:space="preserve"><value>清理浏览器缓存</value></data>
+  <data name="Report_BrowserNote" xml:space="preserve"><value>网站登录状态会保留</value></data>
+  <data name="Report_LeftoverNote" xml:space="preserve"><value>原软件已经卸载，处理前自动备份</value></data>
+  <data name="Report_StartupNote" xml:space="preserve"><value>请看看您是否常用，以后可以重新打开</value></data>
+  <data name="Report_Total" xml:space="preserve"><value>可以腾出 {0}</value></data>
+  <data name="Report_Details" xml:space="preserve"><value>查看详细内容</value></data>
+  <data name="Report_Process" xml:space="preserve"><value>处理已勾选的项目</value></data>
+  <data name="Leftover_menu" xml:space="preserve"><value>已卸载软件的右键菜单</value></data>
+  <data name="Leftover_autorun" xml:space="preserve"><value>已失效的启动项</value></data>
+  <data name="Leftover_task" xml:space="preserve"><value>程序已不存在的计划任务</value></data>
+  <data name="Startup_sync" xml:space="preserve"><value>开机时不启动：云盘同步</value></data>
+  <data name="Startup_music" xml:space="preserve"><value>开机时不启动：音乐播放器</value></data>
+  <data name="Startup_games" xml:space="preserve"><value>开机时不启动：游戏平台</value></data>
+  <data name="Startup_chat" xml:space="preserve"><value>开机时不启动：聊天软件</value></data>
+  <data name="Wizard_StepCheck" xml:space="preserve"><value>检查电脑</value></data>
+  <data name="Wizard_StepClean" xml:space="preserve"><value>清理垃圾</value></data>
+  <data name="Wizard_StepStartup" xml:space="preserve"><value>加快开机</value></data>
+  <data name="Wizard_StepDone" xml:space="preserve"><value>完成</value></data>
+  <data name="Wizard_CheckTitle" xml:space="preserve"><value>电脑检查好了</value></data>
+  <data name="Wizard_CheckText" xml:space="preserve"><value>接下来一次只问一个问题，每一步都可以跳过</value></data>
+  <data name="Wizard_Start" xml:space="preserve"><value>开始</value></data>
+  <data name="Wizard_CleanTitle" xml:space="preserve"><value>要清理这 {0} 垃圾吗？</value></data>
+  <data name="Wizard_CleanText" xml:space="preserve"><value>照片、文档、聊天记录和网站登录状态都会保留</value></data>
+  <data name="Wizard_Clean" xml:space="preserve"><value>清理</value></data>
+  <data name="Wizard_SkipClean" xml:space="preserve"><value>这次先不清理</value></data>
+  <data name="Wizard_StartupTitle" xml:space="preserve"><value>要让一些软件开机时不自动启动吗？</value></data>
+  <data name="Wizard_StartupText" xml:space="preserve"><value>勾选您不是每天都用的软件</value></data>
+  <data name="Wizard_Disable" xml:space="preserve"><value>关闭勾选的项目</value></data>
+  <data name="Wizard_Skip" xml:space="preserve"><value>跳过</value></data>
+  <data name="Wizard_DoneTitle" xml:space="preserve"><value>处理完成</value></data>
+  <data name="Wizard_DoneText" xml:space="preserve"><value>清理了 {0}，关闭了 {1} 个开机启动软件</value></data>
+  <data name="Wizard_Back" xml:space="preserve"><value>上一步</value></data>
+  <data name="Wizard_Home" xml:space="preserve"><value>返回首页</value></data>
+  <data name="Wizard_Entry" xml:space="preserve"><value>一步一步帮我处理</value></data>
+  <data name="Confirm_Title" xml:space="preserve"><value>请确认</value></data>
+  <data name="Confirm_Summary" xml:space="preserve"><value>共 {0} 项，{1}</value></data>
+  <data name="Confirm_Network" xml:space="preserve"><value>其中一些内容之后需要联网重新下载</value></data>
+  <data name="Confirm_Ok" xml:space="preserve"><value>确认执行</value></data>
+  <data name="Confirm_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Result_Title" xml:space="preserve"><value>处理完成（模拟）</value></data>
+  <data name="Result_Text" xml:space="preserve"><value>共处理 {0} 项，合计 {1}</value></data>
+  <data name="Result_Note" xml:space="preserve"><value>原型使用示例数据，没有删除或更改任何内容</value></data>
+  <data name="Result_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Palette_Open" xml:space="preserve"><value>命令中心（Ctrl+K）</value></data>
+  <data name="Palette_Hint" xml:space="preserve"><value>输入功能名，或“释放 20 GB”</value></data>
+  <data name="Palette_Conservative" xml:space="preserve"><value>保守清理，释放 {0}</value></data>
+  <data name="Palette_Balanced" xml:space="preserve"><value>平衡清理，最多释放 {0}</value></data>
+  <data name="Palette_Page" xml:space="preserve"><value>打开页面</value></data>
+  <data name="Palette_Empty" xml:space="preserve"><value>没有匹配的结果</value></data>
+  <data name="Home_SetTarget" xml:space="preserve"><value>设置空间目标</value></data>
+  <data name="Settings_LargeText" xml:space="preserve"><value>经典界面使用大字</value></data>
+</root>

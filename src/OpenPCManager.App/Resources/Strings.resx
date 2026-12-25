@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitleSample" xml:space="preserve"><value>openPCManager  ·  Sample data</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Nav_Check" xml:space="preserve"><value>Health check</value></data>
+  <data name="Nav_Cleanup" xml:space="preserve"><value>Cleanup</value></data>
+  <data name="Nav_Boost" xml:space="preserve"><value>Speed up</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>Startup apps</value></data>
+  <data name="Nav_Uninstall" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="Nav_Leftovers" xml:space="preserve"><value>Leftovers</value></data>
+  <data name="Nav_History" xml:space="preserve"><value>History</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Status_Cleanup" xml:space="preserve"><value>{0} can be cleaned</value></data>
+  <data name="Status_Boost" xml:space="preserve"><value>{0} background apps use {1} of memory</value></data>
+  <data name="Status_Startup" xml:space="preserve"><value>{0} enabled, {1} suggested to turn off</value></data>
+  <data name="Status_Uninstall" xml:space="preserve"><value>{0} apps installed</value></data>
+  <data name="Status_Leftovers" xml:space="preserve"><value>{0} confirmed leftovers found</value></data>
+  <data name="Unit_Gb" xml:space="preserve"><value>{0:0.#} GB</value></data>
+  <data name="Home_DiskFree" xml:space="preserve"><value>Free space on C:</value></data>
+  <data name="Home_DiskTotal" xml:space="preserve"><value>of {0}, checked today at 09:40</value></data>
+  <data name="Home_ViewCleanable" xml:space="preserve"><value>Show cleanable items</value></data>
+  <data name="Legend_Other" xml:space="preserve"><value>Other used {0}</value></data>
+  <data name="Legend_Review" xml:space="preserve"><value>Needs review {0}</value></data>
+  <data name="Legend_Clean" xml:space="preserve"><value>Cleanable {0}</value></data>
+  <data name="Legend_Free" xml:space="preserve"><value>Free {0}</value></data>
+  <data name="Classic_Title" xml:space="preserve"><value>Your PC is in good shape. {0} things can be improved.</value></data>
+  <data name="Classic_CheckedAt" xml:space="preserve"><value>Checked today at 09:40</value></data>
+  <data name="Classic_Optimize" xml:space="preserve"><value>Optimize</value></data>
+  <data name="Classic_ScoreUnit" xml:space="preserve"><value>points</value></data>
+  <data name="Classic_Deduction" xml:space="preserve"><value>-{0} points</value></data>
+  <data name="Classic_SwitchToSimple" xml:space="preserve"><value>Switch to the simple interface</value></data>
+  <data name="Classic_SampleNote" xml:space="preserve"><value>Sample data. Nothing on this PC is scanned or changed.</value></data>
+  <data name="Issue_Disk" xml:space="preserve"><value>Drive C: is low on space. {0} can be cleaned.</value></data>
+  <data name="Issue_Startup" xml:space="preserve"><value>{0} startup apps slow down sign-in</value></data>
+  <data name="Issue_Leftovers" xml:space="preserve"><value>{0} leftovers from uninstalled software</value></data>
+  <data name="Action_Clean" xml:space="preserve"><value>Clean</value></data>
+  <data name="Action_View" xml:space="preserve"><value>View</value></data>
+  <data name="Action_Handle" xml:space="preserve"><value>Review</value></data>
+  <data name="Settings_Interface" xml:space="preserve"><value>Interface</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Shell_Simple" xml:space="preserve"><value>Simple</value></data>
+  <data name="Shell_Classic" xml:space="preserve"><value>Classic</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Follow Windows</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Follow Windows</value></data>
+  <data name="Language_Pseudo" xml:space="preserve"><value>Long-text test</value></data>
+  <data name="Choose_Title" xml:space="preserve"><value>Choose your interface</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>Both have the same features. You can switch at any time in Settings.</value></data>
+  <data name="Choose_SimpleDescription" xml:space="preserve"><value>Side navigation and more detail. Good for developers and enthusiasts.</value></data>
+  <data name="Choose_ClassicDescription" xml:space="preserve"><value>Large icons, a health score and one big button.</value></data>
+  <data name="Placeholder_Text" xml:space="preserve"><value>This page is not part of prototype 1A. It will be built in a later step.</value></data>
+  <data name="Error_SaveSettings" xml:space="preserve"><value>Your settings could not be saved.</value></data>
+  <data name="Title_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Title_Cleanup" xml:space="preserve"><value>Cleanup</value></data>
+  <data name="Title_Plans" xml:space="preserve"><value>Cleanup plans</value></data>
+  <data name="Title_Report" xml:space="preserve"><value>Check results</value></data>
+  <data name="Title_Wizard" xml:space="preserve"><value>Step by step</value></data>
+  <data name="Title_Boost" xml:space="preserve"><value>Speed up</value></data>
+  <data name="Title_Startup" xml:space="preserve"><value>Startup apps</value></data>
+  <data name="Title_Uninstall" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="Title_Leftovers" xml:space="preserve"><value>Leftovers</value></data>
+  <data name="Title_History" xml:space="preserve"><value>History</value></data>
+  <data name="Title_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Item_temp" xml:space="preserve"><value>Temporary files</value></data>
+  <data name="Item_browser" xml:space="preserve"><value>Browser cache</value></data>
+  <data name="Item_logs" xml:space="preserve"><value>Old logs</value></data>
+  <data name="Item_appcache" xml:space="preserve"><value>App caches</value></data>
+  <data name="Item_thumbs" xml:space="preserve"><value>Thumbnail cache</value></data>
+  <data name="Item_gradle" xml:space="preserve"><value>Gradle cache</value></data>
+  <data name="Item_npm" xml:space="preserve"><value>npm cache</value></data>
+  <data name="Item_nuget" xml:space="preserve"><value>NuGet packages</value></data>
+  <data name="Item_wsl" xml:space="preserve"><value>WSL virtual disk</value></data>
+  <data name="Item_models" xml:space="preserve"><value>Local AI models</value></data>
+  <data name="Impact_temp" xml:space="preserve"><value>Apps recreate these when needed</value></data>
+  <data name="Impact_browser" xml:space="preserve"><value>Sites load a little slower once. Sign-ins are kept.</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>Past crash reports can no longer be looked up</value></data>
+  <data name="Impact_appcache" xml:space="preserve"><value>Rebuilt the next time the app starts</value></data>
+  <data name="Impact_thumbs" xml:space="preserve"><value>Folder previews are generated again</value></data>
+  <data name="Impact_gradle" xml:space="preserve"><value>The next build downloads dependencies again</value></data>
+  <data name="Impact_npm" xml:space="preserve"><value>The next install downloads packages again</value></data>
+  <data name="Impact_nuget" xml:space="preserve"><value>The next restore downloads packages again</value></data>
+  <data name="Impact_wsl" xml:space="preserve"><value>Holds your Linux files. It is never cleaned.</value></data>
+  <data name="Impact_models" xml:space="preserve"><value>Large downloads you chose to keep. Never cleaned.</value></data>
+  <data name="Risk_Low" xml:space="preserve"><value>Low</value></data>
+  <data name="Risk_Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Risk_Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Offline_None" xml:space="preserve"><value>None</value></data>
+  <data name="Offline_Download" xml:space="preserve"><value>Downloads again</value></data>
+  <data name="Work_Filter" xml:space="preserve"><value>Filter by name, path or rule</value></data>
+  <data name="Work_Name" xml:space="preserve"><value>Item</value></data>
+  <data name="Work_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Work_Risk" xml:space="preserve"><value>Risk</value></data>
+  <data name="Work_Offline" xml:space="preserve"><value>Offline impact</value></data>
+  <data name="Work_SetTarget" xml:space="preserve"><value>Set a space goal</value></data>
+  <data name="Work_Preview" xml:space="preserve"><value>Review cleanup ({0})</value></data>
+  <data name="Work_Path" xml:space="preserve"><value>Path</value></data>
+  <data name="Work_Rule" xml:space="preserve"><value>Rule</value></data>
+  <data name="Work_Files" xml:space="preserve"><value>Files</value></data>
+  <data name="Work_InUse" xml:space="preserve"><value>The app is running. Some files will be skipped.</value></data>
+  <data name="Work_Impact" xml:space="preserve"><value>Impact</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>Equivalent command (coming in stage 2)</value></data>
+  <data name="Work_Status" xml:space="preserve"><value>Sample data · 184,206 files checked · 37 folders skipped (no access)</value></data>
+  <data name="Plans_Heading" xml:space="preserve"><value>Free up {0}</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>Sample request. Command-line and AI requests can only propose plans; you approve them here.</value></data>
+  <data name="Plans_Target" xml:space="preserve"><value>Goal (GB)</value></data>
+  <data name="Plans_Offline" xml:space="preserve"><value>I need to work offline</value></data>
+  <data name="Plans_Conservative" xml:space="preserve"><value>Conservative</value></data>
+  <data name="Plans_Balanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="Plans_OfflineOk" xml:space="preserve"><value>Works offline</value></data>
+  <data name="Plans_OfflineNo" xml:space="preserve"><value>Affects offline work</value></data>
+  <data name="Plans_Shortfall" xml:space="preserve"><value>{0} short of the goal</value></data>
+  <data name="Plans_Reached" xml:space="preserve"><value>Goal reached</value></data>
+  <data name="Plans_Includes" xml:space="preserve"><value>Everything in the conservative plan</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>Tick each cache you agree to delete:</value></data>
+  <data name="Plans_Protected" xml:space="preserve"><value>Neither plan touches source code, AI sessions, local models or WSL disks.</value></data>
+  <data name="Plans_Id" xml:space="preserve"><value>Plan {0}. If the content changes, the approval is void.</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>Approve conservative</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>Approve balanced</value></data>
+  <data name="Plans_Blocked" xml:space="preserve"><value>Untick &quot;I need to work offline&quot; to approve items that must be downloaded again.</value></data>
+  <data name="Report_Heading" xml:space="preserve"><value>{0} suggestions</value></data>
+  <data name="Report_CleanupHeading" xml:space="preserve"><value>Junk you can clean</value></data>
+  <data name="Report_Subtitle" xml:space="preserve"><value>Safe items are already ticked for you</value></data>
+  <data name="Report_GroupFiles" xml:space="preserve"><value>Temporary files and old logs</value></data>
+  <data name="Report_GroupFilesNote" xml:space="preserve"><value>Photos, documents and chat history are not touched</value></data>
+  <data name="Report_Browser" xml:space="preserve"><value>Browser cache</value></data>
+  <data name="Report_BrowserNote" xml:space="preserve"><value>You stay signed in to websites</value></data>
+  <data name="Report_LeftoverNote" xml:space="preserve"><value>The app is already uninstalled. A backup is made first.</value></data>
+  <data name="Report_StartupNote" xml:space="preserve"><value>Check you do not need it at sign-in. You can turn it on again.</value></data>
+  <data name="Report_Total" xml:space="preserve"><value>You can free {0}</value></data>
+  <data name="Report_Details" xml:space="preserve"><value>Show details</value></data>
+  <data name="Report_Process" xml:space="preserve"><value>Handle ticked items</value></data>
+  <data name="Leftover_menu" xml:space="preserve"><value>Right-click menu entry of an uninstalled app</value></data>
+  <data name="Leftover_autorun" xml:space="preserve"><value>Broken startup entry</value></data>
+  <data name="Leftover_task" xml:space="preserve"><value>Scheduled task whose program is gone</value></data>
+  <data name="Startup_sync" xml:space="preserve"><value>Turn off at startup: Cloud sync</value></data>
+  <data name="Startup_music" xml:space="preserve"><value>Turn off at startup: Music player</value></data>
+  <data name="Startup_games" xml:space="preserve"><value>Turn off at startup: Game launcher</value></data>
+  <data name="Startup_chat" xml:space="preserve"><value>Turn off at startup: Chat app</value></data>
+  <data name="Wizard_StepCheck" xml:space="preserve"><value>Check</value></data>
+  <data name="Wizard_StepClean" xml:space="preserve"><value>Clean up</value></data>
+  <data name="Wizard_StepStartup" xml:space="preserve"><value>Faster startup</value></data>
+  <data name="Wizard_StepDone" xml:space="preserve"><value>Done</value></data>
+  <data name="Wizard_CheckTitle" xml:space="preserve"><value>Your PC has been checked</value></data>
+  <data name="Wizard_CheckText" xml:space="preserve"><value>We will go through it one question at a time. You can skip any step.</value></data>
+  <data name="Wizard_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Wizard_CleanTitle" xml:space="preserve"><value>Clean up {0} of junk?</value></data>
+  <data name="Wizard_CleanText" xml:space="preserve"><value>Photos, documents, chat history and sign-ins are kept</value></data>
+  <data name="Wizard_Clean" xml:space="preserve"><value>Clean</value></data>
+  <data name="Wizard_SkipClean" xml:space="preserve"><value>Not this time</value></data>
+  <data name="Wizard_StartupTitle" xml:space="preserve"><value>Stop some apps from starting with Windows?</value></data>
+  <data name="Wizard_StartupText" xml:space="preserve"><value>Tick the ones you do not use every day</value></data>
+  <data name="Wizard_Disable" xml:space="preserve"><value>Turn off ticked</value></data>
+  <data name="Wizard_Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Wizard_DoneTitle" xml:space="preserve"><value>All done</value></data>
+  <data name="Wizard_DoneText" xml:space="preserve"><value>Cleaned {0}, turned off {1} startup apps</value></data>
+  <data name="Wizard_Back" xml:space="preserve"><value>Previous</value></data>
+  <data name="Wizard_Home" xml:space="preserve"><value>Back to home</value></data>
+  <data name="Wizard_Entry" xml:space="preserve"><value>Guide me step by step</value></data>
+  <data name="Confirm_Title" xml:space="preserve"><value>Please confirm</value></data>
+  <data name="Confirm_Summary" xml:space="preserve"><value>{0} items, {1}</value></data>
+  <data name="Confirm_Network" xml:space="preserve"><value>Some of these must be downloaded again later.</value></data>
+  <data name="Confirm_Ok" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Confirm_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Result_Title" xml:space="preserve"><value>Finished (simulation)</value></data>
+  <data name="Result_Text" xml:space="preserve"><value>{0} items, {1} in total</value></data>
+  <data name="Result_Note" xml:space="preserve"><value>This prototype uses sample data. Nothing was deleted or changed.</value></data>
+  <data name="Result_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Palette_Open" xml:space="preserve"><value>Command center (Ctrl+K)</value></data>
+  <data name="Palette_Hint" xml:space="preserve"><value>Type a page name, or &quot;free 20 GB&quot;</value></data>
+  <data name="Palette_Conservative" xml:space="preserve"><value>Conservative plan: {0}</value></data>
+  <data name="Palette_Balanced" xml:space="preserve"><value>Balanced plan: up to {0}</value></data>
+  <data name="Palette_Page" xml:space="preserve"><value>Open page</value></data>
+  <data name="Palette_Empty" xml:space="preserve"><value>No match</value></data>
+  <data name="Home_SetTarget" xml:space="preserve"><value>Set a space goal</value></data>
+  <data name="Settings_LargeText" xml:space="preserve"><value>Larger text (classic interface)</value></data>
+</root>
