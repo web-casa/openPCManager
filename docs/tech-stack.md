@@ -1,0 +1,105 @@
+# 技术栈
+
+最后更新：2026-12-26（阶段 1B）。版本号取自工程文件和锁文件；标为“计划”的部分**尚未实现**。
+
+## 总览
+
+| 层面 | 选型 |
+|---|---|
+| 语言与运行时 | C# 15、.NET 11（SDK 11.0.101，`rollForward: latestFeature`） |
+| 界面框架 | WPF |
+| 控件与主题 | WPF-UI 4.3.0 |
+| MVVM | CommunityToolkit.Mvvm 8.4.2 |
+| 目标系统 | Windows 11 24H2（26100）及以上 |
+| 架构 | win-x64、win-arm64 |
+| 许可证 | GPL-3.0-or-later |
+
+目前程序启动时**不检查**系统版本，最低版本只是支持范围的约定。
+
+## 工程结构
+
+```text
+openPCManager.slnx
+├─ src/OpenPCManager.Core   net11.0          示例数据、清理方案、设置；不依赖 WPF
+├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
+├─ tests/OpenPCManager.Tests net11.0         只引用 Core
+├─ tools/                                    点击测试与窗口截图脚本（PowerShell 5.1）
+└─ docs/、design/                            文档与界面稿
+```
+
+依赖方向只有 `App → Core`。
+
+## 构建配置
+
+| 配置 | 位置 |
+|---|---|
+| 可空引用类型、隐式 using、警告视为错误 | `Directory.Build.props` |
+| 版本号 `0.1.0-dev`、目标架构、启用锁文件 | `Directory.Build.props` |
+| NuGet 版本集中管理 | `Directory.Packages.props` |
+| SDK 版本与测试运行器 | `global.json` |
+| 以普通权限运行（`asInvoker`）、每显示器 DPI 感知（`PerMonitorV2`） | `src/OpenPCManager.App/app.manifest` |
+
+## 依赖
+
+### 随应用分发
+
+| 组件 | 版本 | 许可证 | 用途 |
+|---|---|---|---|
+| .NET 运行时与 WPF | 11.0 | MIT | 自带运行时的发布版包含 |
+| WPF-UI | 4.3.0 | MIT | Fluent 控件、主题、标题栏、图标字体 |
+| CommunityToolkit.Mvvm | 8.4.2 | MIT | 属性通知与命令的源码生成 |
+| Fluent UI System Icons | 随 WPF-UI | MIT | 功能图标 |
+| Fluent Emoji | 14 张 3D PNG | MIT | 装饰 |
+
+### 仅测试
+
+| 组件 | 版本 |
+|---|---|
+| xunit.v3 | 4.0.4 |
+| xunit.runner.visualstudio | 4.0.2 |
+| Microsoft.NET.Test.Sdk | 18.13.0 |
+
+测试依赖会间接引入遥测组件（`Microsoft.Testing.Extensions.Telemetry`），它们不进入发布版。开发时设置 `DOTNET_CLI_TELEMETRY_OPTOUT=1`。
+
+许可证声明见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
+
+## 应用内部实现
+
+| 主题 | 做法 |
+|---|---|
+| 界面模式 | 简约、经典两个外壳，共用 ViewModel |
+| 切换语言、外观、界面 | 重建主窗口 |
+| 多语言 | `.resx` 资源 + `{l:T Key}` 标记扩展；现有英文、简体中文；`pseudo` 伪语言检查长文本 |
+| 设置存储 | `System.Text.Json`，`%LocalAppData%\openPCManager\settings.json`，先写临时文件再替换 |
+| 执行路径 | 所有流程走同一个“方案 → 确认 → 模拟执行” |
+| 动效 | WPF 动画（`Motion.cs`），遵从 Windows 动画设置 |
+| 磨砂玻璃 | `BlurEffect` 模糊背景（`Glass.cs`），遵从透明度和高对比度设置 |
+| 自绘控件 | 分数环、磁盘占用条 |
+
+没有使用依赖注入容器、数据库、网络请求或后台服务。
+
+## 测试与发布
+
+| 项目 | 做法 |
+|---|---|
+| 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core 和各语言资源的键与占位符一致性 |
+| 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键 |
+| 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1` |
+| 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 156 MB、x64 约 145 MB |
+
+ViewModel 在 App 工程里，单元测试覆盖不到，目前只靠界面测试。进入阶段 2 时，新的业务逻辑应放在 Core。
+
+## 计划中（尚未实现）
+
+| 内容 | 阶段 |
+|---|---|
+| `pcctl` 只读命令行、JSON Schema | 2 |
+| FluentCleaner.Core（MIT）解析与检测、审核过的 Winapp2 规则（CC-BY-SA-4.0） | 2 |
+| 隔离区与操作审计 | 3 |
+| 按需提权的 Helper、安装程序（工具未选定） | 4 |
+| 不自带运行时的发布包 | 4–5 |
+| 繁体中文、德语 | 6 |
+| GitHub Actions、SignPath 签名 | 创建仓库和公开发布前另行确认 |
+| MCP | v0.3 |
+
+阶段划分见 [开发方案](development-plan.md)，选型理由见 [调研记录](research.md)。

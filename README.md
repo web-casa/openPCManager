@@ -34,6 +34,7 @@ powershell -ExecutionPolicy Bypass -File tools/ui-smoke.ps1 -Exe artifacts/win-a
 
 - [背景与需求决策](docs/background.md)
 - [调研记录](docs/research.md)
+- [技术栈](docs/tech-stack.md)
 - [开发方案](docs/development-plan.md)
 - [开发规范](docs/conventions.md)
 - [进度与验收记录](docs/progress.md)
