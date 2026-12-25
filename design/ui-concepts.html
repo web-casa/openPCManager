@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电脑管家界面方案</title>
+<style>
+:root{--ink:#191919;--ink2:#5c5f66;--line:#e3e5e9;--blue:#1f6fd0;--blue-d:#1757ac;--blue-l:#9dc8f7;--blue-xl:#e6f0fc;--good:#0a8a1c;--warn:#fbb315;--gray:#c9cdd4;
+font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink);font-size:14px;line-height:1.5}
+*{box-sizing:border-box}body{margin:0;background:#dfe3e8}h1,h2,h3,p{margin:0;font-weight:600}p{font-weight:400}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #191919;outline-offset:2px}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1;display:inline-block}
+.num{font-variant-numeric:tabular-nums}.sub{color:var(--ink2)}.sp{flex:1}.row{display:flex;align-items:center;gap:12px}
+/* 外层切换栏 */
+#bar{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid #c9ced6;padding:10px 20px;display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap}
+#bar .g{display:flex;gap:4px;align-items:center}#bar .g>span{color:var(--ink2);margin-right:4px}
+#bar button{padding:5px 11px;border-radius:5px}#bar button:hover{background:#eef1f5}#bar button[aria-pressed=true]{background:#191919;color:#fff}
+#note{max-width:1120px;margin:18px auto 12px;display:flex;gap:16px;align-items:baseline}#note h1{font-size:18px;white-space:nowrap}
+#stage{padding:0 20px 40px}.shot{display:none;margin:0 auto;width:1120px}.shot.on{display:block}
+body.all #note{display:none}body.all #stage{display:grid;grid-template-columns:repeat(auto-fill,540px);gap:28px 24px;justify-content:center;padding-top:22px}
+body.all .shot{display:block;width:540px;cursor:pointer}body.all .win{zoom:.482;pointer-events:none}.cap{display:none}body.all .cap{display:block;width:100%;text-align:left;padding:0 0 8px;font-weight:600}
+/* 窗口 */
+.win{width:1120px;height:720px;background:#fff;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.16),0 14px 34px rgba(20,30,50,.2)}
+.tb{height:36px;flex:none;display:flex;align-items:center;padding-left:14px;font-size:12px}.tb .ic{width:46px;text-align:center;font-size:10px}.tb em{font-style:normal;opacity:.7;margin-left:10px}
+.btn{padding:7px 16px;border-radius:4px;border:1px solid #cfd3d9;background:#fff}.btn:hover{background:#f3f5f8}.pri{background:var(--blue);border-color:var(--blue);color:#fff}.pri:hover{background:var(--blue-d)}
+.seg{display:flex;gap:2px;height:8px}.seg i{border-radius:4px}.key{display:flex;gap:20px;flex-wrap:wrap}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:7px}
+.warn::before{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";content:"\E7BA";color:#a86f00;margin-right:6px}.ok::before{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";content:"\E73E";color:var(--good);margin-right:6px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0}
+/* D1 */
+.d1{background:#f3f4f6}.d1 .b{flex:1;display:flex;min-height:0}.d1 nav{width:216px;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.d1 nav button{display:flex;gap:14px;align-items:center;padding:9px 12px;border-radius:5px;text-align:left}.d1 nav .on{background:#e4e7eb;box-shadow:inset 3px 0 var(--blue)}.d1 nav button:hover{background:#e9ebef}.d1 nav .ic{font-size:16px}
+.d1 main{flex:1;padding:18px 36px;overflow:auto}.d1 h2{font-size:26px;margin-bottom:16px}.d1 .disk{background:#fff;border:1px solid var(--line);border-radius:7px;padding:22px 24px;margin-bottom:20px}
+.d1 .big{font-size:48px;line-height:1.1;font-weight:600}.d1 .r{background:#fff;border:1px solid var(--line);border-radius:5px;padding:13px 18px;margin-bottom:4px;gap:18px;width:100%;text-align:left}.d1 .r:hover{background:#fafbfc}.d1 .r>.ic:first-child{font-size:20px}
+/* D2 */
+.d2{background:#1b1d21;color:#e9eaec;--ink2:#a2a7b0;--line:#31353c}.d2 .b{flex:1;display:flex;min-height:0;border-top:1px solid var(--line)}.d2 .rail{width:48px;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:6px}
+.d2 .rail button{width:48px;height:44px;font-size:18px;color:#a2a7b0}.d2 .rail .on{color:#fff;box-shadow:inset 2px 0 #519ced}.d2 .mid{flex:1;display:flex;flex-direction:column;min-width:0}.d2 .tool{padding:10px 16px;border-bottom:1px solid var(--line)}
+.d2 .btn{background:#2a2e35;border-color:#3d424b}.d2 .btn:hover{background:#343943}.d2 .pri{background:#2370cd;border-color:#2370cd}.d2 .fil{background:#111316;border:1px solid #3d424b;padding:6px 10px;border-radius:4px;width:250px;color:#a2a7b0}
+.d2 table{width:100%;border-collapse:collapse;font-size:13px}.d2 th{text-align:left;font-weight:400;color:#a2a7b0;padding:8px 10px;border-bottom:1px solid var(--line)}.d2 td{padding:8px 10px;border-bottom:1px solid #26292f}.d2 tr.on td{background:#233246}.d2 td:nth-child(3),.d2 th:nth-child(3){text-align:right}
+.d2 aside{width:330px;border-left:1px solid var(--line);padding:18px;overflow:auto;font-size:13px}.d2 aside h3{font-size:17px;margin-bottom:14px}.d2 dl{margin:0;display:grid;grid-template-columns:78px 1fr;gap:9px 8px}.d2 dt{color:#a2a7b0}.d2 dd{margin:0;overflow-wrap:anywhere}
+.d2 pre{background:#111316;border:1px solid var(--line);border-radius:4px;padding:10px;font:12px/1.55 Consolas,monospace;white-space:pre-wrap;margin:8px 0 0}.d2 .st{height:28px;border-top:1px solid var(--line);display:flex;gap:22px;align-items:center;padding:0 14px;font-size:12px;color:#a2a7b0}.d2 .ok::before{color:#53c556}.d2 .warn::before{color:#fbb315}
+/* D3 */
+.d3{background:#eceff2}.d3 .b{flex:1;display:flex;flex-direction:column;align-items:center;padding:34px 0 0}.d3 .box{width:760px;background:#fff;border-radius:9px;border:1px solid #cfd4db;overflow:hidden}
+.d3 .q{display:flex;align-items:center;gap:14px;padding:17px 20px;font-size:21px;border-bottom:1px solid var(--line)}.d3 .q::after{content:"";width:2px;height:25px;background:var(--blue);margin-left:-12px}.d3 .gr{padding:12px 20px 4px;font-size:12px;color:var(--ink2)}
+.d3 .it{display:flex;width:100%;gap:16px;align-items:center;padding:9px 20px;text-align:left}.d3 .it:hover{background:#f5f7f9}.d3 .it.on{background:var(--blue-xl)}.d3 .it .ic{font-size:18px;width:22px}.d3 kbd{font:12px "Segoe UI",sans-serif;border:1px solid #cfd4db;border-radius:4px;padding:1px 7px;background:#fff}
+.d3 .ft{margin-top:auto;width:100%;border-top:1px solid #d5d9df;padding:13px 28px;display:flex;gap:36px}
+/* D4 */
+.d4 .b{flex:1;display:flex;min-height:0;border-top:1px solid var(--line)}.d4 .map{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px}.d4 .tm{position:relative;flex:1}.d4 .tm button{position:absolute;padding:10px 12px;text-align:left;border-radius:4px;border:1px solid #fff;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.35;background-clip:padding-box}
+.d4 .tm b{font-weight:600}.d4 .tm button:hover{filter:brightness(.95)}.d4 .n{background-color:#e2e5e9}.d4 .p{background-color:#c6cbd2}.d4 .a{background-color:var(--blue-l)}.d4 .tm .s{background-color:var(--blue);color:#fff;padding:4px 12px}
+.d4 aside{width:300px;background:#f6f7f9;border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column}.d4 aside label{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.d4 aside label span{flex:1}.d4 .tot{font-size:34px;font-weight:600}
+/* D5 */
+.d5{background:#f7f8fa}.d5 .b{flex:1;padding:14px 32px 0;display:flex;flex-direction:column}.d5 h2{font-size:23px}.d5 .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0;flex:1}
+.d5 .pl{background:#fff;border:1px solid var(--line);border-radius:7px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;text-align:left}.d5 .pl.on{border:2px solid var(--blue);padding:19px 21px}.d5 .amt{font-size:36px;font-weight:600;line-height:1.1}.d5 .tr{height:8px;border-radius:4px;background:#dbe8f8}.d5 .tr i{display:block;height:8px;border-radius:4px;background:var(--blue)}
+.d5 ul{margin:0;padding:0;list-style:none}.d5 li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef0f3}.d5 .ap{margin:0 -32px;background:#fff;border-top:1px solid var(--line);padding:14px 32px}
+/* 经典共用 */
+.c{--blue:#1769d2;--blue-d:#0f55b0;font-size:15px}.go{background:var(--blue);color:#fff;font-size:20px;font-weight:600;padding:13px 44px;border-radius:6px}.go:hover{background:var(--blue-d)}
+.ring{position:relative;display:grid;place-items:center}.ring svg{grid-area:1/1}.ring div{grid-area:1/1;text-align:center}.ring b{font-size:64px;line-height:1;font-weight:600}
+/* C1 */
+.c1 .hd{background:var(--blue);color:#fff}.c1 .tabs{display:flex;padding:4px 22px 0;gap:4px}.c1 .tabs button{width:112px;padding:12px 0 13px;border-radius:6px 6px 0 0;display:flex;flex-direction:column;align-items:center;gap:7px}.c1 .tabs .ic{font-size:30px}.c1 .tabs button:hover{background:#2f7cde}.c1 .tabs .on,.c1 .tabs .on:hover{background:#fff;color:var(--blue-d);font-weight:600}
+.c1 .mid{display:flex;align-items:center;gap:52px;padding:40px 90px 34px}.c1 h2{font-size:28px;margin-bottom:6px}.c1 .ls{margin:0 90px;border-top:1px solid var(--line)}.c1 .ls .row{padding:14px 4px;border-bottom:1px solid var(--line)}
+.c1 .st{margin-top:auto;background:#f1f5fa;padding:10px 24px;display:flex;gap:26px;font-size:13px}
+/* C2 */
+.c2 .b{flex:1;display:flex}.c2 .l{width:350px;background:#1769d2;color:#fff;display:flex;flex-direction:column;align-items:center;padding:0 32px 30px}.c2 .l .tb{align-self:stretch;margin:0 -32px}.c2 .l .go{background:#fff;color:#0f55b0;width:100%;margin-top:26px}.c2 .l .go:hover{background:#e6f0fc}
+.c2 .rr{flex:1;display:flex;flex-direction:column;background:#eef3f9}.c2 .gd{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px;padding:10px 26px 20px}.c2 .gd button{background:#fff;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}.c2 .gd button:hover{box-shadow:inset 0 0 0 2px var(--blue)}.c2 .gd .ic{font-size:50px;color:var(--blue)}.c2 .gd b{font-size:20px;font-weight:600}
+.c2 .dk{padding:0 26px 24px}
+/* C3 */
+.c3 .tb{background:var(--blue);color:#fff}.c3 .hd{padding:24px 40px 20px;display:flex;align-items:center;gap:24px;background:#e8f1fc}.c3 h2{font-size:28px}.c3 .hd p{font-size:17px}.c3 .ls{flex:1;overflow:auto;padding:4px 40px}.c3 .ls label{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px}.c3 .ls input{width:24px;height:24px}.c3 .ls small{display:block;font-size:15px;color:var(--ink2)}.c3 .ls .sz{margin-left:auto;font-weight:600}
+.c3 .dn{padding:14px 0;font-size:17px;display:flex;gap:28px}.c3 .ft{border-top:1px solid var(--line);padding:18px 40px;display:flex;align-items:center;font-size:18px}
+/* C4 */
+.c4{background:#7fa3c7;position:relative}.c4 .dt{position:absolute;left:34px;top:34px;color:#fff;width:470px}.c4 .dt h2{font-size:27px;margin-bottom:8px}.c4 .dt p{font-size:16px}.c4 .tk{position:absolute;bottom:0;left:0;right:0;height:46px;background:#eef2f7;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 18px;font-size:12px}
+.c4 .pill{position:absolute;right:452px;bottom:78px;background:#fff;border-radius:22px;padding:7px 18px 7px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 12px rgba(0,0,0,.25)}.c4 .pill .ic{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.c4 .fly{position:absolute;right:16px;bottom:60px;width:410px;background:#fff;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden}.c4 .top{background:var(--blue);color:#fff;padding:20px 22px}.c4 .top h3{font-size:21px}.c4 .q{display:grid;grid-template-columns:repeat(3,1fr);padding:10px}.c4 .q button{padding:15px 4px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:7px}.c4 .q button:hover{background:#eef4fc}.c4 .q .ic{font-size:27px;color:var(--blue)}
+.c4 .mt{padding:4px 22px 16px}.c4 .mt div.t{height:8px;border-radius:4px;background:#dbe8f8;margin:3px 0 11px}.c4 .mt div.t i{display:block;height:8px;border-radius:4px;background:var(--blue)}
+/* C5 */
+.c5 .stp{display:flex;justify-content:center;gap:0;padding:22px 0 0}.c5 .stp span{display:flex;align-items:center;gap:9px;color:var(--ink2)}.c5 .stp span+span::before{content:"";width:62px;height:2px;background:var(--gray);margin:0 14px}.c5 .stp i{width:28px;height:28px;border-radius:50%;background:#e4e8ee;display:grid;place-items:center;font-style:normal}.c5 .stp .on{color:var(--ink);font-weight:600}.c5 .stp .on i,.c5 .stp .ok2 i{background:var(--blue);color:#fff}
+.c5 .m{flex:1;display:flex;flex-direction:column;align-items:center;padding-top:44px;text-align:center}.c5 h2{font-size:38px;line-height:1.3}.c5 .m>p{font-size:19px;margin-top:8px;color:var(--ink2)}.c5 .wh{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;width:720px;margin:32px 0;text-align:left;font-size:17px}.c5 .wh div{display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--line)}
+.c5 .skip{font-size:17px;padding:12px 24px;color:var(--blue-d)}.c5 .ft{border-top:1px solid var(--line);padding:15px 32px;display:flex;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="note"><h1></h1><p class="sub"></p></div>
+<div id="stage"></div>
+<script>
+const i=c=>`<i class="ic" aria-hidden="true">&#x${c};</i>`;
+const tb=(t='电脑管家')=>`<div class="tb">${t}<em>示例数据</em><span class="sp"></span>${i('E921')}${i('E922')}${i('E8BB')}</div>`;
+const mods=[['EA99','清理','可清理 5.2 GB'],['EC4A','加速','4 个后台程序占用 2.1 GB 内存'],['E7E8','启动项','已启用 14 个，建议关闭 4 个'],['E71D','软件卸载','已安装 86 个软件'],['EA18','残留治理','发现 3 项确定的残留']];
+const low=[['临时文件',1.8],['浏览器缓存',1.6],['旧日志',.9],['应用缓存',.5],['缩略图缓存',.4]];
+const mid=[['Gradle 缓存',4.9],['npm 缓存',3.8],['NuGet 缓存',2.9]];
+const gb=n=>n.toFixed(1)+' GB';
+const ring=(s,fg,bg)=>`<div class="ring"><svg width="${s}" height="${s}" viewBox="0 0 100 100" role="img" aria-label="体检 82 分"><circle cx="50" cy="50" r="44" fill="none" stroke="${bg}" stroke-width="7"/><circle cx="50" cy="50" r="44" fill="none" stroke="${fg}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${2*Math.PI*44*.82} 999" transform="rotate(-90 50 50)"/></svg><div><b>82</b><br>分</div></div>`;
+const diskbar=`<div class="seg" role="img" aria-label="C 盘空间构成"><i style="flex:211.8;background:#aab0b9"></i><i style="flex:11.6;background:var(--blue-l)"></i><i style="flex:5.2;background:var(--blue)"></i><i style="flex:8.4;background:#e8eaed"></i></div>`;
+const row2=(n,s,r,o,on,ck)=>`<tr class="${on?'on':''}"><td><input type="checkbox" aria-label="${n}" data-size="${s}" ${ck?'checked':''} ${r=='受保护'?'disabled':''}></td><td>${n}</td><td class="num">${gb(s)}</td><td>${r}</td><td>${o}</td></tr>`;
+const S=[
+['简约 1','设置式首页','最像 Windows 11 自带设置，学习成本最低。首页先回答“还剩多少空间”，再列出各功能的状态。',
+`<div class="win d1">${tb()}<div class="b"><nav><button class="on">${i('E80F')}首页</button>${mods.map(m=>`<button>${i(m[0])}${m[1]}</button>`).join('')}<span class="sp"></span><button>${i('E81C')}操作记录</button><button>${i('E713')}设置</button></nav>
+<main><h2>首页</h2><div class="disk"><div class="row"><div><p>C 盘剩余空间</p><div class="big">8.4 GB</div><p class="sub">共 237 GB，今天 09:40 检查</p></div><span class="sp"></span><button class="btn">重新检查</button><button class="btn pri">查看可清理项</button></div><div style="margin:20px 0 12px">${diskbar}</div><div class="key sub"><span style="--c:#aab0b9">其他已用 211.8 GB</span><span style="--c:var(--blue-l)">需确认 11.6 GB</span><span style="--c:var(--blue)">可清理 5.2 GB</span><span style="--c:#e8eaed">剩余 8.4 GB</span></div></div>
+${mods.map(m=>`<button class="row r">${i(m[0])}<span><b style="font-weight:600">${m[1]}</b><br><span class="sub">${m[2]}</span></span><span class="sp"></span>${i('E76C')}</button>`).join('')}</main></div></div>`],
+['简约 2','三栏工作台','给想看清每条路径和规则的人。中间勾选，右侧立即显示依据和等价命令，深色、信息密度高。',
+`<div class="win d2">${tb()}<div class="b"><div class="rail">${['E80F','EA99','EC4A','E7E8','E71D','EA18'].map((x,n)=>`<button class="${n==1?'on':''}" aria-label="${['首页','清理','加速','启动项','软件卸载','残留治理'][n]}">${i(x)}</button>`).join('')}</div>
+<div class="mid"><div class="row tool"><div class="fil">筛选名称、路径或规则</div><span class="sp"></span><button class="btn">导出 JSON</button><button class="btn pri">预览清理 <span data-total></span></button></div>
+<table><thead><tr><th style="width:38px"></th><th>项目</th><th>大小</th><th>风险</th><th>离线影响</th></tr></thead><tbody>${low.map((x,n)=>row2(x[0],x[1],'低','无',n==1,1)).join('')}${mid.map(x=>row2(x[0],x[1],'需确认','需重新下载')).join('')}${row2('WSL 虚拟磁盘',41.2,'受保护','不可恢复')}${row2('本地 AI 模型',35,'受保护','需重新下载')}</tbody></table></div>
+<aside><h3>浏览器缓存</h3><dl><dt>大小</dt><dd>1.6 GB，8,412 个文件</dd><dt>路径</dt><dd>%LocalAppData%\\Microsoft\\Edge\\User Data\\Default\\Cache</dd><dt>规则</dt><dd>browser.edge.cache</dd><dt>来源</dt><dd>内置规则，已审核</dd><dt>占用</dt><dd class="warn">Edge 正在运行，部分文件会跳过</dd><dt>影响</dt><dd>首次打开网页会稍慢，登录状态保留</dd></dl><p style="margin-top:22px" class="sub">等价命令</p><pre>pcctl clean inspect
+  --scan-id 7f3a
+  --candidate-id edge-cache
+  --json</pre></aside></div><div class="st"><span class="ok">扫描完成</span><span>已检查 184,206 个文件</span><span class="warn">跳过 37 个无权限目录</span><span class="sp"></span><span>规则 2026.12.24</span></div></div>`],
+['简约 3','命令中心','键盘优先，输入目标或功能名就能操作。平时界面极简，适合习惯命令面板的人。',
+`<div class="win d3">${tb()}<div class="b"><div class="box"><div class="q">${i('E721')}释放 20 GB</div><div class="gr">建议方案</div>
+<button class="it on">${i('EA99')}<span><b style="font-weight:600">保守清理，释放 5.2 GB</b><br><span class="sub">只含低风险项，不影响离线开发，距目标还差 14.8 GB</span></span><span class="sp"></span><kbd>Enter</kbd></button>
+<button class="it">${i('E9D9')}<span><b style="font-weight:600">平衡清理，释放 16.8 GB</b><br><span class="sub">包含开发缓存，之后需要联网重新下载</span></span><span class="sp"></span><kbd>Ctrl 2</kbd></button>
+<div class="gr">功能</div>${mods.slice(1).map((m,n)=>`<button class="it">${i(m[0])}<span>${m[1]}</span><span class="sub">${m[2]}</span><span class="sp"></span><kbd>Alt ${n+1}</kbd></button>`).join('')}
+<div class="gr">最近使用</div><button class="it">${i('E81C')}<span>查看昨天的清理记录</span><span class="sp"></span><span class="sub">释放了 2.3 GB</span></button><button class="it" style="margin-bottom:8px">${i('E756')}<span>复制上次扫描的 pcctl 命令</span></button></div>
+<div class="ft"><span class="warn">C 盘剩余 8.4 GB</span><span>内存 62%</span><span>处理器 11%</span><span class="sp"></span><span class="sub"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Tab</kbd> 查看详情</span></div></div></div>`],
+['简约 4','空间地图','用面积直接看出空间被谁占了，右侧像购物车一样收集要清理的内容。深色块可清，灰色块受保护。',
+`<div class="win d4">${tb()}<div class="b"><div class="map"><div class="row"><h2 style="font-size:20px">C 盘已用 228.6 GB</h2><span class="sp"></span><button class="btn">上一级</button><button class="btn">列表视图</button></div>
+<div class="tm">${[['应用','52.4 GB','n',0,0,39.6,57.8],['系统','38.2 GB，受保护','p',0,57.8,39.6,42.2],['WSL 虚拟磁盘','41.2 GB，受保护','p',39.6,0,33.3,54.1],['本地 AI 模型','35.0 GB，受保护','p',39.6,54.1,33.3,45.9],['项目源码','29.4 GB，受保护','p',72.9,0,27.1,47.6],['其他文件','15.6 GB','n',72.9,47.6,27.1,25.2],['开发缓存','11.6 GB，需确认','a',72.9,72.8,27.1,18.8],['可清理','5.2 GB','s',72.9,91.6,27.1,8.4]].map(t=>`<button class="${t[2]}" style="left:${t[3]}%;top:${t[4]}%;width:${t[5]}%;height:${t[6]}%"><b>${t[0]}</b><span>${t[1]}</span></button>`).join('')}</div>
+<div class="key sub"><span style="--c:var(--blue)">可清理</span><span style="--c:var(--blue-l)">需确认</span><span style="--c:#c6cbd2">受保护</span><span style="--c:#e2e5e9">普通文件</span></div></div>
+<aside><p>准备清理</p><div class="tot" data-total></div><p class="sub" style="margin-bottom:14px">清理后预计剩余 <span data-after></span></p>${low.map(x=>`<label><input type="checkbox" data-size="${x[1]}" checked><span>${x[0]}</span>${gb(x[1])}</label>`).join('')}${mid.map(x=>`<label><input type="checkbox" data-size="${x[1]}"><span>${x[0]}<br><small class="sub">需联网重新下载</small></span>${gb(x[1])}</label>`).join('')}<span class="sp"></span><button class="btn pri" style="padding:10px">预览清理</button></aside></div></div>`],
+['简约 5','方案对比与批准','突出 AI 协作：Codex 或 Claude Code 只能提交方案，由你在这里比较取舍并亲自批准。',
+`<div class="win d5">${tb()}<div class="b"><div class="row"><div><h2>腾出 20 GB，明天需要离线开发</h2><p class="sub">Codex 在 09:42 提交，仅有扫描和规划权限</p></div><span class="sp"></span><button class="btn">修改条件</button></div>
+<div class="cols"><div class="pl on"><div class="row"><h3 style="font-size:17px">保守方案</h3><span class="ok">符合离线要求</span></div><div class="amt">5.2 GB</div><div class="tr"><i style="width:26%"></i></div><p>距目标还差 14.8 GB</p><ul>${low.map(x=>`<li><span>${x[0]}</span><span class="num">${gb(x[1])}</span></li>`).join('')}</ul><p class="sub">这些内容都能自动重建，不影响正在开发的项目。</p></div>
+<div class="pl"><div class="row"><h3 style="font-size:17px">平衡方案</h3><span class="warn">影响离线开发</span></div><div class="amt">16.8 GB</div><div class="tr"><i style="width:84%"></i></div><p>距目标还差 3.2 GB</p><ul><li><span>保守方案全部内容</span><span class="num">5.2 GB</span></li>${mid.map(x=>`<li><span>${x[0]}</span><span class="num">${gb(x[1])}</span></li>`).join('')}</ul><p class="sub">清理后，安装或还原依赖需要联网。</p></div></div>
+<div class="row ap">${i('E72E')}<div>两个方案都不会动源码、AI 会话、本地模型和 WSL 虚拟磁盘<br><span class="sub">方案编号 a91c-04e2，内容变化后批准自动失效</span></div><span class="sp"></span><button class="btn">拒绝</button><button class="btn pri">批准保守方案</button></div></div></div>`],
+['经典 1','顶部大图标','最接近传统管家的使用习惯：上方选功能，中间看分数，一个大按钮开始处理。',
+`<div class="win c c1"><div class="hd">${tb()}<div class="tabs"><button class="on">${i('E9D9')}体检</button>${mods.map(m=>`<button>${i(m[0])}${m[1]}</button>`).join('')}</div></div>
+<div class="mid">${ring(196,'#1769d2','#dbe8f8')}<div><h2>电脑状态良好，有 3 项可以优化</h2><p class="sub" style="margin-bottom:22px">今天 09:40 完成体检</p><button class="go">一键优化</button><button class="btn" style="border:0;margin-left:10px;color:var(--blue-d)">重新体检</button></div></div>
+<div class="ls">${[['C 盘空间不足，可清理 5.2 GB','扣 10 分','去清理'],['4 个启动项拖慢开机','扣 5 分','去查看'],['3 项软件卸载后的残留','扣 3 分','去处理']].map(r=>`<div class="row"><span class="warn">${r[0]}</span><span class="sp"></span><span class="sub">${r[1]}</span><button class="btn">${r[2]}</button></div>`).join('')}</div>
+<div class="st"><span class="ok">系统防护已开启</span><span class="ok">防火墙已开启</span><span class="ok">系统更新正常</span><span class="sp"></span><button>切换到简约界面</button></div></div>`],
+['经典 2','功能宫格','左侧固定显示分数，右侧六个大方块直达功能。每个方块都写明当前状态，不用逐个点开。',
+`<div class="win c c2"><div class="b"><div class="l"><div class="tb">电脑管家<em>示例数据</em></div><div style="margin-top:34px">${ring(220,'#fff','#4b8ee2')}</div><h2 style="font-size:24px;margin-top:22px">状态良好</h2><p style="text-align:center">有 3 项可以优化</p><button class="go">一键体检</button><span class="sp"></span><p>上次体检：今天 09:40</p></div>
+<div class="rr"><div class="tb"><span class="sp"></span>${i('E713')}${i('E921')}${i('E8BB')}</div><div class="gd">${[['EA99','清理垃圾','可清理 5.2 GB'],['EC4A','电脑加速','可关闭 4 个程序'],['E7E8','开机启动','建议关闭 4 个'],['E71D','软件卸载','已安装 86 个'],['EA18','残留治理','发现 3 项'],['E81C','恢复记录','2 次操作可恢复']].map(m=>`<button>${i(m[0])}<b>${m[1]}</b><span class="sub">${m[2]}</span></button>`).join('')}</div>
+<div class="dk"><div class="row" style="margin-bottom:8px"><span class="warn">C 盘剩余 8.4 GB</span><span class="sp"></span><span class="key sub"><span style="--c:var(--blue)">可清理</span><span style="--c:var(--blue-l)">需确认</span></span><span class="sub">共 237 GB</span></div>${diskbar}</div></div></div></div>`],
+['经典 3','大字体检报告','字号更大、句子更直白，适合长辈。所有问题排成一张清单，勾好后统一处理。',
+`<div class="win c c3">${tb()}<div class="hd">${i('E9D9').replace('class="ic"','class="ic" style="font-size:54px;color:var(--blue)"')}<div><h2>检查完成，有 4 项建议处理</h2><p>已经帮您勾选了可以放心处理的项目</p></div><span class="sp"></span><button class="btn">重新检查</button></div>
+<div class="ls">${[['清理临时文件和旧日志','不会删除照片、文档和聊天记录','3.6 GB',3.6,1],['清理浏览器缓存','网站登录状态会保留','1.6 GB',1.6,1],['清除 3 项软件残留','原软件已经卸载，处理前自动备份','3 项',0,1],['关闭 4 个开机启动软件','请先看看有没有您常用的，以后可以重新打开','4 个',0,0]].map(r=>`<label><input type="checkbox" data-size="${r[3]}" ${r[4]?'checked':''}><span>${r[0]}<small>${r[1]}</small></span><span class="sz">${r[2]}</span></label>`).join('')}<div class="dn"><span class="ok">系统防护正常</span><span class="ok">防火墙正常</span><span class="ok">系统更新正常</span></div></div>
+<div class="ft"><span>可以腾出 <b data-total></b></span><span class="sp"></span><button class="btn" style="border:0">查看详细内容</button><button class="go">处理已勾选的项目</button></div></div>`],
+['经典 4','托盘小面板','不用打开主窗口，在桌面右下角就能完成常用操作。可与其他任一经典方案搭配。',
+`<div class="win c c4"><div class="dt"><h2>桌面右下角的小面板</h2><p>点击托盘图标打开。悬浮条可以拖动，也可以关闭。这里的数据为示例。</p></div><div class="pill">${i('EC4A')}<span>内存 62%</span></div>
+<div class="fly"><div class="top"><div class="row"><div><h3>电脑状态良好</h3><p>82 分，有 3 项可以优化</p></div><span class="sp"></span><button class="go" style="background:#fff;color:#0f55b0;font-size:16px;padding:9px 20px">体检</button></div></div>
+<div class="q">${[['EA99','清理垃圾'],['EC4A','电脑加速'],['E7E8','开机启动'],['E71D','软件卸载'],['EA18','残留治理'],['E81C','恢复记录']].map(m=>`<button>${i(m[0])}${m[1]}</button>`).join('')}</div>
+<div class="mt">${[['内存','已用 62%',62],['处理器','已用 11%',11],['C 盘','剩余 8.4 GB',96.5]].map(m=>`<div class="row">${m[0]}<span class="sp"></span><span class="sub">${m[1]}</span></div><div class="t"><i style="width:${m[2]}%"></i></div>`).join('')}<button class="btn" style="width:100%;margin-top:2px">打开完整界面</button></div></div>
+<div class="tk">${i('E70E')}${i('EA18')}${i('E774')}<span>09:42<br>2026/12/26</span></div></div>`],
+['经典 5','一步一步向导','每屏只问一个问题，不需要理解任何功能名称。适合完全不熟悉电脑的人。',
+`<div class="win c c5">${tb()}<div class="stp"><span class="ok2"><i>${i('E73E')}</i>检查电脑</span><span class="on"><i>2</i>清理垃圾</span><span><i>3</i>加快开机</span><span><i>4</i>完成</span></div>
+<div class="m"><h2>要清理这 5.2 GB 垃圾吗？</h2><p>照片、文档、聊天记录和网站登录状态都会保留</p><div class="wh">${low.map(x=>`<div><span>${x[0]}</span><span class="sub num">${gb(x[1])}</span></div>`).join('')}<div><span>清理后 C 盘剩余</span><b class="num" style="font-weight:600">13.6 GB</b></div></div><button class="go" style="padding:15px 72px">清理</button><button class="skip">这次先不清理</button></div>
+<div class="ft"><button>上一步</button><span class="sp"></span><button>查看每个文件</button></div></div>`]
+];
+const stage=document.getElementById('stage'),bar=document.getElementById('bar');
+stage.innerHTML=S.map((s,n)=>`<section class="shot" id="s${n}"><button class="cap">${s[0]}：${s[1]}</button>${s[3]}</section>`).join('');
+const tabs=(a,b)=>S.slice(a,b).map((s,n)=>`<button data-n="${a+n}">${n+1} ${s[1]}</button>`).join('');
+bar.innerHTML=`<button data-n="all">全部</button><div class="g"><span>简约</span>${tabs(0,5)}</div><div class="g"><span>经典</span>${tabs(5,10)}</div>`;
+let cur='all';
+function show(n){cur=n;const all=n==='all';document.body.classList.toggle('all',all);document.querySelectorAll('.shot').forEach((e,k)=>e.classList.toggle('on',k==n));
+bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==String(n)));if(!all){document.querySelector('#note h1').textContent=`${S[n][0]}：${S[n][1]}`;document.querySelector('#note p').textContent=S[n][2]}
+history.replaceState(null,'','#'+(all?'all':+n+1));scrollTo(0,0)}
+bar.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.n==='all'?'all':+b.dataset.n)};
+document.querySelectorAll('.shot').forEach((e,k)=>e.addEventListener('click',()=>{if(cur==='all')show(k)}));
+addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const d=e.key==='ArrowRight'?1:-1;show(cur==='all'?(d>0?0:9):(cur+d+10)%10)});
+function total(w){const t=[...w.querySelectorAll('input[data-size]:checked')].reduce((a,x)=>a+ +x.dataset.size,0);w.querySelectorAll('[data-total]').forEach(x=>x.textContent=gb(t));w.querySelectorAll('[data-after]').forEach(x=>x.textContent=gb(8.4+t))}
+document.querySelectorAll('.win').forEach(w=>{total(w);w.addEventListener('change',()=>total(w))});
+const h=location.hash.slice(1);show(+h>=1&&+h<=10?+h-1:'all');
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>电脑管家</value></data>
+  <data name="AppTitleSample" xml:space="preserve"><value>电脑管家  ·  示例数据</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>首页</value></data>
+  <data name="Nav_Check" xml:space="preserve"><value>体检</value></data>
+  <data name="Nav_Cleanup" xml:space="preserve"><value>清理</value></data>
+  <data name="Nav_Boost" xml:space="preserve"><value>加速</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>启动项</value></data>
+  <data name="Nav_Uninstall" xml:space="preserve"><value>软件卸载</value></data>
+  <data name="Nav_Leftovers" xml:space="preserve"><value>残留治理</value></data>
+  <data name="Nav_History" xml:space="preserve"><value>操作记录</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Status_Cleanup" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Status_Boost" xml:space="preserve"><value>{0} 个后台程序占用 {1} 内存</value></data>
+  <data name="Status_Startup" xml:space="preserve"><value>已启用 {0} 个，建议关闭 {1} 个</value></data>
+  <data name="Status_Uninstall" xml:space="preserve"><value>已安装 {0} 个软件</value></data>
+  <data name="Status_Leftovers" xml:space="preserve"><value>发现 {0} 项确定的残留</value></data>
+  <data name="Unit_Gb" xml:space="preserve"><value>{0:0.#} GB</value></data>
+  <data name="Home_DiskFree" xml:space="preserve"><value>C 盘剩余空间</value></data>
+  <data name="Home_DiskTotal" xml:space="preserve"><value>共 {0}，今天 09:40 检查</value></data>
+  <data name="Home_ViewCleanable" xml:space="preserve"><value>查看可清理项</value></data>
+  <data name="Legend_Other" xml:space="preserve"><value>其他已用 {0}</value></data>
+  <data name="Legend_Review" xml:space="preserve"><value>需确认 {0}</value></data>
+  <data name="Legend_Clean" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Legend_Free" xml:space="preserve"><value>剩余 {0}</value></data>
+  <data name="Classic_Title" xml:space="preserve"><value>电脑状态良好，有 {0} 项可以优化</value></data>
+  <data name="Classic_CheckedAt" xml:space="preserve"><value>今天 09:40 完成体检</value></data>
+  <data name="Classic_Optimize" xml:space="preserve"><value>一键优化</value></data>
+  <data name="Classic_ScoreUnit" xml:space="preserve"><value>分</value></data>
+  <data name="Classic_Deduction" xml:space="preserve"><value>扣 {0} 分</value></data>
+  <data name="Classic_SwitchToSimple" xml:space="preserve"><value>切换到简约界面</value></data>
+  <data name="Classic_SampleNote" xml:space="preserve"><value>示例数据，不会扫描或更改这台电脑</value></data>
+  <data name="Issue_Disk" xml:space="preserve"><value>C 盘空间不足，可清理 {0}</value></data>
+  <data name="Issue_Startup" xml:space="preserve"><value>{0} 个启动项拖慢开机</value></data>
+  <data name="Issue_Leftovers" xml:space="preserve"><value>{0} 项软件卸载后的残留</value></data>
+  <data name="Action_Clean" xml:space="preserve"><value>去清理</value></data>
+  <data name="Action_View" xml:space="preserve"><value>去查看</value></data>
+  <data name="Action_Handle" xml:space="preserve"><value>去处理</value></data>
+  <data name="Settings_Interface" xml:space="preserve"><value>界面</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>外观</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>语言</value></data>
+  <data name="Shell_Simple" xml:space="preserve"><value>简约</value></data>
+  <data name="Shell_Classic" xml:space="preserve"><value>经典</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Language_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Language_Pseudo" xml:space="preserve"><value>长文本测试</value></data>
+  <data name="Choose_Title" xml:space="preserve"><value>选择你喜欢的界面</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>两种界面功能相同，之后可随时在设置中切换</value></data>
+  <data name="Choose_SimpleDescription" xml:space="preserve"><value>侧边导航，信息更详细，适合开发者和极客</value></data>
+  <data name="Choose_ClassicDescription" xml:space="preserve"><value>大图标、体检分数和一键处理，简单直接</value></data>
+  <data name="Placeholder_Text" xml:space="preserve"><value>这个页面不在 1A 原型范围内，会在后续阶段实现。</value></data>
+  <data name="Error_SaveSettings" xml:space="preserve"><value>设置未能保存。</value></data>
+</root>

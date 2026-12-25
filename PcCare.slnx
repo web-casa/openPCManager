@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PcCare.App/PcCare.App.csproj" />
+    <Project Path="src/PcCare.Core/PcCare.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PcCare.Tests/PcCare.Tests.csproj" />
+  </Folder>
+</Solution>
