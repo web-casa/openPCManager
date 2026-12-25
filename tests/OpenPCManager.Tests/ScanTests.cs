@@ -1,0 +1,274 @@
+using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
+using OpenPCManager.Windows;
+using Xunit;
+
+namespace OpenPCManager.Tests;
+
+/// <summary>Every test builds its own folder under the temp directory; no real user folder is read.</summary>
+public sealed class ScanTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("openpcmanager-scan-");
+    private readonly List<string> _junctions = [];
+
+    private string Home => Path.Combine(_root.FullName, "home");
+
+    public void Dispose()
+    {
+        // Remove the links themselves first, so deleting the tree cannot reach their targets.
+        foreach (var junction in _junctions)
+        {
+            Directory.Delete(junction);
+        }
+
+        _root.Delete(recursive: true);
+    }
+
+    private string Write(string relative, int bytes = 10, int ageDays = 3)
+    {
+        var path = Path.Combine(_root.FullName, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, new byte[bytes]);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-ageDays));
+        return path;
+    }
+
+    private static void Mklink(string kind, string link, string target)
+    {
+        var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+        foreach (var argument in new[] { "/c", "mklink", kind, link, target })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    private ScanSnapshot Scan(IFileReader? reader, CancellationToken cancel, params ScanRule[] rules) =>
+        new Scanner(reader ?? new FileReader(), token => token == "%Home%" ? Home : null, TimeProvider.System)
+            .Scan(rules, "tester", "test", cancel);
+
+    private ScanSnapshot Scan(params ScanRule[] rules) => Scan(null, TestContext.Current.CancellationToken, rules);
+
+    private static ScanRule Rule(string folder = @"%Home%\cache", string id = "cache", string pattern = "*", int age = 0) =>
+        new(id, Risk.Low, false, folder, pattern, age);
+
+    private string[] Listing() =>
+        [.. Directory.EnumerateFileSystemEntries(_root.FullName, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
+            .Order()
+            .Select(p => File.Exists(p)
+                ? $"{p}|{File.GetAttributes(p)}|{File.GetLastWriteTimeUtc(p):O}|{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)))}"
+                : $"{p}|{File.GetAttributes(p)}|{Directory.GetLastWriteTimeUtc(p):O}")];
+
+    [Fact]
+    public void A_scan_lists_files_and_changes_nothing()
+    {
+        Write(@"home\cache\a.bin", 100);
+        Write(@"home\cache\deep\er\b.bin", 23);
+        var before = Listing();
+
+        var snapshot = Scan(Rule());
+
+        Assert.Equal(ScanStatus.Complete, snapshot.Status);
+        Assert.Equal(123, snapshot.Bytes);
+        Assert.Equal(123, snapshot.ReclaimableBytes);
+        Assert.Equal(2, Assert.Single(snapshot.Candidates).Files.Count);
+        Assert.Equal(before, Listing());
+    }
+
+    [Fact]
+    public void Pattern_and_age_narrow_what_a_rule_takes()
+    {
+        Write(@"home\cache\old.dmp", 1, ageDays: 5);
+        Write(@"home\cache\new.dmp", 2, ageDays: 0);
+        Write(@"home\cache\old.txt", 4, ageDays: 5);
+
+        var snapshot = Scan(Rule(pattern: "*.dmp", age: 1));
+
+        Assert.Equal(1, snapshot.Bytes);
+    }
+
+    [Fact]
+    public void A_junction_is_not_followed()
+    {
+        Write(@"home\cache\mine.bin", 5);
+        Write(@"elsewhere\private.bin", 999);
+        var junction = Path.Combine(Home, "cache", "way-out");
+        Mklink("/J", junction, Path.Combine(_root.FullName, "elsewhere"));
+        _junctions.Add(junction);
+
+        var snapshot = Scan(Rule());
+
+        Assert.Equal(5, snapshot.Bytes);
+        Assert.Equal(new Skipped(junction, SkipReason.Link), Assert.Single(snapshot.Skipped));
+        Assert.Equal(ScanStatus.Complete, snapshot.Status);
+    }
+
+    [Fact]
+    public void A_root_reached_through_a_junction_is_not_scanned()
+    {
+        Write(@"elsewhere\cache\private.bin", 999);
+        Directory.CreateDirectory(Home);
+        var junction = Path.Combine(Home, "linked");
+        Mklink("/J", junction, Path.Combine(_root.FullName, "elsewhere"));
+        _junctions.Add(junction);
+
+        var snapshot = Scan(Rule(@"%Home%\linked\cache"));
+
+        Assert.Empty(snapshot.Candidates);
+        Assert.Equal(SkipReason.Link, Assert.Single(snapshot.Skipped).Reason);
+    }
+
+    [Fact]
+    public void Two_names_of_one_file_count_once()
+    {
+        var first = Write(@"home\cache\one.bin", 50);
+        Mklink("/H", Path.Combine(Home, "cache", "two.bin"), first);
+
+        var snapshot = Scan(Rule());
+
+        Assert.Equal(50, snapshot.Bytes);
+        Assert.Equal(50, snapshot.ReclaimableBytes);
+        Assert.Equal(2, Assert.Single(snapshot.Candidates).Files.Count);
+    }
+
+    [Fact]
+    public void A_file_also_linked_from_outside_frees_nothing()
+    {
+        var inside = Write(@"home\cache\shared.bin", 50);
+        Mklink("/H", Path.Combine(_root.FullName, "keeper.bin"), inside);
+
+        var snapshot = Scan(Rule());
+
+        Assert.Equal(50, snapshot.Bytes);
+        Assert.Equal(0, snapshot.ReclaimableBytes);
+    }
+
+    [Fact]
+    public void Overlapping_rules_list_a_file_once()
+    {
+        Write(@"home\cache\inner\a.bin", 7);
+
+        var snapshot = Scan(Rule(), Rule(@"%Home%\cache\inner", "inner"));
+
+        Assert.Equal(7, snapshot.Bytes);
+        Assert.Equal("cache", Assert.Single(snapshot.Candidates).Rule.Id);
+    }
+
+    [Fact]
+    public void A_folder_that_may_not_be_read_makes_the_scan_partial()
+    {
+        Write(@"home\cache\a.bin", 3);
+        Write(@"home\cache\locked\b.bin", 9);
+        var locked = new DirectoryInfo(Path.Combine(Home, "cache", "locked"));
+        var deny = new FileSystemAccessRule(
+            WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var security = locked.GetAccessControl();
+        security.AddAccessRule(deny);
+        locked.SetAccessControl(security);
+        try
+        {
+            var snapshot = Scan(Rule());
+
+            Assert.Equal(ScanStatus.Partial, snapshot.Status);
+            Assert.Equal(3, snapshot.Bytes);
+            Assert.Equal(SkipReason.AccessDenied, Assert.Single(snapshot.Skipped).Reason);
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            locked.SetAccessControl(security);
+        }
+    }
+
+    [Fact]
+    public void A_missing_folder_is_simply_empty()
+    {
+        var snapshot = Scan(Rule());
+
+        Assert.Equal(ScanStatus.Complete, snapshot.Status);
+        Assert.Empty(snapshot.Candidates);
+        Assert.Empty(snapshot.Skipped);
+    }
+
+    [Fact]
+    public void A_cancelled_scan_says_so()
+    {
+        Write(@"home\cache\a.bin");
+
+        var snapshot = Scan(null, new CancellationToken(canceled: true), Rule());
+
+        Assert.Equal(ScanStatus.Cancelled, snapshot.Status);
+    }
+
+    [Fact]
+    public void Vanished_and_cloud_only_files_are_reported_and_never_opened()
+    {
+        var reader = new FakeReader(
+            new DirectoryEntry("cloud.docx", EntryKind.CloudOnly, DateTime.UtcNow),
+            new DirectoryEntry("gone.tmp", EntryKind.File, DateTime.UtcNow));
+
+        var snapshot = Scan(reader, TestContext.Current.CancellationToken, Rule());
+
+        Assert.Equal(ScanStatus.Partial, snapshot.Status);
+        Assert.Equal([SkipReason.CloudOnly, SkipReason.Vanished], snapshot.Skipped.Select(s => s.Reason).Order());
+        Assert.Equal(["gone.tmp"], reader.Opened);
+    }
+
+    [Theory]
+    [InlineData(@"C:\")]
+    [InlineData("%Home%")]
+    [InlineData(@"%Home%\")]
+    [InlineData(@"%Home%\..\other")]
+    [InlineData(@"%Home%\a\..")]
+    [InlineData(@"%Home%\*")]
+    [InlineData(@"%Unknown%\cache")]
+    public void A_rule_may_only_name_a_folder_inside_a_known_one(string root)
+    {
+        var scanner = new Scanner(new FileReader(), token => token == "%Home%" ? Home : null, TimeProvider.System);
+
+        Assert.Null(scanner.Expand(root));
+    }
+
+    [Fact]
+    public void Every_shipped_rule_has_a_valid_root_and_its_own_id()
+    {
+        var scanner = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
+
+        Assert.All(ScanRules.Default, r => Assert.NotNull(scanner.Expand(r.Root)));
+        Assert.Equal(ScanRules.Default.Count, ScanRules.Default.Select(r => r.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void The_hash_follows_the_content()
+    {
+        var file = Write(@"home\cache\a.bin", 10);
+        var first = Scan(Rule());
+        File.AppendAllText(file, "x");
+
+        var second = first with { Candidates = Scan(Rule()).Candidates };
+
+        Assert.NotEqual(first.ContentHash(), second.ContentHash());
+    }
+
+    private sealed class FakeReader(params DirectoryEntry[] entries) : IFileReader
+    {
+        public List<string> Opened { get; } = [];
+
+        public RootState Probe(string directory) => RootState.Directory;
+
+        public IReadOnlyList<DirectoryEntry> List(string directory) => entries;
+
+        public FileFacts Identify(string file)
+        {
+            Opened.Add(Path.GetFileName(file));
+            throw new FileNotFoundException("gone", file);
+        }
+    }
+}

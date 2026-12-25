@@ -1,0 +1,170 @@
+using System.IO.Enumeration;
+
+namespace OpenPCManager.Core.Scan;
+
+/// <summary>Walks the folders the rules name and records what is there. It reads and nothing else.</summary>
+/// <param name="folder">Turns a token such as %LocalAppData% into the current user's folder.</param>
+public sealed class Scanner(IFileReader reader, Func<string, string?> folder, TimeProvider clock)
+{
+    public ScanSnapshot Scan(IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default)
+    {
+        var walk = new Walk(reader, clock.GetUtcNow(), cancel);
+        foreach (var rule in rules)
+        {
+            if (cancel.IsCancellationRequested)
+            {
+                break;
+            }
+
+            if (Expand(rule.Root) is { } root)
+            {
+                walk.Rule(rule, root);
+            }
+            else
+            {
+                walk.Skipped.Add(new(rule.Root, SkipReason.Unreadable));
+            }
+        }
+
+        return walk.Finish(user, rulesVersion, cancel.IsCancellationRequested);
+    }
+
+    /// <summary>Null unless the root is a known folder followed by at least one plain folder name.</summary>
+    public string? Expand(string root)
+    {
+        var parts = root.Split('\\');
+        if (parts.Length < 2 || parts[0] is not ['%', .., '%'] || folder(parts[0]) is not { Length: > 0 } start
+            || !Path.IsPathFullyQualified(start)
+            || parts.Skip(1).Any(p => p.Length == 0 || p is "." or ".." || p.IndexOfAny(['/', ':', '*', '?']) >= 0))
+        {
+            return null;
+        }
+
+        return Path.Join([start, .. parts.Skip(1)]);
+    }
+
+    private sealed class Walk(IFileReader reader, DateTimeOffset now, CancellationToken cancel)
+    {
+        private readonly List<(ScanRule Rule, string Root, List<(string Path, FileFacts Facts)> Files)> _found = [];
+        private readonly HashSet<string> _paths = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<Skipped> Skipped { get; } = [];
+
+        public void Rule(ScanRule rule, string root)
+        {
+            switch (reader.Probe(root))
+            {
+                case RootState.Missing: // The program is not installed: nothing to report.
+                    return;
+                case RootState.ReparsePoint:
+                    Skipped.Add(new(root, SkipReason.Link));
+                    return;
+                case RootState.AccessDenied:
+                    Skipped.Add(new(root, SkipReason.AccessDenied));
+                    return;
+                case RootState.Unreadable:
+                    Skipped.Add(new(root, SkipReason.Unreadable));
+                    return;
+            }
+
+            var files = new List<(string, FileFacts)>();
+            _found.Add((rule, root, files));
+            var oldEnough = now.UtcDateTime.AddDays(-rule.MinAgeDays);
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.TryPop(out var directory))
+            {
+                if (cancel.IsCancellationRequested || Try(directory, () => reader.List(directory)) is not { } entries)
+                {
+                    continue;
+                }
+
+                var below = new List<string>();
+                foreach (var entry in entries.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (cancel.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    var path = Path.Join(directory, entry.Name);
+                    switch (entry.Kind)
+                    {
+                        case EntryKind.ReparsePoint:
+                            Skipped.Add(new(path, SkipReason.Link));
+                            break;
+                        case EntryKind.CloudOnly:
+                            Skipped.Add(new(path, SkipReason.CloudOnly));
+                            break;
+                        case EntryKind.Directory when rule.Recurse:
+                            below.Add(path);
+                            break;
+                        case EntryKind.File when FileSystemName.MatchesSimpleExpression(rule.Pattern, entry.Name)
+                            && (rule.MinAgeDays == 0 || entry.ModifiedUtc <= oldEnough)
+                            && !_paths.Contains(path):
+                            if (Try(path, () => reader.Identify(path)) is { } facts)
+                            {
+                                _paths.Add(path);
+                                files.Add((path, facts));
+                            }
+
+                            break;
+                    }
+                }
+
+                // Pushed in reverse so folders are visited in name order.
+                for (var i = below.Count - 1; i >= 0; i--)
+                {
+                    pending.Push(below[i]);
+                }
+            }
+        }
+
+        public ScanSnapshot Finish(string user, string rulesVersion, bool cancelled)
+        {
+            var names = _found.SelectMany(f => f.Files).GroupBy(f => f.Facts.Identity).ToDictionary(g => g.Key, g => g.Count());
+            var counted = new HashSet<FileIdentity>();
+            var candidates = new List<ScanCandidate>();
+            foreach (var (rule, root, files) in _found)
+            {
+                var listed = files.Select(f =>
+                {
+                    var first = counted.Add(f.Facts.Identity);
+                    return new ScannedFile(f.Path, f.Facts, first, first && names[f.Facts.Identity] >= f.Facts.Links);
+                }).ToList();
+                if (listed.Count > 0)
+                {
+                    candidates.Add(new(rule, root, listed));
+                }
+            }
+
+            var status = cancelled ? ScanStatus.Cancelled
+                : Skipped.Any(s => s.Reason is SkipReason.AccessDenied or SkipReason.Vanished or SkipReason.Unreadable) ? ScanStatus.Partial
+                : ScanStatus.Complete;
+            return new(Guid.NewGuid(), now, user, rulesVersion, status, candidates, Skipped);
+        }
+
+        private T? Try<T>(string path, Func<T> read)
+            where T : class
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                Skipped.Add(new(path, SkipReason.Vanished));
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Skipped.Add(new(path, SkipReason.AccessDenied));
+            }
+            catch (IOException)
+            {
+                Skipped.Add(new(path, SkipReason.Unreadable));
+            }
+
+            return null;
+        }
+    }
+}
