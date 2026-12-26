@@ -35,6 +35,8 @@
                     <StackPanel DockPanel.Dock="Bottom">
                         <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Confirm_Network}"
                                    Visibility="{Binding NeedsNetwork, Converter={StaticResource Visible}}" />
+                        <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="Overlay_Warning" Foreground="{DynamicResource WarnInkBrush}"
+                                   Text="{Binding Warning}" Visibility="{Binding HasWarning, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,12,0,0" AutomationProperties.AutomationId="Overlay_Note" Text="{Binding Note}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}" />

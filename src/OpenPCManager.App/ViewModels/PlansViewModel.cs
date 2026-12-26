@@ -20,25 +20,43 @@ public sealed partial class PlansViewModel : ObservableObject
         _open = open;
     }
 
-    /// <summary>Why the last plan file was not opened; empty when it was.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    public partial bool IsReading { get; private set; }
+
+    public bool IsIdle => !IsReading;
+
+    /// <summary>What is being done with the plan file, or why it was not opened.</summary>
     [ObservableProperty]
     public partial string FileMessage { get; private set; } = "";
 
     public bool CanOpenFile => _open is not null;
 
     /// <summary>Shows what a pcctl plan asks for, worked out again from the scan on this PC.</summary>
-    public void OpenFile(string path)
+    public async Task OpenFileAsync(string path)
     {
-        if (_open is null)
+        if (_open is null || IsReading)
         {
             return;
         }
 
-        var result = _open(path);
-        FileMessage = result.Plan is null ? Loc.Get("Plan_" + result.Problem) : "";
-        if (result.Plan is { } plan)
+        IsReading = true;
+        FileMessage = Loc.Get("Plan_Reading");
+        try
         {
-            _overlay.Preview(plan, fromFile: true);
+            // The stored scan lists every file it found, so reading it can take a while.
+            var result = await Task.Run(() => _open(path));
+            FileMessage = result.Plan is null ? Loc.Get("Plan_" + result.Problem) : "";
+
+            // A dialog opened in the meantime stays: the file can be opened again.
+            if (result.Plan is { } plan && !_overlay.IsOpen)
+            {
+                _overlay.Preview(plan, fromFile: true);
+            }
+        }
+        finally
+        {
+            IsReading = false;
         }
     }
 

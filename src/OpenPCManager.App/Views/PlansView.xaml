@@ -16,7 +16,7 @@
     <!-- A plan made on the command line can be opened whether or not this window has scanned. -->
     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" DataContext="{Binding Plans}"
                 Visibility="{Binding CanOpenFile, Converter={StaticResource Visible}}">
-        <Button Style="{StaticResource Link}" HorizontalAlignment="Center" Click="OnOpenPlan"
+        <Button Style="{StaticResource Link}" HorizontalAlignment="Center" Click="OnOpenPlan" IsEnabled="{Binding IsIdle}"
                 AutomationProperties.AutomationId="Plans_OpenFile" Content="{l:T Plan_Open}" />
         <TextBlock Margin="0,4,0,0" TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.AutomationId="Plans_FileMessage"
                    AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource WarnInkBrush}" Text="{Binding FileMessage}" />
@@ -32,6 +32,9 @@
                          Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
             </WrapPanel>
         </c:PageHeader>
+        <TextBlock Margin="0,-8,0,16" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" AutomationProperties.AutomationId="Plans_Warning"
+                   Text="{Binding DataContext.Scan.Warning, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                   Visibility="{Binding DataContext.Scan.HasWarning, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
         <CheckBox Margin="-10,-8,0,14" AutomationProperties.AutomationId="Plans_Offline" IsChecked="{Binding RequireOffline}" Content="{l:T Plans_Offline}" />
 
         <!-- Same structure on both sides, so the eye can compare line by line. -->

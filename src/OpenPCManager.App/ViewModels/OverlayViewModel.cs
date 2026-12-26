@@ -33,6 +33,13 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     private bool _fromFile;
 
+    /// <summary>Said with a list that came from a scan which did not read everything.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWarning))]
+    public partial string Warning { get; private set; } = "";
+
+    public bool HasWarning => Warning.Length > 0;
+
     public string Note => Loc.Get(!IsPreview ? "Result_Note" : _fromFile ? "Preview_FromFile" : "Preview_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -83,6 +90,12 @@ public sealed partial class OverlayViewModel : ObservableObject
         IsResult = false;
         IsPreview = true;
         _fromFile = fromFile;
+        Warning = plan.ScanStatus switch
+        {
+            Core.Scan.ScanStatus.Cancelled => Loc.Get("Scan_Cancelled"),
+            Core.Scan.ScanStatus.Partial => Loc.Get("Scan_Partial"),
+            _ => "",
+        };
         OnPropertyChanged(nameof(Note));
         IsOpen = true;
     }
@@ -100,6 +113,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         NeedsNetwork = plan.NeedsNetwork;
         IsResult = false;
         IsPreview = false;
+        Warning = "";
         IsOpen = true;
     }
 
@@ -119,6 +133,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         PlanId = Loc.Format("Confirm_PlanId", plan.Id);
         Lines = Describe(plan);
         IsPreview = false;
+        Warning = "";
         ShowResult(plan);
         IsOpen = true;
     }

@@ -20,6 +20,7 @@ public static class ScanPlans
         return plan with
         {
             ScanId = snapshot.ScanId,
+            ScanStatus = snapshot.Status,
             ExactBytes = ScanCandidate.Reclaimable(snapshot.Candidates.Where(c => ruleIds.Contains(c.Rule.Id))),
         };
     }

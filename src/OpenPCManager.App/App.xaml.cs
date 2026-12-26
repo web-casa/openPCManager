@@ -21,6 +21,7 @@ public partial class App : Application
     private MainViewModel? _main;
     private ScanSession _scan = null!;
     private Task? _scanning;
+    private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
@@ -173,7 +174,7 @@ public partial class App : Application
         if (_main is not null && _args.Remove("plan", out var planFile))
         {
             _main.NavigateCommand.Execute(Page.Plans);
-            _main.Plans.OpenFile(planFile);
+            _opening = _main.Plans.OpenFileAsync(planFile);
         }
 
         if (_main is not null && _args.TryGetValue("step", out var step))
@@ -198,6 +199,11 @@ public partial class App : Application
         {
             next.ContentRendered += async (_, _) =>
             {
+                if (_opening is not null)
+                {
+                    await _opening;
+                }
+
                 if (_scanning is not null)
                 {
                     await _scanning;

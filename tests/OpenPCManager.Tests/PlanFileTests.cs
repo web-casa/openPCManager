@@ -155,9 +155,14 @@ public sealed class PlanFileTests : IDisposable
         var outcomes = new HashSet<PlanFileProblem>();
         for (var round = 0; round < 1500; round++)
         {
-            var damageScan = round % 2 == 0;
-            File.WriteAllText(scanFile, damageScan ? Damage(scan) : scan);
-            File.WriteAllText(plan, damageScan ? _printed : Damage(_printed));
+            // First the scan is damaged and the plan is whole, then the other way round.
+            var damageScan = round < 750;
+            if (round == 750)
+            {
+                File.WriteAllText(scanFile, scan);
+            }
+
+            File.WriteAllText(damageScan ? scanFile : plan, Damage(damageScan ? scan : _printed));
 
             var result = Open(plan);
             outcomes.Add(result.Problem);
@@ -173,19 +178,52 @@ public sealed class PlanFileTests : IDisposable
     }
 
     [Fact]
-    public void Opening_a_plan_only_previews_it()
+    public async Task Opening_a_plan_only_previews_it()
     {
         var overlay = new OverlayViewModel();
         var plans = new PlansViewModel(overlay, path => Open(path));
 
-        plans.OpenFile(Saved("not json"));
+        await plans.OpenFileAsync(Saved("not json"));
         Assert.False(overlay.IsOpen);
         Assert.NotEqual("", plans.FileMessage);
 
-        plans.OpenFile(Saved(_printed));
+        await plans.OpenFileAsync(Saved(_printed));
         Assert.True(overlay.IsPreview);
+        Assert.False(overlay.HasWarning);
         Assert.False(overlay.IsConfirm);
         Assert.Equal("", plans.FileMessage);
         Assert.Equal(2, overlay.Lines.Count);
+    }
+
+    [Theory]
+    [InlineData(ScanStatus.Partial)]
+    [InlineData(ScanStatus.Cancelled)]
+    public async Task A_plan_from_an_incomplete_scan_says_so(ScanStatus status)
+    {
+        _store.Save(_snapshot with { Status = status });
+        var overlay = new OverlayViewModel();
+
+        await new PlansViewModel(overlay, path => Open(path)).OpenFileAsync(Saved(_printed));
+
+        Assert.True(overlay.IsPreview);
+        Assert.True(overlay.HasWarning);
+    }
+
+    [Fact]
+    public async Task A_dialog_opened_while_the_file_was_read_is_not_replaced()
+    {
+        var overlay = new OverlayViewModel();
+        var waiting = Planner.Build(SampleCatalog.Candidates);
+        var plans = new PlansViewModel(overlay, path =>
+        {
+            overlay.Request(waiting);
+            return Open(path);
+        });
+
+        await plans.OpenFileAsync(Saved(_printed));
+
+        Assert.True(overlay.IsConfirm);
+        Assert.False(overlay.IsPreview);
+        Assert.False(plans.IsReading);
     }
 }

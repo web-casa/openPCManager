@@ -13,6 +13,9 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
     /// <summary>The scan this plan was made from, or null for sample data.</summary>
     public Guid? ScanId { get; init; }
 
+    /// <summary>How complete that scan was; anything but complete has to be said next to the list.</summary>
+    public Scan.ScanStatus? ScanStatus { get; init; }
+
     /// <summary>What the plan would free, when it was worked out from a scan.</summary>
     public long? ExactBytes { get; init; }
 
