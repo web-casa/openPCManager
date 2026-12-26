@@ -24,7 +24,38 @@ public sealed class WindowsHelperBackend : IHelperBackend
     public static string TrustedLeftoverBackupDir =>
         Path.Combine(TrustedPuaRootDir, "leftover-backups");
 
+    public static string TrustedStartupBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "startup-backups");
+
     private const string PuaBackupFileName = "pua-original.json";
+
+    public static StartupBackupRecord? TryReadTrustedStartupBackup(string entryId)
+    {
+        if (!StartupPolicy.IsValidEntryId(entryId))
+        {
+            return null;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedStartupBackupDir;
+        var file = Path.Combine(dir, entryId + ".json");
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir)
+            || !FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new StartupBackupStore(dir, new FileCleaner()).Load(entryId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public static IReadOnlyList<LeftoverBackupRecord> TryReadTrustedLeftoverBackups()
     {
@@ -145,6 +176,43 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
 
         new DefenderPuaBackupStore(dir, new FileCleaner()).Delete();
+    }
+
+    public bool SaveTrustedStartupBackupIfAbsent(StartupBackupRecord record)
+    {
+        var root = TrustedPuaRootDir;
+        var dir = TrustedStartupBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir))
+        {
+            throw new IOException("Trusted startup backup directory cannot be or sit beneath a link.");
+        }
+
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+        var store = new FileCleaner().CreateAdminStartupBackupStore(dir);
+        return store.SaveOriginalIfAbsent(record);
+    }
+
+    public StartupBackupRecord? LoadTrustedStartupBackup(string entryId) =>
+        TryReadTrustedStartupBackup(entryId);
+
+    public void DeleteTrustedStartupBackup(string entryId)
+    {
+        if (!StartupPolicy.IsValidEntryId(entryId))
+        {
+            return;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedStartupBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir))
+        {
+            return;
+        }
+
+        new StartupBackupStore(dir, new FileCleaner()).Delete(entryId);
     }
 
     public bool TryFindMachineLeftover(
@@ -778,6 +846,15 @@ public sealed class WindowsHelperBackend : IHelperBackend
                 ReleaseCom(root);
             }
         }
+        catch (COMException ex)
+        {
+            if (ex.HResult == unchecked((int)0x80070005))
+            {
+                throw new UnauthorizedAccessException("Access denied updating scheduled task.", ex);
+            }
+
+            throw new IOException($"Task Scheduler COM error 0x{ex.HResult:X8}.", ex);
+        }
         finally
         {
             ReleaseCom(service);
@@ -818,7 +895,8 @@ public sealed class WindowsHelperBackend : IHelperBackend
                 return code == 0;
             }
 
-            return true;
+            errorCode = -1;
+            return false;
         }
         catch (ManagementException ex)
         {

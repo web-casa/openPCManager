@@ -675,10 +675,11 @@ public sealed class ApprovalGate
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
-        snapshot is not null && plan.Entries.Any(e =>
-            e.Kind == ActionKind.Clean
-            && ((e.Risk is { } r && r > _maxRisk)
-                || snapshot.Candidates.Any(c => c.Rule.Id == e.Id && c.Rule.Risk > _maxRisk)));
+        plan.Entries.Any(e =>
+            (e.Risk is { } r && r > _maxRisk)
+            || (e.Kind == ActionKind.Clean
+                && snapshot is not null
+                && snapshot.Candidates.Any(c => c.Rule.Id == e.Id && c.Rule.Risk > _maxRisk)));
 
     internal static bool IsValidQuarantineId(string? id) => Guid.TryParseExact(id, "N", out _);
 

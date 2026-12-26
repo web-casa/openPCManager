@@ -1,0 +1,965 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitleSample" xml:space="preserve"><value>openPCManager  ·  範例資料</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>首頁</value></data>
+  <data name="Nav_Check" xml:space="preserve"><value>健檢</value></data>
+  <data name="Nav_Cleanup" xml:space="preserve"><value>清理</value></data>
+  <data name="Nav_Boost" xml:space="preserve"><value>加速</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>啟動項</value></data>
+  <data name="Nav_Uninstall" xml:space="preserve"><value>軟體解除安裝</value></data>
+  <data name="Nav_Leftovers" xml:space="preserve"><value>殘留管理</value></data>
+  <data name="Nav_History" xml:space="preserve"><value>操作記錄</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Status_Cleanup" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Status_Boost" xml:space="preserve"><value>{0} 個背景程式佔用 {1} 記憶體</value></data>
+  <data name="Status_Startup" xml:space="preserve"><value>已啟用 {0} 個，建議關閉 {1} 個</value></data>
+  <data name="Status_Uninstall" xml:space="preserve"><value>已安裝 {0} 個軟體</value></data>
+  <data name="Status_Leftovers" xml:space="preserve"><value>發現 {0} 項確定的殘留</value></data>
+  <data name="Unit_Gb" xml:space="preserve"><value>{0:0.#} GB</value></data>
+  <data name="Home_DiskFree" xml:space="preserve"><value>C 槽剩餘空間</value></data>
+  <data name="Home_DiskTotal" xml:space="preserve"><value>共 {0}，今天 09:40 檢查</value></data>
+  <data name="Home_ViewCleanable" xml:space="preserve"><value>檢視可清理項目</value></data>
+  <data name="Legend_Other" xml:space="preserve"><value>其他已用 {0}</value></data>
+  <data name="Legend_Review" xml:space="preserve"><value>需確認 {0}</value></data>
+  <data name="Legend_Clean" xml:space="preserve"><value>可清理 {0}</value></data>
+  <data name="Legend_Free" xml:space="preserve"><value>剩餘 {0}</value></data>
+  <data name="Classic_Title" xml:space="preserve"><value>電腦狀態良好，有 {0} 項可以最佳化</value></data>
+  <data name="Classic_CheckedAt" xml:space="preserve"><value>今天 09:40 完成健檢</value></data>
+  <data name="Classic_Optimize" xml:space="preserve"><value>一鍵最佳化</value></data>
+  <data name="Classic_ScoreUnit" xml:space="preserve"><value>分</value></data>
+  <data name="Classic_Deduction" xml:space="preserve"><value>扣 {0} 分</value></data>
+  <data name="Classic_SwitchToSimple" xml:space="preserve"><value>切換至簡約介面</value></data>
+  <data name="Classic_SampleNote" xml:space="preserve"><value>範例資料，不會掃描或變更這台電腦</value></data>
+  <data name="Issue_Disk" xml:space="preserve"><value>C 槽空間不足，可清理 {0}</value></data>
+  <data name="Issue_Startup" xml:space="preserve"><value>{0} 個啟動項拖慢開機</value></data>
+  <data name="Issue_Leftovers" xml:space="preserve"><value>{0} 項軟體解除安裝後的殘留</value></data>
+  <data name="Action_Clean" xml:space="preserve"><value>前往清理</value></data>
+  <data name="Action_View" xml:space="preserve"><value>前往檢視</value></data>
+  <data name="Action_Handle" xml:space="preserve"><value>前往處理</value></data>
+  <data name="Settings_Interface" xml:space="preserve"><value>介面</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>外觀</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>語言</value></data>
+  <data name="Shell_Simple" xml:space="preserve"><value>簡約</value></data>
+  <data name="Shell_Classic" xml:space="preserve"><value>經典</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>跟隨系統</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>淺色</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Language_System" xml:space="preserve"><value>跟隨系統</value></data>
+  <data name="Language_Pseudo" xml:space="preserve"><value>長文字測試</value></data>
+  <data name="Choose_Title" xml:space="preserve"><value>選擇你喜歡的介面</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>兩種介面的主要功能相同、操作方式不同，之後可隨時在設定中切換</value></data>
+  <data name="Choose_SimpleDescription" xml:space="preserve"><value>側邊導覽，資訊更詳細，適合開發者與進階使用者</value></data>
+  <data name="Choose_ClassicDescription" xml:space="preserve"><value>大圖示、健檢分數與一鍵處理，簡單直覺</value></data>
+  <data name="Error_SaveSettings" xml:space="preserve"><value>設定未能儲存。</value></data>
+  <data name="Title_Home" xml:space="preserve"><value>首頁</value></data>
+  <data name="Title_Cleanup" xml:space="preserve"><value>清理</value></data>
+  <data name="Title_Plans" xml:space="preserve"><value>清理方案</value></data>
+  <data name="Title_Report" xml:space="preserve"><value>健檢結果</value></data>
+  <data name="Title_Wizard" xml:space="preserve"><value>一步一步幫我處理</value></data>
+  <data name="Title_Boost" xml:space="preserve"><value>加速</value></data>
+  <data name="Title_Startup" xml:space="preserve"><value>啟動項</value></data>
+  <data name="Title_Uninstall" xml:space="preserve"><value>軟體解除安裝</value></data>
+  <data name="Title_Leftovers" xml:space="preserve"><value>殘留管理</value></data>
+  <data name="Title_History" xml:space="preserve"><value>操作記錄</value></data>
+  <data name="Title_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Item_temp" xml:space="preserve"><value>暫存檔案</value></data>
+  <data name="Item_browser" xml:space="preserve"><value>瀏覽器快取</value></data>
+  <data name="Item_logs" xml:space="preserve"><value>舊記錄檔</value></data>
+  <data name="Item_appcache" xml:space="preserve"><value>應用程式快取</value></data>
+  <data name="Item_thumbs" xml:space="preserve"><value>縮圖快取</value></data>
+  <data name="Item_gradle" xml:space="preserve"><value>Gradle 快取</value></data>
+  <data name="Item_npm" xml:space="preserve"><value>npm 快取</value></data>
+  <data name="Item_nuget" xml:space="preserve"><value>NuGet 快取</value></data>
+  <data name="Item_wsl" xml:space="preserve"><value>WSL 虛擬磁碟</value></data>
+  <data name="Item_models" xml:space="preserve"><value>本機 AI 模型</value></data>
+  <data name="Impact_temp" xml:space="preserve"><value>程式需要時會重新產生</value></data>
+  <data name="Impact_browser" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態會保留</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>只刪除 7 天前的記錄檔</value></data>
+  <data name="Impact_appcache" xml:space="preserve"><value>下次啟動軟體時重建</value></data>
+  <data name="Impact_thumbs" xml:space="preserve"><value>資料夾預覽圖會重新產生</value></data>
+  <data name="Impact_gradle" xml:space="preserve"><value>下次建置需要重新下載相依套件</value></data>
+  <data name="Impact_npm" xml:space="preserve"><value>下次安裝需要重新下載套件</value></data>
+  <data name="Impact_nuget" xml:space="preserve"><value>下次還原需要重新下載套件</value></data>
+  <data name="Impact_wsl" xml:space="preserve"><value>裡面是你的 Linux 檔案，永遠不會清理</value></data>
+  <data name="Impact_models" xml:space="preserve"><value>你下載儲存的模型，永遠不會清理</value></data>
+  <data name="Risk_Low" xml:space="preserve"><value>低</value></data>
+  <data name="Risk_Review" xml:space="preserve"><value>需確認</value></data>
+  <data name="Risk_Protected" xml:space="preserve"><value>受保護</value></data>
+  <data name="Offline_None" xml:space="preserve"><value>無</value></data>
+  <data name="Offline_Download" xml:space="preserve"><value>需重新下載</value></data>
+  <data name="Work_Filter" xml:space="preserve"><value>篩選名稱、路徑或規則</value></data>
+  <data name="Work_Name" xml:space="preserve"><value>項目</value></data>
+  <data name="Work_Size" xml:space="preserve"><value>大小</value></data>
+  <data name="Work_Risk" xml:space="preserve"><value>風險</value></data>
+  <data name="Work_Offline" xml:space="preserve"><value>離線影響</value></data>
+  <data name="Work_SetTarget" xml:space="preserve"><value>設定空間目標</value></data>
+  <data name="Work_Preview" xml:space="preserve"><value>預覽清理 {0}</value></data>
+  <data name="Work_Path" xml:space="preserve"><value>路徑</value></data>
+  <data name="Work_Rule" xml:space="preserve"><value>規則</value></data>
+  <data name="Work_Files" xml:space="preserve"><value>檔案數</value></data>
+  <data name="Work_InUse" xml:space="preserve"><value>軟體正在執行，部分檔案將略過</value></data>
+  <data name="Work_Impact" xml:space="preserve"><value>影響</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>使用 pcctl 檢視</value></data>
+  
+  <data name="Plans_Heading" xml:space="preserve"><value>釋出 {0}</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>依據最近一次掃描。命令列與 AI 只能提出方案，目前版本僅供預覽。</value></data>
+  <data name="Plans_Target" xml:space="preserve"><value>目標（GB）</value></data>
+  <data name="Plans_Offline" xml:space="preserve"><value>需要離線開發</value></data>
+  <data name="Plans_Conservative" xml:space="preserve"><value>保守方案</value></data>
+  <data name="Plans_Balanced" xml:space="preserve"><value>平衡方案</value></data>
+  <data name="Plans_OfflineOk" xml:space="preserve"><value>符合離線要求</value></data>
+  <data name="Plans_OfflineNo" xml:space="preserve"><value>影響離線開發</value></data>
+  <data name="Plans_Shortfall" xml:space="preserve"><value>距目標還差 {0}</value></data>
+  <data name="Plans_Reached" xml:space="preserve"><value>已達成目標</value></data>
+  <data name="Plans_Includes" xml:space="preserve"><value>保守方案全部內容</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>逐項勾選你同意刪除的內容：</value></data>
+  <data name="Plans_Protected" xml:space="preserve"><value>兩個方案都不會更動原始碼、AI 對話、本機模型與 WSL 虛擬磁碟</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>預覽保守方案</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>預覽平衡方案</value></data>
+  <data name="Plans_Blocked" xml:space="preserve"><value>若要核准需重新下載的項目，請先取消勾選「需要離線開發」</value></data>
+  <data name="Report_Heading" xml:space="preserve"><value>有 {0} 項建議處理</value></data>
+  <data name="Report_CleanupHeading" xml:space="preserve"><value>可以清理的垃圾</value></data>
+  <data name="Report_Subtitle" xml:space="preserve"><value>已為您勾選可以放心處理的項目</value></data>
+  <data name="Report_GroupFiles" xml:space="preserve"><value>清理暫存檔案與舊記錄檔</value></data>
+  <data name="Report_GroupFilesNote" xml:space="preserve"><value>不會刪除照片、文件與聊天記錄</value></data>
+  <data name="Report_Browser" xml:space="preserve"><value>清理瀏覽器快取</value></data>
+  <data name="Report_BrowserNote" xml:space="preserve"><value>網站登入狀態會保留</value></data>
+  <data name="Report_LeftoverNote" xml:space="preserve"><value>原軟體已經解除安裝，處理前自動備份</value></data>
+  <data name="Report_StartupNote" xml:space="preserve"><value>請確認您是否常用，之後可隨時重新開啟</value></data>
+  <data name="Report_Total" xml:space="preserve"><value>可以釋出 {0}</value></data>
+  <data name="Report_Details" xml:space="preserve"><value>檢視詳細內容</value></data>
+  <data name="Report_Process" xml:space="preserve"><value>處理已勾選的項目</value></data>
+  <data name="Leftover_menu" xml:space="preserve"><value>已解除安裝軟體的右鍵選單</value></data>
+  <data name="Leftover_autorun" xml:space="preserve"><value>已失效的啟動項</value></data>
+  <data name="Leftover_task" xml:space="preserve"><value>程式已不存在的工作排程器任務</value></data>
+  <data name="Wizard_StepCheck" xml:space="preserve"><value>檢查電腦</value></data>
+  <data name="Wizard_StepClean" xml:space="preserve"><value>清理垃圾</value></data>
+  <data name="Wizard_StepStartup" xml:space="preserve"><value>加快開機</value></data>
+  <data name="Wizard_StepDone" xml:space="preserve"><value>完成</value></data>
+  <data name="Wizard_CheckTitle" xml:space="preserve"><value>電腦檢查好了</value></data>
+  <data name="Wizard_CheckText" xml:space="preserve"><value>接下來一次只問一個問題，每一步都可以略過</value></data>
+  <data name="Wizard_Start" xml:space="preserve"><value>開始</value></data>
+  <data name="Wizard_CleanTitle" xml:space="preserve"><value>要清理這 {0} 垃圾嗎？</value></data>
+  <data name="Wizard_CleanText" xml:space="preserve"><value>照片、文件、聊天記錄與網站登入狀態都會保留</value></data>
+  <data name="Wizard_Clean" xml:space="preserve"><value>清理</value></data>
+  <data name="Wizard_SkipClean" xml:space="preserve"><value>這次先不清理</value></data>
+  <data name="Wizard_StartupTitle" xml:space="preserve"><value>要讓部分軟體開機時不自動啟動嗎？</value></data>
+  <data name="Wizard_StartupText" xml:space="preserve"><value>勾選您不是每天都用的軟體</value></data>
+  <data name="Wizard_Disable" xml:space="preserve"><value>關閉勾選的項目</value></data>
+  <data name="Wizard_Skip" xml:space="preserve"><value>略過</value></data>
+  <data name="Wizard_DoneTitle" xml:space="preserve"><value>處理完成</value></data>
+  <data name="Wizard_DoneText" xml:space="preserve"><value>清理了 {0}，關閉了 {1} 個開機啟動軟體</value></data>
+  <data name="Wizard_DoneNothing" xml:space="preserve"><value>您略過了每一步，沒有做任何變更</value></data>
+  <data name="Wizard_Back" xml:space="preserve"><value>上一步</value></data>
+  <data name="Wizard_Home" xml:space="preserve"><value>返回首頁</value></data>
+  <data name="Wizard_Entry" xml:space="preserve"><value>一步一步幫我處理</value></data>
+  <data name="Confirm_Title" xml:space="preserve"><value>請確認</value></data>
+  <data name="Confirm_Summary" xml:space="preserve"><value>共 {0} 項，{1}</value></data>
+  <data name="Confirm_Network" xml:space="preserve"><value>其中部分內容之後需要連線重新下載</value></data>
+  <data name="Confirm_Ok" xml:space="preserve"><value>確認執行</value></data>
+  <data name="Confirm_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Result_Title" xml:space="preserve"><value>處理完成（模擬）</value></data>
+  <data name="Result_Text" xml:space="preserve"><value>共處理 {0} 項，合計 {1}</value></data>
+  <data name="Result_Note" xml:space="preserve"><value>原型使用範例資料，沒有刪除或變更任何內容</value></data>
+  <data name="Result_Close" xml:space="preserve"><value>關閉</value></data>
+  <data name="Palette_Open" xml:space="preserve"><value>命令中心</value></data>
+  <data name="Palette_Hint" xml:space="preserve"><value>輸入功能名稱，或「釋放 20 GB」</value></data>
+  
+  <data name="Palette_Page" xml:space="preserve"><value>開啟頁面</value></data>
+  <data name="Palette_Empty" xml:space="preserve"><value>沒有符合的結果</value></data>
+  <data name="Home_SetTarget" xml:space="preserve"><value>設定空間目標</value></data>
+  <data name="Settings_LargeText" xml:space="preserve"><value>經典介面使用大字</value></data>
+  <data name="Settings_Effects" xml:space="preserve">
+    <value>動畫與玻璃效果</value>
+  </data>
+  <data name="Confirm_PlanId" xml:space="preserve"><value>方案編號 {0}</value></data>
+  <data name="Impact_crashdumps" xml:space="preserve"><value>之後無法再檢視過去的當機記錄</value></data>
+  <data name="Item_crashdumps" xml:space="preserve"><value>當機傾印</value></data>
+  <data name="Palette_Plans" xml:space="preserve"><value>比較兩個釋放 {0} 的方案</value></data>
+  <data name="Palette_PlansNote" xml:space="preserve"><value>保守 {0}，平衡最多 {1}</value></data>
+  <data name="Plans_InvalidTarget" xml:space="preserve"><value>請輸入大於 0、不超過 100000 的數字</value></data>
+  <data name="Report_LeftoverAdminNote" xml:space="preserve"><value>原軟體已經解除安裝；需要系統管理員權限，預設不勾選</value></data>
+  <data name="Nav_Security" xml:space="preserve">
+    <value>安全</value>
+  </data>
+  <data name="Title_Security" xml:space="preserve">
+    <value>安全儀表板</value>
+  </data>
+  <data name="Classic_RealNote" xml:space="preserve">
+    <value>這一頁是本機的實際狀態，只讀取、不修改</value>
+  </data>
+  <data name="Cockpit_Reading" xml:space="preserve">
+    <value>正在檢查…</value>
+  </data>
+  <data name="Cockpit_Refresh" xml:space="preserve">
+    <value>重新檢查</value>
+  </data>
+  <data name="Cockpit_CheckedAt" xml:space="preserve">
+    <value>檢查時間 {0}</value>
+  </data>
+  <data name="Cockpit_Problems" xml:space="preserve">
+    <value>有 {0} 項建議處理</value>
+  </data>
+  <data name="Cockpit_Fine" xml:space="preserve">
+    <value>讀到的項目都正常</value>
+  </data>
+  <data name="Cockpit_Unknown" xml:space="preserve">
+    <value>（{0} 項無法讀取）</value>
+  </data>
+  <data name="Cockpit_Unreadable" xml:space="preserve">
+    <value>無法讀取防護狀態</value>
+  </data>
+  <data name="Cockpit_Open" xml:space="preserve">
+    <value>開啟系統設定</value>
+  </data>
+  <data name="Cockpit_OpenFailed" xml:space="preserve">
+    <value>系統無法開啟此設定頁面</value>
+  </data>
+  <data name="Cockpit_Threats" xml:space="preserve">
+    <value>近 30 天的 Defender 攔截記錄</value>
+  </data>
+  <data name="Cockpit_NoThreats" xml:space="preserve">
+    <value>沒有記錄</value>
+  </data>
+  <data name="Cockpit_ThreatsUnknown" xml:space="preserve">
+    <value>無法讀取記錄</value>
+  </data>
+  <data name="Meter_Cpu" xml:space="preserve">
+    <value>處理器</value>
+  </data>
+  <data name="Meter_Memory" xml:space="preserve">
+    <value>記憶體</value>
+  </data>
+  <data name="Meter_Disk" xml:space="preserve">
+    <value>系統磁碟</value>
+  </data>
+  <data name="Meter_Network" xml:space="preserve">
+    <value>網路速度</value>
+  </data>
+  <data name="State_Good" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="State_Attention" xml:space="preserve">
+    <value>建議處理</value>
+  </data>
+  <data name="State_Risk" xml:space="preserve">
+    <value>有風險</value>
+  </data>
+  <data name="State_Info" xml:space="preserve">
+    <value>選用</value>
+  </data>
+  <data name="State_Unknown" xml:space="preserve">
+    <value>無法讀取</value>
+  </data>
+  <data name="State_NotApplicable" xml:space="preserve">
+    <value>不適用</value>
+  </data>
+  <data name="Check_antivirus" xml:space="preserve">
+    <value>防毒軟體</value>
+  </data>
+  <data name="Check_signatures" xml:space="preserve">
+    <value>病毒碼</value>
+  </data>
+  <data name="Check_firewall" xml:space="preserve">
+    <value>防火牆</value>
+  </data>
+  <data name="Check_pua" xml:space="preserve">
+    <value>不需要的軟體攔截</value>
+  </data>
+  <data name="Check_smartscreen" xml:space="preserve">
+    <value>下載與程式檢查</value>
+  </data>
+  <data name="Check_uac" xml:space="preserve">
+    <value>使用者帳戶控制</value>
+  </data>
+  <data name="Check_updates" xml:space="preserve">
+    <value>系統更新</value>
+  </data>
+  <data name="Check_tamper" xml:space="preserve">
+    <value>竄改防護</value>
+  </data>
+  <data name="Check_secureboot" xml:space="preserve">
+    <value>安全開機</value>
+  </data>
+  <data name="Check_remotedesktop" xml:space="preserve">
+    <value>遠端桌面</value>
+  </data>
+  <data name="Check_network" xml:space="preserve">
+    <value>網路保護</value>
+  </data>
+  <data name="Check_folders" xml:space="preserve">
+    <value>勒索軟體防護</value>
+  </data>
+  <data name="Detail_unknown" xml:space="preserve">
+    <value>系統沒有提供這項資訊，可能需要系統管理員權限。</value>
+  </data>
+  <data name="Detail_other_antivirus" xml:space="preserve">
+    <value>目前由 {0} 防護，這項 Defender 設定不起作用。</value>
+  </data>
+  <data name="Detail_antivirus_on" xml:space="preserve">
+    <value>{0} 正在執行。</value>
+  </data>
+  <data name="Detail_antivirus_healthy" xml:space="preserve">
+    <value>系統回報防毒防護正常。</value>
+  </data>
+  <data name="Detail_antivirus_off" xml:space="preserve">
+    <value>沒有正在執行的防毒軟體。</value>
+  </data>
+  <data name="Detail_antivirus_realtime_off" xml:space="preserve">
+    <value>Defender 即時保護已關閉。</value>
+  </data>
+  <data name="Detail_signatures_days" xml:space="preserve">
+    <value>{0} 天前更新</value>
+  </data>
+  <data name="Detail_signatures_current" xml:space="preserve">
+    <value>防毒軟體回報病毒碼為最新版本。</value>
+  </data>
+  <data name="Detail_signatures_old" xml:space="preserve">
+    <value>防毒軟體回報病毒碼已過期。</value>
+  </data>
+  <data name="Detail_firewall_on" xml:space="preserve">
+    <value>系統回報防火牆正常。</value>
+  </data>
+  <data name="Detail_firewall_off" xml:space="preserve">
+    <value>防火牆未開啟或有問題。</value>
+  </data>
+  <data name="Detail_pua_on" xml:space="preserve">
+    <value>搭售軟體與不需要的軟體會被攔截。</value>
+  </data>
+  <data name="Detail_pua_audit" xml:space="preserve">
+    <value>目前僅記錄不需要的軟體與搭售軟體，不攔截。</value>
+  </data>
+  <data name="Detail_pua_off" xml:space="preserve">
+    <value>目前不攔截不需要的軟體與搭售軟體。</value>
+  </data>
+  <data name="Detail_smartscreen_on" xml:space="preserve">
+    <value>下載的程式執行前會被檢查。</value>
+  </data>
+  <data name="Detail_smartscreen_off" xml:space="preserve">
+    <value>下載的程式執行前不做檢查。</value>
+  </data>
+  <data name="Detail_uac_on" xml:space="preserve">
+    <value>程式修改系統前會先徵求同意。</value>
+  </data>
+  <data name="Detail_uac_off" xml:space="preserve">
+    <value>程式可以不經同意修改系統。</value>
+  </data>
+  <data name="Detail_updates_days" xml:space="preserve">
+    <value>上次安裝更新是 {0} 天前</value>
+  </data>
+  <data name="Detail_tamper_on" xml:space="preserve">
+    <value>其他程式無法關閉 Defender。</value>
+  </data>
+  <data name="Detail_tamper_off" xml:space="preserve">
+    <value>其他程式有可能關閉 Defender。</value>
+  </data>
+  <data name="Detail_secureboot_on" xml:space="preserve">
+    <value>開機時只載入經過簽章的啟動程式。</value>
+  </data>
+  <data name="Detail_secureboot_off" xml:space="preserve">
+    <value>安全開機未開啟，需要在主機板韌體中設定。</value>
+  </data>
+  <data name="Detail_remotedesktop_on" xml:space="preserve">
+    <value>其他人可透過網路登入這台電腦，不使用時建議關閉。</value>
+  </data>
+  <data name="Detail_remotedesktop_off" xml:space="preserve">
+    <value>未開啟遠端登入。</value>
+  </data>
+  <data name="Detail_network_on" xml:space="preserve">
+    <value>會封鎖存取危險網站。</value>
+  </data>
+  <data name="Detail_network_off" xml:space="preserve">
+    <value>系統預設不開啟；開啟後個別正常連線可能被攔截。</value>
+  </data>
+  <data name="Detail_folders_on" xml:space="preserve">
+    <value>不受信任的程式無法更動你的文件。</value>
+  </data>
+  <data name="Detail_folders_off" xml:space="preserve">
+    <value>系統預設不開啟；開啟後部分軟體可能無法儲存檔案。</value>
+  </data>
+  <data name="Cockpit_Others" xml:space="preserve">
+    <value>其他檢查項目</value>
+  </data>
+  <data name="Detail_signatures_today" xml:space="preserve">
+    <value>今天已更新</value>
+  </data>
+  <data name="Detail_updates_today" xml:space="preserve">
+    <value>今天已安裝過更新</value>
+  </data>
+  <data name="Startup_Off" xml:space="preserve">
+    <value>開機時不啟動：{0}</value>
+  </data>
+  <data name="App_sync" xml:space="preserve">
+    <value>雲端硬碟同步</value>
+  </data>
+  <data name="App_music" xml:space="preserve">
+    <value>音樂播放器</value>
+  </data>
+  <data name="App_games" xml:space="preserve">
+    <value>遊戲平台</value>
+  </data>
+  <data name="App_chat" xml:space="preserve">
+    <value>聊天軟體</value>
+  </data>
+  <data name="App_browser" xml:space="preserve">
+    <value>瀏覽器</value>
+  </data>
+  <data name="App_input" xml:space="preserve">
+    <value>輸入法</value>
+  </data>
+  <data name="App_audio" xml:space="preserve">
+    <value>音效卡控制台</value>
+  </data>
+  <data name="App_touchpad" xml:space="preserve">
+    <value>觸控板驅動程式</value>
+  </data>
+  <data name="App_graphics" xml:space="preserve">
+    <value>顯示卡驅動程式</value>
+  </data>
+  <data name="App_password" xml:space="preserve">
+    <value>密碼管理員</value>
+  </data>
+  <data name="App_vpn" xml:space="preserve">
+    <value>VPN 用戶端</value>
+  </data>
+  <data name="App_backup" xml:space="preserve">
+    <value>檔案備份</value>
+  </data>
+  <data name="App_notes" xml:space="preserve">
+    <value>便條紙</value>
+  </data>
+  <data name="App_clipboard" xml:space="preserve">
+    <value>剪貼簿工具</value>
+  </data>
+  <data name="App_printer" xml:space="preserve">
+    <value>印表機監視器</value>
+  </data>
+  <data name="App_video" xml:space="preserve">
+    <value>影片剪輯</value>
+  </data>
+  <data name="App_editor" xml:space="preserve">
+    <value>程式碼編輯器</value>
+  </data>
+  <data name="App_office" xml:space="preserve">
+    <value>辦公套件</value>
+  </data>
+  <data name="App_photo" xml:space="preserve">
+    <value>圖片編輯</value>
+  </data>
+  <data name="Weather_Clear" xml:space="preserve">
+    <value>晴</value>
+  </data>
+  <data name="Weather_Fair" xml:space="preserve">
+    <value>晴時多雲</value>
+  </data>
+  <data name="Weather_Overcast" xml:space="preserve">
+    <value>多雲</value>
+  </data>
+  <data name="Weather_Label" xml:space="preserve">
+    <value>今日電腦天氣</value>
+  </data>
+  <data name="Weather_Explain" xml:space="preserve">
+    <value>太陽越高，電腦狀態越好，100 分是正午</value>
+  </data>
+  <data name="Score_Name" xml:space="preserve">
+    <value>健檢分數 {0}，滿分 100</value>
+  </data>
+  <data name="Home_Greeting" xml:space="preserve">
+    <value>今天的電腦</value>
+  </data>
+  <data name="Home_Disk" xml:space="preserve">
+    <value>C 槽</value>
+  </data>
+  <data name="Home_Overview" xml:space="preserve">
+    <value>概覽</value>
+  </data>
+  <data name="Sub_Security" xml:space="preserve">
+    <value>讀取這台電腦的實際狀態，不做任何變更</value>
+  </data>
+  <data name="Sub_Cleanup" xml:space="preserve">
+    <value>每一項都寫明位置、依據與清理後的影響</value>
+  </data>
+  <data name="Sub_Plans" xml:space="preserve">
+    <value>兩種達成目標的辦法，你核准之後才會執行</value>
+  </data>
+  <data name="Sub_Boost" xml:space="preserve">
+    <value>關閉暫時不用的背景程式，需要時可以隨時重新開啟</value>
+  </data>
+  <data name="Sub_Startup" xml:space="preserve">
+    <value>開機時少啟動幾個軟體，進入桌面更快，隨時可以改回來</value>
+  </data>
+  <data name="Sub_Uninstall" xml:space="preserve">
+    <value>呼叫軟體內建的解除安裝程式，解除安裝後再檢查殘留</value>
+  </data>
+  <data name="Sub_Leftovers" xml:space="preserve">
+    <value>已解除安裝軟體留下的項目，每一項都附上依據</value>
+  </data>
+  <data name="Sub_History" xml:space="preserve">
+    <value>openPCManager 做過的每一件事，以及哪些還能復原</value>
+  </data>
+  <data name="Sub_Settings" xml:space="preserve">
+    <value>openPCManager 的外觀與語言</value>
+  </data>
+  <data name="Boost_Memory" xml:space="preserve">
+    <value>佔用 {0} 記憶體</value>
+  </data>
+  <data name="Boost_Cpu" xml:space="preserve">
+    <value>處理器 {0}%</value>
+  </data>
+  <data name="Tick_None" xml:space="preserve">
+    <value>請先勾選</value>
+  </data>
+  <data name="Boost_Close" xml:space="preserve">
+    <value>關閉選取的 {0} 個</value>
+  </data>
+  <data name="Boost_Note" xml:space="preserve">
+    <value>會以正常方式要求程式結束，讓它有機會先儲存；不會強制結束</value>
+  </data>
+  <data name="Boost_Total" xml:space="preserve">
+    <value>{0} 個背景程式佔用的記憶體</value>
+  </data>
+  <data name="Startup_Suggested" xml:space="preserve">
+    <value>建議關閉</value>
+  </data>
+  <data name="Startup_Keep" xml:space="preserve">
+    <value>建議保留</value>
+  </data>
+  <data name="Startup_Disable" xml:space="preserve">
+    <value>關閉選取的 {0} 個</value>
+  </data>
+  <data name="StartupImpact_High" xml:space="preserve">
+    <value>影響大</value>
+  </data>
+  <data name="StartupImpact_Medium" xml:space="preserve">
+    <value>影響中等</value>
+  </data>
+  <data name="StartupImpact_Low" xml:space="preserve">
+    <value>影響小</value>
+  </data>
+  <data name="StartupSource_Registry" xml:space="preserve">
+    <value>登錄檔</value>
+  </data>
+  <data name="StartupSource_Folder" xml:space="preserve">
+    <value>啟動資料夾</value>
+  </data>
+  <data name="StartupSource_Task" xml:space="preserve">
+    <value>工作排程器，需要系統管理員權限</value>
+  </data>
+  <data name="Uninstall_Search" xml:space="preserve">
+    <value>搜尋軟體</value>
+  </data>
+  <data name="Uninstall_Action" xml:space="preserve">
+    <value>解除安裝</value>
+  </data>
+  <data name="Uninstall_Unused" xml:space="preserve">
+    <value>{0} 天沒有開啟過</value>
+  </data>
+  <data name="Uninstall_Recent" xml:space="preserve">
+    <value>最近用過</value>
+  </data>
+  <data name="Uninstall_Store" xml:space="preserve">
+    <value>Microsoft Store</value>
+  </data>
+  <data name="Uninstall_Desktop" xml:space="preserve">
+    <value>桌面軟體</value>
+  </data>
+  <data name="Uninstall_Matches" xml:space="preserve">
+    <value>在列出的 {1} 個軟體中找到 {0} 個</value>
+  </data>
+  <data name="Uninstall_Count" xml:space="preserve">
+    <value>共 {1} 個軟體，這裡顯示最大的 {0} 個</value>
+  </data>
+  <data name="Leftovers_Remove" xml:space="preserve">
+    <value>移除選取的 {0} 項</value>
+  </data>
+  <data name="Leftovers_Location" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Leftovers_Missing" xml:space="preserve">
+    <value>指向的程式已經不存在</value>
+  </data>
+  <data name="Leftovers_Backup" xml:space="preserve">
+    <value>移除前先備份，30 天內可以還原</value>
+  </data>
+  <data name="Leftovers_Admin" xml:space="preserve">
+    <value>需要系統管理員權限</value>
+  </data>
+  <data name="History_Today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="History_Restore" xml:space="preserve">
+    <value>還原</value>
+  </data>
+  <data name="History_Left" xml:space="preserve">
+    <value>還可以復原，剩 {0} 天</value>
+  </data>
+  <data name="History_Final" xml:space="preserve">
+    <value>無法復原</value>
+  </data>
+  <data name="History_Items" xml:space="preserve">
+    <value>{0} 項</value>
+  </data>
+  <data name="History_startup" xml:space="preserve">
+    <value>關閉啟動項</value>
+  </data>
+  <data name="History_cache" xml:space="preserve">
+    <value>清理快取與暫存檔案</value>
+  </data>
+  <data name="History_leftover" xml:space="preserve">
+    <value>移除軟體殘留</value>
+  </data>
+  <data name="History_dumps" xml:space="preserve">
+    <value>當機傾印移入隔離區</value>
+  </data>
+  <data name="History_uninstall" xml:space="preserve">
+    <value>解除安裝軟體</value>
+  </data>
+  <data name="Confirm_SummaryPlain" xml:space="preserve">
+    <value>共 {0} 項</value>
+  </data>
+  <data name="Result_TextPlain" xml:space="preserve">
+    <value>共處理 {0} 項</value>
+  </data>
+  <data name="Confirm_Subtitle" xml:space="preserve">
+    <value>下面就是即將執行的全部內容</value>
+  </data>
+  <data name="Settings_InterfaceNote" xml:space="preserve">
+    <value>簡約資訊更細，經典是大圖示加一個主按鈕</value>
+  </data>
+  <data name="Settings_ThemeNote" xml:space="preserve">
+    <value>深色外觀是同一片風景的夜晚</value>
+  </data>
+  <data name="Settings_LanguageNote" xml:space="preserve">
+    <value>立即生效，無須重新啟動</value>
+  </data>
+  <data name="Settings_LargeTextNote" xml:space="preserve">
+    <value>將整個經典介面放大 15%</value>
+  </data>
+  <data name="Settings_EffectsNote" xml:space="preserve">
+    <value>始終優先遵從 Windows 的動畫、透明度與對比度設定</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>自由開源（GPL-3.0），沒有廣告，免帳號，不收集資料</value>
+  </data>
+  <data name="Work_Selected" xml:space="preserve">
+    <value>已選 {0}</value>
+  </data>
+  <data name="Work_Items" xml:space="preserve">
+    <value>{0} 項</value>
+  </data>
+  <data name="Group_Low" xml:space="preserve">
+    <value>可以放心清理</value>
+  </data>
+  <data name="Group_Review" xml:space="preserve">
+    <value>需要你確認</value>
+  </data>
+  <data name="Group_Protected" xml:space="preserve">
+    <value>永遠不會清理</value>
+  </data>
+  <data name="Palette_Keys" xml:space="preserve">
+    <value>↑↓ 選擇    Enter 開啟    Esc 關閉</value>
+  </data>
+  <data name="Plans_Goal" xml:space="preserve">
+    <value>目標 {0}</value>
+  </data>
+  <data name="Meter_LastMinute" xml:space="preserve">
+    <value>最近 60 秒</value>
+  </data>
+  <data name="Cockpit_Counts" xml:space="preserve">
+    <value>{1} 項檢查中 {0} 項正常</value>
+  </data>
+  <data name="Scan_Title" xml:space="preserve"><value>掃描這台電腦</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>尋找目前使用者的暫存檔案、瀏覽器快取、開發工具快取與當機傾印。&#10;只讀取，不刪除、不更動掃到的檔案；結果只儲存在本機，滿 7 天後下次開啟或掃描時刪除。</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>正在掃描</value></data>
+  <data name="Scan_Looking" xml:space="preserve"><value>正在檢視{0} · 已發現 {1} 個檔案</value></data>
+  <data name="Scan_Nothing" xml:space="preserve"><value>沒有可以清理的內容</value></data>
+  <data name="Scan_NothingNote" xml:space="preserve"><value>本應用程式檢查的位置中沒有符合條件的檔案。</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>掃描未完成</value></data>
+  <data name="Scan_FailedNote" xml:space="preserve"><value>讀取檔案時發生錯誤，沒有更動任何內容。</value></data>
+  <data name="Scan_Start" xml:space="preserve"><value>開始掃描</value></data>
+  <data name="Scan_Again" xml:space="preserve"><value>重新掃描</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>掃描已取消，結果不完整。</value></data>
+  <data name="Scan_Partial" xml:space="preserve"><value>部分位置無法讀取，結果不完整。</value></data>
+  <data name="Scan_Status" xml:space="preserve"><value>{0} 掃描 · {1} 個檔案</value></data>
+  <data name="Scan_Skipped" xml:space="preserve"><value>略過 {0} 處</value></data>
+  <data name="Report_Files" xml:space="preserve"><value>{0} 個檔案</value></data>
+  <data name="Report_Location" xml:space="preserve"><value>{0}  ·  {1} 個檔案</value></data>
+  <data name="Report_CleanupSubtitle" xml:space="preserve"><value>來自本機掃描。目前版本可以預覽清理內容，尚無法刪除。</value></data>
+  <data name="Report_Preview" xml:space="preserve"><value>預覽清理</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>清理預覽</value></data>
+  <data name="Preview_Subtitle" xml:space="preserve"><value>清理時會包含以下內容</value></data>
+  <data name="Preview_Note" xml:space="preserve"><value>目前版本只讀取，沒有刪除任何檔案，也不會刪除。</value></data>
+  <data name="Palette_PlansNeedScan" xml:space="preserve"><value>請先掃描一次才能提供實際數字</value></data>
+  <data name="Unit_Mb" xml:space="preserve"><value>{0:0} MB</value></data>
+  <data name="Unit_Kb" xml:space="preserve"><value>{0:0} KB</value></data>
+  <data name="Item_windows.temp" xml:space="preserve"><value>暫存檔案</value></data>
+  <data name="Impact_windows.temp" xml:space="preserve"><value>僅包含 1 天前的檔案，程式需要時會重新產生</value></data>
+  <data name="Item_browser.edge.cache" xml:space="preserve"><value>Edge 瀏覽器快取</value></data>
+  <data name="Impact_browser.edge.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態會保留</value></data>
+  <data name="Item_browser.chrome.cache" xml:space="preserve"><value>Chrome 瀏覽器快取</value></data>
+  <data name="Impact_browser.chrome.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態會保留</value></data>
+  <data name="Item_windows.thumbnails" xml:space="preserve"><value>縮圖快取</value></data>
+  <data name="Impact_windows.thumbnails" xml:space="preserve"><value>資料夾預覽圖會重新產生</value></data>
+  <data name="Item_windows.crashdumps" xml:space="preserve"><value>當機傾印</value></data>
+  <data name="Impact_windows.crashdumps" xml:space="preserve"><value>之後無法再檢視過去的當機記錄</value></data>
+  <data name="Item_dev.npm.cache" xml:space="preserve"><value>npm 快取</value></data>
+  <data name="Impact_dev.npm.cache" xml:space="preserve"><value>下次安裝需要重新下載套件</value></data>
+  <data name="Item_dev.gradle.cache" xml:space="preserve"><value>Gradle 快取</value></data>
+  <data name="Impact_dev.gradle.cache" xml:space="preserve"><value>下次建置需要重新下載相依套件</value></data>
+  <data name="Item_dev.nuget.packages" xml:space="preserve"><value>NuGet 套件快取</value></data>
+  <data name="Impact_dev.nuget.packages" xml:space="preserve"><value>下次還原需要重新下載套件</value></data>
+  <data name="Plan_Open" xml:space="preserve"><value>開啟 pcctl 計畫檔案…</value></data>
+  <data name="Plan_Files" xml:space="preserve"><value>計畫檔案 (.json)</value></data>
+  <data name="Plan_AllFiles" xml:space="preserve"><value>所有檔案</value></data>
+  <data name="Plan_Reading" xml:space="preserve"><value>正在讀取計畫…</value></data>
+  <data name="Plan_NotAPlan" xml:space="preserve"><value>此檔案無法讀出 pcctl 的計畫。</value></data>
+  <data name="Plan_ScanGone" xml:space="preserve"><value>產生計畫所用的掃描不在此電腦上，或已超過 7 天。請重新掃描後再產生計畫。</value></data>
+  <data name="Plan_Mismatch" xml:space="preserve"><value>計畫與其指向的掃描不相符，未開啟。</value></data>
+  <data name="Plan_Empty" xml:space="preserve"><value>此計畫中沒有任何項目。</value></data>
+  <data name="Preview_FromFile" xml:space="preserve"><value>來自計畫檔案。項目與大小已依本機掃描結果重新核對。目前版本不會刪除任何檔案。</value></data>
+  <data name="Scan_Incomplete" xml:space="preserve"><value>掃描不完整</value></data>
+  <data name="Work_NotSaved" xml:space="preserve"><value>掃描結果未能儲存至本機，命令列無法檢視。</value></data>
+  <data name="Plan_Busy" xml:space="preserve"><value>讀取計畫時有另一個對話方塊開啟，因此未顯示。關閉後請再開啟一次。</value></data>
+  <data name="Item_windows.shadercache" xml:space="preserve"><value>DirectX 著色器快取</value></data>
+  <data name="Impact_windows.shadercache" xml:space="preserve"><value>遊戲與圖形軟體會重新產生，首次啟動可能稍慢。</value></data>
+  <data name="Item_gpu.nvidia.cache" xml:space="preserve"><value>NVIDIA 著色器快取</value></data>
+  <data name="Impact_gpu.nvidia.cache" xml:space="preserve"><value>顯示卡驅動程式會重新產生，遊戲首次執行可能短暫卡頓。</value></data>
+  <data name="Item_browser.firefox.cache" xml:space="preserve"><value>Firefox 瀏覽器快取</value></data>
+  <data name="Impact_browser.firefox.cache" xml:space="preserve"><value>網頁首次開啟稍慢，登入狀態會保留。</value></data>
+  <data name="Item_app.discord.cache" xml:space="preserve"><value>Discord 快取與記錄檔</value></data>
+  <data name="Impact_app.discord.cache" xml:space="preserve"><value>圖片等內容檢視時會重新載入。</value></data>
+  <data name="Item_app.slack.cache" xml:space="preserve"><value>Slack 快取與記錄檔</value></data>
+  <data name="Impact_app.slack.cache" xml:space="preserve"><value>圖片等內容檢視時會重新載入。</value></data>
+  <data name="Item_app.teams.cache" xml:space="preserve"><value>Teams 快取與記錄檔</value></data>
+  <data name="Impact_app.teams.cache" xml:space="preserve"><value>請先結束 Teams；下次啟動會稍慢。</value></data>
+  <data name="Item_app.wechat.logs" xml:space="preserve"><value>WeChat 記錄檔</value></data>
+  <data name="Impact_app.wechat.logs" xml:space="preserve"><value>僅含記錄檔，不含聊天記錄與收到的檔案。</value></data>
+  <data name="Item_app.wxwork.logs" xml:space="preserve"><value>企業微信記錄檔</value></data>
+  <data name="Impact_app.wxwork.logs" xml:space="preserve"><value>僅含記錄檔，不含聊天記錄與收到的檔案。</value></data>
+  <data name="Item_dev.vscode.cache" xml:space="preserve"><value>VS Code 快取</value></data>
+  <data name="Impact_dev.vscode.cache" xml:space="preserve"><value>請先關閉 VS Code；不含設定、擴充功能與登入資訊。</value></data>
+  <data name="Item_dev.cursor.cache" xml:space="preserve"><value>Cursor 快取</value></data>
+  <data name="Impact_dev.cursor.cache" xml:space="preserve"><value>請先關閉 Cursor；不含設定與擴充功能。</value></data>
+  <data name="Item_dev.jetbrains.logs" xml:space="preserve"><value>JetBrains IDE 記錄檔</value></data>
+  <data name="Impact_dev.jetbrains.logs" xml:space="preserve"><value>僅含記錄檔；若正準備回報問題，請先保留。</value></data>
+  <data name="Item_dev.pip.cache" xml:space="preserve"><value>pip 快取</value></data>
+  <data name="Impact_dev.pip.cache" xml:space="preserve"><value>下次安裝時需要重新下載套件。</value></data>
+  <data name="Item_dev.yarn.cache" xml:space="preserve"><value>Yarn 快取</value></data>
+  <data name="Impact_dev.yarn.cache" xml:space="preserve"><value>下次安裝時需要重新下載套件。</value></data>
+  <data name="Item_dev.pnpm.store" xml:space="preserve"><value>pnpm 存放庫</value></data>
+  <data name="Impact_dev.pnpm.store" xml:space="preserve"><value>現有專案的檔案不受影響，之後安裝需要重新下載。</value></data>
+  <data name="Item_dev.cargo.cache" xml:space="preserve"><value>Cargo 下載快取</value></data>
+  <data name="Impact_dev.cargo.cache" xml:space="preserve"><value>下次建置時重新下載 crate 與 Git 相依套件。</value></data>
+  <data name="Item_dev.go.cache" xml:space="preserve"><value>Go 建置快取</value></data>
+  <data name="Impact_dev.go.cache" xml:space="preserve"><value>下次建置會全部重新編譯，不需要連線。</value></data>
+  <data name="Item_dev.electron.cache" xml:space="preserve"><value>Electron 下載快取</value></data>
+  <data name="Impact_dev.electron.cache" xml:space="preserve"><value>專案下次用到時重新下載。</value></data>
+  <data name="Item_dev.bun.cache" xml:space="preserve"><value>Bun 快取</value></data>
+  <data name="Impact_dev.bun.cache" xml:space="preserve"><value>下次安裝時需要重新下載套件。</value></data>
+  <data name="Item_dev.deno.cache" xml:space="preserve"><value>Deno 快取</value></data>
+  <data name="Impact_dev.deno.cache" xml:space="preserve"><value>下次執行時需要重新下載模組。</value></data>
+  <data name="Work_Clean" xml:space="preserve"><value>清理 {0}</value></data>
+  <data name="Report_Clean" xml:space="preserve"><value>開始清理</value></data>
+  <data name="Plans_CleanConservative" xml:space="preserve"><value>清理穩妥項目</value></data>
+  <data name="Plans_CleanBalanced" xml:space="preserve"><value>清理所選方案</value></data>
+  <data name="Confirm_RealNote" xml:space="preserve"><value>測試目錄模式：刪除前會依控制代碼核對檔案身分，不會觸及測試目錄以外的任何位置。</value></data>
+  <data name="Confirm_QuarantineNote" xml:space="preserve"><value>包含移入隔離區的項目。隔離檔案保留 30 天內可還原，清空隔離區後才會釋放空間。</value></data>
+  <data name="Clean_RunningTitle" xml:space="preserve"><value>正在清理</value></data>
+  <data name="Clean_RunningSubtitle" xml:space="preserve"><value>正在逐項核對並處理選取的檔案。</value></data>
+  <data name="Clean_Progress" xml:space="preserve"><value>已處理 {0} / {1} 個檔案（{2}）</value></data>
+  <data name="Clean_Cancel" xml:space="preserve"><value>停止</value></data>
+  <data name="Clean_ResultTitle" xml:space="preserve"><value>清理已完成</value></data>
+  <data name="Clean_CancelledTitle" xml:space="preserve"><value>清理已停止</value></data>
+  <data name="Clean_ResultSummary" xml:space="preserve"><value>已處理 {0} 個檔案，{1}</value></data>
+  <data name="Clean_DiskGain" xml:space="preserve"><value>磁碟可用空間變化 {0}。</value></data>
+  <data name="Clean_QuarantineSpaceNote" xml:space="preserve"><value>隔離檔案仍佔用磁碟空間（保留 30 天），清空隔離區後才會釋放空間。</value></data>
+  <data name="Clean_LineDone" xml:space="preserve"><value>{0}（已刪 {1} 個）</value></data>
+  <data name="Clean_LineQuarantined" xml:space="preserve"><value>{0}（隔離 {1} 個）</value></data>
+  <data name="Clean_SkippedCount" xml:space="preserve"><value>略過 {0} 個（{1}）</value></data>
+  <data name="Clean_FailedCount" xml:space="preserve"><value>失敗 {0} 個（{1}）</value></data>
+  <data name="Clean_Expired" xml:space="preserve"><value>此次確認已過期或與目前掃描不一致，請關閉後重新核對。</value></data>
+  <data name="CleanReason_None" xml:space="preserve"><value>無</value></data>
+  <data name="CleanReason_Link" xml:space="preserve"><value>符號連結或連接點</value></data>
+  <data name="CleanReason_CloudOnly" xml:space="preserve"><value>雲端預留位置檔案</value></data>
+  <data name="CleanReason_OutsideRule" xml:space="preserve"><value>超出規則範圍</value></data>
+  <data name="CleanReason_TooNew" xml:space="preserve"><value>修改時間過近</value></data>
+  <data name="CleanReason_Changed" xml:space="preserve"><value>掃描後已變化</value></data>
+  <data name="CleanReason_Vanished" xml:space="preserve"><value>檔案已不存在</value></data>
+  <data name="CleanReason_InUse" xml:space="preserve"><value>正在使用中</value></data>
+  <data name="CleanReason_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="CleanReason_ReadOnly" xml:space="preserve"><value>唯讀檔案</value></data>
+  <data name="CleanReason_HasExtraStreams" xml:space="preserve"><value>含額外 NTFS 資料流</value></data>
+  <data name="CleanReason_QuarantineFailed" xml:space="preserve"><value>移入隔離區失敗</value></data>
+  <data name="CleanReason_InsufficientSpace" xml:space="preserve"><value>磁碟空間不足</value></data>
+  <data name="CleanReason_ScopeBlocked" xml:space="preserve"><value>超出允許的清理範圍</value></data>
+  <data name="CleanReason_Unreadable" xml:space="preserve"><value>無法讀取</value></data>
+  <data name="CleanReason_Cancelled" xml:space="preserve"><value>結束前已停止</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>還沒有任何清理記錄。</value></data>
+  <data name="History_EmptyTitle" xml:space="preserve"><value>暫無記錄</value></data>
+  <data name="History_QuarantineSize" xml:space="preserve"><value>隔離區共 {0} 項 · {1}</value></data>
+  <data name="History_QuarantineEmpty" xml:space="preserve"><value>隔離區為空</value></data>
+  <data name="History_QuarantineNote" xml:space="preserve"><value>清空隔離區後才會釋放空間，項目滿 30 天自動清除。</value></data>
+  <data name="History_EmptyQuarantine" xml:space="preserve"><value>清空隔離區</value></data>
+  <data name="History_QuarantineSection" xml:space="preserve"><value>隔離區</value></data>
+  <data name="History_OperationsSection" xml:space="preserve"><value>操作記錄</value></data>
+  <data name="History_RealClean" xml:space="preserve"><value>清理檔案</value></data>
+  <data name="History_StatusCompleted" xml:space="preserve"><value>已完成</value></data>
+  <data name="History_StatusCancelled" xml:space="preserve"><value>已停止</value></data>
+  <data name="History_StatusInterrupted" xml:space="preserve"><value>已中斷</value></data>
+  <data name="History_QuarantineItem" xml:space="preserve"><value>{0}（已隔離）</value></data>
+  <data name="History_RestoreOk" xml:space="preserve"><value>檔案已還原。</value></data>
+  <data name="History_RestoreExists" xml:space="preserve"><value>原位置已存在檔案，未覆寫。</value></data>
+  <data name="History_RestoreFailed" xml:space="preserve"><value>無法還原該檔案。</value></data>
+  <data name="History_Emptied" xml:space="preserve"><value>已清空 {0} 項隔離檔案（{1}）。</value></data>
+  <data name="History_NotStarted" xml:space="preserve"><value>未開始 {0} 個</value></data>
+  <data name="Clean_FailedTitle" xml:space="preserve"><value>清理未完成</value></data>
+  <data name="Clean_IoFailed" xml:space="preserve"><value>寫入操作記錄或處理檔案時發生系統錯誤，部分檔案可能已處理，請在「操作記錄」中核對實際結果。</value></data>
+  <data name="History_EmptyFailed" xml:space="preserve"><value>清空隔離區時發生檔案錯誤，部分項目可能仍在隔離區中。</value></data>
+  <data name="History_EmptiedPartial" xml:space="preserve"><value>已清空 {0} 項隔離檔案（{1}），另有 {2} 項未處理。</value></data>
+  <data name="Report_CleanupTestSubtitle" xml:space="preserve"><value>來自測試目錄掃描。確認後僅在測試目錄內執行刪除或隔離。</value></data>
+  <data name="Classic_TestCleanNote" xml:space="preserve"><value>測試目錄模式：確認後僅在測試目錄內執行清理或隔離，不會觸及真實使用者目錄</value></data>
+  <data name="History_LoadFailed" xml:space="preserve"><value>無法讀取操作記錄。</value></data>
+  <data name="History_QuarantineLoadFailed" xml:space="preserve"><value>無法讀取隔離區。</value></data>
+  <data name="History_Retry" xml:space="preserve"><value>重試</value></data>
+  <data name="Confirm_RealUserNote" xml:space="preserve"><value>alpha 1 低風險模式：刪除前會依控制代碼核對檔案身分，僅允許清理低風險快取、記錄檔與過期暫存檔案。</value></data>
+  <data name="Report_CleanupAlphaSubtitle" xml:space="preserve"><value>來自本機掃描。alpha 1 確認後僅清理低風險項目，需確認項目僅供預覽。</value></data>
+  <data name="Classic_AlphaCleanNote" xml:space="preserve"><value>alpha 1 模式：確認後僅清理低風險項目，需確認項目僅供預覽</value></data>
+  <data name="Preview_AlphaLowOnly" xml:space="preserve"><value>alpha 1 目前僅開放低風險項目清理；此方案包含「需確認」項目，因此僅作唯讀預覽。</value></data>
+  <data name="History_RestoreConfirmNote" xml:space="preserve"><value>將檔案還原至原位置，若原位置已有檔案則不會覆寫。</value></data>
+  <data name="History_Restoring" xml:space="preserve"><value>正在還原檔案…</value></data>
+  <data name="History_RestoreCancelled" xml:space="preserve"><value>已取消還原，檔案仍安全保留在隔離區中。</value></data>
+  <data name="Boost_Processes" xml:space="preserve"><value>{0} 個處理程序</value></data>
+  <data name="Boost_Empty" xml:space="preserve"><value>沒有發現高佔用的背景程式。</value></data>
+  <data name="Boost_ConfirmNote" xml:space="preserve"><value>會正常要求程式關閉，以便提示儲存未完成的工作；不會強制結束。</value></data>
+  <data name="Boost_Progress" xml:space="preserve"><value>正在關閉 {0} / {1} 個處理程序…</value></data>
+  <data name="Boost_ResultSummary" xml:space="preserve"><value>已關閉 {0} 項，仍在執行 {1} 項（約 {2}）</value></data>
+  <data name="BoostStatus_Closed" xml:space="preserve"><value>已關閉</value></data>
+  <data name="BoostStatus_StillRunning" xml:space="preserve"><value>仍在執行</value></data>
+  <data name="BoostStatus_AlreadyExited" xml:space="preserve"><value>已結束</value></data>
+  <data name="BoostStatus_Protected" xml:space="preserve"><value>受保護</value></data>
+  <data name="BoostStatus_Mismatch" xml:space="preserve"><value>處理程序已變化</value></data>
+  <data name="BoostStatus_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="BoostStatus_Failed" xml:space="preserve"><value>已略過</value></data>
+  <data name="Startup_EnabledUser" xml:space="preserve"><value>目前使用者已啟用的啟動項</value></data>
+  <data name="Startup_DisabledSection" xml:space="preserve"><value>已停用（可還原）</value></data>
+  <data name="Startup_ReadOnlySection" xml:space="preserve"><value>受保護或全機啟動項（唯讀）</value></data>
+  <data name="Startup_ProtectedBadge" xml:space="preserve"><value>系統保護</value></data>
+  <data name="Startup_AdminBadge" xml:space="preserve"><value>需系統管理員（安裝版）</value></data>
+  <data name="Startup_On" xml:space="preserve"><value>已啟用</value></data>
+  <data name="Startup_ConfirmDisableNote" xml:space="preserve"><value>會先備份原狀態，再用 Windows 官方機制停用，不會刪除啟動項，隨時可還原。</value></data>
+  <data name="Startup_ConfirmEnableNote" xml:space="preserve"><value>會將選取項目還原至先前的啟動狀態。</value></data>
+  <data name="Startup_RestoreSummary" xml:space="preserve"><value>還原 {0} 個啟動項</value></data>
+  <data name="Startup_Applying" xml:space="preserve"><value>正在更新啟動項…</value></data>
+  <data name="Startup_ResultSummary" xml:space="preserve"><value>已更新 {0} 項，略過 {1} 項，失敗 {2} 項</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRun" xml:space="preserve"><value>目前使用者 Run 登錄檔</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRunOnce" xml:space="preserve"><value>目前使用者 RunOnce 登錄檔</value></data>
+  <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>目前使用者啟動資料夾</value></data>
+  <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>目前使用者工作排程器</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>全機 Run 登錄檔</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun32" xml:space="preserve"><value>全機 32 位元 Run 登錄檔</value></data>
+  <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>所有使用者啟動資料夾</value></data>
+  <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>系統工作排程器</value></data>
+  <data name="StartupStatus_Changed" xml:space="preserve"><value>已更新</value></data>
+  <data name="StartupStatus_Restored" xml:space="preserve"><value>已還原</value></data>
+  <data name="StartupStatus_AlreadyInState" xml:space="preserve"><value>無需變更</value></data>
+  <data name="StartupStatus_Protected" xml:space="preserve"><value>系統保護</value></data>
+  <data name="StartupStatus_RequiresElevation" xml:space="preserve"><value>需要系統管理員權限</value></data>
+  <data name="StartupStatus_NotFound" xml:space="preserve"><value>找不到</value></data>
+  <data name="StartupStatus_BackupFailed" xml:space="preserve"><value>備份失敗</value></data>
+  <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>驗證未通過</value></data>
+  <data name="StartupStatus_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="Elevated_Banner" xml:space="preserve"><value>目前以系統管理員身分執行，建議以一般使用者執行；系統管理員狀態下已停用軟體解除安裝。</value></data>
+  <data name="Uninstall_ElevatedBlocked" xml:space="preserve"><value>目前為系統管理員狀態，已停用軟體解除安裝。請以一般使用者身分重新開啟後再執行解除安裝程式。</value></data>
+  <data name="Cockpit_EnablePua" xml:space="preserve"><value>開啟不需要的軟體攔截</value></data>
+  <data name="Cockpit_RestorePua" xml:space="preserve"><value>還原原 PUA 設定</value></data>
+  <data name="Cockpit_PuaInstalledOnly" xml:space="preserve"><value>需系統管理員權限（請使用安裝版開啟）。</value></data>
+  <data name="Cockpit_PuaConfirmEnableNote" xml:space="preserve"><value>會先記錄目前 Microsoft Defender 的 PUA 設定，再透過安裝版 Helper 切換為「攔截」並讀回確認。</value></data>
+  <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve"><value>會將 Microsoft Defender 的 PUA 防護還原為變更前記錄的原值。</value></data>
+  <data name="Startup_MachineSection" xml:space="preserve"><value>全機啟動項（需系統管理員權限）</value></data>
+  <data name="Startup_DisableAdmin" xml:space="preserve"><value>停用（需系統管理員）</value></data>
+  <data name="Startup_RestoreAdmin" xml:space="preserve"><value>還原（需系統管理員）</value></data>
+  <data name="Startup_MachineConfirmNote" xml:space="preserve"><value>會先備份原狀態，再透過安裝版 Helper 以 Windows 官方機制修改，不會刪除啟動項，隨時可還原。</value></data>
+  <data name="Helper_Running" xml:space="preserve"><value>正在透過 Helper 套用變更…</value></data>
+  <data name="Helper_PuaChange" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Helper_ActualPua" xml:space="preserve"><value>目前 PUA 設定：{0}</value></data>
+  <data name="Helper_TamperHint" xml:space="preserve"><value>Windows Defender 竄改防護可能阻止了此次修改，可點選「開啟系統設定」手動調整。</value></data>
+  <data name="PuaMode_Off" xml:space="preserve"><value>關閉</value></data>
+  <data name="PuaMode_On" xml:space="preserve"><value>開啟（攔截）</value></data>
+  <data name="PuaMode_Audit" xml:space="preserve"><value>稽核</value></data>
+  <data name="HelperStatus_Succeeded" xml:space="preserve"><value>已修改並讀回確認</value></data>
+  <data name="HelperStatus_AlreadyInState" xml:space="preserve"><value>已是目標狀態</value></data>
+  <data name="HelperStatus_Rejected" xml:space="preserve"><value>Helper 拒絕了此請求</value></data>
+  <data name="HelperStatus_Protected" xml:space="preserve"><value>受保護的系統項目不可修改</value></data>
+  <data name="HelperStatus_NotFound" xml:space="preserve"><value>找不到目標項目</value></data>
+  <data name="HelperStatus_TamperProtected" xml:space="preserve"><value>被 Defender 竄改防護阻止</value></data>
+  <data name="HelperStatus_DefenderInactive" xml:space="preserve"><value>Microsoft Defender 未啟用</value></data>
+  <data name="HelperStatus_ThirdPartyAntivirusActive" xml:space="preserve"><value>目前由其他防毒軟體防護，未更動 Defender 設定</value></data>
+  <data name="HelperStatus_VerifyFailed" xml:space="preserve"><value>讀回驗證與目標狀態不一致</value></data>
+  <data name="HelperStatus_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="HelperStatus_NotInstalled" xml:space="preserve"><value>需系統管理員權限（請使用安裝版）</value></data>
+  <data name="HelperStatus_Cancelled" xml:space="preserve"><value>已取消提升權限授權</value></data>
+  <data name="HelperStatus_Failed" xml:space="preserve"><value>未能套用變更</value></data>
+  <data name="Action_Refresh" xml:space="preserve"><value>重新整理</value></data>
+  <data name="Startup_EmptyUser" xml:space="preserve"><value>目前使用者沒有已啟用的啟動項。</value></data>
+  <data name="Uninstall_CheckLeftovers" xml:space="preserve"><value>檢查殘留</value></data>
+  <data name="Uninstall_RealCount" xml:space="preserve"><value>共 {0} 個已安裝軟體</value></data>
+  <data name="Uninstall_ConfirmSummary" xml:space="preserve"><value>解除安裝 {0}</value></data>
+  <data name="Uninstall_ConfirmNote" xml:space="preserve"><value>會以目前一般權限呼叫軟體內建解除安裝程式（或移除商店應用程式），絕不經過 Helper 或靜默批次解除安裝。</value></data>
+  <data name="Uninstall_Launching" xml:space="preserve"><value>正在啟動解除安裝程式…</value></data>
+  <data name="UninstallStatus_Launched" xml:space="preserve"><value>已啟動解除安裝程式</value></data>
+  <data name="UninstallStatus_Completed" xml:space="preserve"><value>已移除應用程式</value></data>
+  <data name="UninstallStatus_BlockedElevated" xml:space="preserve"><value>系統管理員狀態下已停用軟體解除安裝</value></data>
+  <data name="UninstallStatus_Protected" xml:space="preserve"><value>受保護的系統元件不可解除安裝</value></data>
+  <data name="UninstallStatus_NotFound" xml:space="preserve"><value>軟體已不存在或資訊已變化</value></data>
+  <data name="UninstallStatus_InvalidCommand" xml:space="preserve"><value>解除安裝命令缺失或不安全</value></data>
+  <data name="UninstallStatus_Cancelled" xml:space="preserve"><value>已取消解除安裝</value></data>
+  <data name="UninstallStatus_Failed" xml:space="preserve"><value>未能啟動解除安裝程式</value></data>
+  <data name="Leftovers_Empty" xml:space="preserve"><value>沒有發現失效殘留。</value></data>
+  <data name="Leftovers_ReadOnlySection" xml:space="preserve"><value>全機或服務殘留（需系統管理員，安裝版可處理）</value></data>
+  <data name="Leftovers_MachineSection" xml:space="preserve"><value>全機或服務殘留（經 Helper 處理，預設不勾選）</value></data>
+  <data name="Leftovers_RemoveAdmin" xml:space="preserve"><value>移除（需系統管理員）</value></data>
+  <data name="Leftovers_DisableTaskAdmin" xml:space="preserve"><value>停用任務（需系統管理員）</value></data>
+  <data name="Leftovers_DisableServiceAdmin" xml:space="preserve"><value>停用服務（需系統管理員）</value></data>
+  <data name="Leftovers_MachineConfirmNote" xml:space="preserve"><value>會先透過安裝版 Helper 重新核對目標確已不存在，並儲存至系統管理員受保護的備份目錄（30 天內可還原）。</value></data>
+  <data name="Leftovers_ServiceConfirmNote" xml:space="preserve"><value>僅將服務啟動類型設為停用（Start=4），絕不刪除服務；原啟動類型與延遲自動啟動設定將儲存至系統管理員受保護的備份目錄。</value></data>
+  <data name="Leftovers_RestoreAdminNote" xml:space="preserve"><value>將從系統管理員受保護的備份目錄精確還原該殘留項或服務啟動設定。</value></data>
+  <data name="Leftovers_RestoreAdmin" xml:space="preserve"><value>還原（需系統管理員）</value></data>
+  <data name="Leftovers_BackupsSection" xml:space="preserve"><value>已移除（30 天內可還原）</value></data>
+  <data name="Leftovers_RemoveConfirmNote" xml:space="preserve"><value>移除前會再次核對目標確已不存在，並儲存完整登錄檔快照（30 天內可還原）；備份失敗則不執行。</value></data>
+  <data name="Leftovers_RestoreConfirmNote" xml:space="preserve"><value>會將備份的登錄檔項目精確還原至原狀。</value></data>
+  <data name="Leftovers_RestoreSummary" xml:space="preserve"><value>還原 {0}</value></data>
+  <data name="Leftovers_Removing" xml:space="preserve"><value>正在備份並移除殘留…</value></data>
+  <data name="Leftovers_Restoring" xml:space="preserve"><value>正在還原殘留項…</value></data>
+  <data name="Leftovers_ResultSummary" xml:space="preserve"><value>已處理 {0} 項，略過 {1} 項，失敗 {2} 項</value></data>
+  <data name="LeftoverKind_ContextMenuCurrentUser" xml:space="preserve"><value>目前使用者右鍵選單</value></data>
+  <data name="LeftoverKind_StartupRunCurrentUser" xml:space="preserve"><value>目前使用者啟動項</value></data>
+  <data name="LeftoverKind_ContextMenuMachine" xml:space="preserve"><value>全機右鍵選單</value></data>
+  <data name="LeftoverKind_StartupRunMachine" xml:space="preserve"><value>全機啟動項</value></data>
+  <data name="LeftoverKind_ScheduledTaskMachine" xml:space="preserve"><value>系統工作排程器</value></data>
+  <data name="LeftoverKind_BrokenService" xml:space="preserve"><value>服務（僅停用）</value></data>
+  <data name="LeftoverStatus_Removed" xml:space="preserve"><value>已移除（已備份）</value></data>
+  <data name="LeftoverStatus_Disabled" xml:space="preserve"><value>已停用</value></data>
+  <data name="LeftoverStatus_Restored" xml:space="preserve"><value>已還原</value></data>
+  <data name="LeftoverStatus_AlreadyHandled" xml:space="preserve"><value>已處理</value></data>
+  <data name="LeftoverStatus_Protected" xml:space="preserve"><value>系統保護</value></data>
+  <data name="LeftoverStatus_RequiresElevation" xml:space="preserve"><value>需要系統管理員權限</value></data>
+  <data name="LeftoverStatus_TargetExistsNow" xml:space="preserve"><value>目標已存在或無法確認</value></data>
+  <data name="LeftoverStatus_NotFound" xml:space="preserve"><value>找不到</value></data>
+  <data name="LeftoverStatus_BackupFailed" xml:space="preserve"><value>備份失敗</value></data>
+  <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>驗證未通過</value></data>
+  <data name="LeftoverStatus_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="Classic_TitlePerfect" xml:space="preserve"><value>電腦狀態很好，目前沒有發現需要最佳化的項目</value></data>
+  <data name="Home_DiskTotalLive" xml:space="preserve"><value>共 {0}，檢查時間 {1}</value></data>
+  <data name="Classic_CheckedAtLive" xml:space="preserve"><value>檢查時間 {0}</value></data>
+  <data name="Classic_AllGoodHeading" xml:space="preserve"><value>目前狀態良好</value></data>
+  <data name="Classic_AllGoodNote" xml:space="preserve"><value>以下為各模組即時概覽，隨時可以點選檢視或處理</value></data>
+</root>

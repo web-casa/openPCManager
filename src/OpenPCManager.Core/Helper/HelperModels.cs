@@ -58,27 +58,15 @@ public sealed record HelperRequest(
             : new(HelperOperation.DisableMachineStartup, entry.Source, TaskPath: entry.TaskPath);
     }
 
-    public static HelperRequest RestoreMachineStartup(StartupEntry entry, StartupBackupRecord? backup)
+    public static HelperRequest RestoreMachineStartup(StartupEntry entry, StartupBackupRecord? backup = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        if (StartupPolicy.IsMachineRegistryOrFolder(entry.Source))
-        {
-            if (backup is not null)
-            {
-                return backup.HadPriorApprovedValue && backup.PriorApprovedBase64 is not null
-                    ? new(HelperOperation.RestoreMachineStartup, entry.Source, ValueName: entry.ValueName,
-                        HadPriorApprovedValue: true, PriorApprovedBase64: backup.PriorApprovedBase64)
-                    : new(HelperOperation.RestoreMachineStartup, entry.Source, ValueName: entry.ValueName,
-                        HadPriorApprovedValue: false);
-            }
-
-            // No local backup (e.g. disabled externally before openPCManager ran): write standard enabled bytes.
-            return new(HelperOperation.RestoreMachineStartup, entry.Source, ValueName: entry.ValueName,
-                HadPriorApprovedValue: true, PriorApprovedBase64: Convert.ToBase64String(StartupPolicy.BuildEnabledApprovedBytes()));
-        }
-
-        return new(HelperOperation.RestoreMachineStartup, entry.Source, TaskPath: entry.TaskPath,
-            PriorTaskEnabled: backup?.PriorTaskEnabled ?? true);
+        _ = backup;
+        // Restore state is loaded strictly inside the elevated helper from its admin-trusted
+        // %ProgramData%\openPCManager\startup-backups store; never trust client-supplied bytes.
+        return StartupPolicy.IsMachineRegistryOrFolder(entry.Source)
+            ? new(HelperOperation.RestoreMachineStartup, entry.Source, ValueName: entry.ValueName)
+            : new(HelperOperation.RestoreMachineStartup, entry.Source, TaskPath: entry.TaskPath);
     }
 
     public static HelperRequest EnableDefenderPua() =>
@@ -166,46 +154,10 @@ public sealed record HelperRequest(
                     return false;
                 }
 
-                if (Operation == HelperOperation.DisableMachineStartup)
+                if (HadPriorApprovedValue || PriorApprovedBase64 is not null)
                 {
-                    if (HadPriorApprovedValue || PriorApprovedBase64 is not null)
-                    {
-                        reason = "Disable request cannot include restore payload.";
-                        return false;
-                    }
-                }
-                else
-                {
-                    if (HadPriorApprovedValue)
-                    {
-                        if (string.IsNullOrEmpty(PriorApprovedBase64))
-                        {
-                            reason = "Missing prior StartupApproved bytes.";
-                            return false;
-                        }
-
-                        byte[] decoded;
-                        try
-                        {
-                            decoded = Convert.FromBase64String(PriorApprovedBase64);
-                        }
-                        catch (FormatException)
-                        {
-                            reason = "Invalid Base64 in prior StartupApproved bytes.";
-                            return false;
-                        }
-
-                        if (decoded.Length is < 12 or > 32)
-                        {
-                            reason = "Unexpected StartupApproved byte length.";
-                            return false;
-                        }
-                    }
-                    else if (PriorApprovedBase64 is not null)
-                    {
-                        reason = "Unexpected prior StartupApproved payload.";
-                        return false;
-                    }
+                    reason = "Startup operations cannot carry client-supplied restore bytes; backups are managed by the helper.";
+                    return false;
                 }
             }
             else
@@ -216,15 +168,9 @@ public sealed record HelperRequest(
                     return false;
                 }
 
-                if (Operation == HelperOperation.DisableMachineStartup && PriorTaskEnabled is not null)
+                if (PriorTaskEnabled is not null)
                 {
-                    reason = "Disable task request cannot include restore state.";
-                    return false;
-                }
-
-                if (Operation == HelperOperation.RestoreMachineStartup && PriorTaskEnabled is null)
-                {
-                    reason = "Restore task request requires explicit prior state.";
+                    reason = "Task startup operations cannot carry client-supplied restore state; backups are managed by the helper.";
                     return false;
                 }
             }
@@ -384,6 +330,10 @@ public interface IHelperBackend
     DefenderPuaBackupRecord? LoadTrustedPuaBackup();
     void DeleteTrustedPuaBackup();
 
+    bool SaveTrustedStartupBackupIfAbsent(StartupBackupRecord record);
+    StartupBackupRecord? LoadTrustedStartupBackup(string entryId);
+    void DeleteTrustedStartupBackup(string entryId);
+
     bool TryFindMachineLeftover(LeftoverKind kind, string? registrySubKey, string? valueName, string? taskPath, string? serviceName, out LeftoverItem? item);
     TargetCheckOutcome VerifyMachineLeftoverTargetMissing(LeftoverItem item);
     bool TrySnapshotMachineKey(string subKey, out RegistryKeySnapshot? snapshot);
@@ -443,18 +393,29 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             return new(HelperStatus.Rejected, reason);
         }
 
-        return request.Operation switch
+        try
         {
-            HelperOperation.DisableMachineStartup => HandleMachineStartup(request, disable: true),
-            HelperOperation.RestoreMachineStartup => HandleMachineStartup(request, disable: false),
-            HelperOperation.EnableDefenderPua => HandleEnableDefenderPua(),
-            HelperOperation.RestoreDefenderPua => HandleRestoreDefenderPua(request.TargetPuaMode!.Value),
-            HelperOperation.RemoveMachineLeftover => HandleRemoveMachineLeftover(request),
-            HelperOperation.RestoreMachineLeftover => HandleRestoreMachineLeftover(request.LeftoverId!),
-            HelperOperation.DisableBrokenService => HandleDisableBrokenService(request),
-            HelperOperation.RestoreServiceStart => HandleRestoreServiceStart(request.LeftoverId!),
-            _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
-        };
+            return request.Operation switch
+            {
+                HelperOperation.DisableMachineStartup => HandleMachineStartup(request, disable: true),
+                HelperOperation.RestoreMachineStartup => HandleMachineStartup(request, disable: false),
+                HelperOperation.EnableDefenderPua => HandleEnableDefenderPua(),
+                HelperOperation.RestoreDefenderPua => HandleRestoreDefenderPua(request.TargetPuaMode!.Value),
+                HelperOperation.RemoveMachineLeftover => HandleRemoveMachineLeftover(request),
+                HelperOperation.RestoreMachineLeftover => HandleRestoreMachineLeftover(request.LeftoverId!),
+                HelperOperation.DisableBrokenService => HandleDisableBrokenService(request),
+                HelperOperation.RestoreServiceStart => HandleRestoreServiceStart(request.LeftoverId!),
+                _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
+            };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(HelperStatus.AccessDenied);
+        }
+        catch (Exception e) when (e is IOException or FormatException or ArgumentException or System.Runtime.InteropServices.COMException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return new(HelperStatus.Failed, e.Message);
+        }
     }
 
     private HelperResponse HandleMachineStartup(HelperRequest request, bool disable)
@@ -482,28 +443,67 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 var valueName = request.ValueName!;
                 if (disable)
                 {
-                    if (backend.TryReadMachineApprovedBytes(source, valueName, out var current)
-                        && StartupPolicy.ParseApprovedState(current) == StartupEntryState.Disabled)
+                    var hadCurrent = backend.TryReadMachineApprovedBytes(source, valueName, out var current);
+                    if (hadCurrent && StartupPolicy.ParseApprovedState(current) == StartupEntryState.Disabled)
                     {
                         return new(HelperStatus.AlreadyInState);
                     }
 
-                    backend.WriteMachineApprovedBytes(source, valueName, StartupPolicy.BuildDisabledApprovedBytes(clock.GetUtcNow()));
-                    backend.TryReadMachineApprovedBytes(source, valueName, out var readBack);
-                    return StartupPolicy.ParseApprovedState(readBack) == StartupEntryState.Disabled
-                        ? new(HelperStatus.Succeeded)
-                        : new(HelperStatus.VerifyFailed, "StartupApproved read-back mismatch.");
+                    bool createdBackup;
+                    try
+                    {
+                        createdBackup = backend.SaveTrustedStartupBackupIfAbsent(new StartupBackupRecord(
+                            entry.Id, entry.Name, entry.Source, entry.Location, entry.ValueName, null,
+                            hadCurrent, current is not null ? Convert.ToBase64String(current) : null, null, clock.GetUtcNow()));
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        return new(HelperStatus.Failed, "Could not save admin-trusted startup backup.");
+                    }
+
+                    try
+                    {
+                        backend.WriteMachineApprovedBytes(source, valueName, StartupPolicy.BuildDisabledApprovedBytes(clock.GetUtcNow()));
+                        backend.TryReadMachineApprovedBytes(source, valueName, out var readBack);
+                        if (StartupPolicy.ParseApprovedState(readBack) == StartupEntryState.Disabled)
+                        {
+                            return new(HelperStatus.Succeeded);
+                        }
+
+                        if (createdBackup)
+                        {
+                            TryDeleteTrustedStartupBackup(entry.Id);
+                        }
+
+                        return new(HelperStatus.VerifyFailed, "StartupApproved read-back mismatch.");
+                    }
+                    catch
+                    {
+                        if (createdBackup)
+                        {
+                            TryDeleteTrustedStartupBackup(entry.Id);
+                        }
+
+                        throw;
+                    }
                 }
 
-                byte[]? restoreBytes = request.HadPriorApprovedValue
-                    ? Convert.FromBase64String(request.PriorApprovedBase64!)
-                    : null;
+                var backup = backend.LoadTrustedStartupBackup(entry.Id);
+                byte[]? restoreBytes = backup is null
+                    ? StartupPolicy.BuildEnabledApprovedBytes()
+                    : backup.HadPriorApprovedValue && backup.PriorApprovedBase64 is not null
+                        ? Convert.FromBase64String(backup.PriorApprovedBase64)
+                        : null;
                 backend.WriteMachineApprovedBytes(source, valueName, restoreBytes);
                 backend.TryReadMachineApprovedBytes(source, valueName, out var afterRestore);
                 var expected = StartupPolicy.ParseApprovedState(restoreBytes);
-                return StartupPolicy.ParseApprovedState(afterRestore) == expected
-                    ? new(HelperStatus.Succeeded)
-                    : new(HelperStatus.VerifyFailed, "StartupApproved restore read-back mismatch.");
+                if (StartupPolicy.ParseApprovedState(afterRestore) == expected)
+                {
+                    TryDeleteTrustedStartupBackup(entry.Id);
+                    return new(HelperStatus.Succeeded);
+                }
+
+                return new(HelperStatus.VerifyFailed, "StartupApproved restore read-back mismatch.");
             }
 
             var taskPath = request.TaskPath!;
@@ -512,16 +512,67 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 return new(HelperStatus.NotFound, "Scheduled task was not found.");
             }
 
-            var targetEnabled = !disable && request.PriorTaskEnabled!.Value;
+            if (disable)
+            {
+                if (!currentEnabled)
+                {
+                    return new(HelperStatus.AlreadyInState);
+                }
+
+                bool createdTaskBackup;
+                try
+                {
+                    createdTaskBackup = backend.SaveTrustedStartupBackupIfAbsent(new StartupBackupRecord(
+                        entry.Id, entry.Name, entry.Source, entry.Location, entry.ValueName, entry.TaskPath,
+                        false, null, currentEnabled, clock.GetUtcNow()));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    return new(HelperStatus.Failed, "Could not save admin-trusted task startup backup.");
+                }
+
+                try
+                {
+                    backend.WriteMachineTaskEnabled(taskPath, false);
+                    if (backend.TryReadMachineTaskEnabled(taskPath, out var readBackEnabled) && !readBackEnabled)
+                    {
+                        return new(HelperStatus.Succeeded);
+                    }
+
+                    if (createdTaskBackup)
+                    {
+                        TryDeleteTrustedStartupBackup(entry.Id);
+                    }
+
+                    return new(HelperStatus.VerifyFailed, "Scheduled task read-back mismatch.");
+                }
+                catch
+                {
+                    if (createdTaskBackup)
+                    {
+                        TryDeleteTrustedStartupBackup(entry.Id);
+                    }
+
+                    throw;
+                }
+            }
+
+            var taskBackup = backend.LoadTrustedStartupBackup(entry.Id);
+            var targetEnabled = taskBackup?.PriorTaskEnabled ?? true;
             if (currentEnabled == targetEnabled)
             {
+                TryDeleteTrustedStartupBackup(entry.Id);
                 return new(HelperStatus.AlreadyInState);
             }
 
             backend.WriteMachineTaskEnabled(taskPath, targetEnabled);
-            return backend.TryReadMachineTaskEnabled(taskPath, out var readBackEnabled) && readBackEnabled == targetEnabled
-                ? new(HelperStatus.Succeeded)
-                : new(HelperStatus.VerifyFailed, "Scheduled task read-back mismatch.");
+            if (backend.TryReadMachineTaskEnabled(taskPath, out var restoredEnabled) && restoredEnabled == targetEnabled)
+            {
+                TryDeleteTrustedStartupBackup(entry.Id);
+                return new(HelperStatus.Succeeded);
+            }
+
+            return new(HelperStatus.VerifyFailed, "Scheduled task read-back mismatch.");
         }
         catch (UnauthorizedAccessException)
         {
@@ -1068,6 +1119,17 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         try
         {
             backend.DeleteTrustedLeftoverBackup(leftoverId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private void TryDeleteTrustedStartupBackup(string entryId)
+    {
+        try
+        {
+            backend.DeleteTrustedStartupBackup(entryId);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -79,9 +79,11 @@ public sealed class CleanupEngine(
                 writer.RecordIntent(i, rule.Id, file.Path, rule.Action, file.Facts.Bytes, quarantineId);
 
                 FileCleanResult result;
-                if (!scope.Contains(file.Path))
+                if (!scope.Contains(file.Path) || scope.IsInternalStorePath(file.Path))
                 {
-                    result = new(rule.Id, file.Path, rule.Action, CleanOutcome.Skipped, CleanReason.ScopeBlocked, file.Facts.Bytes, 0);
+                    result = new(rule.Id, file.Path, rule.Action, CleanOutcome.Skipped,
+                        scope.IsInternalStorePath(file.Path) ? CleanReason.OutsideRule : CleanReason.ScopeBlocked,
+                        file.Facts.Bytes, 0);
                 }
                 else if (!Scanner.Reaches(rule, knownFolder, file.Path))
                 {

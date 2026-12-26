@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore openPCManager.slnx
+
+      - name: Build solution (Release, zero warnings)
+        run: dotnet build openPCManager.slnx -c Release --no-restore /warnaserror
+
+      - name: Run unit tests (Release)
+        run: dotnet test openPCManager.slnx -c Release --no-build
+
+      - name: Publish dual-architecture portable and installer-stage bundles
+        shell: pwsh
+        run: |
+          .\tools\publish.ps1 -Rid @('win-x64', 'win-arm64') -IncludeInstallerStage
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            $leaked = @(Get-ChildItem -Path ".\artifacts\$rid" -Filter 'OpenPCManager.Helper*' -Recurse -ErrorAction SilentlyContinue)
+            if ($leaked.Count -ne 0) {
+              throw "Portable bundle $rid leaked helper files: $($leaked.FullName -join ', ')"
+            }
+            $helper = ".\artifacts\installer-stage\$rid\OpenPCManager.Helper.exe"
+            if (-not (Test-Path $helper)) {
+              throw "Installer stage $rid is missing OpenPCManager.Helper.exe"
+            }
+          }
+
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $lines = @()
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            $exe = ".\artifacts\$rid\openPCManager.exe"
+            $cli = ".\artifacts\$rid\pcctl.exe"
+            if (Test-Path $exe) { $lines += "$((Get-FileHash $exe -Algorithm SHA256).Hash)  $rid/openPCManager.exe" }
+            if (Test-Path $cli) { $lines += "$((Get-FileHash $cli -Algorithm SHA256).Hash)  $rid/pcctl.exe" }
+            $stageHelper = ".\artifacts\installer-stage\$rid\OpenPCManager.Helper.exe"
+            if (Test-Path $stageHelper) { $lines += "$((Get-FileHash $stageHelper -Algorithm SHA256).Hash)  installer-stage/$rid/OpenPCManager.Helper.exe" }
+          }
+          if (Test-Path .\artifacts\installers) {
+            Get-ChildItem .\artifacts\installers -File | ForEach-Object {
+              $lines += "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  installers/$($_.Name)"
+            }
+          }
+          $lines | Set-Content -Path .\artifacts\SHA256SUMS.txt -Encoding ascii
+          Get-Content .\artifacts\SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openPCManager-windows
+          if-no-files-found: error
+          path: |
+            artifacts/win-x64
+            artifacts/win-arm64
+            artifacts/installer-stage
+            artifacts/installers
+            artifacts/SHA256SUMS.txt

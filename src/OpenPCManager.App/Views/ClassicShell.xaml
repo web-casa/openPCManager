@@ -91,7 +91,7 @@
                                     <c:CountText FontSize="84" FontWeight="Light" LineStackingStrategy="BlockLineHeight" LineHeight="92" Value="{Binding Score}" AutomationProperties.Name="{Binding ScoreName}" />
                                     <TextBlock VerticalAlignment="Bottom" Margin="6,0,0,17" Text="{l:T Classic_ScoreUnit}" />
                                 </StackPanel>
-                                <TextBlock HorizontalAlignment="Center" FontSize="13" Margin="0,-4,0,0" Text="{l:T Classic_CheckedAt}" />
+                                <TextBlock HorizontalAlignment="Center" FontSize="13" Margin="0,-4,0,0" Text="{Binding CheckedAtText}" />
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -130,28 +130,59 @@
                     <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
                     <v:PagesView Margin="0,8,0,0" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
-                        <ItemsControl MaxWidth="1040" Margin="28,10" Focusable="False" ItemsSource="{Binding Issues}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border l:Motion.Enter="True" Style="{StaticResource Line}" Padding="20,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="50" />
-                                                <ColumnDefinition />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Left" Source="{Binding Picture}" />
-                                            <TextBlock Grid.Column="1" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
-                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,20,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
-                                            <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="96"
-                                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <StackPanel MaxWidth="1040" Margin="28,14,28,20">
+                            <ItemsControl Focusable="False" ItemsSource="{Binding Issues}" Visibility="{Binding HasIssues, Converter={StaticResource Visible}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border l:Motion.Enter="True" Style="{StaticResource Line}" Padding="20,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="50" />
+                                                    <ColumnDefinition />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Left" Source="{Binding Picture}" />
+                                                <TextBlock Grid.Column="1" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,20,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
+                                                <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="96"
+                                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding HasNoIssues, Converter={StaticResource Visible}}">
+                                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{l:T Classic_AllGoodHeading}" />
+                                <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,16" Text="{l:T Classic_AllGoodNote}" />
+                                <ItemsControl Focusable="False" ItemsSource="{Binding Modules}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <c:TilePanel MinTileWidth="280" Gap="14" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Card}" l:Motion.Enter="True">
+                                                <Button Style="{StaticResource Flat}" Padding="18,16"
+                                                        AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Status}"
+                                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Page}">
+                                                    <DockPanel>
+                                                        <Image DockPanel.Dock="Left" Style="{StaticResource Art}" Width="40" Height="40" Margin="-2,0,12,0" Source="{Binding Picture}" />
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" FontSize="15.5" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                            <TextBlock Style="{StaticResource Secondary}" Margin="0,3,0,0" Text="{Binding Status}" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Button>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
                     </ScrollViewer>
                 </Grid>
             </DockPanel>

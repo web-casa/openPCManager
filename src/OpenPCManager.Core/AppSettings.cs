@@ -23,7 +23,7 @@ public sealed class AppSettings
     /// <summary>Culture name, or null to follow Windows.</summary>
     public string? Language { get; set; }
 
-    public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", PseudoText.Code];
+    public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", "zh-Hant", "de", PseudoText.Code];
 
     /// <summary>Drops values this version does not understand, keeping the rest.</summary>
     public AppSettings Sanitize()

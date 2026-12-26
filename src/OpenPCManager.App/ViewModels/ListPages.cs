@@ -116,8 +116,16 @@ public sealed partial class BoostViewModel : ObservableObject
         }
         else
         {
-            var protectedPids = _ancestors?.Invoke(_currentPid);
-            var groups = ProcessPolicy.GroupUserApps(_reader!.ListCurrentUserProcesses(), _currentPid, protectedPids);
+            IReadOnlyList<BackgroundAppGroup> groups = [];
+            try
+            {
+                var protectedPids = _ancestors?.Invoke(_currentPid);
+                groups = ProcessPolicy.GroupUserApps(_reader!.ListCurrentUserProcesses(), _currentPid, protectedPids);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
             var largest = groups.Select(g => (double)g.TotalWorkingSetBytes).DefaultIfEmpty(0).Max();
             Rows = groups.Select(g => new BoostRow(g, largest, Update)).ToList();
             Total = Text.Size(groups.Sum(g => g.TotalWorkingSetBytes));
@@ -262,7 +270,15 @@ public sealed partial class StartupViewModel : ObservableObject
         }
         else
         {
-            var entries = _reader!.ListAll();
+            IReadOnlyList<StartupEntry> entries = [];
+            try
+            {
+                entries = _reader!.ListAll();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
             Suggested = entries
                 .Where(e => !e.IsProtected && !e.RequiresElevation && e.Scope == StartupScope.CurrentUser && e.State == StartupEntryState.Enabled)
                 .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -350,8 +366,8 @@ public sealed partial class StartupViewModel : ObservableObject
         string summary;
         if (entry.State == StartupEntryState.Disabled)
         {
-            var backup = _readStartupBackup?.Invoke(entry.Id);
-            request = HelperRequest.RestoreMachineStartup(entry, backup);
+            _ = _readStartupBackup;
+            request = HelperRequest.RestoreMachineStartup(entry);
             summary = Loc.Format("Startup_RestoreSummary", 1);
         }
         else
@@ -501,7 +517,15 @@ public sealed partial class LeftoversViewModel : ObservableObject
         }
         else
         {
-            var all = _reader!.ListAll();
+            IReadOnlyList<LeftoverItem> all = [];
+            try
+            {
+                all = _reader!.ListAll();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
             Rows = all
                 .Where(i => i.Scope == LeftoverScope.CurrentUser && !i.RequiresElevation)
                 .Select(i => new LeftoverRow(i, Update))
@@ -531,10 +555,26 @@ public sealed partial class LeftoversViewModel : ObservableObject
                     .ToList();
             }
 
-            var userRecords = (_loadBackups?.Invoke() ?? [])
-                .Select(r => (Record: r, IsAdmin: false));
-            var adminRecords = (_loadAdminBackups?.Invoke() ?? [])
-                .Select(r => (Record: r, IsAdmin: true));
+            IReadOnlyList<LeftoverBackupRecord> userRaw = [];
+            try
+            {
+                userRaw = _loadBackups?.Invoke() ?? [];
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
+            IReadOnlyList<LeftoverBackupRecord> adminRaw = [];
+            try
+            {
+                adminRaw = _loadAdminBackups?.Invoke() ?? [];
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
+            var userRecords = userRaw.Select(r => (Record: r, IsAdmin: false));
+            var adminRecords = adminRaw.Select(r => (Record: r, IsAdmin: true));
             Backups = userRecords
                 .Concat(adminRecords)
                 .OrderByDescending(x => x.Record.BackedUpAt)
@@ -742,7 +782,15 @@ public sealed partial class UninstallViewModel : ObservableObject
         }
         else
         {
-            var apps = _reader!.ListAll();
+            IReadOnlyList<InstalledSoftware> apps = [];
+            try
+            {
+                apps = _reader!.ListAll();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+            {
+            }
+
             var largest = apps.Select(a => (double)a.EstimatedBytes).DefaultIfEmpty(0).Max();
             Rows = apps.Select(a => new AppRow(a, largest > 0 ? a.EstimatedBytes / largest : 0)).ToList();
         }

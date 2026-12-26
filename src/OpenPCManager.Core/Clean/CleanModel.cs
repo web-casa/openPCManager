@@ -439,16 +439,33 @@ public sealed class CleanScope
             return false;
         }
 
-        if ((_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
-            || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
-            || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
-            || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir))
-            || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir)))
+        if (IsInternalStorePath(candidate))
         {
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>Returns true when <paramref name="path"/> falls inside openPCManager's own journal, quarantine, or backup stores.</summary>
+    public bool IsInternalStorePath(string path)
+    {
+        if (!_realUserMode || string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+        {
+            return false;
+        }
+
+        var candidate = Canonicalize(StripExtended(path), _canonicalize);
+        if (candidate is null)
+        {
+            return false;
+        }
+
+        return (_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
+            || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
+            || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
+            || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir))
+            || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir));
     }
 
     public bool Contains(string path)

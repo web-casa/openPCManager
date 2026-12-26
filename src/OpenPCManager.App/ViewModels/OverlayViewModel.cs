@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -624,12 +625,7 @@ public sealed partial class OverlayViewModel : ObservableObject
                 ShowCleanResult(summary);
                 NotifyRealCleanFinished();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
@@ -679,12 +675,7 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 NotifyRealCleanFinished();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("History_EmptyFailed");
@@ -739,12 +730,7 @@ public sealed partial class OverlayViewModel : ObservableObject
                 NeedsNetwork = false;
                 IsResult = true;
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 var failMsg = Loc.Get("History_RestoreFailed");
@@ -801,15 +787,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 closeJob.OnFinished?.Invoke();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
+                closeJob.OnFinished?.Invoke();
             }
             finally
             {
@@ -855,15 +837,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 startupJob.OnFinished?.Invoke();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
+                startupJob.OnFinished?.Invoke();
             }
             finally
             {
@@ -913,15 +891,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 helperJob.OnFinished?.Invoke();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
+                helperJob.OnFinished?.Invoke();
             }
             finally
             {
@@ -965,15 +939,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 uninstallJob.OnFinished?.Invoke();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
+                uninstallJob.OnFinished?.Invoke();
             }
             finally
             {
@@ -1019,15 +989,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 leftoverJob.OnFinished?.Invoke();
             }
-            catch (InvalidOperationException)
-            {
-                Loc.Use();
-                ShowExpired();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
             {
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
+                leftoverJob.OnFinished?.Invoke();
             }
             finally
             {

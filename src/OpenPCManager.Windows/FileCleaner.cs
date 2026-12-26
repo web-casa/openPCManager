@@ -261,6 +261,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
     public StartupBackupStore CreateStartupBackupStore(string folder, CleanScope? scope = null) =>
         new(folder, this, RestrictDirectoryToCurrentUser, scope);
 
+    public StartupBackupStore CreateAdminStartupBackupStore(string folder) =>
+        new(folder, this, RestrictDirectoryToAdminsReadByUsers);
+
     public DefenderPuaBackupStore CreatePuaBackupStore(string folder, CleanScope? scope = null) =>
         new(folder, this, RestrictDirectoryToCurrentUser, scope);
 

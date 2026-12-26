@@ -21,7 +21,8 @@ public sealed partial class NavItem(Page page, SymbolRegular icon, string pictur
     public SymbolRegular Icon { get; } = icon;
     public string Picture { get; } = picture;
     public string Title { get; } = title;
-    public string Status { get; } = status;
+    [ObservableProperty]
+    public partial string Status { get; set; } = status;
     public string AutomationId { get; } = $"Nav_{page}";
 
     [ObservableProperty]
@@ -46,6 +47,8 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly AppSettings _settings;
     private readonly Action _rebuild;
+    private readonly ISystemMeter _meter;
+    public bool IsRealHome { get; }
 
     public MainViewModel(
         HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter,
@@ -79,6 +82,8 @@ public sealed partial class MainViewModel : ObservableObject
         Snapshot = snapshot;
         _settings = settings;
         _rebuild = rebuild;
+        _meter = meter;
+        IsRealHome = !isTestRoot && (processReader is not null || startupReader is not null || installedAppReader is not null || leftoverReader is not null);
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
         Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild);
         Overlay.PropertyChanged += (_, e) =>
@@ -121,6 +126,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _loaded = session.Snapshot;
+        if (IsRealHome)
+        {
+            RefreshHealth();
+        }
+
         session.Changed += OnScanChanged;
         Navigate(start);
     }
@@ -144,13 +154,105 @@ public sealed partial class MainViewModel : ObservableObject
             Workbench.Load();
             Plans.Load(snapshot);
             Report.Load();
+            if (IsRealHome)
+            {
+                RefreshHealth();
+            }
         }
 
         OnPropertyChanged(nameof(ShowReportState));
         OnPropertyChanged(nameof(ShowReportList));
     }
 
-    private void OnRealCleanFinished() => History.Load();
+    private void OnRealCleanFinished()
+    {
+        History.Load();
+        if (IsRealHome)
+        {
+            RefreshHealth();
+        }
+    }
+
+    public void RefreshHealth()
+    {
+        if (!IsRealHome)
+        {
+            return;
+        }
+
+        double diskTotalGb = 0;
+        double diskFreeGb = 0;
+        try
+        {
+            var sample = _meter.Sample();
+            if (sample.DiskTotal > 0)
+            {
+                diskTotalGb = sample.DiskTotal / (1024d * 1024 * 1024);
+                diskFreeGb = Math.Max(0, sample.DiskTotal - sample.DiskUsed) / (1024d * 1024 * 1024);
+            }
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+        }
+
+        double cleanableGb = 0;
+        double reviewGb = 0;
+        if (Scan.Session.Snapshot is { } scanSnap)
+        {
+            const double gib = 1024d * 1024 * 1024;
+            cleanableGb = scanSnap.Candidates.Where(c => c.Rule.Risk == Risk.Low).Sum(c => c.Bytes) / gib;
+            reviewGb = scanSnap.Candidates.Where(c => c.Rule.Risk == Risk.Review).Sum(c => c.Bytes) / gib;
+        }
+
+        var startupEnabled = Startup.IsReal
+            ? Startup.Suggested.Count + Startup.MachineItems.Count(e => e.Entry?.State == StartupEntryState.Enabled)
+            : 0;
+        var startupSuggested = Startup.IsReal ? Startup.Suggested.Count : 0;
+        var installedApps = Uninstall.IsReal ? Uninstall.Rows.Count : 0;
+        var leftovers = Leftovers.IsReal
+            ? Leftovers.Rows.Count + Leftovers.MachineRows.Count + Leftovers.ReadOnlyRows.Count
+            : 0;
+        var bgApps = Boost.IsReal ? Boost.Rows.Count : 0;
+        var bgMemGb = Boost.IsReal
+            ? Boost.Rows.Sum(r => r.Group?.TotalWorkingSetBytes ?? 0) / (1024d * 1024 * 1024)
+            : 0;
+
+        Snapshot = HealthSnapshot.FromLiveData(
+            diskTotalGb, diskFreeGb, cleanableGb, reviewGb,
+            startupEnabled, startupSuggested, installedApps, leftovers,
+            bgApps, bgMemGb, DateTimeOffset.Now);
+        Issues = Snapshot.Issues.Select(ToRow).ToList();
+
+        if (Modules.Count >= 5)
+        {
+            Modules[0].Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
+            Modules[1].Status = Loc.Format("Status_Boost", Snapshot.BackgroundApps, Gb(Snapshot.BackgroundMemoryGb));
+            Modules[2].Status = Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
+            Modules[3].Status = Loc.Format("Status_Uninstall", Snapshot.InstalledApps);
+            Modules[4].Status = Loc.Format("Status_Leftovers", Snapshot.Leftovers);
+        }
+
+        OnPropertyChanged(nameof(Snapshot));
+        OnPropertyChanged(nameof(Issues));
+        OnPropertyChanged(nameof(HasIssues));
+        OnPropertyChanged(nameof(HasNoIssues));
+        OnPropertyChanged(nameof(DiskFree));
+        OnPropertyChanged(nameof(DiskTotal));
+        OnPropertyChanged(nameof(CheckedAtText));
+        OnPropertyChanged(nameof(OtherWidth));
+        OnPropertyChanged(nameof(ReviewWidth));
+        OnPropertyChanged(nameof(CleanWidth));
+        OnPropertyChanged(nameof(FreeWidth));
+        OnPropertyChanged(nameof(LegendOther));
+        OnPropertyChanged(nameof(LegendReview));
+        OnPropertyChanged(nameof(LegendClean));
+        OnPropertyChanged(nameof(LegendFree));
+        OnPropertyChanged(nameof(Score));
+        OnPropertyChanged(nameof(ScoreName));
+        OnPropertyChanged(nameof(Weather));
+        OnPropertyChanged(nameof(WeatherText));
+        OnPropertyChanged(nameof(ScoreTitle));
+    }
 
     public OverlayViewModel Overlay { get; }
     public bool IsElevated { get; }
@@ -182,19 +284,26 @@ public sealed partial class MainViewModel : ObservableObject
         set { if (value != _settings.Effects) { _settings.Effects = value; _rebuild(); } }
     }
 
-    public HealthSnapshot Snapshot { get; }
+    public HealthSnapshot Snapshot { get; private set; }
     public NavItem Home { get; }
     public NavItem CheckTab { get; }
     public NavItem Security { get; }
     public NavItem HistoryItem { get; }
     public NavItem SettingsItem { get; }
     public IReadOnlyList<NavItem> Modules { get; }
-    public IReadOnlyList<IssueRow> Issues { get; }
+    public IReadOnlyList<IssueRow> Issues { get; private set; }
+    public bool HasIssues => Issues.Count > 0;
+    public bool HasNoIssues => Issues.Count == 0;
     // Built once: a new list on every navigation would recreate the tabs and drop keyboard focus.
     public IReadOnlyList<NavItem> ClassicTabs { get; }
 
     public string DiskFree => Gb(Snapshot.DiskFreeGb);
-    public string DiskTotal => Loc.Format("Home_DiskTotal", Gb(Snapshot.DiskTotalGb));
+    public string DiskTotal => Snapshot.CheckedAt is { } ts
+        ? Loc.Format("Home_DiskTotalLive", Gb(Snapshot.DiskTotalGb), ts.LocalDateTime.ToString("t"))
+        : Loc.Format("Home_DiskTotal", Gb(Snapshot.DiskTotalGb));
+    public string CheckedAtText => Snapshot.CheckedAt is { } ts
+        ? Loc.Format("Classic_CheckedAtLive", ts.LocalDateTime.ToString("t"))
+        : Loc.Get("Classic_CheckedAt");
     public GridLength OtherWidth => Star(Snapshot.OtherUsedGb);
     public GridLength ReviewWidth => Star(Snapshot.NeedsReviewGb);
     public GridLength CleanWidth => Star(Snapshot.CleanableGb);
@@ -207,7 +316,9 @@ public sealed partial class MainViewModel : ObservableObject
     public string ScoreName => Loc.Format("Score_Name", Snapshot.Score);
     public Weather Weather => Snapshot.Weather;
     public string WeatherText => Loc.Get("Weather_" + Snapshot.Weather);
-    public string ScoreTitle => Loc.Format("Classic_Title", Snapshot.Issues.Count);
+    public string ScoreTitle => Snapshot.Issues.Count == 0
+        ? Loc.Get("Classic_TitlePerfect")
+        : Loc.Format("Classic_Title", Snapshot.Issues.Count);
 
     [ObservableProperty]
     public partial Page CurrentPage { get; private set; }
@@ -215,9 +326,10 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHome => CurrentPage == Page.Home;
     public bool IsSettings => CurrentPage == Page.Settings;
     public bool IsSecurity => CurrentPage == Page.Security;
-    // Security, cleanup, plans (and history when real records are attached) show this PC; other pages are sample data.
+    // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
         CurrentPage is Page.Security or Page.Cleanup or Page.Plans
+        || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
         || (CurrentPage == Page.Startup && Startup.IsReal)
@@ -264,6 +376,8 @@ public sealed partial class MainViewModel : ObservableObject
         new("", Loc.Get("Language_System")),
         new("en", "English"),
         new("zh-Hans", "简体中文"),
+        new("zh-Hant", "繁體中文"),
+        new("de", "Deutsch"),
         new(PseudoText.Code, Loc.Get("Language_Pseudo")),
     ];
 

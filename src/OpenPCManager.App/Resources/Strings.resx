@@ -957,4 +957,9 @@
   <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
   <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>Verify failed</value></data>
   <data name="LeftoverStatus_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Classic_TitlePerfect" xml:space="preserve"><value>Your PC is in great shape. Nothing needs attention right now.</value></data>
+  <data name="Home_DiskTotalLive" xml:space="preserve"><value>of {0}, checked at {1}</value></data>
+  <data name="Classic_CheckedAtLive" xml:space="preserve"><value>Checked at {0}</value></data>
+  <data name="Classic_AllGoodHeading" xml:space="preserve"><value>Everything looks good</value></data>
+  <data name="Classic_AllGoodNote" xml:space="preserve"><value>Live overview of your PC modules. Open any module to inspect or tidy up.</value></data>
 </root>

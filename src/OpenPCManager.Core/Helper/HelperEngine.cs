@@ -11,7 +11,6 @@ namespace OpenPCManager.Core.Helper;
 public sealed class HelperEngine
 {
     private readonly IHelperTransport _transport;
-    private readonly StartupBackupStore? _startupBackups;
     private readonly TimeProvider _clock;
 
     public HelperEngine(
@@ -22,7 +21,7 @@ public sealed class HelperEngine
     {
         _transport = transport;
         _ = puaBackups;
-        _startupBackups = startupBackups;
+        _ = startupBackups;
         _clock = clock;
     }
 
@@ -57,10 +56,10 @@ public sealed class HelperEngine
         CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        ArgumentNullException.ThrowIfNull(readMachineApproved);
-        ArgumentNullException.ThrowIfNull(readTaskEnabled);
+        _ = readMachineApproved;
+        _ = readTaskEnabled;
 
-        var now = ValidateAndConsume(approval);
+        _ = ValidateAndConsume(approval);
         var request = approval.Request;
         if (request.Operation is not HelperOperation.DisableMachineStartup and not HelperOperation.RestoreMachineStartup)
         {
@@ -77,61 +76,10 @@ public sealed class HelperEngine
             return new(HelperStatus.Rejected, "Target startup entry does not match approved helper request.");
         }
 
-        if (request.Operation == HelperOperation.DisableMachineStartup)
-        {
-            if (_startupBackups is null)
-            {
-                return new(HelperStatus.Failed, "Startup backup store is unavailable.");
-            }
-
-            var createdBackup = false;
-            try
-            {
-                if (StartupPolicy.IsMachineRegistryOrFolder(entry.Source))
-                {
-                    var (hadValue, priorBytes) = readMachineApproved(entry.Source, entry.ValueName);
-                    createdBackup = _startupBackups.SaveOriginalIfAbsent(new StartupBackupRecord(
-                        entry.Id, entry.Name, entry.Source, entry.Location, entry.ValueName, null,
-                        hadValue, priorBytes is not null ? Convert.ToBase64String(priorBytes) : null, null, now));
-                }
-                else if (entry.Source == StartupSourceKind.ScheduledTaskMachine && !string.IsNullOrEmpty(entry.TaskPath))
-                {
-                    var (exists, priorEnabled) = readTaskEnabled(entry.TaskPath);
-                    if (!exists)
-                    {
-                        return new(HelperStatus.NotFound);
-                    }
-
-                    createdBackup = _startupBackups.SaveOriginalIfAbsent(new StartupBackupRecord(
-                        entry.Id, entry.Name, entry.Source, entry.Location, entry.ValueName, entry.TaskPath,
-                        false, null, priorEnabled, now));
-                }
-                else
-                {
-                    return new(HelperStatus.Rejected, "Unsupported startup source.");
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                return new(HelperStatus.Failed, "Backup failed.");
-            }
-
-            var response = _transport.Send(request, cancel);
-            if (createdBackup && response.Status != HelperStatus.Succeeded)
-            {
-                TryDeleteStartupBackup(entry.Id);
-            }
-
-            return response;
-        }
-
-        var restoreResponse = _transport.Send(request, cancel);
-        if (restoreResponse.Status is HelperStatus.Succeeded or HelperStatus.AlreadyInState)
-        {
-            TryDeleteStartupBackup(entry.Id);
-        }
-
-        return restoreResponse;
+        // Authoritative machine startup backups, verification, and cleanup live inside the elevated
+        // helper under %ProgramData%\openPCManager\startup-backups so standard users cannot forge
+        // StartupApproved restore bytes.
+        return _transport.Send(request, cancel);
     }
 
     public HelperResponse ExecuteLeftoverHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
@@ -187,16 +135,5 @@ public sealed class HelperEngine
         }
 
         return now;
-    }
-
-    private void TryDeleteStartupBackup(string entryId)
-    {
-        try
-        {
-            _startupBackups?.Delete(entryId);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-        }
     }
 }

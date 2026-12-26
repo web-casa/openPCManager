@@ -33,7 +33,9 @@ public sealed class Stage4HelperPuaTests
         public Dictionary<string, bool> MachineTasks { get; } = new(StringComparer.OrdinalIgnoreCase);
         public DefenderPuaState PuaState { get; set; } = new(true, false, false, ProtectionMode.Off);
         public DefenderPuaBackupRecord? TrustedPuaBackup { get; set; }
+        public Dictionary<string, StartupBackupRecord> TrustedStartupBackups { get; } = new(StringComparer.Ordinal);
         public bool FailPuaBackupSave { get; set; }
+        public bool FailStartupBackupSave { get; set; }
         public bool FailPuaSet { get; set; }
         public int PuaSetError { get; set; }
         public bool FailNextVerify { get; set; }
@@ -148,6 +150,21 @@ public sealed class Stage4HelperPuaTests
         public DefenderPuaBackupRecord? LoadTrustedPuaBackup() => TrustedPuaBackup;
 
         public void DeleteTrustedPuaBackup() => TrustedPuaBackup = null;
+
+        public bool SaveTrustedStartupBackupIfAbsent(StartupBackupRecord record)
+        {
+            if (FailStartupBackupSave)
+            {
+                throw new IOException("Simulated admin startup backup failure.");
+            }
+
+            return TrustedStartupBackups.TryAdd(record.EntryId, record);
+        }
+
+        public StartupBackupRecord? LoadTrustedStartupBackup(string entryId) =>
+            TrustedStartupBackups.TryGetValue(entryId, out var rec) ? rec : null;
+
+        public void DeleteTrustedStartupBackup(string entryId) => TrustedStartupBackups.Remove(entryId);
 
         public bool TryFindMachineLeftover(LeftoverKind kind, string? registrySubKey, string? valueName, string? taskPath, string? serviceName, out LeftoverItem? item)
         {
@@ -277,7 +294,23 @@ public sealed class Stage4HelperPuaTests
 
         var dispatcher = new HelperDispatcher(backend, clock);
 
-        // Disable all 4
+        // Verify admin-trusted startup backup failure aborts before touching HKLM
+        backend.FailStartupBackupSave = true;
+        var beforeCalls = backend.WriteCalls;
+        Assert.Equal(HelperStatus.Failed, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(run64)).Status);
+        Assert.Equal(beforeCalls, backend.WriteCalls);
+        backend.FailStartupBackupSave = false;
+
+        // Client-supplied restore bytes/state are strictly rejected on the wire
+        Assert.Equal(HelperStatus.Rejected, dispatcher.Dispatch(new HelperRequest(
+            HelperOperation.RestoreMachineStartup, StartupSourceKind.RegistryMachineRun32,
+            ValueName: "Contoso32", HadPriorApprovedValue: true,
+            PriorApprovedBase64: Convert.ToBase64String(priorBytes))).Status);
+        Assert.Equal(HelperStatus.Rejected, dispatcher.Dispatch(new HelperRequest(
+            HelperOperation.RestoreMachineStartup, StartupSourceKind.ScheduledTaskMachine,
+            TaskPath: @"\Vendor\Agent", PriorTaskEnabled: true)).Status);
+
+        // Disable all 4 (helper records original state into admin-trusted backup store)
         Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(run64)).Status);
         Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(run32)).Status);
         Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(folder)).Status);
@@ -285,28 +318,26 @@ public sealed class Stage4HelperPuaTests
 
         Assert.Equal(HelperStatus.AlreadyInState, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(run64)).Status);
         Assert.False(backend.MachineTasks[@"\Vendor\Agent"]);
+        Assert.Equal(4, backend.TrustedStartupBackups.Count);
 
-        // Restore exact originals
-        var noPriorBackup = new StartupBackupRecord(run64.Id, run64.Name, run64.Source, run64.Location, run64.ValueName, null, false, null, null, clock.Now);
-        var withPriorBackup = new StartupBackupRecord(run32.Id, run32.Name, run32.Source, run32.Location, run32.ValueName, null, true, Convert.ToBase64String(priorBytes), null, clock.Now);
-        var folderBackup = new StartupBackupRecord(folder.Id, folder.Name, folder.Source, folder.Location, folder.ValueName, null, false, null, null, clock.Now);
-        var taskBackup = new StartupBackupRecord(task.Id, task.Name, task.Source, task.Location, task.ValueName, task.TaskPath, false, null, true, clock.Now);
-
-        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(run64, noPriorBackup)).Status);
+        // Restore exact originals solely from admin-trusted backups
+        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(run64)).Status);
         Assert.False(backend.MachineApproved.ContainsKey((StartupSourceKind.RegistryMachineRun, "Contoso64")));
 
-        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(run32, withPriorBackup)).Status);
+        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(run32)).Status);
         Assert.Equal(priorBytes, backend.MachineApproved[(StartupSourceKind.RegistryMachineRun32, "Contoso32")]);
 
-        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(folder, folderBackup)).Status);
+        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(folder)).Status);
         Assert.False(backend.MachineApproved.ContainsKey((StartupSourceKind.StartupFolderMachine, "Helper.lnk")));
 
-        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(task, taskBackup)).Status);
+        Assert.Equal(HelperStatus.Succeeded, dispatcher.Dispatch(HelperRequest.RestoreMachineStartup(task)).Status);
         Assert.True(backend.MachineTasks[@"\Vendor\Agent"]);
+        Assert.Empty(backend.TrustedStartupBackups);
 
-        // VerifyFailed when read-back cannot confirm state
+        // VerifyFailed when read-back cannot confirm state (and freshly created backup is rolled back)
         backend.FailNextVerify = true;
         Assert.Equal(HelperStatus.VerifyFailed, dispatcher.Dispatch(HelperRequest.DisableMachineStartup(run64)).Status);
+        Assert.False(backend.TrustedStartupBackups.ContainsKey(run64.Id));
     }
 
     [Fact]
@@ -447,46 +478,33 @@ public sealed class Stage4HelperPuaTests
         Assert.Null(InstallLayout.ResolveInstalledHelper(portableApp, pf, Canon, _ => false, _ => true));
         Assert.Null(InstallLayout.ResolveInstalledHelper(validApp, pf, Canon, _ => false, _ => false));
 
-        // Verify HelperEngine refuses mismatched entry vs approved request and preserves existing/corrupt backup on failure
-        var tempDir = Path.Combine(Path.GetTempPath(), "opcm-backup-preserve-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            var ct = TestContext.Current.CancellationToken;
-            var clock = new ManualClock(DateTimeOffset.UtcNow);
-            var gate = new ApprovalGate(clock);
-            var bkDir = Path.Combine(tempDir, "bk");
-            Directory.CreateDirectory(bkDir);
-            var store = new StartupBackupStore(bkDir);
-            var entryA = new StartupEntry(
-                StartupPolicy.MakeId(StartupSourceKind.RegistryMachineRun, @"HKLM\Run", "AppA"),
-                "AppA", @"C:\Apps\A.exe", StartupSourceKind.RegistryMachineRun, StartupScope.Machine,
-                StartupEntryState.Enabled, false, true, @"HKLM\Run", "AppA");
-            var entryB = new StartupEntry(
-                StartupPolicy.MakeId(StartupSourceKind.RegistryMachineRun, @"HKLM\Run", "AppB"),
-                "AppB", @"C:\Apps\B.exe", StartupSourceKind.RegistryMachineRun, StartupScope.Machine,
-                StartupEntryState.Enabled, false, true, @"HKLM\Run", "AppB");
-            var corruptPath = Path.Combine(bkDir, entryA.Id + ".json");
-            File.WriteAllText(corruptPath, "{corrupt");
+        // Verify HelperEngine refuses mismatched entry vs approved request and forwards valid requests
+        // (authoritative backup lives in elevated helper's %ProgramData%\openPCManager\startup-backups).
+        var ct = TestContext.Current.CancellationToken;
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        var gate = new ApprovalGate(clock);
+        var entryA = new StartupEntry(
+            StartupPolicy.MakeId(StartupSourceKind.RegistryMachineRun, @"HKLM\Run", "AppA"),
+            "AppA", @"C:\Apps\A.exe", StartupSourceKind.RegistryMachineRun, StartupScope.Machine,
+            StartupEntryState.Enabled, false, true, @"HKLM\Run", "AppA");
+        var entryB = new StartupEntry(
+            StartupPolicy.MakeId(StartupSourceKind.RegistryMachineRun, @"HKLM\Run", "AppB"),
+            "AppB", @"C:\Apps\B.exe", StartupSourceKind.RegistryMachineRun, StartupScope.Machine,
+            StartupEntryState.Enabled, false, true, @"HKLM\Run", "AppB");
 
-            var failTransport = new FakeTransport(true, _ => new(HelperStatus.AccessDenied));
-            var engine = new HelperEngine(failTransport, null, store, clock);
+        var failTransport = new FakeTransport(true, _ => new(HelperStatus.AccessDenied));
+        var engine = new HelperEngine(failTransport, null, null, clock);
 
-            var reqA = HelperRequest.DisableMachineStartup(entryA);
-            Assert.True(gate.ProposeHelperAction(reqA));
-            Assert.Equal(HelperStatus.Rejected, engine.ExecuteMachineStartupChange(
-                gate.ApproveHelperAction(reqA)!, entryB, (_, _) => (false, null), _ => (false, false), ct).Status);
-            Assert.Empty(failTransport.Sent);
+        var reqA = HelperRequest.DisableMachineStartup(entryA);
+        Assert.True(gate.ProposeHelperAction(reqA));
+        Assert.Equal(HelperStatus.Rejected, engine.ExecuteMachineStartupChange(
+            gate.ApproveHelperAction(reqA)!, entryB, (_, _) => (false, null), _ => (false, false), ct).Status);
+        Assert.Empty(failTransport.Sent);
 
-            Assert.True(gate.ProposeHelperAction(reqA));
-            Assert.Equal(HelperStatus.AccessDenied, engine.ExecuteMachineStartupChange(
-                gate.ApproveHelperAction(reqA)!, entryA, (_, _) => (false, null), _ => (false, false), ct).Status);
-            Assert.True(File.Exists(corruptPath)); // Must NOT delete pre-existing/corrupt backup!
-        }
-        finally
-        {
-            Directory.Delete(tempDir, recursive: true);
-        }
+        Assert.True(gate.ProposeHelperAction(reqA));
+        Assert.Equal(HelperStatus.AccessDenied, engine.ExecuteMachineStartupChange(
+            gate.ApproveHelperAction(reqA)!, entryA, (_, _) => (false, null), _ => (false, false), ct).Status);
+        Assert.Single(failTransport.Sent);
 
         var pipe = HelperPipeProtocol.CreatePipeName();
         Assert.True(HelperPipeProtocol.IsValidPipeName(pipe));

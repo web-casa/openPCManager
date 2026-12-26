@@ -313,6 +313,9 @@ public sealed class Stage5UninstallLeftoversTests
         public bool SaveOriginalPuaBackupIfAbsent(ProtectionMode originalMode, DateTimeOffset recordedAt) => false;
         public DefenderPuaBackupRecord? LoadTrustedPuaBackup() => null;
         public void DeleteTrustedPuaBackup() { }
+        public bool SaveTrustedStartupBackupIfAbsent(StartupBackupRecord record) => false;
+        public StartupBackupRecord? LoadTrustedStartupBackup(string entryId) => null;
+        public void DeleteTrustedStartupBackup(string entryId) { }
 
         public bool TryReadMachineTaskEnabled(string taskPath, out bool enabled)
         {

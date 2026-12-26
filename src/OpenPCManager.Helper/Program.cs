@@ -49,7 +49,7 @@ internal static class Program
             HelperPipeProtocol.WriteFramed(client, HelperPipeProtocol.SerializeResponse(response));
             return 0;
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
             Console.Error.WriteLine(ex.Message);
             return 1;

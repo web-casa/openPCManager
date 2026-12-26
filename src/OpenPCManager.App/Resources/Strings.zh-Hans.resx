@@ -957,4 +957,9 @@
   <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
   <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>校验未通过</value></data>
   <data name="LeftoverStatus_Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="Classic_TitlePerfect" xml:space="preserve"><value>电脑状态很好，目前没有发现需要优化的项目</value></data>
+  <data name="Home_DiskTotalLive" xml:space="preserve"><value>共 {0}，检查时间 {1}</value></data>
+  <data name="Classic_CheckedAtLive" xml:space="preserve"><value>检查时间 {0}</value></data>
+  <data name="Classic_AllGoodHeading" xml:space="preserve"><value>当前状态良好</value></data>
+  <data name="Classic_AllGoodNote" xml:space="preserve"><value>以下为各模块实时概览，随时可以点击查看或处理</value></data>
 </root>

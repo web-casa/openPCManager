@@ -69,6 +69,16 @@ public partial class App : Application
             _args[pair[0].TrimStart('-')] = pair[1];
         }
 
+        var isInstalled = RuntimeEnvironmentDetector.Detect(allowHelper: false).IsInstalledBuild;
+        if (isInstalled)
+        {
+            _args.Remove("screenshot");
+            _args.Remove("settings");
+            _args.Remove("plan");
+            _args.Remove("open");
+            _args.Remove("step");
+        }
+
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
         _settings = _store.Load();
         _saved = (_settings.Shell, _settings.Theme, _settings.Language);
@@ -102,15 +112,6 @@ public partial class App : Application
         else
         {
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: true);
-            if (_runtimeEnv.IsInstalledBuild)
-            {
-                _args.Remove("screenshot");
-                _args.Remove("settings");
-                _args.Remove("plan");
-                _args.Remove("open");
-                _args.Remove("step");
-            }
-
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
         }
         // For screenshots of a finished scan.
@@ -225,7 +226,7 @@ public partial class App : Application
             _startupReader = startupManager;
             _executeStartup = (approval, cancel) => startupEngine.Execute(approval, cancel);
             _readPuaBackup = WindowsHelperBackend.TryReadTrustedPuaBackup;
-            _readStartupBackup = id => startupBackups.Load(id);
+            _readStartupBackup = WindowsHelperBackend.TryReadTrustedStartupBackup;
             _installedAppReader = appManager;
             _executeUninstall = (approval, cancel) => uninstallEngine.Execute(approval, cancel);
             _leftoverReader = leftoverManager;
@@ -494,12 +495,19 @@ public partial class App : Application
 
     private static void SaveScreenshot(Window window, string path)
     {
-        if (string.IsNullOrWhiteSpace(path) || path.StartsWith(@"\\", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(path)
+            || path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal))
         {
-            throw new IOException("Screenshot output path cannot be empty or a UNC path.");
+            throw new IOException("Screenshot output path cannot be empty or a UNC/device path.");
         }
 
         var fullPath = Path.GetFullPath(path);
+        if (fullPath.StartsWith(@"\\", StringComparison.Ordinal)
+            || (Uri.TryCreate(fullPath, UriKind.Absolute, out var uri) && uri.IsUnc))
+        {
+            throw new IOException("Screenshot output path cannot be a UNC or device path.");
+        }
         var root = (FrameworkElement)window.Content;
         const double scale = 1.0;
         var bitmap = new RenderTargetBitmap((int)(root.ActualWidth * scale), (int)(root.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);

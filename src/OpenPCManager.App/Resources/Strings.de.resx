@@ -1,0 +1,965 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="AppTitleSample" xml:space="preserve"><value>openPCManager  ·  Beispieldaten</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>Startseite</value></data>
+  <data name="Nav_Check" xml:space="preserve"><value>Systemprüfung</value></data>
+  <data name="Nav_Cleanup" xml:space="preserve"><value>Bereinigung</value></data>
+  <data name="Nav_Boost" xml:space="preserve"><value>Beschleunigen</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>Autostart</value></data>
+  <data name="Nav_Uninstall" xml:space="preserve"><value>Deinstallieren</value></data>
+  <data name="Nav_Leftovers" xml:space="preserve"><value>Reste</value></data>
+  <data name="Nav_History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Status_Cleanup" xml:space="preserve"><value>{0} können bereinigt werden</value></data>
+  <data name="Status_Boost" xml:space="preserve"><value>{0} Hintergrund-Apps nutzen {1} Arbeitsspeicher</value></data>
+  <data name="Status_Startup" xml:space="preserve"><value>{0} aktiviert, {1} zum Deaktivieren empfohlen</value></data>
+  <data name="Status_Uninstall" xml:space="preserve"><value>{0} Apps installiert</value></data>
+  <data name="Status_Leftovers" xml:space="preserve"><value>{0} bestätigte Reste gefunden</value></data>
+  <data name="Unit_Gb" xml:space="preserve"><value>{0:0.#} GB</value></data>
+  <data name="Home_DiskFree" xml:space="preserve"><value>Freier Speicher auf C:</value></data>
+  <data name="Home_DiskTotal" xml:space="preserve"><value>von {0}, geprüft heute um 09:40</value></data>
+  <data name="Home_ViewCleanable" xml:space="preserve"><value>Bereinigbare Elemente anzeigen</value></data>
+  <data name="Legend_Other" xml:space="preserve"><value>Sonstiges belegt {0}</value></data>
+  <data name="Legend_Review" xml:space="preserve"><value>Prüfung nötig {0}</value></data>
+  <data name="Legend_Clean" xml:space="preserve"><value>Bereinigbar {0}</value></data>
+  <data name="Legend_Free" xml:space="preserve"><value>Frei {0}</value></data>
+  <data name="Classic_Title" xml:space="preserve"><value>Ihr PC ist in gutem Zustand. {0} Punkte lassen sich verbessern.</value></data>
+  <data name="Classic_CheckedAt" xml:space="preserve"><value>Geprüft heute um 09:40</value></data>
+  <data name="Classic_Optimize" xml:space="preserve"><value>Optimieren</value></data>
+  <data name="Classic_ScoreUnit" xml:space="preserve"><value>Punkte</value></data>
+  <data name="Classic_Deduction" xml:space="preserve"><value>-{0} Punkte</value></data>
+  <data name="Classic_SwitchToSimple" xml:space="preserve"><value>Zur einfachen Oberfläche wechseln</value></data>
+  <data name="Classic_SampleNote" xml:space="preserve"><value>Beispieldaten. Auf diesem PC wird nichts gescannt oder geändert.</value></data>
+  <data name="Issue_Disk" xml:space="preserve"><value>Auf Laufwerk C: ist wenig Speicher frei. {0} können bereinigt werden.</value></data>
+  <data name="Issue_Startup" xml:space="preserve"><value>{0} Autostart-Apps verlangsamen die Anmeldung</value></data>
+  <data name="Issue_Leftovers" xml:space="preserve"><value>{0} Reste von deinstallierter Software</value></data>
+  <data name="Action_Clean" xml:space="preserve"><value>Bereinigen</value></data>
+  <data name="Action_View" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="Action_Handle" xml:space="preserve"><value>Prüfen</value></data>
+  <data name="Settings_Interface" xml:space="preserve"><value>Oberfläche</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Design</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="Shell_Simple" xml:space="preserve"><value>Einfach</value></data>
+  <data name="Shell_Classic" xml:space="preserve"><value>Klassisch</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Windows-Standard</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Hell</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dunkel</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Windows-Standard</value></data>
+  <data name="Language_Pseudo" xml:space="preserve"><value>Langtexttest</value></data>
+  <data name="Choose_Title" xml:space="preserve"><value>Oberfläche wählen</value></data>
+  <data name="Choose_Subtitle" xml:space="preserve"><value>Beide bieten dieselben Funktionen auf unterschiedliche Weise. Sie können jederzeit in den Einstellungen wechseln.</value></data>
+  <data name="Choose_SimpleDescription" xml:space="preserve"><value>Seitennavigation und mehr Details. Ideal für Entwickler und Profis.</value></data>
+  <data name="Choose_ClassicDescription" xml:space="preserve"><value>Große Symbole, ein Zustandswert und eine zentrale Schaltfläche.</value></data>
+  <data name="Error_SaveSettings" xml:space="preserve"><value>Ihre Einstellungen konnten nicht gespeichert werden.</value></data>
+  <data name="Title_Home" xml:space="preserve"><value>Startseite</value></data>
+  <data name="Title_Cleanup" xml:space="preserve"><value>Bereinigung</value></data>
+  <data name="Title_Plans" xml:space="preserve"><value>Bereinigungspläne</value></data>
+  <data name="Title_Report" xml:space="preserve"><value>Prüfergebnisse</value></data>
+  <data name="Title_Wizard" xml:space="preserve"><value>Schritt für Schritt</value></data>
+  <data name="Title_Boost" xml:space="preserve"><value>Beschleunigen</value></data>
+  <data name="Title_Startup" xml:space="preserve"><value>Autostart-Apps</value></data>
+  <data name="Title_Uninstall" xml:space="preserve"><value>Deinstallieren</value></data>
+  <data name="Title_Leftovers" xml:space="preserve"><value>Reste</value></data>
+  <data name="Title_History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Title_Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Item_temp" xml:space="preserve"><value>Temporäre Dateien</value></data>
+  <data name="Item_browser" xml:space="preserve"><value>Browser-Cache</value></data>
+  <data name="Item_logs" xml:space="preserve"><value>Alte Protokolle</value></data>
+  <data name="Item_appcache" xml:space="preserve"><value>App-Caches</value></data>
+  <data name="Item_thumbs" xml:space="preserve"><value>Miniaturansichtscache</value></data>
+  <data name="Item_gradle" xml:space="preserve"><value>Gradle-Cache</value></data>
+  <data name="Item_npm" xml:space="preserve"><value>npm-Cache</value></data>
+  <data name="Item_nuget" xml:space="preserve"><value>NuGet-Pakete</value></data>
+  <data name="Item_wsl" xml:space="preserve"><value>Virtueller WSL-Datenträger</value></data>
+  <data name="Item_models" xml:space="preserve"><value>Lokale KI-Modelle</value></data>
+  <data name="Impact_temp" xml:space="preserve"><value>Apps erstellen diese bei Bedarf neu</value></data>
+  <data name="Impact_browser" xml:space="preserve"><value>Websites laden einmal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Impact_logs" xml:space="preserve"><value>Nur Protokolle älter als 7 Tage werden entfernt</value></data>
+  <data name="Impact_appcache" xml:space="preserve"><value>Wird beim nächsten App-Start neu erstellt</value></data>
+  <data name="Impact_thumbs" xml:space="preserve"><value>Ordnervorschauen werden neu erzeugt</value></data>
+  <data name="Impact_gradle" xml:space="preserve"><value>Der nächste Build lädt Abhängigkeiten erneut herunter</value></data>
+  <data name="Impact_npm" xml:space="preserve"><value>Die nächste Installation lädt Pakete erneut herunter</value></data>
+  <data name="Impact_nuget" xml:space="preserve"><value>Die nächste Wiederherstellung lädt Pakete erneut herunter</value></data>
+  <data name="Impact_wsl" xml:space="preserve"><value>Enthält Ihre Linux-Dateien. Wird niemals bereinigt.</value></data>
+  <data name="Impact_models" xml:space="preserve"><value>Große Downloads, die Sie behalten möchten. Niemals bereinigt.</value></data>
+  <data name="Risk_Low" xml:space="preserve"><value>Niedrig</value></data>
+  <data name="Risk_Review" xml:space="preserve"><value>Prüfen</value></data>
+  <data name="Risk_Protected" xml:space="preserve"><value>Geschützt</value></data>
+  <data name="Offline_None" xml:space="preserve"><value>Keine</value></data>
+  <data name="Offline_Download" xml:space="preserve"><value>Erneuter Download</value></data>
+  <data name="Work_Filter" xml:space="preserve"><value>Nach Name, Pfad oder Regel filtern</value></data>
+  <data name="Work_Name" xml:space="preserve"><value>Element</value></data>
+  <data name="Work_Size" xml:space="preserve"><value>Größe</value></data>
+  <data name="Work_Risk" xml:space="preserve"><value>Risiko</value></data>
+  <data name="Work_Offline" xml:space="preserve"><value>Offline-Auswirkung</value></data>
+  <data name="Work_SetTarget" xml:space="preserve"><value>Speicherziel festlegen</value></data>
+  <data name="Work_Preview" xml:space="preserve"><value>Bereinigung prüfen ({0})</value></data>
+  <data name="Work_Path" xml:space="preserve"><value>Pfad</value></data>
+  <data name="Work_Rule" xml:space="preserve"><value>Regel</value></data>
+  <data name="Work_Files" xml:space="preserve"><value>Dateien</value></data>
+  <data name="Work_InUse" xml:space="preserve"><value>Die App läuft noch. Einige Dateien werden übersprungen.</value></data>
+  <data name="Work_Impact" xml:space="preserve"><value>Auswirkung</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>Mit pcctl ansehen</value></data>
+  
+  <data name="Plans_Heading" xml:space="preserve"><value>{0} freigeben</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>Aus dem letzten Scan. Befehlszeile und KI können nur Vorschläge machen; dieser Build bietet nur eine Vorschau.</value></data>
+  <data name="Plans_Target" xml:space="preserve"><value>Ziel (GB)</value></data>
+  <data name="Plans_Offline" xml:space="preserve"><value>Ich muss offline arbeiten</value></data>
+  <data name="Plans_Conservative" xml:space="preserve"><value>Konservativ</value></data>
+  <data name="Plans_Balanced" xml:space="preserve"><value>Ausgewogen</value></data>
+  <data name="Plans_OfflineOk" xml:space="preserve"><value>Offline nutzbar</value></data>
+  <data name="Plans_OfflineNo" xml:space="preserve"><value>Beeinträchtigt Offline-Arbeit</value></data>
+  <data name="Plans_Shortfall" xml:space="preserve"><value>{0} fehlen bis zum Ziel</value></data>
+  <data name="Plans_Reached" xml:space="preserve"><value>Ziel erreicht</value></data>
+  <data name="Plans_Includes" xml:space="preserve"><value>Alles aus dem konservativen Plan</value></data>
+  <data name="Plans_TickEach" xml:space="preserve"><value>Wählen Sie jedes Element aus, das gelöscht werden darf:</value></data>
+  <data name="Plans_Protected" xml:space="preserve"><value>Kein Plan berührt Quellcode, KI-Sitzungen, lokale Modelle oder WSL-Datenträger.</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>Vorschau: Konservativer Plan</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>Vorschau: Ausgewogener Plan</value></data>
+  <data name="Plans_Blocked" xml:space="preserve"><value>Deaktivieren Sie „Ich muss offline arbeiten“, um Elemente freizugeben, die erneut heruntergeladen werden müssen.</value></data>
+  <data name="Report_Heading" xml:space="preserve"><value>{0} Vorschläge</value></data>
+  <data name="Report_CleanupHeading" xml:space="preserve"><value>Bereinigbare Dateien</value></data>
+  <data name="Report_Subtitle" xml:space="preserve"><value>Sichere Elemente sind bereits ausgewählt</value></data>
+  <data name="Report_GroupFiles" xml:space="preserve"><value>Temporäre Dateien und alte Protokolle</value></data>
+  <data name="Report_GroupFilesNote" xml:space="preserve"><value>Fotos, Dokumente und Chatverläufe bleiben unberührt</value></data>
+  <data name="Report_Browser" xml:space="preserve"><value>Browser-Cache</value></data>
+  <data name="Report_BrowserNote" xml:space="preserve"><value>Sie bleiben auf Websites angemeldet</value></data>
+  <data name="Report_LeftoverNote" xml:space="preserve"><value>Die App ist bereits deinstalliert. Zuvor wird eine Sicherung erstellt.</value></data>
+  <data name="Report_StartupNote" xml:space="preserve"><value>Prüfen Sie, ob sie bei der Anmeldung benötigt wird. Sie können sie jederzeit wieder aktivieren.</value></data>
+  <data name="Report_Total" xml:space="preserve"><value>{0} können freigegeben werden</value></data>
+  <data name="Report_Details" xml:space="preserve"><value>Details anzeigen</value></data>
+  <data name="Report_Process" xml:space="preserve"><value>Ausgewählte bearbeiten</value></data>
+  <data name="Leftover_menu" xml:space="preserve"><value>Kontextmenü-Eintrag einer deinstallierten App</value></data>
+  <data name="Leftover_autorun" xml:space="preserve"><value>Defekter Autostart-Eintrag</value></data>
+  <data name="Leftover_task" xml:space="preserve"><value>Geplante Aufgabe ohne zugehöriges Programm</value></data>
+  <data name="Wizard_StepCheck" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Wizard_StepClean" xml:space="preserve"><value>Bereinigen</value></data>
+  <data name="Wizard_StepStartup" xml:space="preserve"><value>Schnellerer Start</value></data>
+  <data name="Wizard_StepDone" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Wizard_CheckTitle" xml:space="preserve"><value>Ihr PC wurde geprüft</value></data>
+  <data name="Wizard_CheckText" xml:space="preserve"><value>Wir gehen alles Schritt für Schritt durch. Jeder Schritt kann übersprungen werden.</value></data>
+  <data name="Wizard_Start" xml:space="preserve"><value>Starten</value></data>
+  <data name="Wizard_CleanTitle" xml:space="preserve"><value>{0} an Datenmüll bereinigen?</value></data>
+  <data name="Wizard_CleanText" xml:space="preserve"><value>Fotos, Dokumente, Chatverläufe und Anmeldungen bleiben erhalten</value></data>
+  <data name="Wizard_Clean" xml:space="preserve"><value>Bereinigen</value></data>
+  <data name="Wizard_SkipClean" xml:space="preserve"><value>Diesmal nicht</value></data>
+  <data name="Wizard_StartupTitle" xml:space="preserve"><value>Einige Apps nicht mehr mit Windows starten?</value></data>
+  <data name="Wizard_StartupText" xml:space="preserve"><value>Wählen Sie die Apps aus, die Sie nicht täglich nutzen</value></data>
+  <data name="Wizard_Disable" xml:space="preserve"><value>Ausgewählte deaktivieren</value></data>
+  <data name="Wizard_Skip" xml:space="preserve"><value>Überspringen</value></data>
+  <data name="Wizard_DoneTitle" xml:space="preserve"><value>Alles erledigt</value></data>
+  <data name="Wizard_DoneText" xml:space="preserve"><value>{0} bereinigt, {1} Autostart-Apps deaktiviert</value></data>
+  <data name="Wizard_DoneNothing" xml:space="preserve"><value>Sie haben alle Schritte übersprungen. Es wurde nichts geändert.</value></data>
+  <data name="Wizard_Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="Wizard_Home" xml:space="preserve"><value>Zur Startseite</value></data>
+  <data name="Wizard_Entry" xml:space="preserve"><value>Schritt für Schritt führen</value></data>
+  <data name="Confirm_Title" xml:space="preserve"><value>Bitte bestätigen</value></data>
+  <data name="Confirm_Summary" xml:space="preserve"><value>{0} Elemente, {1}</value></data>
+  <data name="Confirm_Network" xml:space="preserve"><value>Einige Elemente müssen später erneut heruntergeladen werden.</value></data>
+  <data name="Confirm_Ok" xml:space="preserve"><value>Bestätigen</value></data>
+  <data name="Confirm_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Result_Title" xml:space="preserve"><value>Abgeschlossen (Simulation)</value></data>
+  <data name="Result_Text" xml:space="preserve"><value>{0} Elemente, insgesamt {1}</value></data>
+  <data name="Result_Note" xml:space="preserve"><value>Dieser Prototyp verwendet Beispieldaten. Es wurde nichts gelöscht oder geändert.</value></data>
+  <data name="Result_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Palette_Open" xml:space="preserve"><value>Befehlszentrale</value></data>
+  <data name="Palette_Hint" xml:space="preserve"><value>Seitennamen oder „20 GB freigeben“ eingeben</value></data>
+  
+  <data name="Palette_Page" xml:space="preserve"><value>Seite öffnen</value></data>
+  <data name="Palette_Empty" xml:space="preserve"><value>Keine Treffer</value></data>
+  <data name="Home_SetTarget" xml:space="preserve"><value>Speicherziel festlegen</value></data>
+  <data name="Settings_LargeText" xml:space="preserve"><value>Größerer Text (klassische Oberfläche)</value></data>
+  <data name="Settings_Effects" xml:space="preserve">
+    <value>Animationen und Glaseffekte</value>
+  </data>
+  <data name="Confirm_PlanId" xml:space="preserve"><value>Plan {0}</value></data>
+  <data name="Impact_crashdumps" xml:space="preserve"><value>Vergangene Absturzberichte können nicht mehr geprüft werden</value></data>
+  <data name="Item_crashdumps" xml:space="preserve"><value>Absturzabbilder</value></data>
+  <data name="Palette_Plans" xml:space="preserve"><value>Zwei Pläne vergleichen, um {0} freizugeben</value></data>
+  <data name="Palette_PlansNote" xml:space="preserve"><value>Konservativ {0}, ausgewogen bis zu {1}</value></data>
+  <data name="Plans_InvalidTarget" xml:space="preserve"><value>Geben Sie eine Zahl über 0 bis 100000 ein</value></data>
+  <data name="Report_LeftoverAdminNote" xml:space="preserve"><value>Die App ist bereits deinstalliert. Erfordert Administratorrechte und ist daher nicht vorausgewählt.</value></data>
+  <data name="Nav_Security" xml:space="preserve">
+    <value>Sicherheit</value>
+  </data>
+  <data name="Title_Security" xml:space="preserve">
+    <value>Sicherheitscockpit</value>
+  </data>
+  <data name="Classic_RealNote" xml:space="preserve">
+    <value>Diese Seite zeigt diesen PC. Es wird nichts geändert.</value>
+  </data>
+  <data name="Cockpit_Reading" xml:space="preserve">
+    <value>Wird geprüft…</value>
+  </data>
+  <data name="Cockpit_Refresh" xml:space="preserve">
+    <value>Erneut prüfen</value>
+  </data>
+  <data name="Cockpit_CheckedAt" xml:space="preserve">
+    <value>Geprüft um {0}</value>
+  </data>
+  <data name="Cockpit_Problems" xml:space="preserve">
+    <value>Zu prüfende Elemente: {0}</value>
+  </data>
+  <data name="Cockpit_Fine" xml:space="preserve">
+    <value>Keine Probleme bei den gelesenen Elementen gefunden</value>
+  </data>
+  <data name="Cockpit_Unknown" xml:space="preserve">
+    <value>(nicht lesbar: {0})</value>
+  </data>
+  <data name="Cockpit_Unreadable" xml:space="preserve">
+    <value>Schutzstatus konnte nicht gelesen werden</value>
+  </data>
+  <data name="Cockpit_Open" xml:space="preserve">
+    <value>Windows-Einstellungen öffnen</value>
+  </data>
+  <data name="Cockpit_OpenFailed" xml:space="preserve">
+    <value>Windows konnte diese Einstellungsseite nicht öffnen</value>
+  </data>
+  <data name="Cockpit_Threats" xml:space="preserve">
+    <value>Defender-Funde in den letzten 30 Tagen</value>
+  </data>
+  <data name="Cockpit_NoThreats" xml:space="preserve">
+    <value>Keine Einträge</value>
+  </data>
+  <data name="Cockpit_ThreatsUnknown" xml:space="preserve">
+    <value>Einträge konnten nicht gelesen werden</value>
+  </data>
+  <data name="Meter_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Meter_Memory" xml:space="preserve">
+    <value>Arbeitsspeicher</value>
+  </data>
+  <data name="Meter_Disk" xml:space="preserve">
+    <value>Systemlaufwerk</value>
+  </data>
+  <data name="Meter_Network" xml:space="preserve">
+    <value>Netzwerk</value>
+  </data>
+  <data name="State_Good" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="State_Attention" xml:space="preserve">
+    <value>Empfohlen</value>
+  </data>
+  <data name="State_Risk" xml:space="preserve">
+    <value>Gefährdet</value>
+  </data>
+  <data name="State_Info" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="State_Unknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+  <data name="State_NotApplicable" xml:space="preserve">
+    <value>Nicht zutreffend</value>
+  </data>
+  <data name="Check_antivirus" xml:space="preserve">
+    <value>Virenschutz</value>
+  </data>
+  <data name="Check_signatures" xml:space="preserve">
+    <value>Virendefinitionen</value>
+  </data>
+  <data name="Check_firewall" xml:space="preserve">
+    <value>Firewall</value>
+  </data>
+  <data name="Check_pua" xml:space="preserve">
+    <value>Blockierung unerwünschter Apps</value>
+  </data>
+  <data name="Check_smartscreen" xml:space="preserve">
+    <value>SmartScreen</value>
+  </data>
+  <data name="Check_uac" xml:space="preserve">
+    <value>Benutzerkontensteuerung</value>
+  </data>
+  <data name="Check_updates" xml:space="preserve">
+    <value>Windows-Updates</value>
+  </data>
+  <data name="Check_tamper" xml:space="preserve">
+    <value>Manipulationsschutz</value>
+  </data>
+  <data name="Check_secureboot" xml:space="preserve">
+    <value>Sicherer Start</value>
+  </data>
+  <data name="Check_remotedesktop" xml:space="preserve">
+    <value>Remotedesktop</value>
+  </data>
+  <data name="Check_network" xml:space="preserve">
+    <value>Netzwerkschutz</value>
+  </data>
+  <data name="Check_folders" xml:space="preserve">
+    <value>Geschützte Ordner</value>
+  </data>
+  <data name="Detail_unknown" xml:space="preserve">
+    <value>Windows hat dies nicht gemeldet. Möglicherweise sind Administratorrechte nötig.</value>
+  </data>
+  <data name="Detail_other_antivirus" xml:space="preserve">
+    <value>{0} schützt diesen PC, daher gilt diese Defender-Einstellung nicht.</value>
+  </data>
+  <data name="Detail_antivirus_on" xml:space="preserve">
+    <value>{0} wird ausgeführt.</value>
+  </data>
+  <data name="Detail_antivirus_healthy" xml:space="preserve">
+    <value>Windows meldet einen aktiven Virenschutz.</value>
+  </data>
+  <data name="Detail_antivirus_off" xml:space="preserve">
+    <value>Es läuft kein Virenschutz.</value>
+  </data>
+  <data name="Detail_antivirus_realtime_off" xml:space="preserve">
+    <value>Der Echtzeitschutz von Defender ist deaktiviert.</value>
+  </data>
+  <data name="Detail_signatures_days" xml:space="preserve">
+    <value>Tage seit dem letzten Update: {0}</value>
+  </data>
+  <data name="Detail_signatures_current" xml:space="preserve">
+    <value>Der Virenschutz meldet aktuelle Definitionen.</value>
+  </data>
+  <data name="Detail_signatures_old" xml:space="preserve">
+    <value>Der Virenschutz meldet veraltete Definitionen.</value>
+  </data>
+  <data name="Detail_firewall_on" xml:space="preserve">
+    <value>Windows meldet eine aktive Firewall.</value>
+  </data>
+  <data name="Detail_firewall_off" xml:space="preserve">
+    <value>Die Firewall ist deaktiviert oder hat ein Problem.</value>
+  </data>
+  <data name="Detail_pua_on" xml:space="preserve">
+    <value>Gebündelte und unerwünschte Software wird blockiert.</value>
+  </data>
+  <data name="Detail_pua_audit" xml:space="preserve">
+    <value>Unerwünschte Software wird nur protokolliert, nicht blockiert.</value>
+  </data>
+  <data name="Detail_pua_off" xml:space="preserve">
+    <value>Unerwünschte Software wird nicht blockiert.</value>
+  </data>
+  <data name="Detail_smartscreen_on" xml:space="preserve">
+    <value>Heruntergeladene Programme werden vor dem Start geprüft.</value>
+  </data>
+  <data name="Detail_smartscreen_off" xml:space="preserve">
+    <value>Heruntergeladene Programme werden nicht geprüft.</value>
+  </data>
+  <data name="Detail_uac_on" xml:space="preserve">
+    <value>Windows fragt nach, bevor Programme das System ändern.</value>
+  </data>
+  <data name="Detail_uac_off" xml:space="preserve">
+    <value>Programme können das System ohne Rückfrage ändern.</value>
+  </data>
+  <data name="Detail_updates_days" xml:space="preserve">
+    <value>Tage seit dem letzten Update: {0}</value>
+  </data>
+  <data name="Detail_tamper_on" xml:space="preserve">
+    <value>Andere Programme können Defender nicht deaktivieren.</value>
+  </data>
+  <data name="Detail_tamper_off" xml:space="preserve">
+    <value>Andere Programme können Defender möglicherweise deaktivieren.</value>
+  </data>
+  <data name="Detail_secureboot_on" xml:space="preserve">
+    <value>Der PC startet nur signierte Startsoftware.</value>
+  </data>
+  <data name="Detail_secureboot_off" xml:space="preserve">
+    <value>Sicherer Start ist aus. Änderung in den Firmware-Einstellungen.</value>
+  </data>
+  <data name="Detail_remotedesktop_on" xml:space="preserve">
+    <value>Andere können sich übers Netzwerk anmelden. Deaktivieren, wenn ungenutzt.</value>
+  </data>
+  <data name="Detail_remotedesktop_off" xml:space="preserve">
+    <value>Remote-Anmeldung ist deaktiviert.</value>
+  </data>
+  <data name="Detail_network_on" xml:space="preserve">
+    <value>Verbindungen zu gefährlichen Websites werden blockiert.</value>
+  </data>
+  <data name="Detail_network_off" xml:space="preserve">
+    <value>Standardmäßig aus. Kann normale Verbindungen blockieren.</value>
+  </data>
+  <data name="Detail_folders_on" xml:space="preserve">
+    <value>Nicht vertrauenswürdige Programme können Ihre Dokumente nicht ändern.</value>
+  </data>
+  <data name="Detail_folders_off" xml:space="preserve">
+    <value>Standardmäßig aus. Kann manche Programme beim Speichern hindern.</value>
+  </data>
+  <data name="Cockpit_Others" xml:space="preserve">
+    <value>Weitere Prüfungen</value>
+  </data>
+  <data name="Detail_signatures_today" xml:space="preserve">
+    <value>Heute aktualisiert</value>
+  </data>
+  <data name="Detail_updates_today" xml:space="preserve">
+    <value>Heute wurde ein Update installiert</value>
+  </data>
+  <data name="Startup_Off" xml:space="preserve">
+    <value>Beim Start deaktivieren: {0}</value>
+  </data>
+  <data name="App_sync" xml:space="preserve">
+    <value>Cloud-Synchronisierung</value>
+  </data>
+  <data name="App_music" xml:space="preserve">
+    <value>Musikplayer</value>
+  </data>
+  <data name="App_games" xml:space="preserve">
+    <value>Spiele-Launcher</value>
+  </data>
+  <data name="App_chat" xml:space="preserve">
+    <value>Chat-App</value>
+  </data>
+  <data name="App_browser" xml:space="preserve">
+    <value>Webbrowser</value>
+  </data>
+  <data name="App_input" xml:space="preserve">
+    <value>Eingabemethode</value>
+  </data>
+  <data name="App_audio" xml:space="preserve">
+    <value>Audiokonsole</value>
+  </data>
+  <data name="App_touchpad" xml:space="preserve">
+    <value>Touchpad-Treiber</value>
+  </data>
+  <data name="App_graphics" xml:space="preserve">
+    <value>Grafiktreiber</value>
+  </data>
+  <data name="App_password" xml:space="preserve">
+    <value>Passwortmanager</value>
+  </data>
+  <data name="App_vpn" xml:space="preserve">
+    <value>VPN-Client</value>
+  </data>
+  <data name="App_backup" xml:space="preserve">
+    <value>Dateisicherung</value>
+  </data>
+  <data name="App_notes" xml:space="preserve">
+    <value>Kurznotizen</value>
+  </data>
+  <data name="App_clipboard" xml:space="preserve">
+    <value>Zwischenablage-Tool</value>
+  </data>
+  <data name="App_printer" xml:space="preserve">
+    <value>Druckerüberwachung</value>
+  </data>
+  <data name="App_video" xml:space="preserve">
+    <value>Videoeditor</value>
+  </data>
+  <data name="App_editor" xml:space="preserve">
+    <value>Code-Editor</value>
+  </data>
+  <data name="App_office" xml:space="preserve">
+    <value>Office-Suite</value>
+  </data>
+  <data name="App_photo" xml:space="preserve">
+    <value>Bildbearbeitung</value>
+  </data>
+  <data name="Weather_Clear" xml:space="preserve">
+    <value>Klar</value>
+  </data>
+  <data name="Weather_Fair" xml:space="preserve">
+    <value>Meist klar</value>
+  </data>
+  <data name="Weather_Overcast" xml:space="preserve">
+    <value>Bedeckt</value>
+  </data>
+  <data name="Weather_Label" xml:space="preserve">
+    <value>PC-Wetter heute</value>
+  </data>
+  <data name="Weather_Explain" xml:space="preserve">
+    <value>Je höher die Sonne, desto besser der Zustand Ihres PCs. 100 entspricht Mittag.</value>
+  </data>
+  <data name="Score_Name" xml:space="preserve">
+    <value>Zustandswert {0} von 100</value>
+  </data>
+  <data name="Home_Greeting" xml:space="preserve">
+    <value>Ihr PC heute</value>
+  </data>
+  <data name="Home_Disk" xml:space="preserve">
+    <value>Laufwerk C:</value>
+  </data>
+  <data name="Home_Overview" xml:space="preserve">
+    <value>Übersicht</value>
+  </data>
+  <data name="Sub_Security" xml:space="preserve">
+    <value>Von diesem PC gelesen. Es wird nichts geändert.</value>
+  </data>
+  <data name="Sub_Cleanup" xml:space="preserve">
+    <value>Jedes Element zeigt Speicherort, Grund und Folgen der Bereinigung.</value>
+  </data>
+  <data name="Sub_Plans" xml:space="preserve">
+    <value>Zwei Wege zu Ihrem Ziel. Erst nach Ihrer Freigabe passiert etwas.</value>
+  </data>
+  <data name="Sub_Boost" xml:space="preserve">
+    <value>Ungenutzte Hintergrund-Apps schließen. Sie starten wieder, wenn Sie sie öffnen.</value>
+  </data>
+  <data name="Sub_Startup" xml:space="preserve">
+    <value>Weniger Apps bei der Anmeldung, schnellerer Start. Alles ist umkehrbar.</value>
+  </data>
+  <data name="Sub_Uninstall" xml:space="preserve">
+    <value>Startet das eigene Deinstallationsprogramm und sucht danach nach Resten.</value>
+  </data>
+  <data name="Sub_Leftovers" xml:space="preserve">
+    <value>Reste deinstallierter Software samt Nachweis für jedes Element.</value>
+  </data>
+  <data name="Sub_History" xml:space="preserve">
+    <value>Alle Aktionen von openPCManager und was noch rückgängig gemacht werden kann.</value>
+  </data>
+  <data name="Sub_Settings" xml:space="preserve">
+    <value>Aussehen und Sprache von openPCManager.</value>
+  </data>
+  <data name="Boost_Memory" xml:space="preserve">
+    <value>{0} Arbeitsspeicher</value>
+  </data>
+  <data name="Boost_Cpu" xml:space="preserve">
+    <value>{0}% CPU</value>
+  </data>
+  <data name="Tick_None" xml:space="preserve">
+    <value>Erst Elemente wählen</value>
+  </data>
+  <data name="Boost_Close" xml:space="preserve">
+    <value>{0} ausgewählte schließen</value>
+  </data>
+  <data name="Boost_Note" xml:space="preserve">
+    <value>Apps werden regulär beendet, damit sie vorher speichern können. Nichts wird erzwungen.</value>
+  </data>
+  <data name="Boost_Total" xml:space="preserve">
+    <value>Arbeitsspeicher von {0} Hintergrund-Apps</value>
+  </data>
+  <data name="Startup_Suggested" xml:space="preserve">
+    <value>Deaktivierung empfohlen</value>
+  </data>
+  <data name="Startup_Keep" xml:space="preserve">
+    <value>Aktiv lassen</value>
+  </data>
+  <data name="Startup_Disable" xml:space="preserve">
+    <value>{0} ausgewählte deaktivieren</value>
+  </data>
+  <data name="StartupImpact_High" xml:space="preserve">
+    <value>Hohe Auswirkung</value>
+  </data>
+  <data name="StartupImpact_Medium" xml:space="preserve">
+    <value>Mittlere Auswirkung</value>
+  </data>
+  <data name="StartupImpact_Low" xml:space="preserve">
+    <value>Geringe Auswirkung</value>
+  </data>
+  <data name="StartupSource_Registry" xml:space="preserve">
+    <value>Registrierung</value>
+  </data>
+  <data name="StartupSource_Folder" xml:space="preserve">
+    <value>Autostart-Ordner</value>
+  </data>
+  <data name="StartupSource_Task" xml:space="preserve">
+    <value>Geplante Aufgabe, erfordert Administratorrechte</value>
+  </data>
+  <data name="Uninstall_Search" xml:space="preserve">
+    <value>Apps suchen</value>
+  </data>
+  <data name="Uninstall_Action" xml:space="preserve">
+    <value>Deinstallieren</value>
+  </data>
+  <data name="Uninstall_Unused" xml:space="preserve">
+    <value>Seit {0} Tagen nicht geöffnet</value>
+  </data>
+  <data name="Uninstall_Recent" xml:space="preserve">
+    <value>Kürzlich verwendet</value>
+  </data>
+  <data name="Uninstall_Store" xml:space="preserve">
+    <value>Microsoft Store</value>
+  </data>
+  <data name="Uninstall_Desktop" xml:space="preserve">
+    <value>Desktop-App</value>
+  </data>
+  <data name="Uninstall_Matches" xml:space="preserve">
+    <value>{0} von {1} aufgeführten Apps passen</value>
+  </data>
+  <data name="Uninstall_Count" xml:space="preserve">
+    <value>{0} größte von {1} Apps angezeigt</value>
+  </data>
+  <data name="Leftovers_Remove" xml:space="preserve">
+    <value>{0} ausgewählte entfernen</value>
+  </data>
+  <data name="Leftovers_Location" xml:space="preserve">
+    <value>Gefunden unter</value>
+  </data>
+  <data name="Leftovers_Missing" xml:space="preserve">
+    <value>Verweist auf ein Programm, das nicht mehr existiert</value>
+  </data>
+  <data name="Leftovers_Backup" xml:space="preserve">
+    <value>Vor dem Entfernen gesichert, 30 Tage wiederherstellbar</value>
+  </data>
+  <data name="Leftovers_Admin" xml:space="preserve">
+    <value>Erfordert Administratorrechte</value>
+  </data>
+  <data name="History_Today" xml:space="preserve">
+    <value>Heute</value>
+  </data>
+  <data name="History_Restore" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="History_Left" xml:space="preserve">
+    <value>Noch {0} Tage rückgängig machbar</value>
+  </data>
+  <data name="History_Final" xml:space="preserve">
+    <value>Kann nicht rückgängig gemacht werden</value>
+  </data>
+  <data name="History_Items" xml:space="preserve">
+    <value>{0} Elemente</value>
+  </data>
+  <data name="History_startup" xml:space="preserve">
+    <value>Autostart-Apps deaktiviert</value>
+  </data>
+  <data name="History_cache" xml:space="preserve">
+    <value>Caches und temporäre Dateien bereinigt</value>
+  </data>
+  <data name="History_leftover" xml:space="preserve">
+    <value>Reste entfernt</value>
+  </data>
+  <data name="History_dumps" xml:space="preserve">
+    <value>Absturzabbilder in Quarantäne verschoben</value>
+  </data>
+  <data name="History_uninstall" xml:space="preserve">
+    <value>App deinstalliert</value>
+  </data>
+  <data name="Confirm_SummaryPlain" xml:space="preserve">
+    <value>Elemente: {0}</value>
+  </data>
+  <data name="Result_TextPlain" xml:space="preserve">
+    <value>Elemente: {0}</value>
+  </data>
+  <data name="Confirm_Subtitle" xml:space="preserve">
+    <value>Dies sind alle geplanten Aktionen.</value>
+  </data>
+  <data name="Settings_InterfaceNote" xml:space="preserve">
+    <value>Einfach zeigt mehr Details. Klassisch nutzt große Symbole und eine Hauptschaltfläche.</value>
+  </data>
+  <data name="Settings_ThemeNote" xml:space="preserve">
+    <value>Das dunkle Design zeigt dieselbe Landschaft bei Nacht.</value>
+  </data>
+  <data name="Settings_LanguageNote" xml:space="preserve">
+    <value>Gilt sofort. Kein Neustart erforderlich.</value>
+  </data>
+  <data name="Settings_LargeTextNote" xml:space="preserve">
+    <value>Vergrößert die gesamte klassische Oberfläche um 15 %.</value>
+  </data>
+  <data name="Settings_EffectsNote" xml:space="preserve">
+    <value>Windows-Einstellungen für Animation, Transparenz und Kontrast haben immer Vorrang.</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>Kostenlos und Open Source unter GPL-3.0. Keine Werbung, kein Konto, keine Datensammlung.</value>
+  </data>
+  <data name="Work_Selected" xml:space="preserve">
+    <value>{0} ausgewählt</value>
+  </data>
+  <data name="Work_Items" xml:space="preserve">
+    <value>{0} Elemente</value>
+  </data>
+  <data name="Group_Low" xml:space="preserve">
+    <value>Sicher bereinigbar</value>
+  </data>
+  <data name="Group_Review" xml:space="preserve">
+    <value>Vor dem Bereinigen prüfen</value>
+  </data>
+  <data name="Group_Protected" xml:space="preserve">
+    <value>Niemals bereinigt</value>
+  </data>
+  <data name="Palette_Keys" xml:space="preserve">
+    <value>↑↓ wählen    Eingabe öffnen    Esc schließen</value>
+  </data>
+  <data name="Plans_Goal" xml:space="preserve">
+    <value>Ziel {0}</value>
+  </data>
+  <data name="Meter_LastMinute" xml:space="preserve">
+    <value>Letzte 60 Sekunden</value>
+  </data>
+  <data name="Cockpit_Counts" xml:space="preserve">
+    <value>{0} von {1} Prüfungen in Ordnung</value>
+  </data>
+  <data name="Scan_Title" xml:space="preserve"><value>Diesen PC scannen</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>Sucht nach temporären Dateien, Browser-Caches, Entwickler-Caches und Absturzabbildern dieses Benutzers. Es wird nur gelesen: Gefundene Dateien werden nicht gelöscht oder geändert. Das Ergebnis bleibt auf diesem PC und wird beim nächsten Öffnen oder Scan nach 7 Tagen entfernt.</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>Scannt</value></data>
+  <data name="Scan_Looking" xml:space="preserve"><value>Prüft {0} · bisher {1} Dateien</value></data>
+  <data name="Scan_Nothing" xml:space="preserve"><value>Nichts zu bereinigen</value></data>
+  <data name="Scan_NothingNote" xml:space="preserve"><value>In den geprüften Orten gibt es keine passenden Dateien.</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>Scan nicht abgeschlossen</value></data>
+  <data name="Scan_FailedNote" xml:space="preserve"><value>Lesen der Dateien fehlgeschlagen. Es wurde nichts geändert.</value></data>
+  <data name="Scan_Start" xml:space="preserve"><value>Scan starten</value></data>
+  <data name="Scan_Again" xml:space="preserve"><value>Erneut scannen</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>Scan abgebrochen – Ergebnis ist unvollständig.</value></data>
+  <data name="Scan_Partial" xml:space="preserve"><value>Einige Orte konnten nicht gelesen werden – Ergebnis ist unvollständig.</value></data>
+  <data name="Scan_Status" xml:space="preserve"><value>Gescannt um {0} · {1} Dateien</value></data>
+  <data name="Scan_Skipped" xml:space="preserve"><value>{0} Orte übersprungen</value></data>
+  <data name="Report_Files" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="Report_Location" xml:space="preserve"><value>{0}  ·  {1} Dateien</value></data>
+  <data name="Report_CleanupSubtitle" xml:space="preserve"><value>Auf diesem PC gefunden. Dieser Build zeigt den Umfang einer Bereinigung, kann aber noch nicht löschen.</value></data>
+  <data name="Report_Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>Bereinigungsvorschau</value></data>
+  <data name="Preview_Subtitle" xml:space="preserve"><value>Was eine Bereinigung umfassen würde</value></data>
+  <data name="Preview_Note" xml:space="preserve"><value>Dieser Build liest nur. Es wurden und werden keine Dateien gelöscht.</value></data>
+  <data name="Palette_PlansNeedScan" xml:space="preserve"><value>Erst scannen, um echte Werte zu sehen</value></data>
+  <data name="Unit_Mb" xml:space="preserve"><value>{0:0} MB</value></data>
+  <data name="Unit_Kb" xml:space="preserve"><value>{0:0} KB</value></data>
+  <data name="Item_windows.temp" xml:space="preserve"><value>Temporäre Dateien</value></data>
+  <data name="Impact_windows.temp" xml:space="preserve"><value>Nur Dateien älter als einen Tag. Programme erstellen bei Bedarf neue.</value></data>
+  <data name="Item_browser.edge.cache" xml:space="preserve"><value>Edge-Cache</value></data>
+  <data name="Impact_browser.edge.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Sie bleiben angemeldet.</value></data>
+  <data name="Item_browser.chrome.cache" xml:space="preserve"><value>Chrome-Cache</value></data>
+  <data name="Impact_browser.chrome.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Sie bleiben angemeldet.</value></data>
+  <data name="Item_windows.thumbnails" xml:space="preserve"><value>Miniaturansichtscache</value></data>
+  <data name="Impact_windows.thumbnails" xml:space="preserve"><value>Ordnervorschauen werden neu gezeichnet.</value></data>
+  <data name="Item_windows.crashdumps" xml:space="preserve"><value>Absturzabbilder</value></data>
+  <data name="Impact_windows.crashdumps" xml:space="preserve"><value>Vergangene Abstürze können nicht mehr untersucht werden.</value></data>
+  <data name="Item_dev.npm.cache" xml:space="preserve"><value>npm-Cache</value></data>
+  <data name="Impact_dev.npm.cache" xml:space="preserve"><value>Die nächste Installation lädt Pakete erneut herunter.</value></data>
+  <data name="Item_dev.gradle.cache" xml:space="preserve"><value>Gradle-Cache</value></data>
+  <data name="Impact_dev.gradle.cache" xml:space="preserve"><value>Der nächste Build lädt Abhängigkeiten erneut herunter.</value></data>
+  <data name="Item_dev.nuget.packages" xml:space="preserve"><value>NuGet-Pakete</value></data>
+  <data name="Impact_dev.nuget.packages" xml:space="preserve"><value>Die nächste Wiederherstellung lädt Pakete erneut herunter.</value></data>
+  <data name="Plan_Open" xml:space="preserve"><value>pcctl-Plan öffnen…</value></data>
+  <data name="Plan_Files" xml:space="preserve"><value>Plandateien (.json)</value></data>
+  <data name="Plan_AllFiles" xml:space="preserve"><value>Alle Dateien</value></data>
+  <data name="Plan_Reading" xml:space="preserve"><value>Plan wird gelesen…</value></data>
+  <data name="Plan_NotAPlan" xml:space="preserve"><value>Diese Datei konnte nicht als pcctl-Plan gelesen werden.</value></data>
+  <data name="Plan_ScanGone" xml:space="preserve"><value>Der zugehörige Scan existiert auf diesem PC nicht mehr oder ist älter als 7 Tage. Erneut scannen und neuen Plan erstellen.</value></data>
+  <data name="Plan_Mismatch" xml:space="preserve"><value>Der Plan passt nicht zum angegebenen Scan und wurde nicht geöffnet.</value></data>
+  <data name="Plan_Empty" xml:space="preserve"><value>Der Plan ist leer.</value></data>
+  <data name="Preview_FromFile" xml:space="preserve"><value>Aus einer Plandatei. Elemente und Größen stammen erneut vom Scan auf diesem PC. Dieser Build löscht nichts.</value></data>
+  <data name="Scan_Incomplete" xml:space="preserve"><value>Nicht alles wurde gescannt</value></data>
+  <data name="Work_NotSaved" xml:space="preserve"><value>Dieser Scan konnte nicht gespeichert werden; die Befehlszeile kann ihn nicht lesen.</value></data>
+  <data name="Plan_Busy" xml:space="preserve"><value>Beim Lesen des Plans wurde ein anderer Dialog geöffnet. Schließen Sie ihn und öffnen Sie die Datei erneut.</value></data>
+  <data name="Item_windows.shadercache" xml:space="preserve"><value>DirectX-Shadercache</value></data>
+  <data name="Impact_windows.shadercache" xml:space="preserve"><value>Spiele und Grafikprogramme erstellen ihn neu; der erste Start kann langsamer sein.</value></data>
+  <data name="Item_gpu.nvidia.cache" xml:space="preserve"><value>NVIDIA-Shadercache</value></data>
+  <data name="Impact_gpu.nvidia.cache" xml:space="preserve"><value>Der Treiber erstellt ihn neu; ein Spiel kann beim ersten Mal ruckeln.</value></data>
+  <data name="Item_browser.firefox.cache" xml:space="preserve"><value>Firefox-Cache</value></data>
+  <data name="Impact_browser.firefox.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Sie bleiben angemeldet.</value></data>
+  <data name="Item_app.discord.cache" xml:space="preserve"><value>Discord-Cache und -Protokolle</value></data>
+  <data name="Impact_app.discord.cache" xml:space="preserve"><value>Bilder werden beim Ansehen erneut geladen.</value></data>
+  <data name="Item_app.slack.cache" xml:space="preserve"><value>Slack-Cache und -Protokolle</value></data>
+  <data name="Impact_app.slack.cache" xml:space="preserve"><value>Bilder werden beim Ansehen erneut geladen.</value></data>
+  <data name="Item_app.teams.cache" xml:space="preserve"><value>Teams-Cache und -Protokolle</value></data>
+  <data name="Impact_app.teams.cache" xml:space="preserve"><value>Teams zuerst schließen. Der nächste Start dauert etwas länger.</value></data>
+  <data name="Item_app.wechat.logs" xml:space="preserve"><value>WeChat-Protokolle</value></data>
+  <data name="Impact_app.wechat.logs" xml:space="preserve"><value>Nur Protokolle. Chats und empfangene Dateien sind nicht enthalten.</value></data>
+  <data name="Item_app.wxwork.logs" xml:space="preserve"><value>WeCom-Protokolle</value></data>
+  <data name="Impact_app.wxwork.logs" xml:space="preserve"><value>Nur Protokolle. Chats und empfangene Dateien sind nicht enthalten.</value></data>
+  <data name="Item_dev.vscode.cache" xml:space="preserve"><value>VS Code-Cache</value></data>
+  <data name="Impact_dev.vscode.cache" xml:space="preserve"><value>VS Code zuerst schließen. Einstellungen, Erweiterungen und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_dev.cursor.cache" xml:space="preserve"><value>Cursor-Cache</value></data>
+  <data name="Impact_dev.cursor.cache" xml:space="preserve"><value>Cursor zuerst schließen. Einstellungen und Erweiterungen bleiben erhalten.</value></data>
+  <data name="Item_dev.jetbrains.logs" xml:space="preserve"><value>JetBrains IDE-Protokolle</value></data>
+  <data name="Impact_dev.jetbrains.logs" xml:space="preserve"><value>Nur Protokolle; behalten Sie diese, wenn Sie ein Problem melden möchten.</value></data>
+  <data name="Item_dev.pip.cache" xml:space="preserve"><value>pip-Cache</value></data>
+  <data name="Impact_dev.pip.cache" xml:space="preserve"><value>Pakete werden bei der nächsten Installation erneut heruntergeladen.</value></data>
+  <data name="Item_dev.yarn.cache" xml:space="preserve"><value>Yarn-Cache</value></data>
+  <data name="Impact_dev.yarn.cache" xml:space="preserve"><value>Pakete werden bei der nächsten Installation erneut heruntergeladen.</value></data>
+  <data name="Item_dev.pnpm.store" xml:space="preserve"><value>pnpm-Store</value></data>
+  <data name="Impact_dev.pnpm.store" xml:space="preserve"><value>Projekte behalten ihre Dateien; neue Installationen laden erneut herunter.</value></data>
+  <data name="Item_dev.cargo.cache" xml:space="preserve"><value>Cargo-Downloadcache</value></data>
+  <data name="Impact_dev.cargo.cache" xml:space="preserve"><value>Crates und Git-Abhängigkeiten werden beim nächsten Build erneut abgerufen.</value></data>
+  <data name="Item_dev.go.cache" xml:space="preserve"><value>Go-Buildcache</value></data>
+  <data name="Impact_dev.go.cache" xml:space="preserve"><value>Der nächste Build kompiliert alles neu; kein Download nötig.</value></data>
+  <data name="Item_dev.electron.cache" xml:space="preserve"><value>Electron-Downloadcache</value></data>
+  <data name="Impact_dev.electron.cache" xml:space="preserve"><value>Wird erneut heruntergeladen, wenn ein Projekt es wieder benötigt.</value></data>
+  <data name="Item_dev.bun.cache" xml:space="preserve"><value>Bun-Cache</value></data>
+  <data name="Impact_dev.bun.cache" xml:space="preserve"><value>Pakete werden bei der nächsten Installation erneut heruntergeladen.</value></data>
+  <data name="Item_dev.deno.cache" xml:space="preserve"><value>Deno-Cache</value></data>
+  <data name="Impact_dev.deno.cache" xml:space="preserve"><value>Module werden beim nächsten Ausführen erneut heruntergeladen.</value></data>
+  <data name="Work_Clean" xml:space="preserve"><value>{0} bereinigen</value></data>
+  <data name="Report_Clean" xml:space="preserve"><value>Ausgewählte bereinigen</value></data>
+  <data name="Plans_CleanConservative" xml:space="preserve"><value>Sichere Elemente bereinigen</value></data>
+  <data name="Plans_CleanBalanced" xml:space="preserve"><value>Gewählten Plan bereinigen</value></data>
+  <data name="Confirm_RealNote" xml:space="preserve"><value>Testordner-Modus: Dateien werden vor dem Löschen per Handle geprüft. Außerhalb des Testordners wird nichts berührt.</value></data>
+  <data name="Confirm_QuarantineNote" xml:space="preserve"><value>Enthält Elemente für die Quarantäne. Diese bleiben 30 Tage wiederherstellbar; Speicher wird erst beim Leeren der Quarantäne frei.</value></data>
+  <data name="Clean_RunningTitle" xml:space="preserve"><value>Bereinigung läuft</value></data>
+  <data name="Clean_RunningSubtitle" xml:space="preserve"><value>Ausgewählte Dateien werden geprüft und verarbeitet.</value></data>
+  <data name="Clean_Progress" xml:space="preserve"><value>{0} von {1} Dateien verarbeitet ({2})</value></data>
+  <data name="Clean_Cancel" xml:space="preserve"><value>Stoppen</value></data>
+  <data name="Clean_ResultTitle" xml:space="preserve"><value>Bereinigung abgeschlossen</value></data>
+  <data name="Clean_CancelledTitle" xml:space="preserve"><value>Bereinigung gestoppt</value></data>
+  <data name="Clean_ResultSummary" xml:space="preserve"><value>{0} Dateien verarbeitet, {1}</value></data>
+  <data name="Clean_DiskGain" xml:space="preserve"><value>Freier Speicher änderte sich um {0}.</value></data>
+  <data name="Clean_QuarantineSpaceNote" xml:space="preserve"><value>Dateien in Quarantäne bleiben 30 Tage auf dem Datenträger; Speicher wird erst beim Leeren frei.</value></data>
+  <data name="Clean_LineDone" xml:space="preserve"><value>{0} ({1} gelöscht)</value></data>
+  <data name="Clean_LineQuarantined" xml:space="preserve"><value>{0} ({1} in Quarantäne)</value></data>
+  <data name="Clean_SkippedCount" xml:space="preserve"><value>Übersprungen: {0} ({1})</value></data>
+  <data name="Clean_FailedCount" xml:space="preserve"><value>Fehlgeschlagen: {0} ({1})</value></data>
+  <data name="Clean_Expired" xml:space="preserve"><value>Diese Bestätigung ist abgelaufen oder passt nicht mehr zum Scan. Schließen Sie den Dialog und prüfen Sie die Liste erneut.</value></data>
+  <data name="CleanReason_None" xml:space="preserve"><value>Keine</value></data>
+  <data name="CleanReason_Link" xml:space="preserve"><value>Link oder Verzweigung</value></data>
+  <data name="CleanReason_CloudOnly" xml:space="preserve"><value>Cloud-Platzhalterdatei</value></data>
+  <data name="CleanReason_OutsideRule" xml:space="preserve"><value>Außerhalb der Regel</value></data>
+  <data name="CleanReason_TooNew" xml:space="preserve"><value>Zu kürzlich geändert</value></data>
+  <data name="CleanReason_Changed" xml:space="preserve"><value>Seit dem Scan geändert</value></data>
+  <data name="CleanReason_Vanished" xml:space="preserve"><value>Bereits entfernt</value></data>
+  <data name="CleanReason_InUse" xml:space="preserve"><value>In Verwendung</value></data>
+  <data name="CleanReason_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="CleanReason_ReadOnly" xml:space="preserve"><value>Schreibgeschützt</value></data>
+  <data name="CleanReason_HasExtraStreams" xml:space="preserve"><value>Zusätzliche NTFS-Datenströme</value></data>
+  <data name="CleanReason_QuarantineFailed" xml:space="preserve"><value>Quarantäne fehlgeschlagen</value></data>
+  <data name="CleanReason_InsufficientSpace" xml:space="preserve"><value>Nicht genug Speicherplatz</value></data>
+  <data name="CleanReason_ScopeBlocked" xml:space="preserve"><value>Außerhalb des erlaubten Bereichs</value></data>
+  <data name="CleanReason_Unreadable" xml:space="preserve"><value>Nicht lesbar</value></data>
+  <data name="CleanReason_Cancelled" xml:space="preserve"><value>Vor Abschluss gestoppt</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>Noch keine Bereinigungen aufgezeichnet.</value></data>
+  <data name="History_EmptyTitle" xml:space="preserve"><value>Noch keine Einträge</value></data>
+  <data name="History_QuarantineSize" xml:space="preserve"><value>{0} Elemente · {1} in Quarantäne</value></data>
+  <data name="History_QuarantineEmpty" xml:space="preserve"><value>Quarantäne ist leer</value></data>
+  <data name="History_QuarantineNote" xml:space="preserve"><value>Speicher wird erst beim Leeren frei. Elemente werden nach 30 Tagen automatisch entfernt.</value></data>
+  <data name="History_EmptyQuarantine" xml:space="preserve"><value>Quarantäne leeren</value></data>
+  <data name="History_QuarantineSection" xml:space="preserve"><value>Quarantäne</value></data>
+  <data name="History_OperationsSection" xml:space="preserve"><value>Vorgänge</value></data>
+  <data name="History_RealClean" xml:space="preserve"><value>Dateien bereinigt</value></data>
+  <data name="History_StatusCompleted" xml:space="preserve"><value>Abgeschlossen</value></data>
+  <data name="History_StatusCancelled" xml:space="preserve"><value>Gestoppt</value></data>
+  <data name="History_StatusInterrupted" xml:space="preserve"><value>Unterbrochen</value></data>
+  <data name="History_QuarantineItem" xml:space="preserve"><value>{0} (in Quarantäne)</value></data>
+  <data name="History_RestoreOk" xml:space="preserve"><value>Datei wiederhergestellt.</value></data>
+  <data name="History_RestoreExists" xml:space="preserve"><value>Am ursprünglichen Pfad existiert bereits eine Datei; nichts wurde überschrieben.</value></data>
+  <data name="History_RestoreFailed" xml:space="preserve"><value>Die Datei konnte nicht wiederhergestellt werden.</value></data>
+  <data name="History_Emptied" xml:space="preserve"><value>{0} Elemente aus Quarantäne geleert ({1}).</value></data>
+  <data name="History_NotStarted" xml:space="preserve"><value>{0} nicht gestartet</value></data>
+  <data name="Clean_FailedTitle" xml:space="preserve"><value>Bereinigung nicht abgeschlossen</value></data>
+  <data name="Clean_IoFailed" xml:space="preserve"><value>Ein Dateisystemfehler hat die Bereinigung gestoppt. Einige Dateien wurden eventuell verarbeitet; prüfen Sie den Verlauf.</value></data>
+  <data name="History_EmptyFailed" xml:space="preserve"><value>Ein Dateisystemfehler hat das Leeren unterbrochen. Einige Elemente sind eventuell noch in Quarantäne.</value></data>
+  <data name="History_EmptiedPartial" xml:space="preserve"><value>{0} Elemente geleert ({1}); {2} unverändert belassen.</value></data>
+  <data name="Report_CleanupTestSubtitle" xml:space="preserve"><value>Im Testordner gefunden. Nach Bestätigung erfolgt Löschen oder Quarantäne nur in diesem Ordner.</value></data>
+  <data name="Classic_TestCleanNote" xml:space="preserve"><value>Testordner-Modus: Änderungen laufen nach Bestätigung nur im Testordner.</value></data>
+  <data name="History_LoadFailed" xml:space="preserve"><value>Bereinigungsverlauf konnte nicht gelesen werden.</value></data>
+  <data name="History_QuarantineLoadFailed" xml:space="preserve"><value>Quarantäne-Ordner konnte nicht gelesen werden.</value></data>
+  <data name="History_Retry" xml:space="preserve"><value>Wiederholen</value></data>
+  <data name="Confirm_RealUserNote" xml:space="preserve"><value>Alpha-1-Modus (niedriges Risiko): Dateien werden vor dem Löschen per Handle geprüft. Nur risikoarme Caches, Protokolle und alte temporäre Dateien.</value></data>
+  <data name="Report_CleanupAlphaSubtitle" xml:space="preserve"><value>Von diesem PC. Alpha 1 erlaubt das Löschen risikoarmer Elemente nach Bestätigung; zu prüfende Elemente bleiben reine Vorschau.</value></data>
+  <data name="Classic_AlphaCleanNote" xml:space="preserve"><value>Alpha 1: risikoarme Elemente nach Bestätigung bereinigbar; zu prüfende bleiben reine Vorschau</value></data>
+  <data name="Preview_AlphaLowOnly" xml:space="preserve"><value>Alpha 1 erlaubt nur die Bereinigung risikoarmer Elemente. Dieser Plan enthält zu prüfende Elemente und wird schreibgeschützt angezeigt.</value></data>
+  <data name="History_RestoreConfirmNote" xml:space="preserve"><value>Stellt die Datei am ursprünglichen Pfad wieder her, ohne vorhandene Dateien zu überschreiben.</value></data>
+  <data name="History_Restoring" xml:space="preserve"><value>Datei wird wiederhergestellt...</value></data>
+  <data name="History_RestoreCancelled" xml:space="preserve"><value>Wiederherstellung abgebrochen. Die Datei bleibt sicher in Quarantäne.</value></data>
+  <data name="Boost_Processes" xml:space="preserve"><value>{0} Prozess(e)</value></data>
+  <data name="Boost_Empty" xml:space="preserve"><value>Keine speicherintensiven Hintergrund-Apps gefunden.</value></data>
+  <data name="Boost_ConfirmNote" xml:space="preserve"><value>Apps werden regulär beendet, damit sie zum Speichern auffordern können. Nichts wird erzwungen.</value></data>
+  <data name="Boost_Progress" xml:space="preserve"><value>Schließe {0} von {1} Prozessen…</value></data>
+  <data name="Boost_ResultSummary" xml:space="preserve"><value>{0} geschlossen, {1} laufen noch ({2})</value></data>
+  <data name="BoostStatus_Closed" xml:space="preserve"><value>Geschlossen</value></data>
+  <data name="BoostStatus_StillRunning" xml:space="preserve"><value>Läuft noch</value></data>
+  <data name="BoostStatus_AlreadyExited" xml:space="preserve"><value>Bereits beendet</value></data>
+  <data name="BoostStatus_Protected" xml:space="preserve"><value>Geschützt</value></data>
+  <data name="BoostStatus_Mismatch" xml:space="preserve"><value>Prozess geändert</value></data>
+  <data name="BoostStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="BoostStatus_Failed" xml:space="preserve"><value>Übersprungen</value></data>
+  <data name="Startup_EnabledUser" xml:space="preserve"><value>Autostart-Apps des aktuellen Benutzers (aktiv)</value></data>
+  <data name="Startup_DisabledSection" xml:space="preserve"><value>Deaktiviert (wiederherstellbar)</value></data>
+  <data name="Startup_ReadOnlySection" xml:space="preserve"><value>Geschützt oder systemweit (schreibgeschützt)</value></data>
+  <data name="Startup_ProtectedBadge" xml:space="preserve"><value>Geschützt</value></data>
+  <data name="Startup_AdminBadge" xml:space="preserve"><value>Admin (Installer)</value></data>
+  <data name="Startup_On" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="Startup_ConfirmDisableNote" xml:space="preserve"><value>Einträge werden über Windows-Einstellungen deaktiviert und zuvor gesichert. Nichts wird gelöscht und alles ist jederzeit wiederherstellbar.</value></data>
+  <data name="Startup_ConfirmEnableNote" xml:space="preserve"><value>Stellt jedes Element im vorherigen Autostart-Status wieder her.</value></data>
+  <data name="Startup_RestoreSummary" xml:space="preserve"><value>{0} Autostart-Element(e) wiederherstellen</value></data>
+  <data name="Startup_Applying" xml:space="preserve"><value>Autostart-Elemente werden aktualisiert…</value></data>
+  <data name="Startup_ResultSummary" xml:space="preserve"><value>{0} aktualisiert, {1} übersprungen, {2} fehlgeschlagen</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRun" xml:space="preserve"><value>Run-Registrierung (aktueller Benutzer)</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRunOnce" xml:space="preserve"><value>RunOnce-Registrierung (aktueller Benutzer)</value></data>
+  <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>Autostart-Ordner (aktueller Benutzer)</value></data>
+  <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>Geplante Aufgabe (aktueller Benutzer)</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>Systemweite Run-Registrierung</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun32" xml:space="preserve"><value>Systemweite 32-Bit-Run-Registrierung</value></data>
+  <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>Autostart-Ordner (alle Benutzer)</value></data>
+  <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>Systemweite geplante Aufgabe</value></data>
+  <data name="StartupStatus_Changed" xml:space="preserve"><value>Aktualisiert</value></data>
+  <data name="StartupStatus_Restored" xml:space="preserve"><value>Wiederhergestellt</value></data>
+  <data name="StartupStatus_AlreadyInState" xml:space="preserve"><value>Keine Änderung nötig</value></data>
+  <data name="StartupStatus_Protected" xml:space="preserve"><value>Geschützt</value></data>
+  <data name="StartupStatus_RequiresElevation" xml:space="preserve"><value>Erfordert Administrator</value></data>
+  <data name="StartupStatus_NotFound" xml:space="preserve"><value>Nicht gefunden</value></data>
+  <data name="StartupStatus_BackupFailed" xml:space="preserve"><value>Sicherung fehlgeschlagen</value></data>
+  <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>Prüfung fehlgeschlagen</value></data>
+  <data name="StartupStatus_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="Elevated_Banner" xml:space="preserve"><value>Wird als Administrator ausgeführt. Standardmodus wird empfohlen; Deinstallationsprogramme sind deaktiviert.</value></data>
+  <data name="Uninstall_ElevatedBlocked" xml:space="preserve"><value>Deinstallieren ist deaktiviert, während openPCManager als Administrator läuft. Bitte normal neu starten.</value></data>
+  <data name="Cockpit_EnablePua" xml:space="preserve"><value>PUA-Schutz aktivieren</value></data>
+  <data name="Cockpit_RestorePua" xml:space="preserve"><value>Ursprüngliche PUA-Einstellung wiederherstellen</value></data>
+  <data name="Cockpit_PuaInstalledOnly" xml:space="preserve"><value>Administratorrechte erforderlich (zum Ändern die installierte Version nutzen).</value></data>
+  <data name="Cockpit_PuaConfirmEnableNote" xml:space="preserve"><value>Ihre aktuelle Microsoft Defender PUA-Einstellung wird gesichert, über den installierten Hilfsdienst auf Blockieren gesetzt und zur Prüfung zurückgelesen.</value></data>
+  <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve"><value>Stellt den Microsoft Defender PUA-Schutz auf die Einstellung vor der Änderung durch openPCManager wieder her.</value></data>
+  <data name="Startup_MachineSection" xml:space="preserve"><value>Systemweite Autostart-Elemente (Administrator erforderlich)</value></data>
+  <data name="Startup_DisableAdmin" xml:space="preserve"><value>Deaktivieren (Admin)</value></data>
+  <data name="Startup_RestoreAdmin" xml:space="preserve"><value>Wiederherstellen (Admin)</value></data>
+  <data name="Startup_MachineConfirmNote" xml:space="preserve"><value>Wird zuvor gesichert und über den Hilfsdienst mit Windows-Einstellungen aktualisiert. Nichts wird gelöscht und alles bleibt wiederherstellbar.</value></data>
+  <data name="Helper_Running" xml:space="preserve"><value>Änderung wird über den Hilfsdienst angewendet…</value></data>
+  <data name="Helper_PuaChange" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Helper_ActualPua" xml:space="preserve"><value>Aktuelle PUA-Einstellung: {0}</value></data>
+  <data name="Helper_TamperHint" xml:space="preserve"><value>Der Windows Defender-Manipulationsschutz blockiert diese Änderung möglicherweise. Öffnen Sie Windows-Sicherheit, um sie direkt anzupassen.</value></data>
+  <data name="PuaMode_Off" xml:space="preserve"><value>Aus</value></data>
+  <data name="PuaMode_On" xml:space="preserve"><value>Ein (Blockieren)</value></data>
+  <data name="PuaMode_Audit" xml:space="preserve"><value>Überwachung</value></data>
+  <data name="HelperStatus_Succeeded" xml:space="preserve"><value>Änderung angewendet und geprüft</value></data>
+  <data name="HelperStatus_AlreadyInState" xml:space="preserve"><value>Bereits im gewünschten Zustand</value></data>
+  <data name="HelperStatus_Rejected" xml:space="preserve"><value>Der Hilfsdienst hat die Anfrage abgelehnt</value></data>
+  <data name="HelperStatus_Protected" xml:space="preserve"><value>Geschütztes Systemelement kann nicht geändert werden</value></data>
+  <data name="HelperStatus_NotFound" xml:space="preserve"><value>Zielelement wurde nicht gefunden</value></data>
+  <data name="HelperStatus_TamperProtected" xml:space="preserve"><value>Durch Defender-Manipulationsschutz blockiert</value></data>
+  <data name="HelperStatus_DefenderInactive" xml:space="preserve"><value>Microsoft Defender ist nicht aktiv</value></data>
+  <data name="HelperStatus_ThirdPartyAntivirusActive" xml:space="preserve"><value>Ein anderer Virenschutz ist aktiv; Defender-PUA wird nicht geändert</value></data>
+  <data name="HelperStatus_VerifyFailed" xml:space="preserve"><value>Die Änderung stimmte nach dem Zurücklesen nicht überein</value></data>
+  <data name="HelperStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="HelperStatus_NotInstalled" xml:space="preserve"><value>Administratoränderungen erfordern die installierte Version</value></data>
+  <data name="HelperStatus_Cancelled" xml:space="preserve"><value>Erhöhung der Rechte wurde abgebrochen</value></data>
+  <data name="HelperStatus_Failed" xml:space="preserve"><value>Änderung konnte nicht angewendet werden</value></data>
+  <data name="Action_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="Startup_EmptyUser" xml:space="preserve"><value>Keine aktiven Autostart-Elemente für den aktuellen Benutzer.</value></data>
+  <data name="Uninstall_CheckLeftovers" xml:space="preserve"><value>Reste prüfen</value></data>
+  <data name="Uninstall_RealCount" xml:space="preserve"><value>{0} installierte Apps</value></data>
+  <data name="Uninstall_ConfirmSummary" xml:space="preserve"><value>{0} deinstallieren</value></data>
+  <data name="Uninstall_ConfirmNote" xml:space="preserve"><value>Startet das eigene Deinstallationsprogramm (oder die Windows Store-Entfernung) mit Ihren aktuellen Rechten, niemals über den Hilfsdienst.</value></data>
+  <data name="Uninstall_Launching" xml:space="preserve"><value>Deinstallationsprogramm wird gestartet…</value></data>
+  <data name="UninstallStatus_Launched" xml:space="preserve"><value>Deinstallationsprogramm gestartet</value></data>
+  <data name="UninstallStatus_Completed" xml:space="preserve"><value>App entfernt</value></data>
+  <data name="UninstallStatus_BlockedElevated" xml:space="preserve"><value>Als Administrator blockiert</value></data>
+  <data name="UninstallStatus_Protected" xml:space="preserve"><value>Geschützte Systemkomponente kann nicht deinstalliert werden</value></data>
+  <data name="UninstallStatus_NotFound" xml:space="preserve"><value>App nicht mehr installiert oder geändert</value></data>
+  <data name="UninstallStatus_InvalidCommand" xml:space="preserve"><value>Deinstallationsbefehl fehlt oder ist unsicher</value></data>
+  <data name="UninstallStatus_Cancelled" xml:space="preserve"><value>Deinstallation abgebrochen</value></data>
+  <data name="UninstallStatus_Failed" xml:space="preserve"><value>Deinstallationsprogramm konnte nicht gestartet werden</value></data>
+  <data name="Leftovers_Empty" xml:space="preserve"><value>Keine defekten Reste gefunden.</value></data>
+  <data name="Leftovers_ReadOnlySection" xml:space="preserve"><value>Systemweite oder Dienst-Reste (Admin erforderlich, installierte Version nutzen)</value></data>
+  <data name="Leftovers_MachineSection" xml:space="preserve"><value>Systemweite oder Dienst-Reste (über Hilfsdienst, niemals vorausgewählt)</value></data>
+  <data name="Leftovers_RemoveAdmin" xml:space="preserve"><value>Entfernen (Admin)</value></data>
+  <data name="Leftovers_DisableTaskAdmin" xml:space="preserve"><value>Aufgabe deaktivieren (Admin)</value></data>
+  <data name="Leftovers_DisableServiceAdmin" xml:space="preserve"><value>Dienst deaktivieren (Admin)</value></data>
+  <data name="Leftovers_MachineConfirmNote" xml:space="preserve"><value>Der installierte Hilfsdienst prüft erneut, ob die Zieldatei fehlt, und legt vor jeder Änderung eine admingeschützte Sicherung (30 Tage) an.</value></data>
+  <data name="Leftovers_ServiceConfirmNote" xml:space="preserve"><value>Setzt den Dienststarttyp nur auf Deaktiviert (Start=4) – löscht den Dienst niemals – und sichert Start sowie DelayedAutostart admingeschützt.</value></data>
+  <data name="Leftovers_RestoreAdminNote" xml:space="preserve"><value>Stellt diesen Resteintrag oder die Dienststart-Einstellung aus der admingeschützten Sicherung wieder her.</value></data>
+  <data name="Leftovers_RestoreAdmin" xml:space="preserve"><value>Wiederherstellen (Admin)</value></data>
+  <data name="Leftovers_BackupsSection" xml:space="preserve"><value>Entfernt (30 Tage wiederherstellbar)</value></data>
+  <data name="Leftovers_RemoveConfirmNote" xml:space="preserve"><value>Ziele werden erneut als fehlend geprüft und vor dem Entfernen 30 Tage lang als vollständige Registrierungs-Snapshots gesichert.</value></data>
+  <data name="Leftovers_RestoreConfirmNote" xml:space="preserve"><value>Stellt den gesicherten Registrierungseintrag exakt im vorherigen Zustand wieder her.</value></data>
+  <data name="Leftovers_RestoreSummary" xml:space="preserve"><value>{0} wiederherstellen</value></data>
+  <data name="Leftovers_Removing" xml:space="preserve"><value>Reste werden gesichert und entfernt…</value></data>
+  <data name="Leftovers_Restoring" xml:space="preserve"><value>Resteintrag wird wiederhergestellt…</value></data>
+  <data name="Leftovers_ResultSummary" xml:space="preserve"><value>{0} aktualisiert, {1} übersprungen, {2} fehlgeschlagen</value></data>
+  <data name="LeftoverKind_ContextMenuCurrentUser" xml:space="preserve"><value>Kontextmenü (aktueller Benutzer)</value></data>
+  <data name="LeftoverKind_StartupRunCurrentUser" xml:space="preserve"><value>Autostart-Eintrag (aktueller Benutzer)</value></data>
+  <data name="LeftoverKind_ContextMenuMachine" xml:space="preserve"><value>Systemweites Kontextmenü</value></data>
+  <data name="LeftoverKind_StartupRunMachine" xml:space="preserve"><value>Systemweiter Autostart-Eintrag</value></data>
+  <data name="LeftoverKind_ScheduledTaskMachine" xml:space="preserve"><value>Systemweite geplante Aufgabe</value></data>
+  <data name="LeftoverKind_BrokenService" xml:space="preserve"><value>Dienst (nur deaktivieren)</value></data>
+  <data name="LeftoverStatus_Removed" xml:space="preserve"><value>Entfernt (gesichert)</value></data>
+  <data name="LeftoverStatus_Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="LeftoverStatus_Restored" xml:space="preserve"><value>Wiederhergestellt</value></data>
+  <data name="LeftoverStatus_AlreadyHandled" xml:space="preserve"><value>Bereits erledigt</value></data>
+  <data name="LeftoverStatus_Protected" xml:space="preserve"><value>Geschützt</value></data>
+  <data name="LeftoverStatus_RequiresElevation" xml:space="preserve"><value>Erfordert Administrator</value></data>
+  <data name="LeftoverStatus_TargetExistsNow" xml:space="preserve"><value>Ziel existiert oder unlesbar</value></data>
+  <data name="LeftoverStatus_NotFound" xml:space="preserve"><value>Nicht gefunden</value></data>
+  <data name="LeftoverStatus_BackupFailed" xml:space="preserve"><value>Sicherung fehlgeschlagen</value></data>
+  <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>Prüfung fehlgeschlagen</value></data>
+  <data name="LeftoverStatus_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="Classic_TitlePerfect" xml:space="preserve"><value>Ihr PC ist in bestem Zustand. Derzeit gibt es nichts zu tun.</value></data>
+  <data name="Home_DiskTotalLive" xml:space="preserve"><value>von {0}, geprüft um {1}</value></data>
+  <data name="Classic_CheckedAtLive" xml:space="preserve"><value>Geprüft um {0}</value></data>
+  <data name="Classic_AllGoodHeading" xml:space="preserve"><value>Alles sieht gut aus</value></data>
+  <data name="Classic_AllGoodNote" xml:space="preserve"><value>Live-Übersicht aller Module. Öffnen Sie ein Modul zur Prüfung oder Bereinigung.</value></data>
+</root>
