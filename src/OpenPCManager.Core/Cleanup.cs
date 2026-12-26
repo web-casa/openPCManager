@@ -15,6 +15,7 @@ public enum ActionKind { Clean, RemoveLeftover, DisableStartup, CloseApp, Uninst
 public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false, bool NeedsElevation = false)
 {
     public long Bytes { get; init; }
+    public Risk? Risk { get; init; }
 }
 
 /// <summary>Fixed demo data. Nothing is read from the real machine.</summary>

@@ -1,0 +1,868 @@
+using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Scan;
+using OpenPCManager.Windows;
+using Xunit;
+
+namespace OpenPCManager.Tests;
+
+/// <summary>
+/// Stage 3 deletion, journal, quarantine and recovery tests. Everything runs inside throwaway
+/// directories under the temp folder; no real user directory is ever touched.
+/// </summary>
+public sealed class CleanTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("openpcmanager-clean-");
+    private readonly List<string> _junctions = [];
+    private readonly List<Action> _cleanup = [];
+
+    private string Home => Path.Combine(_root.FullName, "local");
+
+    public void Dispose()
+    {
+        foreach (var restore in _cleanup)
+        {
+            restore();
+        }
+
+        foreach (var junction in _junctions)
+        {
+            if (Directory.Exists(junction))
+            {
+                Directory.Delete(junction);
+            }
+        }
+
+        _root.Delete(recursive: true);
+    }
+
+    private string Folder(string token) => token.ToUpperInvariant() switch
+    {
+        "%LOCALAPPDATA%" => Home,
+        _ => Path.Combine(_root.FullName, "other"),
+    };
+
+    private string Write(string relative, byte[] content, int ageDays = 3)
+    {
+        var path = Path.Combine(_root.FullName, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-ageDays));
+        return path;
+    }
+
+    private string WriteSize(string relative, int bytes, int ageDays = 3, byte fill = 0x5A)
+    {
+        var data = new byte[bytes];
+        Array.Fill(data, fill);
+        return Write(relative, data, ageDays);
+    }
+
+    private static string Sha256Of(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+
+    private static void Mklink(string kind, string link, string target)
+    {
+        var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+        foreach (var argument in new[] { "/c", "mklink", kind, link, target })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    private sealed class ManualClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    /// <summary>Independent directory snapshot without following links.</summary>
+    private sealed record StateEntry(
+        string Path, bool IsDirectory, FileIdentity Identity, long Bytes, string Sha256,
+        DateTime ModifiedUtc, FileAttributes Attributes, string LinkTarget);
+
+    private static Dictionary<string, StateEntry> Capture(string root)
+    {
+        var reader = new FileReader();
+        var map = new Dictionary<string, StateEntry>(StringComparer.OrdinalIgnoreCase);
+        var stack = new Stack<string>();
+        stack.Push(root);
+        while (stack.TryPop(out var dir))
+        {
+            foreach (var entryPath in Directory.EnumerateFileSystemEntries(dir, "*", new EnumerationOptions { AttributesToSkip = 0 }))
+            {
+                var attrs = File.GetAttributes(entryPath);
+                if (attrs.HasFlag(FileAttributes.Directory))
+                {
+                    var info = new DirectoryInfo(entryPath);
+                    map[entryPath] = new(entryPath, true, default, 0, "", info.LastWriteTimeUtc, attrs, info.LinkTarget ?? "");
+                    if (!attrs.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        stack.Push(entryPath);
+                    }
+                }
+                else
+                {
+                    var info = new FileInfo(entryPath);
+                    var facts = reader.Identify(entryPath);
+                    map[entryPath] = new(entryPath, false, facts.Identity, info.Length, Sha256Of(entryPath), info.LastWriteTimeUtc, attrs, info.LinkTarget ?? "");
+                }
+            }
+        }
+
+        return map;
+    }
+
+    private static void AssertOnlyRemoved(
+        Dictionary<string, StateEntry> before, Dictionary<string, StateEntry> after,
+        IEnumerable<string> removedPaths, params string[] ignorePrefixes)
+    {
+        static bool Ignored(string path, string[] prefixes) =>
+            prefixes.Any(p => path.Equals(p, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+
+        var removed = removedPaths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var affectedParents = removed
+            .Select(Path.GetDirectoryName)
+            .Where(p => !string.IsNullOrEmpty(p))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase!);
+        var expected = before
+            .Where(kv => !removed.Contains(kv.Key) && !Ignored(kv.Key, ignorePrefixes))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        var actual = after
+            .Where(kv => !Ignored(kv.Key, ignorePrefixes))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+
+        Assert.Equal(expected.Keys.Order(), actual.Keys.Order());
+        foreach (var (path, entry) in expected)
+        {
+            // Removing a file updates its direct parent directory's ModifiedUtc on NTFS.
+            if (entry.IsDirectory && affectedParents.Contains(path))
+            {
+                Assert.Equal(entry with { ModifiedUtc = default }, actual[path] with { ModifiedUtc = default });
+            }
+            else
+            {
+                Assert.Equal(entry, actual[path]);
+            }
+        }
+    }
+
+    private (CleanupEngine Engine, OperationJournal Journal, QuarantineStore Quarantine, CleanScope Scope, string JournalDir, string QuarantineDir) BuildEnv(
+        IFileCleaner? cleaner = null, TimeProvider? clock = null)
+    {
+        var time = clock ?? TimeProvider.System;
+        var scope = FileCleaner.CreateScope(_root.FullName);
+        var journalDir = Path.Combine(_root.FullName, "_journal");
+        var quarantineDir = Path.Combine(_root.FullName, "_quarantine");
+        var journal = new OperationJournal(journalDir);
+        var restorer = new FileCleaner();
+        var quarantine = restorer.CreateQuarantineStore(quarantineDir, time, scope);
+        var engine = new CleanupEngine(cleaner ?? restorer, Folder, journal, quarantine, scope, time);
+        return (engine, journal, quarantine, scope, journalDir, quarantineDir);
+    }
+
+    private ApprovedExecution Approve(ScanSnapshot snapshot, params string[] ruleIds)
+    {
+        var plan = ScanPlans.Plan(snapshot, ruleIds.ToHashSet());
+        var gate = new ApprovalGate();
+        Assert.True(gate.Propose(plan, snapshot));
+        return gate.Approve(plan, snapshot)!;
+    }
+
+    private ScanSnapshot Scan(params ScanRule[] rules) =>
+        new Scanner(new FileReader(), Folder, TimeProvider.System)
+            .Scan(rules, "tester", ScanRules.Version, TestContext.Current.CancellationToken);
+
+    [Fact]
+    public void Deletes_only_planned_files_and_leaves_everything_else_untouched()
+    {
+        var target1 = WriteSize(@"local\Temp\a.tmp", 1024, fill: 0x11);
+        var target2 = WriteSize(@"local\Temp\sub\b.tmp", 2048, fill: 0x22);
+        var keep = WriteSize(@"local\Keep\work.docx", 512, fill: 0x33);
+        var otherRuleFile = WriteSize(@"local\Other\cache.bin", 768, fill: 0x44);
+
+        var tempRule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp", MinAgeDays: 1);
+        var otherRule = new ScanRule("other.cache", Risk.Low, false, @"%LocalAppData%\Other");
+        var snapshot = Scan(tempRule, otherRule);
+
+        var (engine, journal, _, _, journalDir, quarantineDir) = BuildEnv();
+        var before = Capture(_root.FullName);
+
+        var summary = engine.Execute(Approve(snapshot, tempRule.Id), [tempRule, otherRule], TestContext.Current.CancellationToken);
+        var after = Capture(_root.FullName);
+
+        Assert.False(summary.Cancelled);
+        Assert.Equal(3072, summary.ProcessedBytes);
+        Assert.Equal(3072, summary.EstimatedReclaimedBytes);
+        Assert.All(summary.Files, f => Assert.Equal(CleanOutcome.Deleted, f.Outcome));
+        Assert.True(File.Exists(keep));
+        Assert.True(File.Exists(otherRuleFile));
+        Assert.True(Directory.Exists(Path.Combine(Home, "Temp", "sub"))); // alpha 1 deletes files only, not directories.
+        AssertOnlyRemoved(before, after, [target1, target2], journalDir, quarantineDir);
+
+        var logged = journal.Load(summary.OperationId)!;
+        Assert.Equal(JournalStatus.Completed, logged.Status);
+        Assert.Equal(2, logged.Items.Count);
+        Assert.Equal(0, logged.NotStartedFiles);
+    }
+
+    [Fact]
+    public void Swapping_a_folder_for_a_junction_after_scan_skips_and_leaves_outside_untouched()
+    {
+        var inside = WriteSize(@"local\Temp\sub\a.tmp", 128, fill: 0x11);
+        var outside = WriteSize(@"elsewhere\a.tmp", 999, fill: 0x99);
+        var sub = Path.Combine(Home, "Temp", "sub");
+        var outsideHash = Sha256Of(outside);
+
+        var rule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var snapshot = Scan(rule);
+
+        Directory.Move(sub, Path.Combine(_root.FullName, "moved"));
+        Mklink("/J", sub, Path.Combine(_root.FullName, "elsewhere"));
+        _junctions.Add(sub);
+
+        var (engine, _, _, _, _, _) = BuildEnv();
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var item = Assert.Single(summary.Files);
+        Assert.Equal(CleanOutcome.Skipped, item.Outcome);
+        Assert.Equal(CleanReason.Link, item.Reason);
+        Assert.True(File.Exists(outside));
+        Assert.Equal(outsideHash, Sha256Of(outside));
+        Assert.NotNull(inside);
+    }
+
+    [Fact]
+    public void Modified_in_use_readonly_and_access_denied_files_are_reported_separately_and_kept()
+    {
+        var modified = WriteSize(@"local\Temp\modified.tmp", 100, fill: 0x10);
+        var inUse = WriteSize(@"local\Temp\inuse.tmp", 100, fill: 0x20);
+        var readOnly = WriteSize(@"local\Temp\readonly.tmp", 100, fill: 0x30);
+        var denied = WriteSize(@"local\Temp\denied_dir\denied.tmp", 100, fill: 0x40);
+
+        var rule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var snapshot = Scan(rule);
+
+        File.AppendAllText(modified, "changed!");
+        File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+        _cleanup.Add(() => File.SetAttributes(readOnly, FileAttributes.Normal));
+
+        // On NTFS, deleting a file is allowed if the parent directory grants FILE_DELETE_CHILD,
+        // so deny Delete on the file and DeleteSubdirectoriesAndFiles on its parent directory.
+        var parentDir = new DirectoryInfo(Path.GetDirectoryName(denied)!);
+        var parentDeny = new FileSystemAccessRule(
+            WindowsIdentity.GetCurrent().User!, FileSystemRights.DeleteSubdirectoriesAndFiles, AccessControlType.Deny);
+        var parentSecurity = parentDir.GetAccessControl();
+        parentSecurity.AddAccessRule(parentDeny);
+        parentDir.SetAccessControl(parentSecurity);
+        _cleanup.Add(() =>
+        {
+            parentSecurity.RemoveAccessRule(parentDeny);
+            parentDir.SetAccessControl(parentSecurity);
+        });
+
+        var info = new FileInfo(denied);
+        var denyRule = new FileSystemAccessRule(
+            WindowsIdentity.GetCurrent().User!, FileSystemRights.Delete, AccessControlType.Deny);
+        var security = info.GetAccessControl();
+        security.AddAccessRule(denyRule);
+        info.SetAccessControl(security);
+        _cleanup.Add(() =>
+        {
+            if (File.Exists(denied))
+            {
+                security.RemoveAccessRule(denyRule);
+                info.SetAccessControl(security);
+            }
+        });
+
+        using var lockHandle = new FileStream(inUse, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var (engine, _, _, _, _, _) = BuildEnv();
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        CleanReason ReasonOf(string path) => summary.Files.Single(f => f.Path == path).Reason;
+        Assert.Equal(CleanReason.Changed, ReasonOf(modified));
+        Assert.Equal(CleanReason.InUse, ReasonOf(inUse));
+        Assert.Equal(CleanReason.ReadOnly, ReasonOf(readOnly));
+        Assert.Equal(CleanReason.AccessDenied, ReasonOf(denied));
+        Assert.All(summary.Files, f => Assert.Equal(CleanOutcome.Skipped, f.Outcome));
+        Assert.All([modified, inUse, readOnly, denied], p => Assert.True(File.Exists(p)));
+    }
+
+    [Fact]
+    public void Hard_links_report_actual_reclaimed_bytes_truthfully()
+    {
+        var innerA = WriteSize(@"local\Temp\inner-a.tmp", 500, fill: 0x11);
+        var innerB = Path.Combine(Home, "Temp", "inner-b.tmp");
+        Mklink("/H", innerB, innerA);
+
+        var shared = WriteSize(@"local\Temp\shared.tmp", 700, fill: 0x22);
+        var keeper = Path.Combine(_root.FullName, "keeper.tmp");
+        Mklink("/H", keeper, shared);
+        var keeperHash = Sha256Of(keeper);
+
+        var rule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var snapshot = Scan(rule);
+        var (engine, _, _, _, _, _) = BuildEnv();
+
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        Assert.All(summary.Files, f => Assert.Equal(CleanOutcome.Deleted, f.Outcome));
+        Assert.Equal(500, summary.EstimatedReclaimedBytes);
+        Assert.True(File.Exists(keeper));
+        Assert.Equal(keeperHash, Sha256Of(keeper));
+    }
+
+    [Fact]
+    public void Cancellation_stops_cleanly_and_reports_already_deleted_files()
+    {
+        var first = WriteSize(@"local\Temp\a.tmp", 100, fill: 0x11);
+        var second = WriteSize(@"local\Temp\b.tmp", 200, fill: 0x22);
+        var rule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var snapshot = Scan(rule);
+
+        using var cts = new CancellationTokenSource();
+        var cleaner = new CancellingCleaner(new FileCleaner(), cts);
+        var (engine, journal, _, _, _, _) = BuildEnv(cleaner);
+
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], cts.Token);
+
+        Assert.True(summary.Cancelled);
+        var done = Assert.Single(summary.Files);
+        Assert.Equal(CleanOutcome.Deleted, done.Outcome);
+        Assert.False(File.Exists(first));
+        Assert.True(File.Exists(second));
+
+        var logged = journal.Load(summary.OperationId)!;
+        Assert.Equal(JournalStatus.Cancelled, logged.Status);
+        Assert.Equal(1, logged.NotStartedFiles);
+    }
+
+    [Fact]
+    public void Scope_wall_refuses_paths_outside_constructed_root_and_real_user_roots()
+    {
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+        Assert.Throws<ArgumentNullException>(() => CleanScope.OnlyUnder(_root.FullName, null!));
+        Assert.Throws<ArgumentNullException>(() => new QuarantineStore(Path.Combine(_root.FullName, "q-null"), TimeProvider.System, new FileCleaner(), null!));
+
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(userProfile));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(localAppData));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(windows));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(@"C:\"));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.GetTempPath()));
+
+        // Ancestors of real user/OS roots (e.g. C:\Users, %UserProfile%\AppData) must also be refused.
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.GetDirectoryName(userProfile)!));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.GetDirectoryName(localAppData)!));
+
+        // Subdirectories under real OS/user roots must also be refused.
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(localAppData, "CrashDumps")));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(appData, "Code")));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(userProfile, "Sub")));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(documents, "Sub")));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(windows, "Temp")));
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(Path.Combine(programFiles, "Sub")));
+
+        // A junction inside %TEMP% pointing to real %LocalAppData% must be refused.
+        var junctionToLocal = Path.Combine(_root.FullName, "linked-local");
+        Mklink("/J", junctionToLocal, localAppData);
+        _junctions.Add(junctionToLocal);
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateScope(junctionToLocal));
+
+        WriteSize(@"local\Temp\inside.tmp", 100);
+        var rule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var snapshot = Scan(rule);
+
+        var otherTemp = Directory.CreateTempSubdirectory("openpcmanager-other-scope-");
+        try
+        {
+            var otherScope = FileCleaner.CreateScope(otherTemp.FullName);
+            var journal = new OperationJournal(Path.Combine(otherTemp.FullName, "journal"));
+            var cleaner = new FileCleaner();
+            var quarantine = cleaner.CreateQuarantineStore(Path.Combine(otherTemp.FullName, "quarantine"), TimeProvider.System, otherScope);
+            var engine = new CleanupEngine(cleaner, Folder, journal, quarantine, otherScope, TimeProvider.System);
+
+            var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+            var item = Assert.Single(summary.Files);
+            Assert.Equal(CleanOutcome.Skipped, item.Outcome);
+            Assert.Equal(CleanReason.ScopeBlocked, item.Reason);
+            Assert.True(File.Exists(snapshot.Candidates[0].Files[0].Path));
+        }
+        finally
+        {
+            otherTemp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Crashdumps_quarantine_and_restore_with_identical_hash()
+    {
+        var dump = Write(@"local\CrashDumps\app.dmp", Encoding.UTF8.GetBytes("crash-dump-content-12345"));
+        var originalHash = Sha256Of(dump);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        var (engine, _, quarantine, _, _, _) = BuildEnv();
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var item = Assert.Single(summary.Files);
+        Assert.Equal(CleanOutcome.Quarantined, item.Outcome);
+        Assert.Equal(0, summary.EstimatedReclaimedBytes);
+        Assert.Equal(item.Bytes, summary.ProcessedBytes);
+        Assert.False(File.Exists(dump));
+        Assert.Equal(item.Bytes, quarantine.TotalBytes());
+
+        var entry = Assert.Single(quarantine.List());
+        var restored = quarantine.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.True(File.Exists(dump));
+        Assert.Equal(originalHash, Sha256Of(dump));
+        Assert.Equal(0, quarantine.TotalBytes());
+    }
+
+    [Fact]
+    public void Restore_never_overwrites_an_existing_file()
+    {
+        var dump = Write(@"local\CrashDumps\app.dmp", Encoding.UTF8.GetBytes("old-dump"));
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        var (engine, _, quarantine, _, _, _) = BuildEnv();
+        engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+        var entry = Assert.Single(quarantine.List());
+
+        File.WriteAllText(dump, "new-user-file");
+        var newHash = Sha256Of(dump);
+
+        var result = quarantine.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.TargetExists, result.Status);
+        Assert.Equal(newHash, Sha256Of(dump));
+        Assert.Single(quarantine.List());
+    }
+
+    [Fact]
+    public void Quarantine_failure_and_insufficient_space_never_delete_the_original()
+    {
+        var dump = WriteSize(@"local\CrashDumps\big.dmp", 2048, fill: 0x77);
+        var originalHash = Sha256Of(dump);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        // Insufficient space.
+        var (lowSpaceEngine, _, q1, _, _, _) = BuildEnv(new LowSpaceCleaner(new FileCleaner(), 100));
+        var s1 = lowSpaceEngine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+        Assert.Equal(CleanOutcome.Failed, Assert.Single(s1.Files).Outcome);
+        Assert.Equal(CleanReason.InsufficientSpace, Assert.Single(s1.Files).Reason);
+        Assert.True(File.Exists(dump));
+        Assert.Equal(originalHash, Sha256Of(dump));
+        Assert.Empty(q1.List());
+
+        // Metadata commit failure.
+        var (failMetaEngine, _, q2, _, _, _) = BuildEnv(new FailingMetadataCleaner(new FileCleaner()));
+        var s2 = failMetaEngine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+        Assert.Equal(CleanOutcome.Failed, Assert.Single(s2.Files).Outcome);
+        Assert.Equal(CleanReason.QuarantineFailed, Assert.Single(s2.Files).Reason);
+        Assert.True(File.Exists(dump));
+        Assert.Equal(originalHash, Sha256Of(dump));
+        Assert.Empty(q2.List());
+    }
+
+    [Fact]
+    public void Quarantine_expiry_purge_updates_occupied_bytes()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        var dump1 = WriteSize(@"local\CrashDumps\old.dmp", 300, fill: 0x11);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot1 = Scan(rule);
+        var (engine, _, quarantine, _, _, _) = BuildEnv(clock: clock);
+        engine.Execute(Approve(snapshot1, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        clock.Now = clock.Now.AddDays(15);
+        WriteSize(@"local\CrashDumps\new.dmp", 500, fill: 0x22);
+        var snapshot2 = Scan(rule);
+        engine.Execute(Approve(snapshot2, rule.Id), [rule], TestContext.Current.CancellationToken);
+        Assert.Equal(800, quarantine.TotalBytes());
+        Assert.False(File.Exists(dump1));
+
+        // 31 days after first entry (16 days after second entry).
+        clock.Now = clock.Now.AddDays(16);
+        var purged = quarantine.PurgeExpired();
+        Assert.Equal(1, purged.RemovedEntries);
+        Assert.Equal(300, purged.FreedBytes);
+        Assert.Equal(500, quarantine.TotalBytes());
+        Assert.Single(quarantine.List());
+    }
+
+    [Fact]
+    public void Journal_recovers_every_item_state_after_mid_process_interruption()
+    {
+        var journalDir = Path.Combine(_root.FullName, "crash-journal");
+        var journal = new OperationJournal(journalDir);
+        var opId = Guid.NewGuid();
+        var scanId = Guid.NewGuid();
+
+        using (var writer = journal.Begin(opId, scanId, "abcd-1234", DateTimeOffset.UtcNow, 3, ["windows.temp"], 1000))
+        {
+            writer.RecordIntent(0, "windows.temp", @"C:\test\one.tmp", CleanAction.Delete, 100);
+            writer.RecordResult(0, new("windows.temp", @"C:\test\one.tmp", CleanAction.Delete, CleanOutcome.Deleted, CleanReason.None, 100, 100));
+            writer.RecordIntent(1, "windows.temp", @"C:\test\two.tmp", CleanAction.Delete, 200);
+        }
+
+        // Simulate a half-written trailing line left by a sudden process termination.
+        File.AppendAllText(Path.Combine(journalDir, opId.ToString("N") + ".jsonl"), "{\"Type\":\"res");
+
+        var recovered = journal.Load(opId)!;
+        Assert.Equal(JournalStatus.Interrupted, recovered.Status);
+        Assert.Equal(2, recovered.Items.Count);
+        Assert.Equal(JournalItemState.Deleted, recovered.Items[0].State);
+        Assert.Equal(JournalItemState.InProgressInterrupted, recovered.Items[1].State);
+        Assert.Equal(1, recovered.NotStartedFiles);
+    }
+
+    [Fact]
+    public void Concurrent_writer_blocks_delete_and_quarantine_and_is_locked_out_during_commit()
+    {
+        var tempFile = WriteSize(@"local\Temp\busy.tmp", 128, fill: 0x33);
+        var dumpFile = WriteSize(@"local\CrashDumps\busy.dmp", 128, fill: 0x44);
+        var tempRule = new ScanRule("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp");
+        var dumpRule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(tempRule, dumpRule);
+
+        // Existing concurrent writer blocks both delete and quarantine.
+        using (var writer = new FileStream(tempFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        using (var dumpWriter = new FileStream(dumpFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            var (engine, _, _, _, _, _) = BuildEnv();
+            var summary = engine.Execute(Approve(snapshot, tempRule.Id, dumpRule.Id), [tempRule, dumpRule], TestContext.Current.CancellationToken);
+            Assert.All(summary.Files, f =>
+            {
+                Assert.Equal(CleanOutcome.Skipped, f.Outcome);
+                Assert.Equal(CleanReason.InUse, f.Reason);
+            });
+            Assert.True(File.Exists(tempFile));
+            Assert.True(File.Exists(dumpFile));
+        }
+
+        // During quarantine copy/commit, concurrent writers must be excluded.
+        var writeBlocked = false;
+        var hook = new CallbackCleaner(new FileCleaner(), () =>
+        {
+            try
+            {
+                using var attempt = new FileStream(dumpFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            }
+            catch (IOException)
+            {
+                writeBlocked = true;
+            }
+        });
+        var (engine2, _, _, _, _, _) = BuildEnv(hook);
+        var s2 = engine2.Execute(Approve(snapshot, dumpRule.Id), [dumpRule], TestContext.Current.CancellationToken);
+        Assert.Equal(CleanOutcome.Quarantined, Assert.Single(s2.Files).Outcome);
+        Assert.True(writeBlocked);
+    }
+
+    [Fact]
+    public void Empty_and_purge_cannot_delete_in_flight_quarantine_entry()
+    {
+        var dump = Write(@"local\CrashDumps\inflight.dmp", Encoding.UTF8.GetBytes("must-not-lose"));
+        var originalHash = Sha256Of(dump);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        QuarantineStore? storeRef = null;
+        QuarantineStore? otherStoreRef = null;
+        PurgeResult? emptyDuring = null;
+        PurgeResult? purgeDuring = null;
+        RestoreResult? restoreDuring = null;
+        PurgeResult? otherEmptyDuring = null;
+        PurgeResult? otherPurgeDuring = null;
+        RestoreResult? otherRestoreDuring = null;
+        var hook = new CallbackCleaner(new FileCleaner(), () =>
+        {
+            var id = Directory.GetDirectories(Path.Combine(_root.FullName, "_quarantine"))
+                .Select(Path.GetFileName)
+                .Single(n => n != ".locks")!;
+            emptyDuring = storeRef!.Empty();
+            purgeDuring = storeRef.PurgeExpired();
+            restoreDuring = storeRef.Restore(id);
+
+            otherEmptyDuring = otherStoreRef!.Empty();
+            otherPurgeDuring = otherStoreRef.PurgeExpired();
+            otherRestoreDuring = otherStoreRef.Restore(id);
+        });
+        var (engine, _, quarantine, scope, _, quarantineDir) = BuildEnv(hook);
+        storeRef = quarantine;
+        otherStoreRef = new FileCleaner().CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
+
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        Assert.Equal(CleanOutcome.Quarantined, Assert.Single(summary.Files).Outcome);
+        Assert.Equal(0, emptyDuring!.RemovedEntries);
+        Assert.Equal(0, purgeDuring!.RemovedEntries);
+        Assert.Equal(RestoreStatus.InProgress, restoreDuring!.Status);
+        Assert.Equal(0, otherEmptyDuring!.RemovedEntries);
+        Assert.Equal(0, otherPurgeDuring!.RemovedEntries);
+        Assert.Equal(RestoreStatus.InProgress, otherRestoreDuring!.Status);
+
+        var entry = Assert.Single(otherStoreRef.List());
+        var restored = otherStoreRef.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.Equal(originalHash, Sha256Of(dump));
+    }
+
+    [Fact]
+    public void Restore_refuses_junction_ancestors_and_rolls_back_corrupted_writes_by_handle()
+    {
+        var dump = Write(@"local\CrashDumps\sub\app.dmp", Encoding.UTF8.GetBytes("restore-target-content"));
+        var sub = Path.GetDirectoryName(dump)!;
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_root.FullName, "elsewhere")).FullName;
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: true, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        var (engine, _, quarantine, scope, _, quarantineDir) = BuildEnv();
+        engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+        var entry = Assert.Single(quarantine.List());
+
+        // Swap the parent directory for a junction pointing outside the rule.
+        Directory.Delete(sub);
+        Mklink("/J", sub, elsewhere);
+        _junctions.Add(sub);
+
+        var blocked = quarantine.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.TargetIsLink, blocked.Status);
+        Assert.False(File.Exists(Path.Combine(elsewhere, "app.dmp")));
+        Assert.Single(quarantine.List());
+
+        // Corrupted expected hash during RestoreVerified rolls back via the exclusive handle.
+        var payload = Path.Combine(quarantineDir, entry.Id, "payload");
+        var badTarget = Path.Combine(Home, "bad-restore.dmp");
+        var bad = new FileCleaner().RestoreVerified(payload, badTarget, new string('0', 64), entry.OriginalModifiedUtc, entry.OriginalDaclSddl, scope);
+        Assert.Equal(RestoreStatus.Corrupted, bad.Status);
+        Assert.False(File.Exists(badTarget));
+    }
+
+    [Fact]
+    public void Quarantine_skips_file_with_alternate_data_stream_and_preserves_it()
+    {
+        var withAds = Write(@"local\CrashDumps\with-ads.dmp", Encoding.UTF8.GetBytes("main-stream"));
+        var mainHash = Sha256Of(withAds);
+        File.WriteAllText(withAds + ":extra", "secret-metadata");
+
+        var emptyDump = Write(@"local\CrashDumps\empty.dmp", []);
+        var emptyHash = Sha256Of(emptyDump);
+
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+        var (engine, _, quarantine, _, _, _) = BuildEnv();
+
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var adsResult = summary.Files.Single(f => f.Path == withAds);
+        Assert.Equal(CleanOutcome.Skipped, adsResult.Outcome);
+        Assert.Equal(CleanReason.HasExtraStreams, adsResult.Reason);
+        Assert.True(File.Exists(withAds));
+        Assert.Equal(mainHash, Sha256Of(withAds));
+        Assert.Equal("secret-metadata", File.ReadAllText(withAds + ":extra"));
+
+        var emptyResult = summary.Files.Single(f => f.Path == emptyDump);
+        Assert.Equal(CleanOutcome.Quarantined, emptyResult.Outcome);
+        Assert.False(File.Exists(emptyDump));
+        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.Equal(emptyHash, Sha256Of(emptyDump));
+    }
+
+    [Fact]
+    public void Quarantine_locks_payload_against_swap_during_commit()
+    {
+        var dump = Write(@"local\CrashDumps\pin.dmp", Encoding.UTF8.GetBytes("immutable-during-commit"));
+        var originalHash = Sha256Of(dump);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+
+        var writeBlocked = false;
+        var deleteBlocked = false;
+        var hook = new CallbackCleaner(new FileCleaner(), () =>
+        {
+            var id = Directory.GetDirectories(Path.Combine(_root.FullName, "_quarantine"))
+                .Select(Path.GetFileName)
+                .Single(n => n != ".locks")!;
+            var payload = Path.Combine(_root.FullName, "_quarantine", id, "payload");
+            try
+            {
+                using var w = new FileStream(payload, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            }
+            catch (IOException)
+            {
+                writeBlocked = true;
+            }
+
+            try
+            {
+                File.Delete(payload);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                deleteBlocked = true;
+            }
+        });
+        var (engine, _, quarantine, _, _, _) = BuildEnv(hook);
+        var summary = engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        Assert.Equal(CleanOutcome.Quarantined, Assert.Single(summary.Files).Outcome);
+        Assert.True(writeBlocked);
+        Assert.True(deleteBlocked);
+
+        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.Equal(originalHash, Sha256Of(dump));
+    }
+
+    [Fact]
+    public void CleanScope_canonicalizes_aliases_and_rejects_aliased_forbidden_paths()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var aliasDir = Directory.CreateDirectory(Path.Combine(_root.FullName, "alias-root")).FullName;
+        var fakeTarget = Path.Combine(localAppData, "CrashDumps");
+
+        Assert.Throws<InvalidOperationException>(() => CleanScope.OnlyUnder(
+            aliasDir, p => string.Equals(p, aliasDir, StringComparison.OrdinalIgnoreCase) ? fakeTarget : p));
+
+        var scope = CleanScope.OnlyUnder(_root.FullName, p =>
+            p.EndsWith("escaped.tmp", StringComparison.OrdinalIgnoreCase) ? fakeTarget + @"\escaped.tmp" : p);
+        Assert.False(scope.Contains(Path.Combine(_root.FullName, "escaped.tmp")));
+        Assert.True(scope.Contains(Path.Combine(_root.FullName, "inside.tmp")));
+
+        // Real NTFS canonical scope works cleanly.
+        Assert.True(FileCleaner.CreateScope(_root.FullName).Contains(Path.Combine(_root.FullName, "inside.tmp")));
+    }
+
+    [Fact]
+    public void Quarantine_directories_have_protected_user_only_acl()
+    {
+        Write(@"local\CrashDumps\secret.dmp", Encoding.UTF8.GetBytes("private-dump"));
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+        var (engine, _, quarantine, _, _, quarantineDir) = BuildEnv();
+        engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(quarantine.List());
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            WindowsIdentity.GetCurrent().User!.Value,
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null).Value,
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null).Value,
+        };
+
+        foreach (var dir in new[] { quarantineDir, Path.Combine(quarantineDir, entry.Id) })
+        {
+            var acl = new DirectoryInfo(dir).GetAccessControl();
+            Assert.True(acl.AreAccessRulesProtected);
+            var rules = acl.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+                .Cast<FileSystemAccessRule>()
+                .ToList();
+            Assert.NotEmpty(rules);
+            Assert.All(rules, r => Assert.Contains(r.IdentityReference.Value, allowed));
+        }
+    }
+
+    [Fact]
+    public void Quarantine_and_restore_preserve_restricted_file_dacl()
+    {
+        var dump = Write(@"local\CrashDumps\restricted.dmp", Encoding.UTF8.GetBytes("restricted-memory-dump"));
+        var originalHash = Sha256Of(dump);
+        var currentUser = WindowsIdentity.GetCurrent().User!;
+        var security = new FileSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new FileSystemAccessRule(currentUser, FileSystemRights.FullControl, AccessControlType.Allow));
+        new FileInfo(dump).SetAccessControl(security);
+
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+        var (engine, _, quarantine, _, _, _) = BuildEnv();
+        engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(quarantine.List());
+        Assert.StartsWith("D:P", entry.OriginalDaclSddl, StringComparison.Ordinal);
+
+        var restored = quarantine.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.Equal(originalHash, Sha256Of(dump));
+        var restoredAcl = new FileInfo(dump).GetAccessControl();
+        Assert.True(restoredAcl.AreAccessRulesProtected);
+        var rules = restoredAcl.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+            .Cast<FileSystemAccessRule>()
+            .ToList();
+        var onlyRule = Assert.Single(rules);
+        Assert.Equal(currentUser.Value, onlyRule.IdentityReference.Value);
+    }
+
+    private sealed class CallbackCleaner(IFileCleaner inner, Action afterMetadataCommitted) : IFileCleaner
+    {
+        public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc) =>
+            inner.DeleteVerified(path, expected, maxModifiedUtc);
+
+        public QuarantineFileOutcome QuarantineVerified(string path, FileFacts expected, DateTime? maxModifiedUtc, string destinationPayloadPath, Action<string, string> onPayloadReady) =>
+            inner.QuarantineVerified(path, expected, maxModifiedUtc, destinationPayloadPath, (sha, dacl) =>
+            {
+                onPayloadReady(sha, dacl);
+                afterMetadataCommitted();
+            });
+
+        public long? AvailableFreeBytes(string path) => inner.AvailableFreeBytes(path);
+    }
+
+    private sealed class CancellingCleaner(IFileCleaner inner, CancellationTokenSource cts) : IFileCleaner
+    {
+        public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
+        {
+            var result = inner.DeleteVerified(path, expected, maxModifiedUtc);
+            cts.Cancel();
+            return result;
+        }
+
+        public QuarantineFileOutcome QuarantineVerified(string path, FileFacts expected, DateTime? maxModifiedUtc, string destinationPayloadPath, Action<string, string> onPayloadReady) =>
+            inner.QuarantineVerified(path, expected, maxModifiedUtc, destinationPayloadPath, onPayloadReady);
+
+        public long? AvailableFreeBytes(string path) => inner.AvailableFreeBytes(path);
+    }
+
+    private sealed class LowSpaceCleaner(IFileCleaner inner, long fakeFreeBytes) : IFileCleaner
+    {
+        public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc) =>
+            inner.DeleteVerified(path, expected, maxModifiedUtc);
+
+        public QuarantineFileOutcome QuarantineVerified(string path, FileFacts expected, DateTime? maxModifiedUtc, string destinationPayloadPath, Action<string, string> onPayloadReady) =>
+            new(CleanOutcome.Failed, CleanReason.InsufficientSpace, null, expected.Links, expected.Bytes);
+
+        public long? AvailableFreeBytes(string path) => fakeFreeBytes;
+    }
+
+    private sealed class FailingMetadataCleaner(IFileCleaner inner) : IFileCleaner
+    {
+        public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc) =>
+            inner.DeleteVerified(path, expected, maxModifiedUtc);
+
+        public QuarantineFileOutcome QuarantineVerified(string path, FileFacts expected, DateTime? maxModifiedUtc, string destinationPayloadPath, Action<string, string> onPayloadReady) =>
+            inner.QuarantineVerified(path, expected, maxModifiedUtc, destinationPayloadPath, (_, _) => throw new IOException("simulated metadata failure"));
+
+        public long? AvailableFreeBytes(string path) => inner.AvailableFreeBytes(path);
+    }
+}

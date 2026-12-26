@@ -13,6 +13,9 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
     /// <summary>The scan this plan was made from, or null for sample data.</summary>
     public Guid? ScanId { get; init; }
 
+    /// <summary>The content hash of that scan, bound at approval time.</summary>
+    public string? SnapshotHash { get; init; }
+
     /// <summary>How complete that scan was; anything but complete has to be said next to the list.</summary>
     public Scan.ScanStatus? ScanStatus { get; init; }
 
@@ -29,20 +32,25 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
     public double ShortfallGb(double targetGb) =>
         targetGb - UnroundedGb is var gap && gap > 1e-9 ? Math.Ceiling(Math.Round(gap * 10, 6)) / 10 : 0;
 
+    public string ContentHash()
+    {
+        var content = string.Join('\n', Entries
+            .Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.Kind}|{e.Id}|{e.SizeGb}|{e.Bytes}|{e.Risk}|{e.NeedsNetwork}|{e.NeedsElevation}"))
+            .Order(StringComparer.Ordinal));
+        // A plan from a scan is bound to that scan's content hash and exact byte total.
+        if (ScanId is { } scan)
+        {
+            content += string.Create(CultureInfo.InvariantCulture, $"\n{scan:N}|{SnapshotHash}|{ExactBytes}");
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+    }
+
     public string Id
     {
         get
         {
-            var content = string.Join('\n', Entries
-                .Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.Kind}|{e.Id}|{e.SizeGb}|{e.NeedsNetwork}|{e.NeedsElevation}"))
-                .Order(StringComparer.Ordinal));
-            // A plan from a scan is a different plan after the next scan, even with the same ticks.
-            if (ScanId is { } scan)
-            {
-                content += string.Create(CultureInfo.InvariantCulture, $"\n{scan:N}|{ExactBytes}");
-            }
-
-            var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+            var hash = ContentHash();
             return $"{hash[..4]}-{hash[4..8]}";
         }
     }
@@ -56,7 +64,7 @@ public static class Planner
     /// </summary>
     public static bool IsSelectedByDefault(PlanEntry entry) => entry.Kind switch
     {
-        ActionKind.Clean => SampleCatalog.Candidates.Any(c => c.Id == entry.Id && c.Risk == Risk.Low),
+        ActionKind.Clean => (entry.Risk ?? SampleCatalog.Candidates.FirstOrDefault(c => c.Id == entry.Id)?.Risk) == Risk.Low,
         ActionKind.RemoveLeftover => !entry.NeedsElevation,
         _ => false,
     };
@@ -67,7 +75,7 @@ public static class Planner
             .Where(c => chosen.Contains(c.Id))
             .Select(c => c.Risk == Risk.Protected
                 ? throw new InvalidOperationException($"'{c.Id}' is protected and cannot be planned.")
-                : new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes })
+                : new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes, Risk = c.Risk })
             .ToList());
 
     /// <summary>Low-risk items only, plus whatever review items the user ticked one by one.</summary>

@@ -62,6 +62,7 @@ public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string
         && snapshot.Skipped.All(s => s is { Path: not null } && Enum.IsDefined(s.Reason))
         && snapshot.Candidates.All(c => c is { Rule: { Id: not null, Targets.Count: > 0 }, Bases: not null, Files: not null }
             && Enum.IsDefined(c.Rule.Risk)
+            && Enum.IsDefined(c.Rule.Action)
             && c.Rule.Targets.All(t => t is { Root: not null, Pattern: not null })
             && c.Bases.All(b => b is { Token: not null, Path: not null }
                 && c.Rule.Targets.Any(t => t.Root.StartsWith(b.Token + "\\", StringComparison.OrdinalIgnoreCase)))

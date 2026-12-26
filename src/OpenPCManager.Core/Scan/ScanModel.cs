@@ -10,12 +10,14 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public sealed record ScanTarget(string Root, string Pattern = "*", bool Recurse = true);
 
+public enum CleanAction { Delete, Quarantine }
+
 /// <summary>What one kind of finding covers. Two rules with the same content are equal.</summary>
 [method: JsonConstructor]
-public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnlyList<ScanTarget> Targets, int MinAgeDays)
+public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnlyList<ScanTarget> Targets, int MinAgeDays, CleanAction Action = CleanAction.Delete)
 {
-    public ScanRule(string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true)
-        : this(Id, Risk, NeedsNetwork, [new ScanTarget(Root, Pattern, Recurse)], MinAgeDays)
+    public ScanRule(string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true, CleanAction Action = CleanAction.Delete)
+        : this(Id, Risk, NeedsNetwork, [new ScanTarget(Root, Pattern, Recurse)], MinAgeDays, Action)
     {
     }
 
@@ -26,9 +28,9 @@ public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnly
     // A stored scan is compared with the rules of this build, so the places count, not the list object.
     public bool Equals(ScanRule? other) =>
         other is not null && Id == other.Id && Risk == other.Risk && NeedsNetwork == other.NeedsNetwork
-        && MinAgeDays == other.MinAgeDays && Targets.SequenceEqual(other.Targets);
+        && MinAgeDays == other.MinAgeDays && Action == other.Action && Targets.SequenceEqual(other.Targets);
 
-    public override int GetHashCode() => HashCode.Combine(Id, Risk, NeedsNetwork, MinAgeDays);
+    public override int GetHashCode() => HashCode.Combine(Id, Risk, NeedsNetwork, MinAgeDays, Action);
 }
 
 /// <summary>The file itself, whatever it is called: two hard links have the same identity.</summary>
@@ -124,10 +126,11 @@ public sealed record ScanSnapshot(
         Add($"{ScanId:N}|{User}|{RulesVersion}|{Status}");
         foreach (var candidate in Candidates)
         {
+            var targets = string.Join(';', candidate.Rule.Targets.Select(t => $"{t.Root}|{t.Pattern}|{t.Recurse}"));
             foreach (var file in candidate.Files)
             {
                 var (volume, high, low) = (file.Facts.Identity.Volume, file.Facts.Identity.IdHigh, file.Facts.Identity.IdLow);
-                Add($"{candidate.Rule.Id}|{candidate.Rule.Risk}|{candidate.Rule.NeedsNetwork}|{file.Path}|{volume:x}:{high:x}:{low:x}|{file.Facts.Bytes}|{file.Facts.ModifiedUtc.Ticks}|{file.Facts.Links}");
+                Add($"{candidate.Rule.Id}|{candidate.Rule.Risk}|{candidate.Rule.NeedsNetwork}|{candidate.Rule.MinAgeDays}|{candidate.Rule.Action}|{targets}|{file.Path}|{volume:x}:{high:x}:{low:x}|{file.Facts.Bytes}|{file.Facts.ModifiedUtc.Ticks}|{file.Facts.Links}");
             }
         }
 

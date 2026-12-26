@@ -6,7 +6,7 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public static class ScanRules
 {
-    public const string Version = "2";
+    public const string Version = "3";
 
     /// <summary>
     /// Whether a folder name directly below a known folder says enough: plain, or with a wildcard
@@ -21,7 +21,7 @@ public static class ScanRules
         Browser("browser.edge.cache", @"%LocalAppData%\Microsoft\Edge\User Data"),
         Browser("browser.chrome.cache", @"%LocalAppData%\Google\Chrome\User Data"),
         new("windows.thumbnails", Risk.Low, false, @"%LocalAppData%\Microsoft\Windows\Explorer", "thumbcache_*.db", Recurse: false),
-        new("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false),
+        new("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine),
         new("dev.npm.cache", Risk.Review, true, @"%LocalAppData%\npm-cache\_cacache"),
         new("dev.gradle.cache", Risk.Review, true, @"%UserProfile%\.gradle\caches"),
         new("dev.nuget.packages", Risk.Review, true, @"%UserProfile%\.nuget\packages"),
