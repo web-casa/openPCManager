@@ -65,17 +65,17 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
     public static bool Reaches(ScanRule rule, Func<string, string?> folder, string file)
     {
         var names = file.Split('\\');
-        // A name made of dots and spaces only would lead somewhere else than it reads.
-        if (names.Skip(1).Any(n => n.TrimEnd(' ', '.').Length == 0 || n.IndexOfAny(['/', ':']) >= 0))
-        {
-            return false;
-        }
+        // Asked of the names the rule does not spell out: one made of dots and spaces only, or
+        // holding a separator, would lead somewhere else than it reads. The known folder itself
+        // may start with the empty names of a network path.
+        static bool Plain(string name) => name.TrimEnd(' ', '.').Length > 0 && name.IndexOfAny(['/', ':']) < 0;
 
         return rule.Targets.Any(target => Expand(target.Root, folder)?.Split('\\') is { } place
             && (target.Recurse ? names.Length > place.Length : names.Length == place.Length + 1)
             && place.Zip(names).All(p => p.First.IndexOfAny(Wildcards) < 0
                 ? p.First.Equals(p.Second, StringComparison.OrdinalIgnoreCase)
-                : FileSystemName.MatchesSimpleExpression(p.First, p.Second))
+                : Plain(p.Second) && FileSystemName.MatchesSimpleExpression(p.First, p.Second))
+            && names.Skip(place.Length).All(Plain)
             && Patterns(target).Any(p => FileSystemName.MatchesSimpleExpression(p, names[^1])));
     }
 

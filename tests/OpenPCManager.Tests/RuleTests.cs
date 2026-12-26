@@ -162,6 +162,16 @@ public sealed class RuleTests : IDisposable
         Assert.Equal(reached, OpenPCManager.Core.Scan.Scanner.Reaches(
             Rule(@"%LocalAppData%\App\*\Cache", "*.log"), Folder, _root.FullName + @"\" + relative));
 
+    // Folders redirected to a server are read the same way; nothing is opened here.
+    [Theory]
+    [InlineData(@"\\server\share\me\App\One\Cache\a", true)]
+    [InlineData(@"\\server\share\me\App\..\Cache\a", false)]
+    [InlineData(@"\\server\share\me\App\One\Cache\..\a", false)]
+    [InlineData(@"\\other\share\me\App\One\Cache\a", false)]
+    public void A_known_folder_on_a_server_works_too(string file, bool reached) =>
+        Assert.Equal(reached, OpenPCManager.Core.Scan.Scanner.Reaches(
+            Rule(@"%AppData%\App\*\Cache"), _ => @"\\server\share\me", file));
+
     [Fact]
     public void A_stored_scan_that_points_outside_its_rule_is_not_used()
     {
