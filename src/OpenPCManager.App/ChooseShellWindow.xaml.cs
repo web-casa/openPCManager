@@ -54,6 +54,8 @@ public partial class ChooseShellWindow
         picture.Freeze();
         Motion.Enabled = motion;
 
+        // Only a picture is kept: the model behind it must not go on following the scan.
+        main.Detach();
         target.Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
         target.SizeChanged += (_, e) => target.Height = e.NewSize.Width * PreviewSize.Height / PreviewSize.Width;
     }

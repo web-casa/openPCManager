@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace OpenPCManager.Core.Scan;
 
@@ -78,6 +79,10 @@ public sealed record ScanSnapshot(
 {
     public long Bytes => Candidates.Sum(c => c.Bytes);
     public long ReclaimableBytes => ScanCandidate.Reclaimable(Candidates);
+
+    /// <summary>Set when the app could not store this scan, so pcctl cannot look at it.</summary>
+    [JsonIgnore]
+    public bool Unsaved { get; init; }
 
     /// <summary>Changes when anything a plan could rely on changes.</summary>
     public string ContentHash()

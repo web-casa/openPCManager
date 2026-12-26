@@ -90,7 +90,8 @@ public partial class App : Application
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // The window still shows the result; only pcctl cannot.
+                // The window still shows the result; only pcctl cannot, and the window says so.
+                return snapshot with { Unsaved = true };
             }
 
             return snapshot;

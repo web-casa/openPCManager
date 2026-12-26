@@ -38,7 +38,7 @@ public sealed partial class ReportViewModel : ObservableObject
     {
         _scanned = _session?.Snapshot is not { } snapshot ? [] :
         [
-            .. ScanPlans.Candidates(snapshot).OrderBy(c => c.Risk).ThenByDescending(c => c.Bytes).Select(c =>
+            .. ScanPlans.Candidates(snapshot).Where(c => c.Risk != Risk.Protected).OrderBy(c => c.Risk).ThenByDescending(c => c.Bytes).Select(c =>
             {
                 var entry = Planner.FromSelection([c], new HashSet<string> { c.Id }).Entries[0];
                 return new CheckRow(

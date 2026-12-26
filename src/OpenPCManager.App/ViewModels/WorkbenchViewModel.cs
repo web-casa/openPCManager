@@ -65,10 +65,11 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [ObservableProperty]
     public partial string Filter { get; set; } = "";
 
-    public string SelectedText => Loc.Format("Work_Selected", Loc.Format("Work_Items", Plan?.Entries.Count ?? 0));
-    public string PreviewText => Loc.Format("Work_Preview", Text.Size(Plan?.ExactBytes ?? 0));
+    public string SelectedText => Loc.Format("Work_Selected", Loc.Format("Work_Items", _plan?.Entries.Count ?? 0));
+    public string PreviewText => Loc.Format("Work_Preview", Text.Size(_plan?.ExactBytes ?? 0));
 
-    private OperationPlan? Plan => _session.Snapshot is { } snapshot ? ScanPlans.Plan(snapshot, _session.Chosen) : null;
+    // Kept from the last change: working it out walks every file of the scan.
+    private OperationPlan? _plan;
 
     /// <summary>Takes the rows from the session's scan. Called again after each new scan.</summary>
     public void Load()
@@ -76,12 +77,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         var snapshot = _session.Snapshot;
         var candidates = snapshot is null ? [] : ScanPlans.Candidates(snapshot);
         var largest = candidates.Where(c => c.Risk != Risk.Protected).Select(c => c.Bytes).DefaultIfEmpty(0).Max();
+        // A command that could not work is worse than saying why there is none.
+        var unsaved = snapshot is { Unsaved: true } ? Loc.Get("Work_NotSaved") : null;
         Rows = candidates
             .OrderBy(c => c.Risk).ThenByDescending(c => c.Bytes)
             .Select(c => new CandidateRow(
                 c,
                 largest > 0 ? (double)c.Bytes / largest : 0,
-                $"pcctl clean inspect --scan-id {snapshot!.ScanId:N} --candidate-id {ScanCandidate.PublicId(snapshot.ScanId, c.Id)}",
+                unsaved ?? $"pcctl clean inspect --scan-id {snapshot!.ScanId:N} --candidate-id {ScanCandidate.PublicId(snapshot.ScanId, c.Id)}",
                 _session.Chosen.Contains(c.Id),
                 Tick))
             .ToList();
@@ -120,17 +123,18 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
     private void Update()
     {
+        _plan = _session.Snapshot is { } snapshot ? ScanPlans.Plan(snapshot, _session.Chosen) : null;
         OnPropertyChanged(nameof(PreviewText));
         OnPropertyChanged(nameof(SelectedText));
         PreviewCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanPreview() => Plan is { Entries.Count: > 0 };
+    private bool CanPreview() => _plan is { Entries.Count: > 0 };
 
     [RelayCommand(CanExecute = nameof(CanPreview))]
     private void Preview()
     {
-        if (Plan is { } plan)
+        if (_plan is { } plan)
         {
             _overlay.Preview(plan);
         }

@@ -9,8 +9,8 @@ public static class Text
 
     /// <summary>A real size in the unit that suits it. 1 GB is 1024³ bytes, as Windows counts.</summary>
     public static string Size(long bytes) =>
-        bytes >= 1L << 30 ? Loc.Format("Unit_Gb", bytes / OperationPlan.BytesPerGb)
-        : bytes >= 1L << 20 ? Loc.Format("Unit_Mb", bytes / (1024.0 * 1024))
+        bytes >= 1023.5 * (1L << 20) ? Loc.Format("Unit_Gb", bytes / OperationPlan.BytesPerGb)
+        : bytes > 1023L << 10 ? Loc.Format("Unit_Mb", bytes / (1024.0 * 1024))
         : Loc.Format("Unit_Kb", Math.Ceiling(bytes / 1024.0));
 
     public static string App(string id) => Loc.Get("App_" + id);
@@ -29,7 +29,7 @@ public static class Text
 /// <summary>A tickable line. Every page that selects things uses this.</summary>
 public partial class CheckRow : ObservableObject
 {
-    private readonly Action _changed;
+    private readonly Action? _changed;
 
     public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string picture = "", string details = "")
     {
@@ -39,8 +39,9 @@ public partial class CheckRow : ObservableObject
         Entries = entries;
         Details = details;
         Picture = picture;
-        _changed = changed;
+        // In this order: the callback reports ticks made later, not the state a row starts with.
         IsChecked = isChecked;
+        _changed = changed;
     }
 
     public string Title { get; }
@@ -57,7 +58,7 @@ public partial class CheckRow : ObservableObject
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
 
-    partial void OnIsCheckedChanged(bool value) => _changed();
+    partial void OnIsCheckedChanged(bool value) => _changed?.Invoke();
 
     public override string ToString() => Title;
 }

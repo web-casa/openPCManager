@@ -19,7 +19,7 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
     /// <summary>What the plan would free, when it was worked out from a scan.</summary>
     public long? ExactBytes { get; init; }
 
-    private double UnroundedGb => ExactBytes is { } bytes ? bytes / BytesPerGb : Entries.Sum(e => e.SizeGb);
+    public double UnroundedGb => ExactBytes is { } bytes ? bytes / BytesPerGb : Entries.Sum(e => e.SizeGb);
 
     public double TotalGb => Math.Round(UnroundedGb, 1);
 

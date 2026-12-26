@@ -13,6 +13,9 @@ public sealed partial class PlansViewModel : ObservableObject
     private IReadOnlyList<CleanupCandidate> _candidates = [];
     private ScanSnapshot? _snapshot;
     private readonly Func<string, PlanFileResult>? _open;
+    // Kept from the last change: with a real scan, working a plan out walks every file.
+    private OperationPlan _conservative = new([]);
+    private OperationPlan _balanced = new([]);
 
     public PlansViewModel(OverlayViewModel overlay, Func<string, PlanFileResult>? open = null)
     {
@@ -75,16 +78,19 @@ public sealed partial class PlansViewModel : ObservableObject
         ReviewRows = candidates
             .Where(c => c.Risk == Risk.Review)
             .Select(c => new CheckRow(Loc.Get("Item_" + c.Id), Loc.Get("Impact_" + c.Id), Size(c.Bytes, c.SizeGb),
-                [new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes }], false, Update))
+                [new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes }], false, Tick))
             .ToList();
-        ConservativeLines = Conservative.Entries.Select(e => new ResultLine(Text.NameOf(e), Size(e.Bytes, e.SizeGb))).ToList();
+        _conservative = Plan(new HashSet<string>());
+        _balanced = _conservative;
+        ConservativeLines = _conservative.Entries.Select(e => new ResultLine(Text.NameOf(e), Size(e.Bytes, e.SizeGb))).ToList();
         Update();
     }
 
-    private OperationPlan Conservative => Plan(new HashSet<string>());
-
-    private OperationPlan Balanced => Plan(
-        ReviewRows.Where(r => r.IsChecked).SelectMany(r => r.Entries).Select(e => e.Id).ToHashSet());
+    private void Tick()
+    {
+        _balanced = Plan(ReviewRows.Where(r => r.IsChecked).SelectMany(r => r.Entries).Select(e => e.Id).ToHashSet());
+        Update();
+    }
 
     private OperationPlan Plan(IReadOnlySet<string> ticked)
     {
@@ -107,19 +113,19 @@ public sealed partial class PlansViewModel : ObservableObject
     public bool IsTargetInvalid => Target <= 0;
 
     public string Heading => IsTargetInvalid ? Loc.Get("Title_Plans") : Loc.Format("Plans_Heading", Text.Gb(Target));
-    public string ConservativeTotal => Total(Conservative);
-    public string BalancedTotal => Total(Balanced);
-    public string ConservativeShortfall => Shortfall(Conservative);
-    public string BalancedShortfall => Shortfall(Balanced);
-    public double ConservativeProgress => Progress(Conservative);
-    public double BalancedProgress => Progress(Balanced);
+    public string ConservativeTotal => Total(_conservative);
+    public string BalancedTotal => Total(_balanced);
+    public string ConservativeShortfall => Shortfall(_conservative);
+    public string BalancedShortfall => Shortfall(_balanced);
+    public double ConservativeProgress => Progress(_conservative);
+    public double BalancedProgress => Progress(_balanced);
     public double ConservativeShare => ConservativeProgress / 100;
     public double BalancedShare => BalancedProgress / 100;
-    public bool BalancedNeedsNetwork => Balanced.NeedsNetwork;
+    public bool BalancedNeedsNetwork => _balanced.NeedsNetwork;
     public bool BalancedWorksOffline => !BalancedNeedsNetwork;
-    public bool IsBlocked => RequireOffline && Balanced.NeedsNetwork;
-    public string ConservativeId => Loc.Format("Confirm_PlanId", Conservative.Id);
-    public string BalancedId => Loc.Format("Confirm_PlanId", Balanced.Id);
+    public bool IsBlocked => RequireOffline && _balanced.NeedsNetwork;
+    public string ConservativeId => Loc.Format("Confirm_PlanId", _conservative.Id);
+    public string BalancedId => Loc.Format("Confirm_PlanId", _balanced.Id);
 
     /// <summary>A new request starts over: nothing ticked earlier carries into it.</summary>
     public void Request(double gb)
@@ -146,7 +152,7 @@ public sealed partial class PlansViewModel : ObservableObject
         : plan.ShortfallGb(Target) is var gap && gap > 0 ? Loc.Format("Plans_Shortfall", Text.Gb(gap))
         : Loc.Get("Plans_Reached");
 
-    private double Progress(OperationPlan plan) => IsTargetInvalid ? 0 : Math.Min(100, plan.TotalGb / Target * 100);
+    private double Progress(OperationPlan plan) => IsTargetInvalid ? 0 : Math.Min(100, plan.UnroundedGb / Target * 100);
 
     private void Update()
     {
@@ -155,13 +161,13 @@ public sealed partial class PlansViewModel : ObservableObject
         ApproveBalancedCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanApproveConservative() => !IsTargetInvalid && Conservative.Entries.Count > 0;
+    private bool CanApproveConservative() => !IsTargetInvalid && _conservative.Entries.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanApproveConservative))]
-    private void ApproveConservative() => _overlay.Preview(Conservative);
+    private void ApproveConservative() => _overlay.Preview(_conservative);
 
     private bool CanApproveBalanced() => !IsTargetInvalid && !IsBlocked && ReviewRows.Any(r => r.IsChecked);
 
     [RelayCommand(CanExecute = nameof(CanApproveBalanced))]
-    private void ApproveBalanced() => _overlay.Preview(Balanced);
+    private void ApproveBalanced() => _overlay.Preview(_balanced);
 }

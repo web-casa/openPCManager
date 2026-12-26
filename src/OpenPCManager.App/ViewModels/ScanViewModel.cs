@@ -13,7 +13,7 @@ public sealed partial class ScanViewModel(ScanSession session) : ObservableObjec
     public bool IsFailed => Session.Phase == ScanPhase.Failed;
     public bool IsIdle => Session.Phase == ScanPhase.Idle;
 
-    /// <summary>A finished scan that found something. It stays on screen while the next one runs.</summary>
+    /// <summary>A finished scan that found something. While the next one runs, its progress is shown instead.</summary>
     public bool HasResult => Session.Snapshot is { Candidates.Count: > 0 } && Session.Phase == ScanPhase.Done;
 
     public bool IsNothing => Session.Snapshot is { Candidates.Count: 0 } && Session.Phase == ScanPhase.Done;
@@ -24,7 +24,7 @@ public sealed partial class ScanViewModel(ScanSession session) : ObservableObjec
     {
         ScanPhase.Scanning => "Scan_Running",
         ScanPhase.Failed => "Scan_Failed",
-        ScanPhase.Done => "Scan_Nothing",
+        ScanPhase.Done => HasWarning ? "Scan_Incomplete" : "Scan_Nothing",
         _ => "Scan_Title",
     });
 

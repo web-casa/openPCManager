@@ -136,9 +136,43 @@ public sealed class ScanViewTests : IDisposable
         Assert.True(plan.ShortfallGb(20) > 0);
     }
 
+    [Fact]
+    public async Task A_second_scan_starts_from_the_low_risk_findings_again()
+    {
+        var session = await Scanned();
+        var report = new ReportViewModel(new OverlayViewModel(), session) { CleanupOnly = true };
+        // Untick the low-risk one and tick the one to review.
+        foreach (var row in report.Rows)
+        {
+            row.IsChecked = !row.IsChecked;
+        }
+
+        Assert.Equal(["dev.npm.cache"], session.Chosen);
+
+        await session.StartAsync();
+        report.Load();
+
+        Assert.Equal(["windows.temp"], session.Chosen);
+        Assert.Equal(["windows.temp"], report.Rows.Where(r => r.IsChecked).Select(r => r.Entries[0].Id));
+    }
+
+    [Fact]
+    public async Task A_scan_that_was_not_stored_offers_no_command_line()
+    {
+        var stored = await Scanned();
+        var session = new ScanSession((_, _) => stored.Snapshot! with { Unsaved = true });
+        await session.StartAsync();
+
+        var workbench = new WorkbenchViewModel(new OverlayViewModel(), session);
+
+        Assert.All(workbench.Rows, r => Assert.DoesNotContain("pcctl", r.Command));
+    }
+
     [Theory]
     [InlineData(0L, "0 KB")]
     [InlineData(1L, "1 KB")]
+    [InlineData((1L << 20) - 1, "1 MB")]
+    [InlineData((1L << 30) - 1, "1 GB")]
     [InlineData(5L << 20, "5 MB")]
     [InlineData(3L << 29, "1.5 GB")]
     public void Real_sizes_use_the_unit_that_suits_them(long bytes, string expected) =>
