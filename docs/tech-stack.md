@@ -1,6 +1,6 @@
 # 技术栈
 
-最后更新：2026-12-26（阶段 2，安全驾驶舱）。版本号取自工程文件和锁文件；标为“计划”的部分**尚未实现**。
+最后更新：2026-12-26（阶段 2，扫描器与 pcctl）。版本号取自工程文件和锁文件；标为“计划”的部分**尚未实现**。
 
 ## 总览
 
@@ -20,10 +20,11 @@
 
 ```text
 openPCManager.slnx
-├─ src/OpenPCManager.Core   net11.0          示例数据、清理方案、批准、设置；不依赖 WPF
-├─ src/OpenPCManager.Windows net11.0-windows Windows 适配层：防护状态、资源占用（只读）
+├─ src/OpenPCManager.Core   net11.0          扫描规则与扫描器、快照、清理方案、批准、设置、示例数据；不依赖 WPF
+├─ src/OpenPCManager.Windows net11.0-windows Windows 适配层：防护状态、资源占用、文件读取（只读）
 ├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
-├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core、Windows 和 App
+├─ src/OpenPCManager.Cli    net11.0-windows  只读命令行；输出 pcctl.exe
+├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core、Windows、App 和 Cli
 ├─ tools/                                    界面测试、截图和素材脚本（PowerShell 5.1，生成图片用 Node）
 └─ docs/、design/                            文档与界面稿
 ```
@@ -83,6 +84,15 @@ openPCManager.slnx
 
 没有使用依赖注入容器、数据库、网络请求或后台服务。
 
+## 扫描
+
+| 主题 | 做法 |
+|---|---|
+| 读取 | `FileReader` 用不带读写权限的句柄取卷序列号、文件 ID 和链接数；不打开云端占位文件，不进入联接和符号链接 |
+| 数据 | 不可变快照带内容哈希；方案记录扫描编号和整数字节 |
+| 会话 | `ScanSession` 独立于窗口，切换语言或界面不重新扫描 |
+| 交换 | 界面扫描后保存快照，pcctl 按扫描编号读取；JSON 由 `docs/schema/pcctl.schema.json` 描述 |
+
 ## 安全驾驶舱读取的接口
 
 | 内容 | 接口 |
@@ -102,7 +112,7 @@ openPCManager.slnx
 | 单元测试 | xunit.v3，运行在 Microsoft.Testing.Platform 上；覆盖 Core、主要 ViewModel 流程和语言资源一致性；一项在本机只读执行真实读取 |
 | 界面测试 | `tools/ui-smoke.ps1`：Windows UI Automation 点击 + 真实按键，`-Stress` 反复切换界面；详见[测试策略](testing.md) |
 | 截图检查 | 内置 `--screenshot`；玻璃效果用 `tools/capture-window.ps1`，成批检查用 `tools/capture-sheet.ps1` |
-| 发布 | `dotnet publish --self-contained`，未裁剪（WPF 不支持），arm64 约 158 MB、x64 约 147 MB |
+| 发布 | `tools/publish.ps1`（`dotnet publish --self-contained`，程序和 pcctl 同一目录），未裁剪（WPF 不支持），arm64 约 157 MB、x64 约 147 MB |
 
 新的业务逻辑应放在 Core，ViewModel 只负责展示和转发用户选择。
 
@@ -110,7 +120,7 @@ openPCManager.slnx
 
 | 内容 | 阶段 |
 |---|---|
-| `pcctl` 只读命令行、JSON Schema | 2 |
+| 界面导入 pcctl 生成的计划文件 | 2 |
 | FluentCleaner.Core（MIT）解析与检测、审核过的 Winapp2 规则（CC-BY-SA-4.0） | 2 |
 | 隔离区与操作审计 | 3 |
 | 按需提权的 Helper、安装程序（工具未选定） | 4 |
