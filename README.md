@@ -9,10 +9,11 @@
 
 ## 构建与运行
 
-清理规则的解析器来自子模块，第一次先取回：
+清理规则的解析器来自子模块，克隆时一起取回：
 
 ```powershell
-git submodule update --init
+git clone --recurse-submodules https://github.com/web-casa/openPCManager.git
+# 已经克隆过：git submodule update --init
 ```
 
 ```powershell
