@@ -73,18 +73,28 @@
                     <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,12" l:Motion.Enter="True">
                         <DockPanel>
                             <ui:SymbolIcon DockPanel.Dock="Left" Width="42" Margin="-8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="26" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" VerticalAlignment="Center" Margin="16,0,0,0"
-                                    Visibility="{Binding HasSettings, Converter={StaticResource Visible}}"
-                                    AutomationProperties.AutomationId="{Binding AutomationId}"
-                                    AutomationProperties.Name="{Binding Name}"
-                                    Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding Settings}" Content="{l:T Cockpit_Open}" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button Style="{StaticResource Primary}" Margin="0,0,8,0"
+                                        Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
+                                        AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
+                                        Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        Content="{Binding PuaActionLabel}" />
+                                <Button Style="{StaticResource Outline}"
+                                        Visibility="{Binding HasSettings, Converter={StaticResource Visible}}"
+                                        AutomationProperties.AutomationId="{Binding AutomationId}"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding Settings}" Content="{l:T Cockpit_Open}" />
+                            </StackPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <!-- The state is always written out as well; colour is not the only signal. -->
                                 <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
                                     <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />
                                 </TextBlock>
                                 <TextBlock Style="{StaticResource Secondary}" Margin="0,3,0,0" Text="{Binding Detail}" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding HasPuaHint, Converter={StaticResource Visible}}"
+                                           Text="{Binding PuaHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -124,6 +134,11 @@
                     <Border Style="{StaticResource Card}" Padding="16,12">
                         <DockPanel>
                             <ui:SymbolIcon DockPanel.Dock="Left" Width="34" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,1,0,0" FontSize="20" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
+                                    AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
+                                    Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Content="{Binding PuaActionLabel}" />
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" AutomationProperties.AutomationId="{Binding AutomationId}">
                                     <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />

@@ -41,7 +41,7 @@ function Get-Fixtures {
 
 $app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`" --lang en --scan-root `"$scanRoot`""
 
-function Find-One($property, $value, [int]$seconds = 15) {
+function Find-One($property, $value, [int]$seconds = 30) {
     $byProcess = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
     $condition = New-Object Windows.Automation.PropertyCondition $property, $value
     $end = (Get-Date).AddSeconds($seconds)

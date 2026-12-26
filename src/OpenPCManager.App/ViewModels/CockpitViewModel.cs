@@ -4,14 +4,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Helper;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public sealed record CheckCard(SecurityCheck Check, string Name, string State, string Detail, SymbolRegular Icon, string? Settings)
+public sealed record CheckCard(
+    SecurityCheck Check, string Name, string State, string Detail, SymbolRegular Icon, string? Settings,
+    string? PuaActionLabel = null, string? PuaHint = null)
 {
     public string AutomationId => "Cockpit_" + Check.Id;
+    public string PuaActionAutomationId => "Cockpit_PuaToggle";
     public bool HasSettings => Settings is not null;
+    public bool HasPuaAction => !string.IsNullOrEmpty(PuaActionLabel);
+    public bool HasPuaHint => !string.IsNullOrEmpty(PuaHint);
     public bool NeedsAction => Check.State is CheckState.Risk or CheckState.Attention;
 
     // A list item must only equal itself: WPF reuses automation peers for equal items, which left
@@ -74,12 +80,27 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     private readonly ISecurityReader _reader;
     private readonly ISystemMeter _meter;
+    private readonly OverlayViewModel? _overlay;
+    private readonly Func<DefenderPuaBackupRecord?>? _readPuaBackup;
+    private readonly Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? _executePua;
+    private readonly bool _isInstalledBuild;
+    private SecurityFacts? _lastFacts;
     private bool _loaded;
 
-    public CockpitViewModel(ISecurityReader reader, ISystemMeter meter)
+    public CockpitViewModel(
+        ISecurityReader reader,
+        ISystemMeter meter,
+        OverlayViewModel? overlay = null,
+        Func<DefenderPuaBackupRecord?>? readPuaBackup = null,
+        Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? executePua = null,
+        bool isInstalledBuild = false)
     {
         _reader = reader;
         _meter = meter;
+        _overlay = overlay;
+        _readPuaBackup = readPuaBackup;
+        _executePua = executePua;
+        _isInstalledBuild = isInstalledBuild;
     }
 
     [ObservableProperty]
@@ -144,8 +165,9 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     private void Show(SecurityFacts facts)
     {
+        _lastFacts = facts;
         var checks = SecurityEvaluator.Evaluate(facts);
-        Checks = checks.Select(ToCard).ToList();
+        Checks = checks.Select(c => ToCard(c, facts)).ToList();
         Problems = Checks.Where(c => c.NeedsAction).ToList();
         Others = Checks.Where(c => !c.NeedsAction).ToList();
 
@@ -166,21 +188,92 @@ public sealed partial class CockpitViewModel : ObservableObject
             : "";
     }
 
-    private static CheckCard ToCard(SecurityCheck check) => new(
-        check,
-        Loc.Get("Check_" + check.Id),
-        Loc.Get("State_" + check.State),
-        Loc.Format("Detail_" + check.Detail, check.Argument),
-        check.State switch
+    private CheckCard ToCard(SecurityCheck check, SecurityFacts facts)
+    {
+        string? puaAction = null;
+        string? puaHint = null;
+        if (check.Id == "pua" && facts.Defender is { Active: true } defender)
         {
-            CheckState.Good => SymbolRegular.CheckmarkCircle24,
-            CheckState.Attention => SymbolRegular.Warning24,
-            CheckState.Risk => SymbolRegular.ErrorCircle24,
-            CheckState.Info => SymbolRegular.Info24,
-            CheckState.NotApplicable => SymbolRegular.SubtractCircle24,
-            _ => SymbolRegular.QuestionCircle24,
-        },
-        check.State is CheckState.NotApplicable ? null : SettingsPages.GetValueOrDefault(check.Id));
+            var thirdParty = facts.Antivirus?.Any(p => !p.IsDefender && p.State == AntivirusState.On) == true;
+            if (!thirdParty)
+            {
+                if (defender.Pua is ProtectionMode.Off or ProtectionMode.Audit)
+                {
+                    if (_isInstalledBuild && _executePua is not null && _overlay is not null)
+                    {
+                        puaAction = Loc.Get("Cockpit_EnablePua");
+                    }
+                    else
+                    {
+                        puaHint = Loc.Get("Cockpit_PuaInstalledOnly");
+                    }
+                }
+                else if (defender.Pua == ProtectionMode.On
+                    && _isInstalledBuild && _executePua is not null && _overlay is not null
+                    && _readPuaBackup?.Invoke() is not null)
+                {
+                    puaAction = Loc.Get("Cockpit_RestorePua");
+                }
+            }
+        }
+
+        return new(
+            check,
+            Loc.Get("Check_" + check.Id),
+            Loc.Get("State_" + check.State),
+            Loc.Format("Detail_" + check.Detail, check.Argument),
+            check.State switch
+            {
+                CheckState.Good => SymbolRegular.CheckmarkCircle24,
+                CheckState.Attention => SymbolRegular.Warning24,
+                CheckState.Risk => SymbolRegular.ErrorCircle24,
+                CheckState.Info => SymbolRegular.Info24,
+                CheckState.NotApplicable => SymbolRegular.SubtractCircle24,
+                _ => SymbolRegular.QuestionCircle24,
+            },
+            check.State is CheckState.NotApplicable ? null : SettingsPages.GetValueOrDefault(check.Id),
+            puaAction,
+            puaHint);
+    }
+
+    [RelayCommand]
+    private void TogglePua()
+    {
+        if (!_isInstalledBuild || _executePua is null || _overlay is null || _lastFacts?.Defender is not { Active: true } defender)
+        {
+            return;
+        }
+
+        var thirdParty = _lastFacts.Antivirus?.Any(p => !p.IsDefender && p.State == AntivirusState.On) == true;
+        if (thirdParty)
+        {
+            return;
+        }
+
+        if (defender.Pua is ProtectionMode.Off or ProtectionMode.Audit)
+        {
+            var observed = defender.Pua.Value;
+            _overlay.RequestHelperAction(
+                HelperRequest.EnableDefenderPua(),
+                "defender-pua-enable",
+                Loc.Get("Cockpit_EnablePua"),
+                [new ResultLine(Loc.Get("Check_pua"), Loc.Format("Helper_PuaChange", Loc.Get("PuaMode_" + observed), Loc.Get("PuaMode_On")))],
+                "Cockpit_PuaConfirmEnableNote",
+                (approved, cancel) => _executePua(approved, observed, cancel),
+                () => _ = RefreshAsync());
+        }
+        else if (defender.Pua == ProtectionMode.On && _readPuaBackup?.Invoke() is { } backup)
+        {
+            _overlay.RequestHelperAction(
+                HelperRequest.RestoreDefenderPua(backup.OriginalMode),
+                "defender-pua-restore",
+                Loc.Get("Cockpit_RestorePua"),
+                [new ResultLine(Loc.Get("Check_pua"), Loc.Format("Helper_PuaChange", Loc.Get("PuaMode_On"), Loc.Get("PuaMode_" + backup.OriginalMode)))],
+                "Cockpit_PuaConfirmRestoreNote",
+                (approved, cancel) => _executePua(approved, ProtectionMode.On, cancel),
+                () => _ = RefreshAsync());
+        }
+    }
 
     /// <summary>Takes one resource reading; the view calls this once a second while visible.</summary>
     public void Tick()

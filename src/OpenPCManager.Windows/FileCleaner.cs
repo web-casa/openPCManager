@@ -4,6 +4,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 
@@ -50,11 +51,112 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
     /// <summary>Creates the alpha 1 real-user <see cref="CleanScope"/> restricted to low-risk rules only.</summary>
     public static CleanScope CreateRealUserScope(
         IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir,
-        Func<string, string?>? knownFolder = null, string? startupBackupsDir = null) =>
-        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir);
+        Func<string, string?>? knownFolder = null, string? startupBackupsDir = null, string? puaBackupDir = null) =>
+        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir, puaBackupDir);
+
+    /// <summary>Returns true if <paramref name="path"/> or any existing ancestor down to the drive root is a reparse point.</summary>
+    public static bool HasReparsePointOnPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+        {
+            return true;
+        }
+
+        var current = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var root = Path.GetPathRoot(current)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        while (!string.IsNullOrEmpty(current))
+        {
+            try
+            {
+                // Preserve trailing backslash for drive roots ("C:\") because "\\?\C:" is invalid.
+                var probe = current.Length == 2 && current[1] == ':' ? current + "\\" : current;
+                var attrs = File.GetAttributes(NativeFiles.Extended(probe));
+                if (attrs.HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return true;
+            }
+
+            if (string.Equals(current, root, StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            var parent = Path.GetDirectoryName(current)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            current = parent;
+        }
+
+        return false;
+    }
 
     /// <summary>Applies a protected ACL allowing only the current user, SYSTEM and Administrators.</summary>
     public static void RestrictDirectoryToCurrentUser(string path)
+    {
+        var currentUser = WindowsIdentity.GetCurrent().User
+            ?? throw new InvalidOperationException("Could not determine the current user identity.");
+        var sddl = $"D:P(A;OICI;FA;;;{currentUser.Value})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+        RestrictDirectoryWithSddl(path, sddl, requireAdminOwner: false);
+    }
+
+    /// <summary>
+    /// Applies a protected ACL writable only by SYSTEM/Administrators and readable by standard users.
+    /// Refuses pre-existing directories not already owned by SYSTEM/Administrators.
+    /// </summary>
+    public static void RestrictDirectoryToAdminsReadByUsers(string path) =>
+        RestrictDirectoryWithSddl(path, "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)", requireAdminOwner: true);
+
+    /// <summary>Returns true if <paramref name="path"/> exists, is not a link, is admin-owned, and is not user-writable.</summary>
+    public static bool IsPathAdminProtected(string path, bool requireProtectedDacl = true)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+        {
+            return false;
+        }
+
+        var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var root = Path.GetPathRoot(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (string.IsNullOrEmpty(full) || string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var extended = NativeFiles.Extended(full);
+        using var handle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.ReadControl | NativeFiles.FileReadAttributes,
+            FileShare.Read | FileShare.Write,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            return false;
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(handle, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || !NativeFiles.IsAt(handle, extended))
+        {
+            return false;
+        }
+
+        return AdminSecurityPolicy.IsAdminOnlyWritableSddl(NativeFiles.ReadOwnerAndDaclSddl(handle), requireProtectedDacl);
+    }
+
+    private static void RestrictDirectoryWithSddl(string path, string sddl, bool requireAdminOwner)
     {
         var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var root = Path.GetPathRoot(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -63,14 +165,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
             throw new IOException("A drive root cannot be used as a protected directory.");
         }
 
-        var currentUser = WindowsIdentity.GetCurrent().User
-            ?? throw new InvalidOperationException("Could not determine the current user identity.");
-        var sddl = $"D:P(A;OICI;FA;;;{currentUser.Value})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
         if (!NativeFiles.TryParseDacl(sddl, out var sd, out var pDacl, out _))
         {
             throw new IOException("Could not construct protected ACL for protected directory.");
         }
 
+        var existedBefore = Directory.Exists(NativeFiles.Extended(full));
         var pinned = new List<SafeFileHandle>();
         try
         {
@@ -102,6 +202,16 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 throw new IOException("Protected directory cannot be or sit beneath a link.");
             }
 
+            if (requireAdminOwner && existedBefore)
+            {
+                var beforeSddl = NativeFiles.ReadOwnerAndDaclSddl(dirHandle);
+                if (string.IsNullOrEmpty(beforeSddl)
+                    || !AdminSecurityPolicy.IsAdminSid(new System.Security.AccessControl.RawSecurityDescriptor(beforeSddl).Owner))
+                {
+                    throw new IOException("Existing directory is not owned by SYSTEM or Administrators.");
+                }
+            }
+
             var setErr = NativeFiles.SetSecurityInfo(
                 dirHandle,
                 NativeFiles.SeFileObject,
@@ -112,10 +222,21 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 throw new IOException($"Could not apply protected ACL to protected directory (Win32 error {setErr}).");
             }
 
-            var actualSddl = NativeFiles.ReadDaclSddl(dirHandle);
-            if (actualSddl is null || !actualSddl.StartsWith("D:P", StringComparison.Ordinal))
+            if (requireAdminOwner)
             {
-                throw new IOException("Could not verify protected ACL on protected directory.");
+                var actualOwnerDacl = NativeFiles.ReadOwnerAndDaclSddl(dirHandle);
+                if (!AdminSecurityPolicy.IsAdminOnlyWritableSddl(actualOwnerDacl))
+                {
+                    throw new IOException("Could not verify admin-only protected ACL on directory.");
+                }
+            }
+            else
+            {
+                var actualSddl = NativeFiles.ReadDaclSddl(dirHandle);
+                if (actualSddl is null || !actualSddl.StartsWith("D:P", StringComparison.Ordinal))
+                {
+                    throw new IOException("Could not verify protected ACL on protected directory.");
+                }
             }
         }
         finally
@@ -137,6 +258,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     public StartupBackupStore CreateStartupBackupStore(string folder, CleanScope? scope = null) =>
         new(folder, this, RestrictDirectoryToCurrentUser, scope);
+
+    public DefenderPuaBackupStore CreatePuaBackupStore(string folder, CleanScope? scope = null) =>
+        new(folder, this, RestrictDirectoryToCurrentUser, scope);
+
+    public DefenderPuaBackupStore CreateAdminPuaBackupStore(string folder) =>
+        new(folder, this, RestrictDirectoryToAdminsReadByUsers);
 
     public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
     {

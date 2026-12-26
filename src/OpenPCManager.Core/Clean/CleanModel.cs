@@ -139,6 +139,7 @@ public sealed class CleanScope
     private readonly string? _journalDir;
     private readonly string? _quarantineDir;
     private readonly string? _startupBackupsDir;
+    private readonly string? _puaBackupDir;
 
     private CleanScope(string allowedRoot, Func<string, string?> canonicalize)
     {
@@ -148,7 +149,8 @@ public sealed class CleanScope
 
     private CleanScope(
         string allowedRoot, Func<string, string?> canonicalize, Func<string, string?> canonicalKnownFolder,
-        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir, string? startupBackupsDir)
+        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir, string? startupBackupsDir,
+        string? puaBackupDir)
     {
         _allowedRoot = allowedRoot;
         _canonicalize = canonicalize;
@@ -158,6 +160,7 @@ public sealed class CleanScope
         _journalDir = journalDir;
         _quarantineDir = quarantineDir;
         _startupBackupsDir = startupBackupsDir;
+        _puaBackupDir = puaBackupDir;
     }
 
     public string AllowedRoot => _allowedRoot;
@@ -188,7 +191,7 @@ public sealed class CleanScope
     public static CleanScope ForRealUser(
         Func<string, string?> knownFolder, IReadOnlyList<ScanRule> allowedRules,
         string journalDir, string quarantineDir, Func<string, string?> canonicalize,
-        string? startupBackupsDir = null)
+        string? startupBackupsDir = null, string? puaBackupDir = null)
     {
         ArgumentNullException.ThrowIfNull(knownFolder);
         ArgumentNullException.ThrowIfNull(allowedRules);
@@ -205,6 +208,11 @@ public sealed class CleanScope
 
         var rawLocal = knownFolder("%LocalAppData%")
             ?? throw new InvalidOperationException("Could not resolve %LocalAppData%.");
+        if (HasReparsePointOnExistingAncestors(rawLocal))
+        {
+            throw new InvalidOperationException("%LocalAppData% cannot be or sit beneath a link.");
+        }
+
         var localAppData = Canonicalize(rawLocal, canonicalize)
             ?? throw new InvalidOperationException("Could not canonicalize %LocalAppData%.");
         var driveRoot = Path.GetPathRoot(localAppData)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -215,7 +223,15 @@ public sealed class CleanScope
             throw new InvalidOperationException("%LocalAppData% is unsafe for real-user cleanup.");
         }
 
-        var appDataRoot = Canonicalize(Path.Combine(localAppData, "openPCManager"), canonicalize)
+        var rawAppDataRoot = Path.Combine(rawLocal, "openPCManager");
+        if (HasReparsePointOnExistingAncestors(rawAppDataRoot)
+            || HasReparsePointOnExistingAncestors(journalDir)
+            || HasReparsePointOnExistingAncestors(quarantineDir))
+        {
+            throw new InvalidOperationException("Journal and quarantine directories cannot be or sit beneath a link.");
+        }
+
+        var appDataRoot = Canonicalize(rawAppDataRoot, canonicalize)
             ?? throw new InvalidOperationException("Could not canonicalize the openPCManager data directory.");
         var canonicalJournal = Canonicalize(journalDir, canonicalize)
             ?? throw new InvalidOperationException("Could not canonicalize the journal directory.");
@@ -259,6 +275,11 @@ public sealed class CleanScope
         string? canonicalStartupBackups = null;
         if (startupBackupsDir is not null)
         {
+            if (HasReparsePointOnExistingAncestors(startupBackupsDir))
+            {
+                throw new InvalidOperationException("Startup backups directory cannot be or sit beneath a link.");
+            }
+
             canonicalStartupBackups = Canonicalize(startupBackupsDir, canonicalize)
                 ?? throw new InvalidOperationException("Could not canonicalize the startup backups directory.");
             if (!IsStrictlyUnder(canonicalStartupBackups, appDataRoot)
@@ -274,10 +295,37 @@ public sealed class CleanScope
             }
         }
 
+        string? canonicalPuaBackup = null;
+        if (puaBackupDir is not null)
+        {
+            if (HasReparsePointOnExistingAncestors(puaBackupDir))
+            {
+                throw new InvalidOperationException("PUA backup directory cannot be or sit beneath a link.");
+            }
+
+            canonicalPuaBackup = Canonicalize(puaBackupDir, canonicalize)
+                ?? throw new InvalidOperationException("Could not canonicalize the PUA backup directory.");
+            if (!IsStrictlyUnder(canonicalPuaBackup, appDataRoot)
+                || string.Equals(canonicalPuaBackup, canonicalJournal, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(canonicalPuaBackup, canonicalQuarantine, StringComparison.OrdinalIgnoreCase)
+                || IsStrictlyUnder(canonicalPuaBackup, canonicalJournal)
+                || IsStrictlyUnder(canonicalJournal, canonicalPuaBackup)
+                || IsStrictlyUnder(canonicalPuaBackup, canonicalQuarantine)
+                || IsStrictlyUnder(canonicalQuarantine, canonicalPuaBackup)
+                || (canonicalStartupBackups is not null
+                    && (string.Equals(canonicalPuaBackup, canonicalStartupBackups, StringComparison.OrdinalIgnoreCase)
+                        || IsStrictlyUnder(canonicalPuaBackup, canonicalStartupBackups)
+                        || IsStrictlyUnder(canonicalStartupBackups, canonicalPuaBackup)))
+                || HasReparsePointOnExistingAncestors(canonicalPuaBackup))
+            {
+                throw new InvalidOperationException("PUA backup directory must be a distinct, non-linked subdirectory under %LocalAppData%\\openPCManager.");
+            }
+        }
+
         string? CanonicalLookup(string token) =>
             canonicalTokens.TryGetValue(token, out var value) ? value : null;
 
-        return new CleanScope(localAppData, canonicalize, CanonicalLookup, [.. allowedRules], canonicalJournal, canonicalQuarantine, canonicalStartupBackups);
+        return new CleanScope(localAppData, canonicalize, CanonicalLookup, [.. allowedRules], canonicalJournal, canonicalQuarantine, canonicalStartupBackups, canonicalPuaBackup);
     }
 
     public static CleanScope OnlyUnder(string constructedRoot, Func<string, string?> canonicalize)
@@ -360,7 +408,8 @@ public sealed class CleanScope
 
         if ((_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
             || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
-            || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir)))
+            || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
+            || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir)))
         {
             return false;
         }
@@ -407,7 +456,8 @@ public sealed class CleanScope
 
             if ((_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
                 || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
-                || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir)))
+                || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
+                || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir)))
             {
                 return true;
             }

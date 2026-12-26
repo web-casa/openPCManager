@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using OpenPCManager.Core.Boost;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 
@@ -134,6 +135,28 @@ public sealed class ApprovedStartupChange
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> for a fixed privileged helper operation.</summary>
+public sealed class ApprovedHelperAction
+{
+    private int _consumed;
+
+    internal ApprovedHelperAction(HelperRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public HelperRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -151,6 +174,7 @@ public sealed class ApprovalGate
     private RestoreProposal? _pendingRestore;
     private ProcessCloseProposal? _pendingProcessClose;
     private StartupChangeProposal? _pendingStartupChange;
+    private HelperActionProposal? _pendingHelperAction;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -397,6 +421,46 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeHelperAction(HelperRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (request is null || !request.Validate(out _))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingHelperAction = new(copy, HashHelperRequest(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedHelperAction? ApproveHelperAction(HelperRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingHelperAction;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || request is null || !request.Validate(out _))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashHelperRequest(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedHelperAction(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -460,6 +524,7 @@ public sealed class ApprovalGate
         _pendingRestore = null;
         _pendingProcessClose = null;
         _pendingStartupChange = null;
+        _pendingHelperAction = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -499,6 +564,9 @@ public sealed class ApprovalGate
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(ordered)));
     }
 
+    internal static string HashHelperRequest(HelperRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(HelperPipeProtocol.SerializeRequest(request)));
+
     private static bool HasProtected(OperationPlan plan, ScanSnapshot? snapshot) =>
         plan.Entries.Any(e =>
             e.Risk == Risk.Protected
@@ -518,4 +586,5 @@ public sealed class ApprovalGate
     private sealed record RestoreProposal(string EntryId, string EntryHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record ProcessCloseProposal(ReadOnlyCollection<ProcessTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record StartupChangeProposal(ReadOnlyCollection<StartupChangeRequest> Changes, string ChangesHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record HelperActionProposal(HelperRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

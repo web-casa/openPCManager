@@ -115,33 +115,46 @@
             <Grid.LayoutTransform>
                 <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
             </Grid.LayoutTransform>
-            <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
-            <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
-            <v:PagesView Margin="0,8,0,0" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
-                <ItemsControl MaxWidth="1040" Margin="28,10" Focusable="False" ItemsSource="{Binding Issues}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border l:Motion.Enter="True" Style="{StaticResource Line}" Padding="20,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="50" />
-                                        <ColumnDefinition />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Left" Source="{Binding Picture}" />
-                                    <TextBlock Grid.Column="1" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
-                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,20,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
-                                    <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="96"
-                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Margin="28,10,28,0" Padding="14,8" CornerRadius="8"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                        AutomationProperties.AutomationId="ElevatedBanner"
+                        Visibility="{Binding IsElevated, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldError20" Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13.5" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Elevated_Banner}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <Grid>
+                    <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
+                    <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
+                    <v:PagesView Margin="0,8,0,0" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
+                        <ItemsControl MaxWidth="1040" Margin="28,10" Focusable="False" ItemsSource="{Binding Issues}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border l:Motion.Enter="True" Style="{StaticResource Line}" Padding="20,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="50" />
+                                                <ColumnDefinition />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Left" Source="{Binding Picture}" />
+                                            <TextBlock Grid.Column="1" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,20,0" Style="{StaticResource Secondary}" Text="{Binding Deduction}" />
+                                            <Button Grid.Column="3" Style="{StaticResource Outline}" MinWidth="96"
+                                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Target}" Content="{Binding ActionText}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
         </Grid>
     </DockPanel>
 </UserControl>

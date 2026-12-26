@@ -863,6 +863,7 @@
   <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>当前用户启动文件夹</value></data>
   <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>当前用户计划任务</value></data>
   <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>全机 Run 注册表</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun32" xml:space="preserve"><value>全机 32 位 Run 注册表</value></data>
   <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>所有用户启动文件夹</value></data>
   <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>系统计划任务</value></data>
   <data name="StartupStatus_Changed" xml:space="preserve"><value>已更新</value></data>
@@ -875,4 +876,37 @@
   <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
   <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>校验未通过</value></data>
   <data name="StartupStatus_Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="Elevated_Banner" xml:space="preserve"><value>当前以管理员身份运行，建议以普通用户运行；管理员状态下已禁用软件卸载。</value></data>
+  <data name="Uninstall_ElevatedBlocked" xml:space="preserve"><value>当前为管理员状态，已禁用软件卸载。请以普通用户身份重新打开后再运行卸载程序。</value></data>
+  <data name="Cockpit_EnablePua" xml:space="preserve"><value>开启流氓软件拦截</value></data>
+  <data name="Cockpit_RestorePua" xml:space="preserve"><value>恢复原 PUA 设置</value></data>
+  <data name="Cockpit_PuaInstalledOnly" xml:space="preserve"><value>需管理员权限（请使用安装版开启）。</value></data>
+  <data name="Cockpit_PuaConfirmEnableNote" xml:space="preserve"><value>会先记录当前 Microsoft Defender 的 PUA 设置，再通过安装版 Helper 切换为“拦截”并读回确认。</value></data>
+  <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve"><value>会将 Microsoft Defender 的 PUA 防护恢复为改动前记录的原值。</value></data>
+  <data name="Startup_MachineSection" xml:space="preserve"><value>全机启动项（需管理员权限）</value></data>
+  <data name="Startup_DisableAdmin" xml:space="preserve"><value>禁用（需管理员）</value></data>
+  <data name="Startup_RestoreAdmin" xml:space="preserve"><value>恢复（需管理员）</value></data>
+  <data name="Startup_MachineConfirmNote" xml:space="preserve"><value>会先备份原状态，再通过安装版 Helper 用 Windows 官方机制修改，不会删除启动项，随时可恢复。</value></data>
+  <data name="Helper_Running" xml:space="preserve"><value>正在通过 Helper 应用改动…</value></data>
+  <data name="Helper_PuaChange" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Helper_ActualPua" xml:space="preserve"><value>当前 PUA 设置：{0}</value></data>
+  <data name="Helper_TamperHint" xml:space="preserve"><value>Windows Defender 篡改防护可能阻止了此次修改，可点击“打开系统设置”手动调整。</value></data>
+  <data name="PuaMode_Off" xml:space="preserve"><value>关闭</value></data>
+  <data name="PuaMode_On" xml:space="preserve"><value>开启（拦截）</value></data>
+  <data name="PuaMode_Audit" xml:space="preserve"><value>审核</value></data>
+  <data name="HelperStatus_Succeeded" xml:space="preserve"><value>已修改并读回确认</value></data>
+  <data name="HelperStatus_AlreadyInState" xml:space="preserve"><value>已是目标状态</value></data>
+  <data name="HelperStatus_Rejected" xml:space="preserve"><value>Helper 拒绝了此请求</value></data>
+  <data name="HelperStatus_Protected" xml:space="preserve"><value>受保护的系统项不可修改</value></data>
+  <data name="HelperStatus_NotFound" xml:space="preserve"><value>未找到目标项</value></data>
+  <data name="HelperStatus_TamperProtected" xml:space="preserve"><value>被 Defender 篡改防护阻止</value></data>
+  <data name="HelperStatus_DefenderInactive" xml:space="preserve"><value>Microsoft Defender 未启用</value></data>
+  <data name="HelperStatus_ThirdPartyAntivirusActive" xml:space="preserve"><value>当前由其他杀毒软件防护，未改动 Defender 设置</value></data>
+  <data name="HelperStatus_VerifyFailed" xml:space="preserve"><value>读回校验与目标状态不一致</value></data>
+  <data name="HelperStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
+  <data name="HelperStatus_NotInstalled" xml:space="preserve"><value>需管理员权限（请使用安装版）</value></data>
+  <data name="HelperStatus_Cancelled" xml:space="preserve"><value>已取消提权授权</value></data>
+  <data name="HelperStatus_Failed" xml:space="preserve"><value>未能应用改动</value></data>
+  <data name="Action_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Startup_EmptyUser" xml:space="preserve"><value>当前用户没有已启用的启动项。</value></data>
 </root>

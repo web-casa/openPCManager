@@ -3,6 +3,7 @@
     <Project Path="src/OpenPCManager.App/OpenPCManager.App.csproj" />
     <Project Path="src/OpenPCManager.Cli/OpenPCManager.Cli.csproj" />
     <Project Path="src/OpenPCManager.Core/OpenPCManager.Core.csproj" />
+    <Project Path="src/OpenPCManager.Helper/OpenPCManager.Helper.csproj" />
     <Project Path="src/OpenPCManager.Windows/OpenPCManager.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">

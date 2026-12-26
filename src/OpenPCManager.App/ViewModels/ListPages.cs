@@ -5,6 +5,7 @@ using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Startup;
 using Wpf.Ui.Controls;
 
@@ -163,12 +164,12 @@ public sealed class StartupRow : CheckRow
         };
     }
 
-    public StartupRow(StartupEntry entry, Action changed)
+    public StartupRow(StartupEntry entry, Action changed, bool machineHelperAvailable = false)
         : base(entry.Name, Loc.Get("StartupSourceKind_" + entry.Source), "", [new PlanEntry(entry.Id, ActionKind.DisableStartup)], false, changed)
     {
         Entry = entry;
         Impact = entry.IsProtected ? Loc.Get("Startup_ProtectedBadge")
-            : entry.RequiresElevation ? Loc.Get("Startup_AdminBadge")
+            : entry.RequiresElevation && !machineHelperAvailable ? Loc.Get("Startup_AdminBadge")
             : entry.State == StartupEntryState.Disabled ? Loc.Get("Startup_Off")
             : Loc.Get("Startup_On");
         Tone = entry.IsProtected ? Tone.Neutral
@@ -176,12 +177,16 @@ public sealed class StartupRow : CheckRow
             : entry.State == StartupEntryState.Disabled ? Tone.Neutral
             : Tone.Brand;
         RestoreActionName = $"{Loc.Get("History_Restore")}: {entry.Name}";
+        MachineActionLabel = Loc.Get(entry.State == StartupEntryState.Disabled ? "Startup_RestoreAdmin" : "Startup_DisableAdmin");
+        MachineActionName = $"{MachineActionLabel}: {entry.Name}";
     }
 
     public StartupEntry? Entry { get; }
     public string Impact { get; }
     public Tone Tone { get; }
     public string RestoreActionName { get; } = "";
+    public string MachineActionLabel { get; } = "";
+    public string MachineActionName { get; } = "";
 }
 
 public sealed partial class StartupViewModel : ObservableObject
@@ -189,19 +194,26 @@ public sealed partial class StartupViewModel : ObservableObject
     private readonly OverlayViewModel _overlay;
     private readonly IStartupReader? _reader;
     private readonly Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? _executeChange;
+    private readonly Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? _executeMachineStartup;
+    private readonly Func<string, StartupBackupRecord?>? _readStartupBackup;
 
     public StartupViewModel(
         OverlayViewModel overlay,
         IStartupReader? reader = null,
-        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeChange = null)
+        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeChange = null,
+        Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? executeMachineStartup = null,
+        Func<string, StartupBackupRecord?>? readStartupBackup = null)
     {
         _overlay = overlay;
         _reader = reader;
         _executeChange = executeChange;
+        _executeMachineStartup = executeMachineStartup;
+        _readStartupBackup = readStartupBackup;
         Load();
     }
 
     public bool IsReal => _reader is not null && _executeChange is not null;
+    public bool CanManageMachineStartup => IsReal && _executeMachineStartup is not null;
 
     [ObservableProperty]
     public partial IReadOnlyList<StartupRow> Suggested { get; private set; } = [];
@@ -214,11 +226,18 @@ public sealed partial class StartupViewModel : ObservableObject
     public partial IReadOnlyList<StartupRow> Disabled { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMachineItems))]
+    public partial IReadOnlyList<StartupRow> MachineItems { get; private set; } = [];
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReadOnly))]
     public partial IReadOnlyList<StartupRow> ReadOnly { get; private set; } = [];
 
     public bool HasDisabled => IsReal && Disabled.Count > 0;
+    public bool HasMachineItems => CanManageMachineStartup && MachineItems.Count > 0;
     public bool HasReadOnly => IsReal && ReadOnly.Count > 0;
+    public bool IsUserEmpty => IsReal && Suggested.Count == 0;
+    public bool HasSuggested => Suggested.Count > 0;
     public bool ShowSampleSections => !IsReal;
     public string FirstSectionTitle => Loc.Get(IsReal ? "Startup_EnabledUser" : "Startup_Suggested");
 
@@ -236,6 +255,7 @@ public sealed partial class StartupViewModel : ObservableObject
             Suggested = SampleLists.Startup.Where(i => i.Suggested).Select(i => new StartupRow(i, Update)).ToList();
             Keep = SampleLists.Startup.Where(i => !i.Suggested).Select(i => new StartupRow(i, Update)).ToList();
             Disabled = [];
+            MachineItems = [];
             ReadOnly = [];
         }
         else
@@ -252,14 +272,33 @@ public sealed partial class StartupViewModel : ObservableObject
                 .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(e => new StartupRow(e, Update))
                 .ToList();
-            ReadOnly = entries
-                .Where(e => e.IsProtected || e.RequiresElevation || e.Scope != StartupScope.CurrentUser)
-                .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(e => new StartupRow(e, Update))
-                .ToList();
+            if (CanManageMachineStartup)
+            {
+                MachineItems = entries
+                    .Where(e => !e.IsProtected && e.Scope == StartupScope.Machine && StartupPolicy.IsMachineSource(e.Source))
+                    .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(e => new StartupRow(e, Update, machineHelperAvailable: true))
+                    .ToList();
+                ReadOnly = entries
+                    .Where(e => e.IsProtected || (e.RequiresElevation && (e.Scope != StartupScope.Machine || !StartupPolicy.IsMachineSource(e.Source))))
+                    .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(e => new StartupRow(e, Update))
+                    .ToList();
+            }
+            else
+            {
+                MachineItems = [];
+                ReadOnly = entries
+                    .Where(e => e.IsProtected || e.RequiresElevation || e.Scope != StartupScope.CurrentUser)
+                    .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(e => new StartupRow(e, Update))
+                    .ToList();
+            }
         }
 
         Update();
+        OnPropertyChanged(nameof(IsUserEmpty));
+        OnPropertyChanged(nameof(HasSuggested));
     }
 
     [RelayCommand]
@@ -295,6 +334,38 @@ public sealed partial class StartupViewModel : ObservableObject
         }
 
         _overlay.RequestStartupChange([entry], StartupEntryState.Enabled, _executeChange!, Load);
+    }
+
+    [RelayCommand]
+    private void ToggleMachine(StartupRow row)
+    {
+        if (!CanManageMachineStartup || row.Entry is not { } entry || entry.IsProtected || entry.Scope != StartupScope.Machine)
+        {
+            return;
+        }
+
+        HelperRequest request;
+        string summary;
+        if (entry.State == StartupEntryState.Disabled)
+        {
+            var backup = _readStartupBackup?.Invoke(entry.Id);
+            request = HelperRequest.RestoreMachineStartup(entry, backup);
+            summary = Loc.Format("Startup_RestoreSummary", 1);
+        }
+        else
+        {
+            request = HelperRequest.DisableMachineStartup(entry);
+            summary = Loc.Format("Startup_Disable", 1);
+        }
+
+        _overlay.RequestHelperAction(
+            request,
+            entry.Id,
+            summary,
+            [new ResultLine(entry.Name, "")],
+            "Startup_MachineConfirmNote",
+            (approved, cancel) => _executeMachineStartup!(approved, entry, cancel),
+            Load);
     }
 }
 
@@ -338,14 +409,16 @@ public sealed partial class UninstallViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
 
-    public UninstallViewModel(OverlayViewModel overlay)
+    public UninstallViewModel(OverlayViewModel overlay, bool isElevated = false)
     {
         _overlay = overlay;
+        IsElevated = isElevated;
         var largest = SampleLists.Apps.Max(a => a.SizeGb);
         Rows = SampleLists.Apps.Select(a => new AppRow(a, a.SizeGb / largest)).ToList();
         Shown = Rows;
     }
 
+    public bool IsElevated { get; }
     public IReadOnlyList<AppRow> Rows { get; }
     public string CountText => string.IsNullOrWhiteSpace(Search)
         ? Loc.Format("Uninstall_Count", Rows.Count, HealthSnapshot.Sample.InstalledApps)
@@ -369,8 +442,18 @@ public sealed partial class UninstallViewModel : ObservableObject
         OnPropertyChanged(nameof(CountText));
     }
 
-    [RelayCommand]
-    private void Uninstall(AppRow row) => _overlay.Request(new OperationPlan([new PlanEntry(row.App.Id, ActionKind.Uninstall)]));
+    private bool CanUninstall(AppRow? row) => !IsElevated && row is not null;
+
+    [RelayCommand(CanExecute = nameof(CanUninstall))]
+    private void Uninstall(AppRow row)
+    {
+        if (IsElevated)
+        {
+            return;
+        }
+
+        _overlay.Request(new OperationPlan([new PlanEntry(row.App.Id, ActionKind.Uninstall)]));
+    }
 }
 
 public sealed record HistoryRow(HistoryRecord Record, string Day, string Time, string Title, string Detail, string Status, SymbolRegular Icon)

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32;
 using OpenPCManager.Core.Startup;
@@ -11,33 +12,59 @@ namespace OpenPCManager.Windows;
 /// </summary>
 public sealed class StartupManager : IStartupReader, IStartupWriter
 {
-    private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunOnceSubKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
-    private const string WowRunSubKey = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
-    private const string ApprovedRunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    private const string ApprovedFolderSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+    internal const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    internal const string RunOnceSubKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+    internal const string WowRunSubKey = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+    internal const string ApprovedRunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    internal const string ApprovedRun32SubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
+    internal const string ApprovedFolderSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
 
-    private const int TaskTriggerLogon = 9;
+    internal const int TaskTriggerLogon = 9;
     private const int TaskRunLevelHighest = 1;
 
     public IReadOnlyList<StartupEntry> ListAll()
     {
         var list = new List<StartupEntry>();
-        var approvedRun = ReadApprovedMap(ApprovedRunSubKey);
-        var approvedFolder = ReadApprovedMap(ApprovedFolderSubKey);
+        var approvedRun = ReadApprovedMap(Registry.CurrentUser, ApprovedRunSubKey);
+        var approvedFolder = ReadApprovedMap(Registry.CurrentUser, ApprovedFolderSubKey);
+        var machineApprovedRun = ReadApprovedMap(Registry.LocalMachine, ApprovedRunSubKey);
+        var machineApprovedRun32 = ReadApprovedMap(Registry.LocalMachine, ApprovedRun32SubKey);
+        var machineApprovedFolder = ReadApprovedMap(Registry.LocalMachine, ApprovedFolderSubKey);
 
         ReadRegistryRun(list, Registry.CurrentUser, RunSubKey, StartupSourceKind.RegistryCurrentUserRun, StartupScope.CurrentUser, approvedRun, @"HKCU\" + RunSubKey);
         ReadRegistryRun(list, Registry.CurrentUser, RunOnceSubKey, StartupSourceKind.RegistryCurrentUserRunOnce, StartupScope.CurrentUser, approvedRun, @"HKCU\" + RunOnceSubKey);
         ReadStartupFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), StartupSourceKind.StartupFolderCurrentUser, StartupScope.CurrentUser, approvedFolder);
         ReadScheduledTasks(list);
 
-        // Machine-wide entries are strictly read-only until Helper ships in Stage 4 Milestone 2.
-        ReadRegistryRun(list, Registry.LocalMachine, RunSubKey, StartupSourceKind.RegistryMachineRun, StartupScope.Machine, null, @"HKLM\" + RunSubKey);
-        ReadRegistryRun(list, Registry.LocalMachine, WowRunSubKey, StartupSourceKind.RegistryMachineRun, StartupScope.Machine, null, @"HKLM\" + WowRunSubKey);
-        ReadStartupFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), StartupSourceKind.StartupFolderMachine, StartupScope.Machine, null);
+        // Machine-wide entries are read-only in this class; modifications go strictly through OpenPCManager.Helper.
+        ReadRegistryRun(list, Registry.LocalMachine, RunSubKey, StartupSourceKind.RegistryMachineRun, StartupScope.Machine, machineApprovedRun, @"HKLM\" + RunSubKey);
+        ReadRegistryRun(list, Registry.LocalMachine, WowRunSubKey, StartupSourceKind.RegistryMachineRun32, StartupScope.Machine, machineApprovedRun32, @"HKLM\" + WowRunSubKey);
+        ReadStartupFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), StartupSourceKind.StartupFolderMachine, StartupScope.Machine, machineApprovedFolder);
 
         return list;
     }
+
+    public bool TryReadMachineApprovedBytes(StartupSourceKind source, string valueName, out byte[]? priorBytes)
+    {
+        priorBytes = null;
+        var subKey = MachineApprovedSubKeyFor(source);
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        if (key?.GetValue(valueName) is byte[] bytes)
+        {
+            priorBytes = bytes;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal static string MachineApprovedSubKeyFor(StartupSourceKind source) => source switch
+    {
+        StartupSourceKind.RegistryMachineRun => ApprovedRunSubKey,
+        StartupSourceKind.RegistryMachineRun32 => ApprovedRun32SubKey,
+        StartupSourceKind.StartupFolderMachine => ApprovedFolderSubKey,
+        _ => throw new UnauthorizedAccessException("Only machine-wide startup entries are allowed."),
+    };
 
     public bool TryReadApprovedBytes(StartupSourceKind source, string valueName, out byte[]? priorBytes)
     {
@@ -157,12 +184,12 @@ public sealed class StartupManager : IStartupReader, IStartupWriter
         _ => throw new UnauthorizedAccessException("Only current-user startup entries can be modified."),
     };
 
-    private static Dictionary<string, byte[]> ReadApprovedMap(string subKey)
+    private static Dictionary<string, byte[]> ReadApprovedMap(RegistryKey root, string subKey)
     {
         var map = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(subKey, writable: false);
+            using var key = root.OpenSubKey(subKey, writable: false);
             if (key is null)
             {
                 return map;
@@ -437,6 +464,69 @@ public sealed class StartupManager : IStartupReader, IStartupWriter
         return false;
     }
 
+    /// <summary>
+    /// Checks whether a task security descriptor (SDDL) allows <paramref name="currentUserSid"/>
+    /// (directly or via <paramref name="groupSids"/>) to modify the task. Explicit deny wins.
+    /// </summary>
+    public static bool IsTaskSecurityDescriptorWritableByUser(
+        string? sddl, SecurityIdentifier currentUserSid, IReadOnlySet<SecurityIdentifier> groupSids)
+    {
+        if (string.IsNullOrWhiteSpace(sddl))
+        {
+            return false;
+        }
+
+        RawSecurityDescriptor sd;
+        try
+        {
+            sd = new RawSecurityDescriptor(sddl);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+
+        // FILE_WRITE_DATA | GENERIC_WRITE | GENERIC_ALL
+        const int writeBits = 0x00000002 | 0x40000000 | 0x10000000;
+        var dacl = sd.DiscretionaryAcl;
+        if (dacl is not null)
+        {
+            foreach (var ace in dacl)
+            {
+                if (ace is CommonAce common
+                    && common.AceType == AceType.AccessDenied
+                    && (common.SecurityIdentifier.Equals(currentUserSid) || groupSids.Contains(common.SecurityIdentifier))
+                    && (common.AccessMask & writeBits) != 0)
+                {
+                    return false;
+                }
+            }
+        }
+
+        if (sd.Owner is not null && sd.Owner.Equals(currentUserSid))
+        {
+            return true;
+        }
+
+        if (dacl is null)
+        {
+            return false;
+        }
+
+        foreach (var ace in dacl)
+        {
+            if (ace is CommonAce common
+                && common.AceType == AceType.AccessAllowed
+                && (common.SecurityIdentifier.Equals(currentUserSid) || groupSids.Contains(common.SecurityIdentifier))
+                && (common.AccessMask & writeBits) != 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsCurrentUserWritableTask(dynamic task)
     {
         object? defObj = null;
@@ -452,16 +542,42 @@ public sealed class StartupManager : IStartupReader, IStartupWriter
                 return false;
             }
 
+            using var identity = WindowsIdentity.GetCurrent();
+            var userSid = identity.User;
+            if (userSid is null)
+            {
+                return false;
+            }
+
             var userId = (string?)principal.UserId ?? "";
-            var currentSid = WindowsIdentity.GetCurrent().User?.Value ?? "";
-            var currentName = WindowsIdentity.GetCurrent().Name ?? "";
+            var currentSid = userSid.Value;
+            var currentName = identity.Name ?? "";
             var shortName = Environment.UserName;
-            return userId.Length > 0
-                && (userId.Equals(currentSid, StringComparison.OrdinalIgnoreCase)
-                    || userId.Equals(currentName, StringComparison.OrdinalIgnoreCase)
-                    || userId.Equals(shortName, StringComparison.OrdinalIgnoreCase));
+            if (userId.Length == 0
+                || (!userId.Equals(currentSid, StringComparison.OrdinalIgnoreCase)
+                    && !userId.Equals(currentName, StringComparison.OrdinalIgnoreCase)
+                    && !userId.Equals(shortName, StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
+            // OWNER_SECURITY_INFORMATION (1) | DACL_SECURITY_INFORMATION (4)
+            var sddl = (string?)task.GetSecurityDescriptor(5);
+            var groups = new HashSet<SecurityIdentifier>();
+            if (identity.Groups is not null)
+            {
+                foreach (var g in identity.Groups)
+                {
+                    if (g is SecurityIdentifier gSid)
+                    {
+                        groups.Add(gSid);
+                    }
+                }
+            }
+
+            return IsTaskSecurityDescriptorWritableByUser(sddl, userSid, groups);
         }
-        catch (COMException)
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException or ArgumentException)
         {
             return false;
         }

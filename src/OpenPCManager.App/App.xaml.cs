@@ -8,6 +8,7 @@ using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Windows;
@@ -35,6 +36,11 @@ public partial class App : Application
     private Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? _executeProcessClose;
     private IStartupReader? _startupReader;
     private Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? _executeStartup;
+    private AppRuntimeEnvironment _runtimeEnv = new(false, false, null);
+    private Func<DefenderPuaBackupRecord?>? _readPuaBackup;
+    private Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? _executePua;
+    private Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? _executeMachineStartup;
+    private Func<string, StartupBackupRecord?>? _readStartupBackup;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -73,9 +79,11 @@ public partial class App : Application
             }
 
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateTestScanSession(testScope);
+            _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: false);
         }
         else
         {
+            _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: true);
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
         }
         // For screenshots of a finished scan.
@@ -179,6 +187,20 @@ public partial class App : Application
             _executeProcessClose = (approval, groups, cancel, progress) => boostEngine.Execute(approval, groups, cancel, progress);
             _startupReader = startupManager;
             _executeStartup = (approval, cancel) => startupEngine.Execute(approval, cancel);
+            _readPuaBackup = WindowsHelperBackend.TryReadTrustedPuaBackup;
+            _readStartupBackup = id => startupBackups.Load(id);
+            if (_runtimeEnv.IsInstalledBuild && _runtimeEnv.HelperPath is { } helperPath)
+            {
+                var helperClient = new HelperClient(helperPath);
+                var helperEngine = new HelperEngine(helperClient, puaBackups: null, startupBackups, TimeProvider.System);
+                _executePua = (approval, observedMode, cancel) => helperEngine.ExecutePuaChange(approval, observedMode, cancel);
+                _executeMachineStartup = (approval, entry, cancel) => helperEngine.ExecuteMachineStartupChange(
+                    approval,
+                    entry,
+                    (source, name) => (startupManager.TryReadMachineApprovedBytes(source, name, out var bytes), bytes),
+                    taskPath => (startupManager.TryReadTaskEnabled(taskPath, out var enabled), enabled),
+                    cancel);
+            }
             try
             {
                 quarantine.PurgeExpired();
@@ -195,6 +217,15 @@ public partial class App : Application
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            // Fail closed: reset all mutating executors so a half-initialized session stays read-only.
+            _processReader = null;
+            _executeProcessClose = null;
+            _startupReader = null;
+            _executeStartup = null;
+            _readPuaBackup = null;
+            _executePua = null;
+            _executeMachineStartup = null;
+            _readStartupBackup = null;
             return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
         }
     }
@@ -352,7 +383,8 @@ public partial class App : Application
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
         new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot,
-            _processReader, _executeProcessClose, ProcessManager.GetAncestorPids, _startupReader, _executeStartup);
+            _processReader, _executeProcessClose, ProcessManager.GetAncestorPids, _startupReader, _executeStartup,
+            _runtimeEnv, _readPuaBackup, _executePua, _executeMachineStartup, _readStartupBackup);
 
     private void ApplyEffects(bool dark)
     {

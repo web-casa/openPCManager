@@ -34,6 +34,7 @@ internal static class NativeFiles
     public const int StatusObjectNameNotFound = unchecked((int)0xC0000034);
     public const int StatusDeletePending = unchecked((int)0xC0000056);
 
+    public const uint OwnerSecurityInformation = 0x00000001;
     public const uint DaclSecurityInformation = 0x00000004;
     public const uint ProtectedDaclSecurityInformation = 0x80000000;
     public const uint UnprotectedDaclSecurityInformation = 0x20000000;
@@ -467,6 +468,37 @@ internal static class NativeFiles
         {
             if (!ConvertSecurityDescriptorToStringSecurityDescriptorW(
                     sd, SddlRevision1, DaclSecurityInformation, out sddlPtr, out _) || sddlPtr == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            return Marshal.PtrToStringUni(sddlPtr);
+        }
+        finally
+        {
+            if (sddlPtr != IntPtr.Zero)
+            {
+                LocalFree(sddlPtr);
+            }
+
+            LocalFree(sd);
+        }
+    }
+
+    public static string? ReadOwnerAndDaclSddl(SafeFileHandle handle)
+    {
+        const uint info = OwnerSecurityInformation | DaclSecurityInformation;
+        if (GetSecurityInfo(handle, SeFileObject, info,
+                out _, out _, out _, out _, out var sd) != 0 || sd == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var sddlPtr = IntPtr.Zero;
+        try
+        {
+            if (!ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                    sd, SddlRevision1, info, out sddlPtr, out _) || sddlPtr == IntPtr.Zero)
             {
                 return null;
             }

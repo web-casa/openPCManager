@@ -863,6 +863,7 @@
   <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>Current user startup folder</value></data>
   <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>Current user scheduled task</value></data>
   <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>System-wide Run registry</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun32" xml:space="preserve"><value>System-wide 32-bit Run registry</value></data>
   <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>All users startup folder</value></data>
   <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>System scheduled task</value></data>
   <data name="StartupStatus_Changed" xml:space="preserve"><value>Updated</value></data>
@@ -875,4 +876,37 @@
   <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
   <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>Verify failed</value></data>
   <data name="StartupStatus_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Elevated_Banner" xml:space="preserve"><value>Running as administrator. Standard-user mode is recommended; software uninstallers are disabled while elevated.</value></data>
+  <data name="Uninstall_ElevatedBlocked" xml:space="preserve"><value>Uninstall is disabled while openPCManager is running as administrator. Relaunch normally to run software uninstallers.</value></data>
+  <data name="Cockpit_EnablePua" xml:space="preserve"><value>Turn on PUA protection</value></data>
+  <data name="Cockpit_RestorePua" xml:space="preserve"><value>Restore original PUA setting</value></data>
+  <data name="Cockpit_PuaInstalledOnly" xml:space="preserve"><value>Administrator rights required (use the installed build to change this setting).</value></data>
+  <data name="Cockpit_PuaConfirmEnableNote" xml:space="preserve"><value>Your current Microsoft Defender PUA setting is recorded first, then switched to Block via the installed helper and read back to verify.</value></data>
+  <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve"><value>Restores Microsoft Defender PUA protection to the exact setting recorded before openPCManager changed it.</value></data>
+  <data name="Startup_MachineSection" xml:space="preserve"><value>System-wide startup items (administrator required)</value></data>
+  <data name="Startup_DisableAdmin" xml:space="preserve"><value>Disable (admin)</value></data>
+  <data name="Startup_RestoreAdmin" xml:space="preserve"><value>Restore (admin)</value></data>
+  <data name="Startup_MachineConfirmNote" xml:space="preserve"><value>Backed up first and updated through the installed helper using Windows settings. Nothing is deleted and you can restore it anytime.</value></data>
+  <data name="Helper_Running" xml:space="preserve"><value>Applying change through the helper…</value></data>
+  <data name="Helper_PuaChange" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="Helper_ActualPua" xml:space="preserve"><value>Current PUA setting: {0}</value></data>
+  <data name="Helper_TamperHint" xml:space="preserve"><value>Windows Defender Tamper Protection may be blocking this change. Open Windows Security to adjust it directly.</value></data>
+  <data name="PuaMode_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="PuaMode_On" xml:space="preserve"><value>On (Block)</value></data>
+  <data name="PuaMode_Audit" xml:space="preserve"><value>Audit</value></data>
+  <data name="HelperStatus_Succeeded" xml:space="preserve"><value>Change applied and verified</value></data>
+  <data name="HelperStatus_AlreadyInState" xml:space="preserve"><value>Already in the requested state</value></data>
+  <data name="HelperStatus_Rejected" xml:space="preserve"><value>The helper rejected this request</value></data>
+  <data name="HelperStatus_Protected" xml:space="preserve"><value>Protected system item cannot be changed</value></data>
+  <data name="HelperStatus_NotFound" xml:space="preserve"><value>The target item was not found</value></data>
+  <data name="HelperStatus_TamperProtected" xml:space="preserve"><value>Blocked by Defender Tamper Protection</value></data>
+  <data name="HelperStatus_DefenderInactive" xml:space="preserve"><value>Microsoft Defender is not active</value></data>
+  <data name="HelperStatus_ThirdPartyAntivirusActive" xml:space="preserve"><value>Another antivirus is active, so Defender PUA is not changed</value></data>
+  <data name="HelperStatus_VerifyFailed" xml:space="preserve"><value>The change did not match after reading it back</value></data>
+  <data name="HelperStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="HelperStatus_NotInstalled" xml:space="preserve"><value>Administrator changes require the installed build</value></data>
+  <data name="HelperStatus_Cancelled" xml:space="preserve"><value>Elevation was cancelled</value></data>
+  <data name="HelperStatus_Failed" xml:space="preserve"><value>Could not apply the change</value></data>
+  <data name="Action_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Startup_EmptyUser" xml:space="preserve"><value>No enabled current-user startup items.</value></data>
 </root>

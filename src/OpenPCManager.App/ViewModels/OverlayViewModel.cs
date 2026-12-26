@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 
@@ -30,6 +31,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (string EntryId, string Title, long Bytes, Func<ApprovedQuarantineRestore, CancellationToken, RestoreResult> RestoreAction, Action<string>? OnResultMessage)? _pendingRestoreQuarantine;
     private (IReadOnlyList<ProcessTarget> Targets, IReadOnlyList<BackgroundAppGroup> Groups, Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary> Action, Action? OnFinished)? _pendingProcessClose;
     private (IReadOnlyList<StartupChangeRequest> Changes, StartupEntryState TargetState, Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> Action, Action? OnFinished)? _pendingStartupChange;
+    private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished)? _pendingHelperAction;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -123,6 +125,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingProcessClose is not null ? Loc.Get("Boost_ConfirmNote")
         : _pendingStartupChange is { TargetState: StartupEntryState.Disabled } ? Loc.Get("Startup_ConfirmDisableNote")
         : _pendingStartupChange is not null ? Loc.Get("Startup_ConfirmEnableNote")
+        : _pendingHelperAction is { } helperPending ? Loc.Get(helperPending.ConfirmNoteKey)
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -396,6 +399,46 @@ public sealed partial class OverlayViewModel : ObservableObject
         IsOpen = true;
     }
 
+    /// <summary>Proposes one fixed privileged helper operation (machine startup or Defender PUA) via a one-time capability.</summary>
+    public void RequestHelperAction(
+        HelperRequest request,
+        string planIdLabel,
+        string summary,
+        IReadOnlyList<ResultLine> lines,
+        string confirmNoteKey,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || !request.Validate(out _))
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeHelperAction(request))
+        {
+            return;
+        }
+
+        _pendingHelperAction = (request, confirmNoteKey, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", planIdLabel);
+        Lines = lines;
+        Summary = summary;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
     public void Request(OperationPlan plan)
     {
         if (IsRunning)
@@ -646,6 +689,11 @@ public sealed partial class OverlayViewModel : ObservableObject
                 Loc.Use();
                 ShowExpired();
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+            }
             finally
             {
                 _activeTask = null;
@@ -694,6 +742,69 @@ public sealed partial class OverlayViewModel : ObservableObject
             {
                 Loc.Use();
                 ShowExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingHelperAction is { } helperJob)
+        {
+            ClearPending();
+            var approvedHelper = _gate.ApproveHelperAction(helperJob.Request);
+            if (approvedHelper is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Helper_Running");
+            try
+            {
+                var run = Task.Run(() => helperJob.Action(approvedHelper, cts.Token));
+                _activeTask = run;
+                var response = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = response.Status == HelperStatus.Cancelled;
+                IsFailedResult = response.Status is not HelperStatus.Succeeded and not HelperStatus.AlreadyInState and not HelperStatus.Cancelled;
+                Summary = Loc.Get("HelperStatus_" + response.Status);
+                var lines = new List<ResultLine>();
+                if (response.ActualPuaMode is { } actual)
+                {
+                    lines.Add(new ResultLine(Loc.Format("Helper_ActualPua", Loc.Get("PuaMode_" + actual)), ""));
+                }
+
+                Lines = lines;
+                SpaceDetail = "";
+                Warning = response.Status == HelperStatus.TamperProtected ? Loc.Get("Helper_TamperHint") : "";
+                NeedsNetwork = false;
+                IsResult = true;
+                helperJob.OnFinished?.Invoke();
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
             }
             finally
             {
@@ -853,6 +964,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingRestoreQuarantine = null;
         _pendingProcessClose = null;
         _pendingStartupChange = null;
+        _pendingHelperAction = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

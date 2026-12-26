@@ -11,6 +11,7 @@ public enum StartupSourceKind
     StartupFolderCurrentUser,
     ScheduledTaskCurrentUser,
     RegistryMachineRun,
+    RegistryMachineRun32,
     StartupFolderMachine,
     ScheduledTaskMachine,
 }
@@ -124,4 +125,52 @@ public static class StartupPolicy
         source is StartupSourceKind.RegistryCurrentUserRun
             or StartupSourceKind.RegistryCurrentUserRunOnce
             or StartupSourceKind.StartupFolderCurrentUser;
+
+    public static bool IsMachineSource(StartupSourceKind source) =>
+        source is StartupSourceKind.RegistryMachineRun
+            or StartupSourceKind.RegistryMachineRun32
+            or StartupSourceKind.StartupFolderMachine
+            or StartupSourceKind.ScheduledTaskMachine;
+
+    public static bool IsMachineRegistryOrFolder(StartupSourceKind source) =>
+        source is StartupSourceKind.RegistryMachineRun
+            or StartupSourceKind.RegistryMachineRun32
+            or StartupSourceKind.StartupFolderMachine;
+
+    public static bool IsValidValueName(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > 256 || name is "." or "..")
+        {
+            return false;
+        }
+
+        return name.IndexOfAny(['\\', '/', '\0']) < 0 && !name.Any(char.IsControl);
+    }
+
+    public static bool IsValidMachineTaskPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Length > 260 || path[0] != '\\' || path.Contains('/'))
+        {
+            return false;
+        }
+
+        if (path.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        var segments = path.Split('\\');
+        if (segments.Any(s => s is ".." or "."))
+        {
+            return false;
+        }
+
+        if (path.Equals(@"\Microsoft\Windows", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(@"\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return true;
+    }
 }

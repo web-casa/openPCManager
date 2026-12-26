@@ -307,8 +307,8 @@ public sealed class ProcessManager : IProcessReader, IProcessCloser
     }
 
     private static bool IsCriticalProcess(IntPtr processHandle) =>
-        NtQueryInformationProcess(processHandle, ProcessBreakOnTerminationClass, out var critical, sizeof(uint), out _) == 0
-        && critical != 0;
+        NtQueryInformationProcess(processHandle, ProcessBreakOnTerminationClass, out var critical, sizeof(uint), out _) != 0
+        || critical != 0;
 
     private static string? ReadImagePath(IntPtr processHandle)
     {

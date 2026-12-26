@@ -39,6 +39,15 @@
                 <ui:ImageIcon Source="/Assets/AppIcon.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
+        <Border DockPanel.Dock="Top" Margin="14,6,18,0" Padding="14,8" CornerRadius="8"
+                Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                AutomationProperties.AutomationId="ElevatedBanner"
+                Visibility="{Binding IsElevated, Converter={StaticResource Visible}}">
+            <DockPanel>
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldError20" Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Elevated_Banner}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
         <Grid x:Name="Nav" DockPanel.Dock="Left" Width="212" Margin="10,6,6,12">
             <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=NavItems}" CornerRadius="8" Background="{DynamicResource SelectedBrush}" BorderBrush="{DynamicResource SelectedLineBrush}" BorderThickness="2" />
             <DockPanel x:Name="NavItems" LastChildFill="False">

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using Wpf.Ui.Controls;
@@ -54,14 +55,22 @@ public sealed partial class MainViewModel : ObservableObject
         Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? executeProcessClose = null,
         Func<int, IReadOnlySet<int>>? processAncestors = null,
         IStartupReader? startupReader = null,
-        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeStartup = null)
+        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeStartup = null,
+        AppRuntimeEnvironment? runtimeEnv = null,
+        Func<DefenderPuaBackupRecord?>? readPuaBackup = null,
+        Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? executePua = null,
+        Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? executeMachineStartup = null,
+        Func<string, StartupBackupRecord?>? readStartupBackup = null)
     {
+        var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
+        IsElevated = env.IsElevated;
+        IsInstalledBuild = env.IsInstalledBuild;
         Scan = new(session);
-        Cockpit = new(security, meter);
         Snapshot = snapshot;
         _settings = settings;
         _rebuild = rebuild;
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
+        Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild);
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -87,8 +96,8 @@ public sealed partial class MainViewModel : ObservableObject
         ClassicTabs = [CheckTab, Security, .. Modules, HistoryItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
-        Startup = new(Overlay, startupReader, executeStartup);
-        Uninstall = new(Overlay);
+        Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
+        Uninstall = new(Overlay, env.IsElevated);
         Leftovers = new(Overlay);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
@@ -134,6 +143,8 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnRealCleanFinished() => History.Load();
 
     public OverlayViewModel Overlay { get; }
+    public bool IsElevated { get; }
+    public bool IsInstalledBuild { get; }
     public CockpitViewModel Cockpit { get; }
     public BoostViewModel Boost { get; }
     public StartupViewModel Startup { get; }

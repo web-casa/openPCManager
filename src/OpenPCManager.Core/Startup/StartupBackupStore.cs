@@ -20,7 +20,8 @@ public sealed class StartupBackupStore(
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public void SaveOriginalIfAbsent(StartupBackupRecord record)
+    /// <summary>Saves the original startup state if no backup file exists yet. Returns true only when newly created.</summary>
+    public bool SaveOriginalIfAbsent(StartupBackupRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
         if (!StartupPolicy.IsValidEntryId(record.EntryId))
@@ -42,7 +43,7 @@ public sealed class StartupBackupStore(
 
         if (File.Exists(path))
         {
-            return;
+            return false;
         }
 
         var json = JsonSerializer.SerializeToUtf8Bytes(record, Options);
@@ -56,6 +57,8 @@ public sealed class StartupBackupStore(
             stream.Write(json);
             stream.Flush(flushToDisk: true);
         }
+
+        return true;
     }
 
     public StartupBackupRecord? Load(string entryId)
