@@ -40,7 +40,7 @@
             </ui:TitleBar.Icon>
         </ui:TitleBar>
         <Grid x:Name="Nav" DockPanel.Dock="Left" Width="212" Margin="10,6,6,12">
-            <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=NavItems}" CornerRadius="8" Background="{DynamicResource SelectedBrush}" />
+            <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=NavItems}" CornerRadius="8" Background="{DynamicResource SelectedBrush}" BorderBrush="{DynamicResource SelectedLineBrush}" BorderThickness="2" />
             <DockPanel x:Name="NavItems" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top">
                     <ContentControl Focusable="False" Content="{Binding Home}" ContentTemplate="{StaticResource NavTemplate}" />

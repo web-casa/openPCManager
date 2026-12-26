@@ -72,13 +72,18 @@ public sealed class CountText : TextBlock
     private static readonly DependencyProperty ShareProperty = DependencyProperty.Register(
         "Share", typeof(double), typeof(CountText), new PropertyMetadata(1.0, (d, _) => ((CountText)d).Write()));
 
-    public CountText() => IsVisibleChanged += (_, e) =>
+    public CountText()
     {
-        if ((bool)e.NewValue)
+        // A value of 0 equals the default, so no change ever writes it.
+        Write();
+        IsVisibleChanged += (_, e) =>
         {
-            Motion.Play(this, ShareProperty, 0, 1, Motion.Sky);
-        }
-    };
+            if ((bool)e.NewValue)
+            {
+                Motion.Play(this, ShareProperty, 0, 1, Motion.Sky);
+            }
+        };
+    }
 
     public int Value
     {

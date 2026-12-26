@@ -132,6 +132,57 @@ public sealed class DesignTests
     }
 
     [Fact]
+    public void The_app_count_follows_the_search()
+    {
+        var uninstall = new UninstallViewModel(new OverlayViewModel());
+        var all = uninstall.CountText;
+
+        uninstall.Search = "no such app";
+        Assert.Equal(Loc.Format("Uninstall_Matches", 0, uninstall.Rows.Count), uninstall.CountText);
+        Assert.False(uninstall.HasMatches);
+        uninstall.Search = "";
+        Assert.Equal(all, uninstall.CountText);
+    }
+
+    // 1920×1080 at 200% leaves about 960×516, shorter than the design minimum.
+    [Theory]
+    [InlineData(1100, 760, 900, 600, 960, 516, 960, 516, 900, 516)]
+    [InlineData(1100, 760, 900, 600, 1920, 1040, 1100, 760, 900, 600)]
+    [InlineData(600, 400, 900, 600, 1920, 1040, 900, 600, 900, 600)]
+    [InlineData(940, 640, 820, 580, 780, 560, 780, 560, 780, 560)]
+    public void A_window_never_opens_larger_than_the_desktop(
+        double width, double height, double minWidth, double minHeight, double areaWidth, double areaHeight,
+        double fitWidth, double fitHeight, double floorWidth, double floorHeight)
+    {
+        var (size, minimum) = WindowFit.Fit(new(width, height), new(minWidth, minHeight), new(areaWidth, areaHeight));
+
+        Assert.Equal((fitWidth, fitHeight), (size.Width, size.Height));
+        Assert.Equal((floorWidth, floorHeight), (minimum.Width, minimum.Height));
+    }
+
+    [Theory]
+    [InlineData(-200, 600, 0)]
+    [InlineData(900, 600, 440)]
+    [InlineData(100, 600, 100)]
+    public void A_window_stays_on_the_screens(double wanted, double length, double expected) =>
+        Assert.Equal(expected, WindowFit.Position(wanted, length, 0, 1040));
+
+    // A tint cannot be seen in high contrast, so the selection gets an outline there and only there.
+    [Fact]
+    public void High_contrast_shows_the_selection_and_keeps_brand_text_readable()
+    {
+        var normal = new System.Windows.ResourceDictionary();
+        var contrast = new System.Windows.ResourceDictionary();
+        Palette.Apply(normal, false, highContrast: false);
+        Palette.Apply(contrast, false, highContrast: true);
+
+        static Color Of(System.Windows.ResourceDictionary d, string key) => ((SolidColorBrush)d[key + "Brush"]).Color;
+        Assert.Equal(0, Of(normal, "SelectedLine").A);
+        Assert.Equal(System.Windows.SystemColors.HighlightColor, Of(contrast, "SelectedLine"));
+        Assert.Equal(System.Windows.SystemColors.HighlightTextColor, Of(contrast, "OnBrand"));
+    }
+
+    [Fact]
     public void A_plan_without_sizes_does_not_claim_zero_gigabytes()
     {
         var overlay = new OverlayViewModel();

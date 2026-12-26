@@ -28,7 +28,7 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
         try
         {
             var snapshot = JsonSerializer.Deserialize<ScanSnapshot>(File.ReadAllText(PathOf(scanId)), Options);
-            return snapshot is not null && snapshot.ScanId == scanId && clock.GetUtcNow() - snapshot.StartedAt <= Keep
+            return snapshot is not null && snapshot.ScanId == scanId && IsWellFormed(snapshot) && clock.GetUtcNow() - snapshot.StartedAt <= Keep
                 ? snapshot
                 : null;
         }
@@ -38,15 +38,34 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
         }
     }
 
-    // Only files this class wrote: a scan id as the name.
+    // Valid JSON can still be an incomplete or edited scan: nothing may be missing, a rule appears
+    // once and every file is below its candidate's folder.
+    private static bool IsWellFormed(ScanSnapshot snapshot) =>
+        snapshot is { User: not null, RulesVersion: not null, Candidates: not null, Skipped: not null }
+        && snapshot.Candidates.All(c => c is { Rule.Id: not null, Rule.Root: not null, Root: not null, Files: not null }
+            && c.Files.All(f => f is { Path: not null, Facts: { Bytes: >= 0 } }
+                && f.Path.StartsWith(c.Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+        && snapshot.Candidates.Select(c => c.Rule.Id).Distinct().Count() == snapshot.Candidates.Count;
+
+    // Only files this class wrote: a scan id as the name, including one left half written.
     private void Prune()
     {
-        foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*.json"))
+        foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
         {
-            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(file.Name), "N", out _)
-                && clock.GetUtcNow().UtcDateTime - file.LastWriteTimeUtc > Keep)
+            var name = file.Name;
+            var stem = name.EndsWith(".json.tmp", StringComparison.OrdinalIgnoreCase) ? name[..^9]
+                : name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? name[..^5]
+                : null;
+            if (Guid.TryParseExact(stem, "N", out _) && clock.GetUtcNow().UtcDateTime - file.LastWriteTimeUtc > Keep)
             {
-                file.Delete();
+                try
+                {
+                    file.Delete();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Still in use: the next scan tries again.
+                }
             }
         }
     }

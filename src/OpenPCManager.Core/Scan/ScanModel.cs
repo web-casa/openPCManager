@@ -26,7 +26,14 @@ public interface IFileReader
 
     IReadOnlyList<DirectoryEntry> List(string directory);
 
+    /// <exception cref="LinkedPathException">The path now leads through a link, so it is some other file.</exception>
     FileFacts Identify(string file);
+}
+
+/// <summary>A link appeared on the way to a file, for example because a folder was swapped during the scan.</summary>
+public sealed class LinkedPathException(string path) : IOException("The path leads through a link.")
+{
+    public string Path { get; } = path;
 }
 
 /// <summary>Links and cloud-only files are left alone by design. The other reasons make a scan incomplete.</summary>
@@ -35,15 +42,27 @@ public enum SkipReason { Link, CloudOnly, AccessDenied, Vanished, Unreadable }
 public sealed record Skipped(string Path, SkipReason Reason);
 
 /// <param name="Counted">False for a further name of a file that is already in the totals.</param>
-/// <param name="FreesSpace">True on the counted name when every name of the file was found by the scan.</param>
+/// <param name="FreesSpace">True on one name when every name of the file is in the same candidate.</param>
 public sealed record ScannedFile(string Path, FileFacts Facts, bool Counted, bool FreesSpace);
 
 public sealed record ScanCandidate(ScanRule Rule, string Root, IReadOnlyList<ScannedFile> Files)
 {
-    public long Bytes { get; } = Files.Where(f => f.Counted).Sum(f => f.Facts.Bytes);
+    // Worked out on demand, so that reading an edited file does not fail before it can be checked.
+    public long Bytes => Files.Where(f => f.Counted).Sum(f => f.Facts.Bytes);
 
-    /// <summary>What deleting these files would give back.</summary>
-    public long ReclaimableBytes { get; } = Files.Where(f => f.FreesSpace).Sum(f => f.Facts.Bytes);
+    /// <summary>What deleting this candidate alone would give back.</summary>
+    public long ReclaimableBytes => Files.Where(f => f.FreesSpace).Sum(f => f.Facts.Bytes);
+
+    /// <summary>
+    /// What deleting exactly these candidates would give back. A file with several names frees its
+    /// space only when all of them go, and they may sit in different candidates.
+    /// </summary>
+    public static long Reclaimable(IEnumerable<ScanCandidate> chosen) => chosen
+        .SelectMany(c => c.Files)
+        .GroupBy(f => f.Facts.Identity)
+        // A link count of 0 means the file system did not say, so nothing is promised.
+        .Where(names => names.Max(f => f.Facts.Links) is var links && links > 0 && names.Count() >= links)
+        .Sum(names => names.First().Facts.Bytes);
 }
 
 public enum ScanStatus { Complete, Partial, Cancelled }
@@ -54,7 +73,7 @@ public sealed record ScanSnapshot(
     IReadOnlyList<ScanCandidate> Candidates, IReadOnlyList<Skipped> Skipped)
 {
     public long Bytes => Candidates.Sum(c => c.Bytes);
-    public long ReclaimableBytes => Candidates.Sum(c => c.ReclaimableBytes);
+    public long ReclaimableBytes => ScanCandidate.Reclaimable(Candidates);
 
     /// <summary>Changes when anything a plan could rely on changes.</summary>
     public string ContentHash()
@@ -68,7 +87,7 @@ public sealed record ScanSnapshot(
             foreach (var file in candidate.Files)
             {
                 var (volume, high, low) = (file.Facts.Identity.Volume, file.Facts.Identity.IdHigh, file.Facts.Identity.IdLow);
-                Add($"{candidate.Rule.Id}|{file.Path}|{volume:x}:{high:x}:{low:x}|{file.Facts.Bytes}|{file.Facts.ModifiedUtc.Ticks}");
+                Add($"{candidate.Rule.Id}|{candidate.Rule.Risk}|{candidate.Rule.NeedsNetwork}|{file.Path}|{volume:x}:{high:x}:{low:x}|{file.Facts.Bytes}|{file.Facts.ModifiedUtc.Ticks}|{file.Facts.Links}");
             }
         }
 

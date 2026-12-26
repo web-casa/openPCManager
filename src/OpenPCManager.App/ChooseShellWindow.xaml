@@ -27,6 +27,7 @@
                     <ui:ImageIcon Source="/Assets/AppIcon.ico" />
                 </ui:TitleBar.Icon>
             </ui:TitleBar>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <Grid Margin="44,10,44,36">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -57,6 +58,7 @@
                     </Button>
                 </UniformGrid>
             </Grid>
+            </ScrollViewer>
         </DockPanel>
     </Grid>
 </ui:FluentWindow>

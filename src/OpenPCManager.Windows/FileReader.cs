@@ -43,6 +43,12 @@ public sealed class FileReader : IFileReader
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandleEx(SafeFileHandle file, int kind, out IdInfo info, uint size);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, [Out] char[] path, uint length, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string path, [Out] char[] longPath, uint length);
+
     /// <summary>The current user's folders that rules may start from.</summary>
     public static string? KnownFolder(string token) => token.ToUpperInvariant() switch
     {
@@ -98,20 +104,34 @@ public sealed class FileReader : IFileReader
 
     public FileFacts Identify(string file)
     {
-        var full = Path.GetFullPath(file);
-        var extended = full.StartsWith(@"\\", StringComparison.Ordinal) ? full : @"\\?\" + full;
+        if (!Path.IsPathFullyQualified(file))
+        {
+            throw new ArgumentException("A full path is required.", nameof(file));
+        }
+
+        // Taken as written: normalising would drop a trailing dot or space and open another file.
+        var extended = file.StartsWith(@"\\?\", StringComparison.Ordinal) ? file
+            : file.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + file[2..]
+            : @"\\?\" + file;
         using var handle = CreateFileW(extended, ReadAttributes, FileShare.ReadWrite | FileShare.Delete,
             IntPtr.Zero, OpenExisting, OpenReparsePoint | OpenNoRecall, IntPtr.Zero);
         if (handle.IsInvalid)
         {
-            throw Failure(full);
+            throw Failure(file);
         }
 
         const int fileIdInfo = 18;
         if (!GetFileInformationByHandle(handle, out var basic)
             || !GetFileInformationByHandleEx(handle, fileIdInfo, out var id, (uint)Marshal.SizeOf<IdInfo>()))
         {
-            throw Failure(full);
+            throw Failure(file);
+        }
+
+        // The folders were checked when they were listed, but one may have been swapped for a link
+        // since. The handle knows where it really is.
+        if (((FileAttributes)basic.Attributes).HasFlag(FileAttributes.ReparsePoint) || !IsAt(handle, extended))
+        {
+            throw new LinkedPathException(file);
         }
 
         var written = ((long)(uint)basic.Written.dwHighDateTime << 32) | (uint)basic.Written.dwLowDateTime;
@@ -120,6 +140,27 @@ public sealed class FileReader : IFileReader
             ((long)basic.SizeHigh << 32) | basic.SizeLow,
             DateTime.FromFileTimeUtc(written),
             (int)basic.Links);
+    }
+
+    private static bool IsAt(SafeFileHandle handle, string expected)
+    {
+        var buffer = new char[expected.Length + 260];
+        var length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+        if (length == 0 || length >= buffer.Length)
+        {
+            return false;
+        }
+
+        var actual = buffer.AsSpan(0, (int)length);
+        if (actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // The expected path may use short 8.3 names; the answer never does.
+        var longer = new char[buffer.Length];
+        var found = GetLongPathNameW(expected, longer, (uint)longer.Length);
+        return found > 0 && found < longer.Length && actual.Equals(longer.AsSpan(0, (int)found), StringComparison.OrdinalIgnoreCase);
     }
 
     private static EntryKind KindOf(FileAttributes attributes) =>

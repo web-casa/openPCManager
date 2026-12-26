@@ -569,6 +569,9 @@
   <data name="Uninstall_Desktop" xml:space="preserve">
     <value>桌面软件</value>
   </data>
+  <data name="Uninstall_Matches" xml:space="preserve">
+    <value>在列出的 {1} 个软件中找到 {0} 个</value>
+  </data>
   <data name="Uninstall_Count" xml:space="preserve">
     <value>共 {1} 个软件，这里显示最大的 {0} 个</value>
   </data>

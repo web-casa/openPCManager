@@ -102,6 +102,7 @@ public sealed class CliRunner(
             SchemaVersion,
             Kind = "candidate",
             snapshot.ScanId,
+            snapshot.Status,
             Candidate = Summary(snapshot.ScanId, candidate),
             Files = candidate.Files.OrderByDescending(f => f.Facts.Bytes).Take(limit).Select(f => new
             {
@@ -111,7 +112,7 @@ public sealed class CliRunner(
                 f.FreesSpace,
             }),
         });
-        return Ok;
+        return snapshot.Status == ScanStatus.Complete ? Ok : Partial;
     }
 
     private int Plan(Dictionary<string, string> options)
@@ -145,7 +146,8 @@ public sealed class CliRunner(
 
         // Only low-risk items are proposed by themselves; anything else has to be named.
         var chosen = all.Where(p => p.Value.Rule.Risk == Risk.Low && !(offline && p.Value.Rule.NeedsNetwork) || included.Contains(p.Key)).ToList();
-        var bytes = chosen.Sum(p => p.Value.ReclaimableBytes);
+        // Over the chosen set as a whole: a file linked into a candidate that is left out stays.
+        var bytes = ScanCandidate.Reclaimable(chosen.Select(p => p.Value));
         long? goalBytes = goal is { } g ? (long)(g * 1024 * 1024 * 1024) : null;
         Write(new
         {
@@ -159,7 +161,7 @@ public sealed class CliRunner(
             ShortfallBytes = goalBytes is { } wantedBytes ? Math.Max(0, wantedBytes - bytes) : (long?)null,
             CouldAlsoInclude = all.Where(p => p.Value.Rule.Risk == Risk.Review && !included.Contains(p.Key) && !(offline && p.Value.Rule.NeedsNetwork))
                 .Select(p => Summary(snapshot.ScanId, p.Value)),
-            Approval = "Open this plan in openPCManager to review and approve it. pcctl cannot.",
+            Approval = "pcctl cannot approve or clean. Only the openPCManager window can, and it cannot open a pcctl plan yet.",
         });
         return snapshot.Status == ScanStatus.Complete ? Ok : Partial;
     }
@@ -176,15 +178,19 @@ public sealed class CliRunner(
         c.ReclaimableBytes,
     };
 
-    // The rule's own token stands in for the user's folder, and the user name is blanked elsewhere.
+    // The rule's own token stands in for the user's folder, and the user name is blanked below it.
+    // The token is left alone: a user called "App" must not turn %LocalAppData% into nonsense.
     private string Shown(ScanCandidate candidate, string path)
     {
-        var shown = candidate.Rule.Root + path[candidate.Root.Length..];
-        return userName.Length == 0 ? shown : shown.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
+        var below = path[candidate.Root.Length..];
+        return candidate.Rule.Root + (userName.Length == 0 ? below : below.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase));
     }
 
+    // A stored scan is only used by the user who made it and only while its rules are still ours,
+    // so an edited file cannot turn a review item into a low-risk one.
     private ScanSnapshot? Find(Dictionary<string, string> options) =>
         Guid.TryParse(options.GetValueOrDefault("scan-id"), out var id) && store.Load(id) is { } snapshot && snapshot.User == userId
+            && snapshot.Candidates.All(c => rules.Contains(c.Rule))
             ? snapshot
             : null;
 

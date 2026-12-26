@@ -79,14 +79,23 @@ public partial class App : Application
         }
 
         // Small or strongly scaled screens: never open larger than the desktop.
-        next.Width = Math.Max(next.MinWidth, Math.Min(next.Width, SystemParameters.WorkArea.Width));
-        next.Height = Math.Max(next.MinHeight, Math.Min(next.Height, SystemParameters.WorkArea.Height));
+        var area = SystemParameters.WorkArea.Size;
+        if (_args.TryGetValue("workarea", out var pretend) && pretend.Split('x') is [var areaWidth, var areaHeight])
+        {
+            area = new Size(double.Parse(areaWidth), double.Parse(areaHeight));
+        }
+
+        var (fitted, floor) = WindowFit.Fit(new Size(next.Width, next.Height), new Size(next.MinWidth, next.MinHeight), area);
+        (next.MinWidth, next.MinHeight) = (floor.Width, floor.Height);
+        (next.Width, next.Height) = (fitted.Width, fitted.Height);
 
         if (_window is { IsLoaded: true } old)
         {
             next.WindowStartupLocation = WindowStartupLocation.Manual;
-            next.Left = old.Left + (old.ActualWidth - next.Width) / 2;
-            next.Top = old.Top + (old.ActualHeight - next.Height) / 2;
+            next.Left = WindowFit.Position(old.Left + (old.ActualWidth - next.Width) / 2, next.Width,
+                SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth);
+            next.Top = WindowFit.Position(old.Top + (old.ActualHeight - next.Height) / 2, next.Height,
+                SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight);
         }
 
         // Screenshot helpers for pages that only appear after an action.
@@ -110,6 +119,14 @@ public partial class App : Application
         if (_main is not null && _args.TryGetValue("step", out var step))
         {
             _main.Wizard.Step = int.Parse(step);
+        }
+
+        // Screenshots render off screen, so taking a batch does not interrupt whoever is at the PC.
+        if (_args.ContainsKey("screenshot"))
+        {
+            next.WindowStartupLocation = WindowStartupLocation.Manual;
+            (next.Left, next.Top) = (-32000, -32000);
+            (next.ShowActivated, next.ShowInTaskbar) = (false, false);
         }
 
         var previous = _window;

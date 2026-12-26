@@ -36,12 +36,15 @@ public static class Motion
         "Shown", typeof(bool), typeof(Motion), new PropertyMetadata(true, (d, e) =>
         {
             var element = (FrameworkElement)d;
+            // While an animation runs, reading the property gives the animated value, so the
+            // target has to be remembered rather than read back.
             var from = element.Opacity;
-            element.Opacity = (bool)e.NewValue ? 1 : 0;
+            double to = (bool)e.NewValue ? 1 : 0;
+            element.Opacity = to;
             // The first value arrives with the template; only later changes are worth showing.
             if (element.IsLoaded)
             {
-                Play(element, UIElement.OpacityProperty, from, element.Opacity, Quick);
+                Play(element, UIElement.OpacityProperty, from, to, Quick);
             }
         }));
 
@@ -57,9 +60,10 @@ public static class Motion
             }
 
             var from = scale.ScaleX;
-            scale.ScaleX = scale.ScaleY = (bool)e.NewValue ? 0.975 : 1;
-            Play(scale, ScaleTransform.ScaleXProperty, from, scale.ScaleX, Quick);
-            Play(scale, ScaleTransform.ScaleYProperty, from, scale.ScaleY, Quick);
+            var to = (bool)e.NewValue ? 0.975 : 1;
+            scale.ScaleX = scale.ScaleY = to;
+            Play(scale, ScaleTransform.ScaleXProperty, from, to, Quick);
+            Play(scale, ScaleTransform.ScaleYProperty, from, to, Quick);
         }));
 
     public static void SetEnter(DependencyObject element, bool value) => element.SetValue(EnterProperty, value);
@@ -125,7 +129,7 @@ public static class Motion
         var delay = StaggerIndex(element) * StaggerStepMs;
         var move = new TranslateTransform();
         element.RenderTransform = move;
-        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, element.Opacity, Normal, delay));
+        element.BeginAnimation(UIElement.OpacityProperty, Tween(0, (double)element.GetAnimationBaseValue(UIElement.OpacityProperty), Normal, delay));
         move.BeginAnimation(TranslateTransform.YProperty, Tween(14, 0, Normal, delay));
     }
 

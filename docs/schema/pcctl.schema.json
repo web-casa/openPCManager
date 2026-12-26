@@ -20,7 +20,7 @@
         "location": { "type": "string", "description": "A folder token such as %LocalAppData% followed by folder names. Never a full path." },
         "files": { "type": "integer", "minimum": 0 },
         "bytes": { "type": "integer", "minimum": 0 },
-        "reclaimableBytes": { "type": "integer", "minimum": 0 }
+        "reclaimableBytes": { "type": "integer", "minimum": 0, "description": "What deleting this candidate alone would give back. A set of candidates can give back more than the sum: a file linked from two of them is freed only when both go." }
       }
     },
     "scan": {
@@ -54,11 +54,12 @@
     "candidate": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schemaVersion", "kind", "scanId", "candidate", "files"],
+      "required": ["schemaVersion", "kind", "scanId", "status", "candidate", "files"],
       "properties": {
         "schemaVersion": { "const": 1 },
         "kind": { "const": "candidate" },
         "scanId": { "type": "string", "format": "uuid" },
+        "status": { "enum": ["complete", "partial", "cancelled"] },
         "candidate": { "$ref": "#/$defs/summary" },
         "files": {
           "type": "array",

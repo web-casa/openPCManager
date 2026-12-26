@@ -569,6 +569,9 @@
   <data name="Uninstall_Desktop" xml:space="preserve">
     <value>Desktop app</value>
   </data>
+  <data name="Uninstall_Matches" xml:space="preserve">
+    <value>{0} of the {1} listed apps match</value>
+  </data>
   <data name="Uninstall_Count" xml:space="preserve">
     <value>Showing the {0} largest of {1} apps</value>
   </data>

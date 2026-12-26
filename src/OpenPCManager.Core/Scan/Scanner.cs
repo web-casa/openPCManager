@@ -122,16 +122,17 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
 
         public ScanSnapshot Finish(string user, string rulesVersion, bool cancelled)
         {
-            var names = _found.SelectMany(f => f.Files).GroupBy(f => f.Facts.Identity).ToDictionary(g => g.Key, g => g.Count());
             var counted = new HashSet<FileIdentity>();
             var candidates = new List<ScanCandidate>();
             foreach (var (rule, root, files) in _found)
             {
-                var listed = files.Select(f =>
-                {
-                    var first = counted.Add(f.Facts.Identity);
-                    return new ScannedFile(f.Path, f.Facts, first, first && names[f.Facts.Identity] >= f.Facts.Links);
-                }).ToList();
+                var names = files.GroupBy(f => f.Facts.Identity).ToDictionary(g => g.Key, g => g.Count());
+                var freed = new HashSet<FileIdentity>();
+                var listed = files.Select(f => new ScannedFile(
+                    f.Path,
+                    f.Facts,
+                    counted.Add(f.Facts.Identity),
+                    f.Facts.Links > 0 && names[f.Facts.Identity] >= f.Facts.Links && freed.Add(f.Facts.Identity))).ToList();
                 if (listed.Count > 0)
                 {
                     candidates.Add(new(rule, root, listed));
@@ -158,6 +159,10 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
             catch (UnauthorizedAccessException)
             {
                 Skipped.Add(new(path, SkipReason.AccessDenied));
+            }
+            catch (LinkedPathException)
+            {
+                Skipped.Add(new(path, SkipReason.Link));
             }
             catch (IOException)
             {

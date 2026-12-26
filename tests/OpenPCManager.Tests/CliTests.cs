@@ -129,6 +129,88 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public void Inspecting_an_incomplete_scan_says_so_too()
+    {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Assert.Equal(CliRunner.Ok, Run("scan").Code);
+        _out.GetStringBuilder().Clear();
+        Assert.Equal(CliRunner.Partial, Runner().Run(["scan"], cancelled.Token));
+        var scan = JsonDocument.Parse(_out.ToString()).RootElement;
+        Assert.Equal("cancelled", scan.GetProperty("status").GetString());
+
+        // A cancelled scan has no candidates, so mark a complete one as partial instead.
+        var complete = Run("scan").Json;
+        var id = complete.GetProperty("scanId").GetString()!;
+        Edit(id, text => text.Replace("\"Status\":\"Complete\"", "\"Status\":\"Partial\""));
+        var inspect = Run("clean", "inspect", "--scan-id", id, "--candidate-id", IdOf(complete, "low"));
+
+        Assert.Equal(CliRunner.Partial, inspect.Code);
+        Assert.Equal("partial", inspect.Json.GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData("\"Risk\":\"Review\"", "\"Risk\":\"Low\"")]
+    [InlineData("\"Candidates\":[", "\"Candidates\":null,\"Ignored\":[")]
+    [InlineData("\"Files\":[", "\"Files\":null,\"Ignored\":[")]
+    [InlineData("\"Id\":\"review\"", "\"Id\":\"low\"")]
+    public void An_edited_scan_file_is_not_used(string from, string to)
+    {
+        var id = Run("scan").Json.GetProperty("scanId").GetString()!;
+        Edit(id, text =>
+        {
+            Assert.Contains(from, text);
+            return text.Replace(from, to);
+        });
+
+        var plan = Run("plan", "--scan-id", id);
+
+        Assert.Equal(CliRunner.BadArguments, plan.Code);
+        Assert.Equal(default, plan.Json);
+    }
+
+    // A user called "App" or "Home" must not eat into the folder token.
+    [Fact]
+    public void The_user_name_is_blanked_below_the_token_only()
+    {
+        var runner = new CliRunner(
+            new Scanner(new FileReader(), t => t == "%Home%" ? Path.Combine(_root.FullName, "home") : null, TimeProvider.System),
+            new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System),
+            Rules, "S-1-test", "o", _out, _error);
+        var scan = Run("scan").Json;
+        _out.GetStringBuilder().Clear();
+
+        runner.Run(["clean", "inspect", "--scan-id", scan.GetProperty("scanId").GetString()!, "--candidate-id", IdOf(scan, "low"), "--paths"],
+            TestContext.Current.CancellationToken);
+
+        var path = JsonDocument.Parse(_out.ToString()).RootElement.GetProperty("files")[0].GetProperty("path").GetString();
+        Assert.Equal(@"%Home%\low\Mall<user>ry-n<user>tes.tmp", path);
+    }
+
+    [Fact]
+    public void Old_scans_and_half_written_ones_are_removed()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root.FullName, "scans")).FullName;
+        var old = new[] { $"{Guid.NewGuid():N}.json", $"{Guid.NewGuid():N}.json.tmp", "notes.json" }
+            .Select(n => Path.Combine(folder, n)).ToArray();
+        foreach (var file in old)
+        {
+            File.WriteAllText(file, "{}");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow - SnapshotStore.Keep - TimeSpan.FromHours(1));
+        }
+
+        Run("scan");
+
+        Assert.Equal([false, false, true], old.Select(File.Exists));
+    }
+
+    private void Edit(string scanId, Func<string, string> change)
+    {
+        var file = Path.Combine(_root.FullName, "scans", Guid.Parse(scanId).ToString("N") + ".json");
+        File.WriteAllText(file, change(File.ReadAllText(file)));
+    }
+
+    [Fact]
     public void Another_users_scan_is_not_used()
     {
         var id = Run("scan").Json.GetProperty("scanId").GetString()!;

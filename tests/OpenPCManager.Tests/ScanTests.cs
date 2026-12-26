@@ -151,6 +151,62 @@ public sealed class ScanTests : IDisposable
     }
 
     [Fact]
+    public void A_file_linked_across_candidates_frees_space_only_when_both_go()
+    {
+        var first = Write(@"home\cache\shared.bin", 50);
+        Directory.CreateDirectory(Path.Combine(Home, "other"));
+        Mklink("/H", Path.Combine(Home, "other", "shared.bin"), first);
+
+        var snapshot = Scan(Rule(), Rule(@"%Home%\other", "other"));
+
+        Assert.Equal(50, snapshot.Bytes);
+        Assert.Equal(50, snapshot.ReclaimableBytes);
+        Assert.All(snapshot.Candidates, c => Assert.Equal(0, c.ReclaimableBytes));
+        Assert.Equal(0, ScanCandidate.Reclaimable([snapshot.Candidates[0]]));
+        Assert.Equal(50, ScanCandidate.Reclaimable(snapshot.Candidates));
+    }
+
+    [Fact]
+    public void A_folder_swapped_for_a_junction_during_the_scan_leads_nowhere()
+    {
+        Write(@"home\cache\sub\a.bin", 5);
+        Write(@"elsewhere\a.bin", 999);
+        var sub = Path.Combine(Home, "cache", "sub");
+        var reader = new SwappingReader(sub, () =>
+        {
+            Directory.Move(sub, Path.Combine(_root.FullName, "moved"));
+            Mklink("/J", sub, Path.Combine(_root.FullName, "elsewhere"));
+            _junctions.Add(sub);
+        });
+
+        var snapshot = Scan(reader, TestContext.Current.CancellationToken, Rule());
+
+        Assert.Empty(snapshot.Candidates);
+        Assert.Equal(SkipReason.Link, Assert.Single(snapshot.Skipped).Reason);
+    }
+
+    // Win32 drops a trailing dot unless told not to, which would open the neighbouring file.
+    [Fact]
+    public void A_name_ending_in_a_dot_is_read_as_itself()
+    {
+        Write(@"home\cache\note", 3);
+        var dotted = @"\\?\" + Path.Combine(Home, "cache", "note") + ".";
+        File.WriteAllBytes(dotted, new byte[40]);
+        File.SetLastWriteTimeUtc(dotted, DateTime.UtcNow.AddDays(-3));
+        try
+        {
+            var files = Assert.Single(Scan(Rule()).Candidates).Files;
+
+            Assert.Equal([3L, 40L], files.Select(f => f.Facts.Bytes).Order());
+            Assert.Equal(2, files.Select(f => f.Facts.Identity).Distinct().Count());
+        }
+        finally
+        {
+            File.Delete(dotted);
+        }
+    }
+
+    [Fact]
     public void Overlapping_rules_list_a_file_once()
     {
         Write(@"home\cache\inner\a.bin", 7);
@@ -255,6 +311,27 @@ public sealed class ScanTests : IDisposable
         var second = first with { Candidates = Scan(Rule()).Candidates };
 
         Assert.NotEqual(first.ContentHash(), second.ContentHash());
+    }
+
+    /// <summary>The real reader, except that something happens right after one folder has been listed.</summary>
+    private sealed class SwappingReader(string folder, Action swap) : IFileReader
+    {
+        private readonly FileReader _real = new();
+
+        public RootState Probe(string directory) => _real.Probe(directory);
+
+        public IReadOnlyList<DirectoryEntry> List(string directory)
+        {
+            var entries = _real.List(directory);
+            if (directory == folder)
+            {
+                swap();
+            }
+
+            return entries;
+        }
+
+        public FileFacts Identify(string file) => _real.Identify(file);
     }
 
     private sealed class FakeReader(params DirectoryEntry[] entries) : IFileReader

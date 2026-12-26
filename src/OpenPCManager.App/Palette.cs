@@ -20,8 +20,12 @@ public static class Palette
         ("Line", "#DDE6F0", "#20324C"),
         ("Hover", "#0C1458B8", "#12A9CBFF"),
         ("Selected", "#181769D2", "#267DB4FF"),
+        // An outline around the selection, only for high contrast, where a tint cannot be seen.
+        ("SelectedLine", "#00000000", "#00000000"),
 
         ("Brand", "#1769D2", "#1F6FDB"),
+        // Text on a brand fill.
+        ("OnBrand", "#FFFFFF", "#FFFFFF"),
         ("BrandInk", "#1257B5", "#86B9FF"),
         ("BrandSoft", "#E4EFFC", "#17315A"),
 
@@ -67,12 +71,14 @@ public static class Palette
         return (Color)ColorConverter.ConvertFromString(dark ? night : light);
     }
 
-    public static void Apply(ResourceDictionary target, bool dark)
+    public static void Apply(ResourceDictionary target, bool dark) => Apply(target, dark, SystemParameters.HighContrast);
+
+    public static void Apply(ResourceDictionary target, bool dark, bool highContrast)
     {
         IsDark = dark;
         foreach (var (key, _, _) in Colors)
         {
-            target[key + "Brush"] = Freeze(SystemParameters.HighContrast ? Contrast(key) : Get(key, dark));
+            target[key + "Brush"] = Freeze(highContrast ? Contrast(key) : Get(key, dark));
         }
 
         foreach (var (key, from) in ControlKeys)
@@ -86,7 +92,10 @@ public static class Palette
     {
         "Ground" or "Surface" or "Raised" or "Hover" or "Free" => SystemColors.WindowColor,
         "Selected" or "BrandSoft" or "GoodSoft" or "WarnSoft" or "DangerSoft" => SystemColors.WindowColor,
-        "Brand" or "Clean" => SystemColors.HighlightColor,
+        "Brand" or "Clean" or "SelectedLine" => SystemColors.HighlightColor,
+        "OnBrand" => SystemColors.HighlightTextColor,
+        // The disk map needs its parts to stay apart.
+        "Review" => SystemColors.GrayTextColor,
         _ => SystemColors.WindowTextColor,
     };
 

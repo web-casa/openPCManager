@@ -130,12 +130,14 @@ public sealed partial class UninstallViewModel : ObservableObject
         var largest = SampleLists.Apps.Max(a => a.SizeGb);
         Rows = SampleLists.Apps.Select(a => new AppRow(a, a.SizeGb / largest)).ToList();
         Shown = Rows;
-        CountText = Loc.Format("Uninstall_Count", Rows.Count, HealthSnapshot.Sample.InstalledApps);
     }
 
     public IReadOnlyList<AppRow> Rows { get; }
-    public string CountText { get; }
+    public string CountText => string.IsNullOrWhiteSpace(Search)
+        ? Loc.Format("Uninstall_Count", Rows.Count, HealthSnapshot.Sample.InstalledApps)
+        : Loc.Format("Uninstall_Matches", Shown.Count, Rows.Count);
     public bool IsEmpty => Shown.Count == 0;
+    public bool HasMatches => !IsEmpty;
 
     /// <summary>The rows matching the search, as new objects each time.</summary>
     [ObservableProperty]
@@ -149,6 +151,8 @@ public sealed partial class UninstallViewModel : ObservableObject
         Shown = [.. Rows.Where(r => r.Name.Contains(value.Trim(), StringComparison.CurrentCultureIgnoreCase))
             .Select(r => new AppRow(r.App, r.Share))];
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasMatches));
+        OnPropertyChanged(nameof(CountText));
     }
 
     [RelayCommand]
