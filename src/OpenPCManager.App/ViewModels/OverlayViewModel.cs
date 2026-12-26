@@ -31,7 +31,9 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public bool CanClose => IsResult || IsPreview;
 
-    public string Note => Loc.Get(IsPreview ? "Preview_Note" : "Result_Note");
+    private bool _fromFile;
+
+    public string Note => Loc.Get(!IsPreview ? "Result_Note" : _fromFile ? "Preview_FromFile" : "Preview_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
     public Weather Weather => IsResult ? Weather.Clear : HealthSnapshot.Sample.Weather;
@@ -66,7 +68,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// Shows what a plan from a real scan contains. It never reaches the approval gate, because
     /// this build cannot clean and must not look as if it had.
     /// </summary>
-    public void Preview(OperationPlan plan)
+    public void Preview(OperationPlan plan, bool fromFile = false)
     {
         _gate.Cancel();
         if (plan.Entries.Count == 0)
@@ -80,6 +82,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         NeedsNetwork = plan.NeedsNetwork;
         IsResult = false;
         IsPreview = true;
+        _fromFile = fromFile;
+        OnPropertyChanged(nameof(Note));
         IsOpen = true;
     }
 

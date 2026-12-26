@@ -36,11 +36,13 @@ pcctl clean inspect --scan-id <扫描编号> --candidate-id <项目编号>
 pcctl plan --scan-id <扫描编号> --free-gb 20
 ```
 
+要在界面里查看某个方案，把 `pcctl plan` 的输出存成文件，在方案对比页点“打开 pcctl 计划文件”。界面按本机快照重新核对，只能预览。
+
 默认不显示用户名和完整路径。扫描快照保存在 `%LocalAppData%\openPCManager\scans`，保留 7 天。输出格式见 [docs/schema](docs/schema/pcctl.schema.json)。
 
 ## 开发参数
 
-`--shell Simple|Classic`（页面名称如 `security`、`cleanup`）、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--workarea 960x516`（模拟小屏幕）、`--scan-root <目录>`（扫描该目录下的 `local`、`roaming`、`profile`，不读真实用户目录）、`--settings <文件>`、`--open palette|confirm|result|scan|preview`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`（渲染后退出，不保存设置；画不出模糊和阴影）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
+`--shell Simple|Classic`（页面名称如 `security`、`cleanup`）、`--theme System|Light|Dark`、`--lang en|zh-Hans|pseudo`、`--page <名称>`、`--size 960x620`、`--workarea 960x516`（模拟小屏幕）、`--scan-root <目录>`（扫描该目录下的 `local`、`roaming`、`profile`，不读真实用户目录）、`--settings <文件>`、`--open palette|confirm|result|scan|preview`、`--plan <计划文件>`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`（渲染后退出，不保存设置；画不出模糊和阴影）。`pseudo` 会把文字加长约 40%，用来检查德语这类长文本。
 
 用户设置保存在 `%LocalAppData%\openPCManager\settings.json`。
 

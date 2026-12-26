@@ -156,7 +156,7 @@ public sealed class CliRunner(
             ShortfallBytes = goalBytes is { } wantedBytes ? Math.Max(0, wantedBytes - bytes) : (long?)null,
             CouldAlsoInclude = all.Where(p => p.Value.Rule.Risk == Risk.Review && !included.Contains(p.Key) && !(offline && p.Value.Rule.NeedsNetwork))
                 .Select(p => Summary(snapshot.ScanId, p.Value)),
-            Approval = "pcctl cannot approve or clean. Only the openPCManager window can, and it cannot open a pcctl plan yet.",
+            Approval = "pcctl cannot approve or clean. Save this output to a file to open it in openPCManager, which checks it again on this PC. This version of the app only previews.",
         });
         return snapshot.Status == ScanStatus.Complete ? Ok : Partial;
     }
@@ -181,13 +181,8 @@ public sealed class CliRunner(
         return candidate.Rule.Root + (userName.Length == 0 ? below : below.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase));
     }
 
-    // A stored scan is only used by the user who made it and only while its rules are still ours,
-    // so an edited file cannot turn a review item into a low-risk one.
     private ScanSnapshot? Find(Dictionary<string, string> options) =>
-        Guid.TryParse(options.GetValueOrDefault("scan-id"), out var id) && store.Load(id) is { } snapshot && snapshot.User == userId
-            && snapshot.Candidates.All(c => rules.Contains(c.Rule))
-            ? snapshot
-            : null;
+        Guid.TryParse(options.GetValueOrDefault("scan-id"), out var id) ? store.LoadFor(id, userId, rules) : null;
 
     // Null when an argument is unknown, repeated or has no value, so a typo never runs a command.
     private static Dictionary<string, string>? Options(string[] args, string[] withValue, params string[] switches)

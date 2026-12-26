@@ -21,6 +21,7 @@ public partial class App : Application
     private MainViewModel? _main;
     private ScanSession _scan = null!;
     private Task? _scanning;
+    private Func<string, PlanFileResult> _openPlan = null!;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -46,7 +47,7 @@ public partial class App : Application
         _settings.Sanitize();
         _switched = (_settings.Shell, _settings.Theme, _settings.Language);
 
-        _scan = CreateScanSession(_args.GetValueOrDefault("scan-root"));
+        (_scan, _openPlan) = CreateScanSession(_args.GetValueOrDefault("scan-root"));
         // For screenshots of a finished scan.
         if (_args.GetValueOrDefault("open") is "scan" or "preview")
         {
@@ -66,7 +67,7 @@ public partial class App : Application
     /// The scanner behind both interfaces. --scan-root points it at folders made for a test, so
     /// development and UI checks never read the real user folders or the real scan store.
     /// </summary>
-    private static ScanSession CreateScanSession(string? root)
+    private static (ScanSession, Func<string, PlanFileResult>) CreateScanSession(string? root)
     {
         Func<string, string?> folder = root is null ? FileReader.KnownFolder : token => token.ToUpperInvariant() switch
         {
@@ -77,7 +78,7 @@ public partial class App : Application
         };
         var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System);
         var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
-        return new ScanSession((progress, cancel) =>
+        var session = new ScanSession((progress, cancel) =>
         {
             var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
                 .Scan(ScanRules.Default, user, ScanRules.Version, cancel, progress);
@@ -93,6 +94,7 @@ public partial class App : Application
 
             return snapshot;
         });
+        return (session, path => PlanFile.Open(path, store, ScanRules.Default, user));
     }
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>
@@ -167,6 +169,13 @@ public partial class App : Application
             }
         }
 
+        // --plan opens a pcctl plan file once, as the button on the plans page does.
+        if (_main is not null && _args.Remove("plan", out var planFile))
+        {
+            _main.NavigateCommand.Execute(Page.Plans);
+            _main.Plans.OpenFile(planFile);
+        }
+
         if (_main is not null && _args.TryGetValue("step", out var step))
         {
             _main.Wizard.Step = int.Parse(step);
@@ -208,7 +217,7 @@ public partial class App : Application
     }
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
-        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan);
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan);
 
     private void ApplyEffects(bool dark)
     {

@@ -12,6 +12,15 @@
             <Setter Property="Padding" Value="24,20,24,22" />
         </Style>
     </UserControl.Resources>
+    <DockPanel>
+    <!-- A plan made on the command line can be opened whether or not this window has scanned. -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" DataContext="{Binding Plans}"
+                Visibility="{Binding CanOpenFile, Converter={StaticResource Visible}}">
+        <Button Style="{StaticResource Link}" HorizontalAlignment="Center" Click="OnOpenPlan"
+                AutomationProperties.AutomationId="Plans_OpenFile" Content="{l:T Plan_Open}" />
+        <TextBlock Margin="0,4,0,0" TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.AutomationId="Plans_FileMessage"
+                   AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource WarnInkBrush}" Text="{Binding FileMessage}" />
+    </StackPanel>
     <Grid>
     <v:ScanStateView Visibility="{Binding Scan.ShowState, Converter={StaticResource Visible}}" />
     <Grid Visibility="{Binding Scan.HasResult, Converter={StaticResource Visible}}">
@@ -107,4 +116,5 @@
     </StackPanel>
     </Grid>
     </Grid>
+    </DockPanel>
 </UserControl>

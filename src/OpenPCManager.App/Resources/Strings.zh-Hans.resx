@@ -714,4 +714,11 @@
   <data name="Impact_dev.gradle.cache" xml:space="preserve"><value>下次构建需要重新下载依赖</value></data>
   <data name="Item_dev.nuget.packages" xml:space="preserve"><value>NuGet 包缓存</value></data>
   <data name="Impact_dev.nuget.packages" xml:space="preserve"><value>下次还原需要重新下载包</value></data>
+  <data name="Plan_Open" xml:space="preserve"><value>打开 pcctl 计划文件…</value></data>
+  <data name="Plan_Filter" xml:space="preserve"><value>计划文件 (*.json)|*.json|所有文件|*.*</value></data>
+  <data name="Plan_NotAPlan" xml:space="preserve"><value>这个文件读不出 pcctl 的计划。</value></data>
+  <data name="Plan_ScanGone" xml:space="preserve"><value>生成计划所用的扫描不在这台电脑上，或已超过 7 天。请重新扫描后再生成计划。</value></data>
+  <data name="Plan_Mismatch" xml:space="preserve"><value>计划和它指向的那次扫描对不上，没有打开。</value></data>
+  <data name="Plan_Empty" xml:space="preserve"><value>这个计划里没有任何项目。</value></data>
+  <data name="Preview_FromFile" xml:space="preserve"><value>来自计划文件。项目和大小按本机的扫描结果重新核对过。当前版本不删除任何文件。</value></data>
 </root>

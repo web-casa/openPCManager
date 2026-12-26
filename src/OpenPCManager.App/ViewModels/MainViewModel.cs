@@ -43,7 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(
         HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter,
-        ScanSession session)
+        ScanSession session, Func<string, PlanFileResult>? openPlan = null)
     {
         Scan = new(session);
         Cockpit = new(security, meter);
@@ -73,7 +73,7 @@ public sealed partial class MainViewModel : ObservableObject
         Leftovers = new(Overlay);
         History = new(Overlay);
         Workbench = new(Overlay, session);
-        Plans = new(Overlay);
+        Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
         Palette = new(NavigateFromPalette, PlanFor,
             () => session.Snapshot is { } found ? ScanPlans.Candidates(found) : []);

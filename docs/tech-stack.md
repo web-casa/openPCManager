@@ -91,7 +91,7 @@ openPCManager.slnx
 | 读取 | `FileReader` 用不带读写权限的句柄取卷序列号、文件 ID 和链接数；不打开云端占位文件，不进入联接和符号链接 |
 | 数据 | 不可变快照带内容哈希；方案记录扫描编号和整数字节 |
 | 会话 | `ScanSession` 独立于窗口，切换语言或界面不重新扫描 |
-| 交换 | 界面扫描后保存快照，pcctl 按扫描编号读取；JSON 由 `docs/schema/pcctl.schema.json` 描述 |
+| 交换 | 界面扫描后保存快照，pcctl 按扫描编号读取；JSON 由 `docs/schema/pcctl.schema.json` 描述；界面打开 pcctl 的计划文件时只认扫描编号和项目编号（`PlanFile`） |
 
 ## 安全驾驶舱读取的接口
 
@@ -120,7 +120,6 @@ openPCManager.slnx
 
 | 内容 | 阶段 |
 |---|---|
-| 界面导入 pcctl 生成的计划文件 | 2 |
 | FluentCleaner.Core（MIT）解析与检测、审核过的 Winapp2 规则（CC-BY-SA-4.0） | 2 |
 | 隔离区与操作审计 | 3 |
 | 按需提权的 Helper、安装程序（工具未选定） | 4 |

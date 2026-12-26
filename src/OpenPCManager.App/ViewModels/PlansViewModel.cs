@@ -12,8 +12,35 @@ public sealed partial class PlansViewModel : ObservableObject
     private readonly OverlayViewModel _overlay;
     private IReadOnlyList<CleanupCandidate> _candidates = [];
     private ScanSnapshot? _snapshot;
+    private readonly Func<string, PlanFileResult>? _open;
 
-    public PlansViewModel(OverlayViewModel overlay) => _overlay = overlay;
+    public PlansViewModel(OverlayViewModel overlay, Func<string, PlanFileResult>? open = null)
+    {
+        _overlay = overlay;
+        _open = open;
+    }
+
+    /// <summary>Why the last plan file was not opened; empty when it was.</summary>
+    [ObservableProperty]
+    public partial string FileMessage { get; private set; } = "";
+
+    public bool CanOpenFile => _open is not null;
+
+    /// <summary>Shows what a pcctl plan asks for, worked out again from the scan on this PC.</summary>
+    public void OpenFile(string path)
+    {
+        if (_open is null)
+        {
+            return;
+        }
+
+        var result = _open(path);
+        FileMessage = result.Plan is null ? Loc.Get("Plan_" + result.Problem) : "";
+        if (result.Plan is { } plan)
+        {
+            _overlay.Preview(plan, fromFile: true);
+        }
+    }
 
     public IReadOnlyList<ResultLine> ConservativeLines { get; private set; } = [];
     public IReadOnlyList<CheckRow> ReviewRows { get; private set; } = [];

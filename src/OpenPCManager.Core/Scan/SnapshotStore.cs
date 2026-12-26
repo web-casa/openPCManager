@@ -38,6 +38,15 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
         }
     }
 
+    /// <summary>
+    /// A stored scan is only used by the user who made it and only while its rules are still ours,
+    /// so an edited file cannot turn a review item into a low-risk one.
+    /// </summary>
+    public ScanSnapshot? LoadFor(Guid scanId, string userId, IReadOnlyList<ScanRule> rules) =>
+        Load(scanId) is { } snapshot && snapshot.User == userId && snapshot.Candidates.All(c => rules.Contains(c.Rule))
+            ? snapshot
+            : null;
+
     // Valid JSON can still be an incomplete or edited scan: nothing may be missing, a rule appears
     // once and every file is below its candidate's folder.
     private static bool IsWellFormed(ScanSnapshot snapshot) =>
