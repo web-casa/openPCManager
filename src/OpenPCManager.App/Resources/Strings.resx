@@ -105,10 +105,10 @@
   <data name="Work_Files" xml:space="preserve"><value>Files</value></data>
   <data name="Work_InUse" xml:space="preserve"><value>The app is running. Some files will be skipped.</value></data>
   <data name="Work_Impact" xml:space="preserve"><value>Impact</value></data>
-  <data name="Work_Command" xml:space="preserve"><value>Equivalent command (coming in stage 2)</value></data>
-  <data name="Work_Status" xml:space="preserve"><value>Sample data · 184,206 files checked · 37 folders skipped (no access)</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>Look at it with pcctl</value></data>
+  
   <data name="Plans_Heading" xml:space="preserve"><value>Free up {0}</value></data>
-  <data name="Plans_Source" xml:space="preserve"><value>Sample request. Command-line and AI requests can only propose plans; you approve them here.</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>From the last scan. The command line and AI can only propose, and this build can only preview.</value></data>
   <data name="Plans_Target" xml:space="preserve"><value>Goal (GB)</value></data>
   <data name="Plans_Offline" xml:space="preserve"><value>I need to work offline</value></data>
   <data name="Plans_Conservative" xml:space="preserve"><value>Conservative</value></data>
@@ -120,8 +120,8 @@
   <data name="Plans_Includes" xml:space="preserve"><value>Everything in the conservative plan</value></data>
   <data name="Plans_TickEach" xml:space="preserve"><value>Tick each item you agree to delete:</value></data>
   <data name="Plans_Protected" xml:space="preserve"><value>Neither plan touches source code, AI sessions, local models or WSL disks.</value></data>
-  <data name="Plans_ApproveConservative" xml:space="preserve"><value>Approve conservative</value></data>
-  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>Approve balanced</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>Preview the conservative plan</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>Preview the balanced plan</value></data>
   <data name="Plans_Blocked" xml:space="preserve"><value>Untick "I need to work offline" to approve items that must be downloaded again.</value></data>
   <data name="Report_Heading" xml:space="preserve"><value>{0} suggestions</value></data>
   <data name="Report_CleanupHeading" xml:space="preserve"><value>Junk you can clean</value></data>
@@ -674,4 +674,44 @@
   <data name="Cockpit_Counts" xml:space="preserve">
     <value>{0} of {1} checks are fine</value>
   </data>
+  <data name="Scan_Title" xml:space="preserve"><value>Scan this PC</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>Looks for temporary files, browser caches, developer caches and crash dumps of this user. It only reads: nothing is deleted or changed.</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>Scanning</value></data>
+  <data name="Scan_Looking" xml:space="preserve"><value>Looking at {0} · {1} files so far</value></data>
+  <data name="Scan_Nothing" xml:space="preserve"><value>Nothing to clean up</value></data>
+  <data name="Scan_NothingNote" xml:space="preserve"><value>The places this app looks at hold no files that qualify.</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>The scan did not finish</value></data>
+  <data name="Scan_FailedNote" xml:space="preserve"><value>Reading the files failed. Nothing was changed.</value></data>
+  <data name="Scan_Start" xml:space="preserve"><value>Start scan</value></data>
+  <data name="Scan_Again" xml:space="preserve"><value>Scan again</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>The scan was cancelled, so this is not everything.</value></data>
+  <data name="Scan_Partial" xml:space="preserve"><value>Some places could not be read, so this is not everything.</value></data>
+  <data name="Scan_Status" xml:space="preserve"><value>Scanned at {0} · {1} files</value></data>
+  <data name="Scan_Skipped" xml:space="preserve"><value>{0} places left alone</value></data>
+  <data name="Report_Location" xml:space="preserve"><value>{0}  ·  {1} files</value></data>
+  <data name="Report_CleanupSubtitle" xml:space="preserve"><value>Found on this PC. This build can show what a cleanup would include, but cannot delete yet.</value></data>
+  <data name="Report_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>Cleanup preview</value></data>
+  <data name="Preview_Subtitle" xml:space="preserve"><value>What a cleanup would include</value></data>
+  <data name="Preview_Note" xml:space="preserve"><value>This build only reads. No file has been deleted and none will be.</value></data>
+  <data name="Palette_PlansNeedScan" xml:space="preserve"><value>Scan first to see real numbers</value></data>
+  <data name="Unit_Mb" xml:space="preserve"><value>{0:0} MB</value></data>
+  <data name="Unit_Kb" xml:space="preserve"><value>{0:0} KB</value></data>
+  <data name="Item_windows.temp" xml:space="preserve"><value>Temporary files</value></data>
+  <data name="Impact_windows.temp" xml:space="preserve"><value>Only files older than a day. Programs make new ones as they need them.</value></data>
+  <data name="Item_browser.edge.cache" xml:space="preserve"><value>Edge cache</value></data>
+  <data name="Impact_browser.edge.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.chrome.cache" xml:space="preserve"><value>Chrome cache</value></data>
+  <data name="Impact_browser.chrome.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_windows.thumbnails" xml:space="preserve"><value>Thumbnail cache</value></data>
+  <data name="Impact_windows.thumbnails" xml:space="preserve"><value>Folder previews are drawn again.</value></data>
+  <data name="Item_windows.crashdumps" xml:space="preserve"><value>Crash dumps</value></data>
+  <data name="Impact_windows.crashdumps" xml:space="preserve"><value>Past crashes can no longer be examined.</value></data>
+  <data name="Item_dev.npm.cache" xml:space="preserve"><value>npm cache</value></data>
+  <data name="Impact_dev.npm.cache" xml:space="preserve"><value>The next install downloads packages again.</value></data>
+  <data name="Item_dev.gradle.cache" xml:space="preserve"><value>Gradle cache</value></data>
+  <data name="Impact_dev.gradle.cache" xml:space="preserve"><value>The next build downloads dependencies again.</value></data>
+  <data name="Item_dev.nuget.packages" xml:space="preserve"><value>NuGet packages</value></data>
+  <data name="Impact_dev.nuget.packages" xml:space="preserve"><value>The next restore downloads packages again.</value></data>
 </root>

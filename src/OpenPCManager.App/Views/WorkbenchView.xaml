@@ -4,8 +4,10 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
              xmlns:c="clr-namespace:OpenPCManager.App.Controls"
+             xmlns:v="clr-namespace:OpenPCManager.App.Views"
              Focusable="False">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
         <!-- Only items that can go have a bar, so the lengths answer "where is the space?". -->
         <Style x:Key="SizeBar" TargetType="c:ShareBar">
             <Setter Property="Fill" Value="{DynamicResource CleanBrush}" />
@@ -23,6 +25,8 @@
         </Style>
     </UserControl.Resources>
     <Grid>
+        <v:ScanStateView Grid.ColumnSpan="2" Grid.RowSpan="2" Visibility="{Binding Scan.ShowState, Converter={StaticResource Visible}}" />
+        <Grid Visibility="{Binding Scan.HasResult, Converter={StaticResource Visible}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
             <ColumnDefinition x:Name="SideColumn" Width="300" />
@@ -45,6 +49,8 @@
             <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="4,10,0,16" Padding="18,12">
                 <DockPanel>
                     <WrapPanel x:Name="Actions" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource Link}" Margin="0,0,6,0" AutomationProperties.AutomationId="Work_Rescan"
+                                Command="{Binding Scan.StartCommand}" Content="{Binding Scan.StartText}" />
                         <Button Style="{StaticResource Link}" Margin="0,0,6,0" AutomationProperties.AutomationId="Work_SetTarget"
                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Plans}" Content="{l:T Work_SetTarget}" />
                         <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Work_Preview"
@@ -52,10 +58,13 @@
                     </WrapPanel>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Workbench.SelectedText}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="ScanNote" Style="{StaticResource Caption}" Margin="0,2,8,0" Text="{l:T Work_Status}" />
+                        <TextBlock x:Name="ScanNote" Style="{StaticResource Caption}" Margin="0,2,8,0" Text="{Binding Scan.Status}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
+
+            <TextBlock DockPanel.Dock="Top" Margin="4,0,0,4" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" AutomationProperties.AutomationId="Work_Warning"
+                       Text="{Binding Scan.Warning}" Visibility="{Binding Scan.HasWarning, Converter={StaticResource Visible}}" />
 
             <ListBox x:Name="List" AutomationProperties.AutomationId="Work_List" ItemsSource="{Binding Workbench.View}"
                      SelectedItem="{Binding Workbench.Current}" HorizontalContentAlignment="Stretch"
@@ -133,5 +142,6 @@
                 </StackPanel>
             </ScrollViewer>
         </Border>
+        </Grid>
     </Grid>
 </UserControl>

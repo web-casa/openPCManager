@@ -105,10 +105,10 @@
   <data name="Work_Files" xml:space="preserve"><value>文件数</value></data>
   <data name="Work_InUse" xml:space="preserve"><value>软件正在运行，部分文件会跳过</value></data>
   <data name="Work_Impact" xml:space="preserve"><value>影响</value></data>
-  <data name="Work_Command" xml:space="preserve"><value>等价命令（阶段 2 提供）</value></data>
-  <data name="Work_Status" xml:space="preserve"><value>示例数据 · 已检查 184,206 个文件 · 跳过 37 个无权限目录</value></data>
+  <data name="Work_Command" xml:space="preserve"><value>用 pcctl 查看</value></data>
+  
   <data name="Plans_Heading" xml:space="preserve"><value>腾出 {0}</value></data>
-  <data name="Plans_Source" xml:space="preserve"><value>示例请求。命令行和 AI 只能提交方案，批准权在你这里。</value></data>
+  <data name="Plans_Source" xml:space="preserve"><value>基于最近一次扫描。命令行和 AI 只能提方案，当前版本只能预览。</value></data>
   <data name="Plans_Target" xml:space="preserve"><value>目标（GB）</value></data>
   <data name="Plans_Offline" xml:space="preserve"><value>需要离线开发</value></data>
   <data name="Plans_Conservative" xml:space="preserve"><value>保守方案</value></data>
@@ -120,8 +120,8 @@
   <data name="Plans_Includes" xml:space="preserve"><value>保守方案全部内容</value></data>
   <data name="Plans_TickEach" xml:space="preserve"><value>逐项勾选你同意删除的内容：</value></data>
   <data name="Plans_Protected" xml:space="preserve"><value>两个方案都不会动源码、AI 会话、本地模型和 WSL 虚拟磁盘</value></data>
-  <data name="Plans_ApproveConservative" xml:space="preserve"><value>批准保守方案</value></data>
-  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>批准平衡方案</value></data>
+  <data name="Plans_ApproveConservative" xml:space="preserve"><value>预览保守方案</value></data>
+  <data name="Plans_ApproveBalanced" xml:space="preserve"><value>预览平衡方案</value></data>
   <data name="Plans_Blocked" xml:space="preserve"><value>要批准需重新下载的项目，请先取消“需要离线开发”</value></data>
   <data name="Report_Heading" xml:space="preserve"><value>有 {0} 项建议处理</value></data>
   <data name="Report_CleanupHeading" xml:space="preserve"><value>可以清理的垃圾</value></data>
@@ -674,4 +674,44 @@
   <data name="Cockpit_Counts" xml:space="preserve">
     <value>{1} 项检查中 {0} 项正常</value>
   </data>
+  <data name="Scan_Title" xml:space="preserve"><value>扫描这台电脑</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>查找当前用户的临时文件、浏览器缓存、开发工具缓存和崩溃转储。&#10;只读取，不删除、不改动任何内容。</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>正在扫描</value></data>
+  <data name="Scan_Looking" xml:space="preserve"><value>正在查看{0} · 已发现 {1} 个文件</value></data>
+  <data name="Scan_Nothing" xml:space="preserve"><value>没有可以清理的内容</value></data>
+  <data name="Scan_NothingNote" xml:space="preserve"><value>本应用检查的位置里没有符合条件的文件。</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>扫描没有完成</value></data>
+  <data name="Scan_FailedNote" xml:space="preserve"><value>读取文件时出错，没有改动任何内容。</value></data>
+  <data name="Scan_Start" xml:space="preserve"><value>开始扫描</value></data>
+  <data name="Scan_Again" xml:space="preserve"><value>重新扫描</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>扫描已取消，结果不完整。</value></data>
+  <data name="Scan_Partial" xml:space="preserve"><value>部分位置无法读取，结果不完整。</value></data>
+  <data name="Scan_Status" xml:space="preserve"><value>{0} 扫描 · {1} 个文件</value></data>
+  <data name="Scan_Skipped" xml:space="preserve"><value>跳过 {0} 处</value></data>
+  <data name="Report_Location" xml:space="preserve"><value>{0}  ·  {1} 个文件</value></data>
+  <data name="Report_CleanupSubtitle" xml:space="preserve"><value>来自本机扫描。当前版本可以预览清理内容，还不能删除。</value></data>
+  <data name="Report_Preview" xml:space="preserve"><value>预览清理</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>清理预览</value></data>
+  <data name="Preview_Subtitle" xml:space="preserve"><value>清理时会包含下面这些内容</value></data>
+  <data name="Preview_Note" xml:space="preserve"><value>当前版本只读取，没有删除任何文件，也不会删除。</value></data>
+  <data name="Palette_PlansNeedScan" xml:space="preserve"><value>先扫描一次才能给出实际数字</value></data>
+  <data name="Unit_Mb" xml:space="preserve"><value>{0:0} MB</value></data>
+  <data name="Unit_Kb" xml:space="preserve"><value>{0:0} KB</value></data>
+  <data name="Item_windows.temp" xml:space="preserve"><value>临时文件</value></data>
+  <data name="Impact_windows.temp" xml:space="preserve"><value>只包括 1 天前的文件，程序需要时会重新生成</value></data>
+  <data name="Item_browser.edge.cache" xml:space="preserve"><value>Edge 浏览器缓存</value></data>
+  <data name="Impact_browser.edge.cache" xml:space="preserve"><value>首次打开网页会稍慢，登录状态保留</value></data>
+  <data name="Item_browser.chrome.cache" xml:space="preserve"><value>Chrome 浏览器缓存</value></data>
+  <data name="Impact_browser.chrome.cache" xml:space="preserve"><value>首次打开网页会稍慢，登录状态保留</value></data>
+  <data name="Item_windows.thumbnails" xml:space="preserve"><value>缩略图缓存</value></data>
+  <data name="Impact_windows.thumbnails" xml:space="preserve"><value>文件夹预览图会重新生成</value></data>
+  <data name="Item_windows.crashdumps" xml:space="preserve"><value>崩溃转储</value></data>
+  <data name="Impact_windows.crashdumps" xml:space="preserve"><value>之后无法再查看过去的崩溃记录</value></data>
+  <data name="Item_dev.npm.cache" xml:space="preserve"><value>npm 缓存</value></data>
+  <data name="Impact_dev.npm.cache" xml:space="preserve"><value>下次安装需要重新下载包</value></data>
+  <data name="Item_dev.gradle.cache" xml:space="preserve"><value>Gradle 缓存</value></data>
+  <data name="Impact_dev.gradle.cache" xml:space="preserve"><value>下次构建需要重新下载依赖</value></data>
+  <data name="Item_dev.nuget.packages" xml:space="preserve"><value>NuGet 包缓存</value></data>
+  <data name="Impact_dev.nuget.packages" xml:space="preserve"><value>下次还原需要重新下载包</value></data>
 </root>

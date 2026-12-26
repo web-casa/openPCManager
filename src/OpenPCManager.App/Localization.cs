@@ -12,14 +12,27 @@ public static class Loc
 
     private static readonly CultureInfo SystemCulture = CultureInfo.CurrentUICulture;
     private static bool _pseudo;
+    private static CultureInfo _applied = SystemCulture;
 
     public static void Apply(string? language)
     {
         _pseudo = language == PseudoText.Code;
         var culture = language is null ? SystemCulture
             : CultureInfo.GetCultureInfo(_pseudo ? "en" : language);
-        CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = culture;
-        CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = culture;
+        _applied = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.DefaultThreadCurrentCulture = culture;
+        Use();
+    }
+
+    /// <summary>
+    /// Puts the chosen language on the current thread again. .NET carries the culture along with
+    /// an await, so what runs after background work would otherwise speak the language that was
+    /// chosen when the work started.
+    /// </summary>
+    public static void Use()
+    {
+        CultureInfo.CurrentUICulture = _applied;
+        CultureInfo.CurrentCulture = _applied;
     }
 
     public static string Get(string key)

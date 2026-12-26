@@ -6,9 +6,11 @@ namespace OpenPCManager.Core.Scan;
 /// <param name="folder">Turns a token such as %LocalAppData% into the current user's folder.</param>
 public sealed class Scanner(IFileReader reader, Func<string, string?> folder, TimeProvider clock)
 {
-    public ScanSnapshot Scan(IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default)
+    public ScanSnapshot Scan(
+        IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default,
+        IProgress<ScanProgress>? progress = null)
     {
-        var walk = new Walk(reader, clock.GetUtcNow(), cancel);
+        var walk = new Walk(reader, clock.GetUtcNow(), progress, cancel);
         foreach (var rule in rules)
         {
             if (cancel.IsCancellationRequested)
@@ -43,8 +45,10 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
         return Path.Join([start, .. parts.Skip(1)]);
     }
 
-    private sealed class Walk(IFileReader reader, DateTimeOffset now, CancellationToken cancel)
+    private sealed class Walk(IFileReader reader, DateTimeOffset now, IProgress<ScanProgress>? progress, CancellationToken cancel)
     {
+        private const int ReportEvery = 500;
+        private int _seen;
         private readonly List<(ScanRule Rule, string Root, List<(string Path, FileFacts Facts)> Files)> _found = [];
         private readonly HashSet<string> _paths = new(StringComparer.OrdinalIgnoreCase);
 
@@ -52,6 +56,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
 
         public void Rule(ScanRule rule, string root)
         {
+            progress?.Report(new(rule.Id, _seen));
             switch (reader.Probe(root))
             {
                 case RootState.Missing: // The program is not installed: nothing to report.
@@ -106,6 +111,10 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
                             {
                                 _paths.Add(path);
                                 files.Add((path, facts));
+                                if (++_seen % ReportEvery == 0)
+                                {
+                                    progress?.Report(new(rule.Id, _seen));
+                                }
                             }
 
                             break;

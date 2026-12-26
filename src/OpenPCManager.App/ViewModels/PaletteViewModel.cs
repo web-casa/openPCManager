@@ -23,10 +23,14 @@ public sealed partial class PaletteViewModel : ObservableObject
     private readonly Action<Page> _navigate;
     private readonly Action<double> _plan;
 
-    public PaletteViewModel(Action<Page> navigate, Action<double> plan)
+    private readonly Func<IReadOnlyList<CleanupCandidate>> _found;
+
+    /// <param name="found">What the last scan found; empty before the first one.</param>
+    public PaletteViewModel(Action<Page> navigate, Action<double> plan, Func<IReadOnlyList<CleanupCandidate>>? found = null)
     {
         _navigate = navigate;
         _plan = plan;
+        _found = found ?? (() => []);
         Refresh();
     }
 
@@ -61,12 +65,19 @@ public sealed partial class PaletteViewModel : ObservableObject
     {
         if (CommandParser.TryParseSpaceTarget(Query, out var target))
         {
-            var conservative = Planner.Build(SampleCatalog.Candidates);
-            var upTo = SampleCatalog.TotalOf(Risk.Low) + SampleCatalog.TotalOf(Risk.Review);
+            var found = _found();
+            var note = Loc.Get("Palette_PlansNeedScan");
+            if (found.Count > 0)
+            {
+                var low = found.Where(c => c.Risk == Risk.Low).Sum(c => c.Bytes);
+                var upTo = found.Where(c => c.Risk != Risk.Protected).Sum(c => c.Bytes);
+                note = Loc.Format("Palette_PlansNote", Text.Size(low), Text.Size(upTo));
+            }
+
             return
             [
                 new(Loc.Format("Palette_Plans", Text.Gb(target)),
-                    Loc.Format("Palette_PlansNote", Text.Gb(conservative.TotalGb), Text.Gb(upTo)),
+                    note,
                     SymbolRegular.TargetArrow24, () => _plan(target)),
             ];
         }

@@ -2,6 +2,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -41,8 +42,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Action _rebuild;
 
     public MainViewModel(
-        HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter)
+        HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter,
+        ScanSession session)
     {
+        Scan = new(session);
         Cockpit = new(security, meter);
         Snapshot = snapshot;
         _settings = settings;
@@ -69,11 +72,44 @@ public sealed partial class MainViewModel : ObservableObject
         Uninstall = new(Overlay);
         Leftovers = new(Overlay);
         History = new(Overlay);
-        Workbench = new(Overlay);
+        Workbench = new(Overlay, session);
         Plans = new(Overlay);
-        Report = new(Overlay);
-        Palette = new(NavigateFromPalette, PlanFor);
+        Report = new(Overlay, session);
+        Palette = new(NavigateFromPalette, PlanFor,
+            () => session.Snapshot is { } found ? ScanPlans.Candidates(found) : []);
+        if (session.Snapshot is { } earlier)
+        {
+            Plans.Load(earlier);
+        }
+
+        _loaded = session.Snapshot;
+        session.Changed += OnScanChanged;
         Navigate(start);
+    }
+
+    private ScanSnapshot? _loaded;
+
+    public ScanViewModel Scan { get; }
+
+    /// <summary>Stops listening to the scan, which outlives this window.</summary>
+    public void Detach() => Scan.Session.Changed -= OnScanChanged;
+
+    private void OnScanChanged()
+    {
+        // The language may have changed since the scan was started.
+        Loc.Use();
+        Scan.Refresh();
+        // Progress reports leave the lists alone; only a new result rebuilds them.
+        if (Scan.Session.Snapshot is { } snapshot && !ReferenceEquals(snapshot, _loaded))
+        {
+            _loaded = snapshot;
+            Workbench.Load();
+            Plans.Load(snapshot);
+            Report.Load();
+        }
+
+        OnPropertyChanged(nameof(ShowReportState));
+        OnPropertyChanged(nameof(ShowReportList));
     }
 
     public OverlayViewModel Overlay { get; } = new();
@@ -137,14 +173,18 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHome => CurrentPage == Page.Home;
     public bool IsSettings => CurrentPage == Page.Settings;
     public bool IsSecurity => CurrentPage == Page.Security;
-    // The security page shows this PC; every other page is still sample data.
-    public string WindowTitle => Loc.Get(IsSecurity ? "AppTitle" : "AppTitleSample");
-    public string FooterNote => Loc.Get(IsSecurity ? "Classic_RealNote" : "Classic_SampleNote");
+    // Security, cleanup and the plans show this PC; every other page is still sample data.
+    public bool ShowsThisPc => CurrentPage is Page.Security or Page.Cleanup or Page.Plans;
+    public string WindowTitle => Loc.Get(ShowsThisPc ? "AppTitle" : "AppTitleSample");
+    public string FooterNote => Loc.Get(ShowsThisPc ? "Classic_RealNote" : "Classic_SampleNote");
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
     // The classic interface shows cleanup as the large-text checklist, not the workbench.
     public bool IsWorkbench => CurrentPage == Page.Cleanup && !IsClassic;
     public bool IsReport => CurrentPage == Page.Report || (CurrentPage == Page.Cleanup && IsClassic);
+    // The classic cleanup page shows the scan's state until there is a list.
+    public bool ShowReportState => Report.CleanupOnly && Scan.ShowState;
+    public bool ShowReportList => !ShowReportState;
     public bool IsBoost => CurrentPage == Page.Boost;
     public bool IsStartup => CurrentPage == Page.Startup;
     public bool IsUninstall => CurrentPage == Page.Uninstall;

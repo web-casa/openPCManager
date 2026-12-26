@@ -4,6 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
              xmlns:c="clr-namespace:OpenPCManager.App.Controls"
+             xmlns:v="clr-namespace:OpenPCManager.App.Views"
              Focusable="False">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
@@ -11,6 +12,9 @@
             <Setter Property="Padding" Value="24,20,24,22" />
         </Style>
     </UserControl.Resources>
+    <Grid>
+    <v:ScanStateView Visibility="{Binding Scan.ShowState, Converter={StaticResource Visible}}" />
+    <Grid Visibility="{Binding Scan.HasResult, Converter={StaticResource Visible}}">
     <StackPanel DataContext="{Binding Plans}">
         <c:PageHeader Title="{Binding Heading}" Subtitle="{l:T Plans_Source}">
             <WrapPanel>
@@ -101,4 +105,6 @@
             </StackPanel>
         </DockPanel>
     </StackPanel>
+    </Grid>
+    </Grid>
 </UserControl>

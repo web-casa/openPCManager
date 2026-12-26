@@ -4,11 +4,18 @@ public enum Risk { Low, Review, Protected }
 
 /// <summary>Something that takes disk space. Protected entries can be seen but never planned.</summary>
 public sealed record CleanupCandidate(
-    string Id, double SizeGb, Risk Risk, bool NeedsNetwork, string Path, string RuleId, int Files, bool InUse = false);
+    string Id, double SizeGb, Risk Risk, bool NeedsNetwork, string Path, string RuleId, int Files, bool InUse = false)
+{
+    /// <summary>The exact size when it comes from a scan; 0 for sample data.</summary>
+    public long Bytes { get; init; }
+}
 
 public enum ActionKind { Clean, RemoveLeftover, DisableStartup, CloseApp, Uninstall, Restore }
 
-public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false, bool NeedsElevation = false);
+public sealed record PlanEntry(string Id, ActionKind Kind, double SizeGb = 0, bool NeedsNetwork = false, bool NeedsElevation = false)
+{
+    public long Bytes { get; init; }
+}
 
 /// <summary>Fixed demo data. Nothing is read from the real machine.</summary>
 public static class SampleCatalog

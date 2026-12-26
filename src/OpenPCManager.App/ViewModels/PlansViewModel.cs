@@ -2,31 +2,55 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 
 namespace OpenPCManager.App.ViewModels;
 
+/// <summary>Two ways to free a wanted amount of space, built from what the last scan found.</summary>
 public sealed partial class PlansViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
+    private IReadOnlyList<CleanupCandidate> _candidates = [];
+    private ScanSnapshot? _snapshot;
 
-    public PlansViewModel(OverlayViewModel overlay)
+    public PlansViewModel(OverlayViewModel overlay) => _overlay = overlay;
+
+    public IReadOnlyList<ResultLine> ConservativeLines { get; private set; } = [];
+    public IReadOnlyList<CheckRow> ReviewRows { get; private set; } = [];
+    public bool HasScan => _candidates.Count > 0;
+    public bool NeedsScan => !HasScan;
+
+    /// <summary>Plans from a scan of this PC.</summary>
+    public void Load(ScanSnapshot snapshot) => Load(ScanPlans.Candidates(snapshot), snapshot);
+
+    public void Load(IReadOnlyList<CleanupCandidate> candidates, ScanSnapshot? snapshot = null)
     {
-        _overlay = overlay;
-        ConservativeLines = Conservative.Entries.Select(e => new ResultLine(Text.NameOf(e), Text.Gb(e.SizeGb))).ToList();
-        ReviewRows = SampleCatalog.Candidates
+        _candidates = candidates;
+        _snapshot = snapshot;
+        ReviewRows = candidates
             .Where(c => c.Risk == Risk.Review)
-            .Select(c => new CheckRow(Loc.Get("Item_" + c.Id), Loc.Get("Impact_" + c.Id), Text.Gb(c.SizeGb),
-                [new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork)], false, Update))
+            .Select(c => new CheckRow(Loc.Get("Item_" + c.Id), Loc.Get("Impact_" + c.Id), Size(c.Bytes, c.SizeGb),
+                [new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes }], false, Update))
             .ToList();
+        ConservativeLines = Conservative.Entries.Select(e => new ResultLine(Text.NameOf(e), Size(e.Bytes, e.SizeGb))).ToList();
+        Update();
     }
 
-    public IReadOnlyList<ResultLine> ConservativeLines { get; }
-    public IReadOnlyList<CheckRow> ReviewRows { get; }
+    private OperationPlan Conservative => Plan(new HashSet<string>());
 
-    private static OperationPlan Conservative => Planner.Build(SampleCatalog.Candidates);
+    private OperationPlan Balanced => Plan(
+        ReviewRows.Where(r => r.IsChecked).SelectMany(r => r.Entries).Select(e => e.Id).ToHashSet());
 
-    private OperationPlan Balanced => Planner.Build(SampleCatalog.Candidates,
-        (ReviewRows ?? []).Where(r => r.IsChecked).SelectMany(r => r.Entries).Select(e => e.Id).ToHashSet());
+    private OperationPlan Plan(IReadOnlySet<string> ticked)
+    {
+        if (_snapshot is null)
+        {
+            return Planner.Build(_candidates, ticked);
+        }
+
+        var chosen = _candidates.Where(c => c.Risk == Risk.Low || (c.Risk == Risk.Review && ticked.Contains(c.Id)));
+        return ScanPlans.Plan(_snapshot, chosen.Select(c => c.Id).ToHashSet());
+    }
 
     [ObservableProperty]
     public partial string TargetText { get; set; } = "20";
@@ -38,8 +62,8 @@ public sealed partial class PlansViewModel : ObservableObject
     public bool IsTargetInvalid => Target <= 0;
 
     public string Heading => IsTargetInvalid ? Loc.Get("Title_Plans") : Loc.Format("Plans_Heading", Text.Gb(Target));
-    public string ConservativeTotal => Text.Gb(Conservative.TotalGb);
-    public string BalancedTotal => Text.Gb(Balanced.TotalGb);
+    public string ConservativeTotal => Total(Conservative);
+    public string BalancedTotal => Total(Balanced);
     public string ConservativeShortfall => Shortfall(Conservative);
     public string BalancedShortfall => Shortfall(Balanced);
     public double ConservativeProgress => Progress(Conservative);
@@ -68,6 +92,10 @@ public sealed partial class PlansViewModel : ObservableObject
 
     partial void OnRequireOfflineChanged(bool value) => Update();
 
+    private static string Size(long bytes, double gb) => bytes > 0 ? Text.Size(bytes) : Text.Gb(gb);
+
+    private static string Total(OperationPlan plan) => plan.ExactBytes is { } bytes ? Text.Size(bytes) : Text.Gb(plan.TotalGb);
+
     private string Shortfall(OperationPlan plan) =>
         IsTargetInvalid ? Loc.Get("Plans_InvalidTarget")
         : plan.ShortfallGb(Target) is var gap && gap > 0 ? Loc.Format("Plans_Shortfall", Text.Gb(gap))
@@ -82,13 +110,13 @@ public sealed partial class PlansViewModel : ObservableObject
         ApproveBalancedCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanApproveConservative() => !IsTargetInvalid;
+    private bool CanApproveConservative() => !IsTargetInvalid && Conservative.Entries.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanApproveConservative))]
-    private void ApproveConservative() => _overlay.Request(Conservative);
+    private void ApproveConservative() => _overlay.Preview(Conservative);
 
-    private bool CanApproveBalanced() => !IsTargetInvalid && !IsBlocked && (ReviewRows?.Any(r => r.IsChecked) ?? false);
+    private bool CanApproveBalanced() => !IsTargetInvalid && !IsBlocked && ReviewRows.Any(r => r.IsChecked);
 
     [RelayCommand(CanExecute = nameof(CanApproveBalanced))]
-    private void ApproveBalanced() => _overlay.Request(Balanced);
+    private void ApproveBalanced() => _overlay.Preview(Balanced);
 }

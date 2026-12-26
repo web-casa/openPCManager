@@ -1,5 +1,6 @@
 ﻿# Clicks and types through first launch, the main flows and the settings with
-# Windows UI Automation. Uses a throwaway settings file; real settings are untouched.
+# Windows UI Automation. Uses a throwaway settings file and scans throwaway folders,
+# so real settings and user files are untouched.
 # Ends with PASS (exit 0), PARTIAL (exit 2: something could not be checked) or an error.
 # -Stress also switches interface 50 times and reports memory, handles and windows.
 param([Parameter(Mandatory)][string]$Exe, [switch]$Stress)
@@ -19,7 +20,23 @@ $work = Join-Path $env:TEMP ('openpcmanager-smoke-' + [guid]::NewGuid().ToString
 New-Item -ItemType Directory $work | Out-Null
 $settings = Join-Path $work 'settings.json'
 $skipped = @()
-$app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`" --lang en"
+
+# Files for the scanner to find, a few days old.
+$scanRoot = Join-Path $work 'scan'
+foreach ($file in 'local\Temp\setup.tmp', 'local\Microsoft\Edge\User Data\Default\Cache\data_0',
+    'local\Google\Chrome\User Data\Default\Cache\data_0', 'local\Microsoft\Windows\Explorer\thumbcache_32.db',
+    'local\CrashDumps\app.dmp', 'local\npm-cache\_cacache\content.tgz') {
+    $path = Join-Path $scanRoot $file
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    [IO.File]::WriteAllBytes($path, (New-Object byte[] 2MB))
+    [IO.File]::SetLastWriteTimeUtc($path, [DateTime]::UtcNow.AddDays(-3))
+}
+function Get-Fixtures {
+    Get-ChildItem (Join-Path $scanRoot 'local') -Recurse -File | Sort-Object FullName |
+        ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }
+}
+
+$app = Start-Process $Exe -PassThru -ArgumentList "--settings `"$settings`" --lang en --scan-root `"$scanRoot`""
 
 function Find-One($property, $value, [int]$seconds = 15) {
     $byProcess = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
@@ -143,6 +160,12 @@ function Complete-Operation($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"
     Invoke-Id 'Overlay_Close'
 }
+# A real scan can only be looked at: the dialog must offer nothing to approve.
+function Close-Preview($expected) {
+    Assert-Name 'Overlay_Summary' "*$expected*"
+    Assert-Gone 'Overlay_Confirm'
+    Invoke-Id 'Overlay_Close'
+}
 
 try {
     Invoke-Id 'Choose_Classic'
@@ -178,11 +201,18 @@ try {
     Test-Cockpit
     'ok  simple security cockpit'
 
-    # Simple: workbench -> preview -> confirm -> result
+    # Simple: scan -> tick -> preview. Scanning must leave every file as it was.
     Invoke-Id 'Nav_Cleanup'
+    $before = Get-Fixtures
+    Invoke-Id 'Scan_Start'
+    $null = Find-Id 'Work_Preview'
+    if (Compare-Object $before (Get-Fixtures)) { throw 'the scan changed a file' }
     Invoke-Id 'Work_Preview'
-    Complete-Operation '5 items, 5.2 GB'
-    'ok  workbench flow'
+    Close-Preview '4 items, 8 MB'
+    Switch-Box 'Work_Item_dev.npm.cache'
+    Invoke-Id 'Work_Preview'
+    Close-Preview '5 items, 10 MB'
+    'ok  scan and workbench flow'
 
     # The five list pages: nothing runs before something is ticked and confirmed.
     Invoke-Id 'Nav_Boost'
@@ -215,46 +245,64 @@ try {
     Invoke-Name 'Compare two plans to free 20 GB'
     $null = Find-Id 'Plans_ApproveConservative'
     Assert-Disabled 'Plans_ApproveBalanced'
-    Switch-Box 'Row_npm'
+    Switch-Box 'Row_dev.npm.cache'
     Assert-Disabled 'Plans_ApproveBalanced'
     Switch-Box 'Plans_Offline'
     Invoke-Id 'Plans_ApproveBalanced'
-    Complete-Operation '6 items, 9 GB'
+    Close-Preview '5 items, 10 MB'
     'ok  plan comparison flow'
 
+    # Someone using the PC can take the focus away at any moment: that leaves the checks
+    # not run, it does not make them failures.
     if (Test-InFront) {
-        Send-Key '^k'
-        $null = Find-Id 'Palette_Query'
-        Send-Key '{ESC}'
-        Assert-Gone 'Palette_Query'
-        Send-Key '^k'
-        # Home, Security, then Cleanup.
-        Send-Key '{DOWN}'
-        Send-Key '{DOWN}'
-        Send-Key '{ENTER}'
-        $null = Find-Id 'Work_Preview'
-        # Focus starts on Cancel, so a stray Enter must not run anything.
-        Invoke-Id 'Work_Preview'
-        $null = Find-Id 'Overlay_Confirm'
-        Start-Sleep -Milliseconds 500
-        Send-Key '{ENTER}'
-        Assert-Gone 'Overlay_Confirm'
-        Assert-Gone 'Overlay_Close'
-        Invoke-Id 'Work_Preview'
-        $null = Find-Id 'Overlay_Confirm'
-        Start-Sleep -Milliseconds 500
-        Send-Key '{ESC}'
-        Assert-Gone 'Overlay_Confirm'
-        # Open from the keyboard, close, and the focus is back on the button that opened it.
-        (Find-Id 'Work_Preview').SetFocus()
-        Send-Key '{ENTER}'
-        $null = Find-Id 'Overlay_Confirm'
-        Start-Sleep -Milliseconds 500
-        Send-Key '{ESC}'
-        Assert-Gone 'Overlay_Confirm'
-        $focused = [Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
-        if ($focused -ne 'Work_Preview') { throw "focus went to '$focused' after closing the dialog" }
-        'ok  keyboard: Ctrl+K, arrows, Enter, Esc, focus restore'
+        try {
+            Send-Key '^k'
+            $null = Find-Id 'Palette_Query'
+            Send-Key '{ESC}'
+            Assert-Gone 'Palette_Query'
+            Send-Key '^k'
+            # Home, Security, then Cleanup.
+            Send-Key '{DOWN}'
+            Send-Key '{DOWN}'
+            Send-Key '{ENTER}'
+            $null = Find-Id 'Work_Preview'
+            # Focus starts on Cancel, so a stray Enter must not run anything.
+            Invoke-Id 'Nav_Boost'
+            if (-not (Get-Ticked 'Row_chat')) { Switch-Box 'Row_chat' }
+            Invoke-Id 'Boost_Apply'
+            $null = Find-Id 'Overlay_Confirm'
+            Start-Sleep -Milliseconds 500
+            Send-Key '{ENTER}'
+            Assert-Gone 'Overlay_Confirm'
+            Assert-Gone 'Overlay_Close'
+            Invoke-Id 'Boost_Apply'
+            $null = Find-Id 'Overlay_Confirm'
+            Start-Sleep -Milliseconds 500
+            Send-Key '{ESC}'
+            Assert-Gone 'Overlay_Confirm'
+            # Open from the keyboard, close, and the focus is back on the button that opened it.
+            (Find-Id 'Boost_Apply').SetFocus()
+            Send-Key '{ENTER}'
+            $null = Find-Id 'Overlay_Confirm'
+            Start-Sleep -Milliseconds 500
+            Send-Key '{ESC}'
+            Assert-Gone 'Overlay_Confirm'
+            # Focus is put back just after the dialog goes, so give it a moment.
+            $end = (Get-Date).AddSeconds(3)
+            do {
+                $focused = [Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
+                if ($focused -ne 'Boost_Apply') { Start-Sleep -Milliseconds 100 }
+            } while ($focused -ne 'Boost_Apply' -and (Get-Date) -lt $end)
+            if ($focused -ne 'Boost_Apply') { throw "focus went to '$focused' after closing the dialog" }
+            'ok  keyboard: Ctrl+K, arrows, Enter, Esc, focus restore'
+        }
+        catch {
+            if ("$_" -notlike 'app is not in front*') { throw }
+            $skipped += "keyboard checks: the focus moved to another program part way"
+            "SKIPPED $($skipped[-1])"
+            # A dialog may still be open, asking or reporting.
+            foreach ($id in 'Overlay_Cancel', 'Overlay_Close') { try { Invoke-Id $id } catch { } }
+        }
     }
     else {
         $skipped += 'keyboard checks: could not bring the app to the front'
@@ -295,6 +343,16 @@ try {
     Assert-Setting 'LargeText' $true
     $null = Find-Id 'Settings_LargeText'
     'ok  settings survive rebuilds'
+
+    # The scan outlived the language and interface changes: the list is there without scanning again.
+    Invoke-Id 'Nav_Cleanup'
+    $null = Find-Id 'Report_Process'
+    Assert-Gone 'Scan_Start'
+    Invoke-Id 'Report_Process'
+    Assert-Gone 'Overlay_Confirm'
+    Invoke-Id 'Overlay_Close'
+    if (Compare-Object $before (Get-Fixtures)) { throw 'the scan changed a file' }
+    'ok  scan result survives rebuilds'
     if ($app.HasExited) { throw 'app exited unexpectedly' }
     if ($skipped.Count) { "PARTIAL: $($skipped.Count) check group(s) not run"; $script:partial = $true }
     else { 'PASS' }

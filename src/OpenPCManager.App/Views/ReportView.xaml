@@ -3,13 +3,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:OpenPCManager.App"
              xmlns:c="clr-namespace:OpenPCManager.App.Controls"
+             xmlns:v="clr-namespace:OpenPCManager.App.Views"
              Focusable="False">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <Grid>
+    <v:ScanStateView Visibility="{Binding ShowReportState, Converter={StaticResource Visible}}" />
+    <Grid Visibility="{Binding ShowReportList, Converter={StaticResource Visible}}">
     <DockPanel DataContext="{Binding Report}">
         <!-- The total and the one action stay in view while the list scrolls. -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}">
             <DockPanel MaxWidth="1040" Margin="36,12">
                 <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" FontSize="18" Padding="30,11" AutomationProperties.AutomationId="Report_Process"
-                        Command="{Binding ProcessCommand}" Content="{l:T Report_Process}" />
+                        Command="{Binding ProcessCommand}" Content="{Binding ProcessText}" />
                 <CheckBox DockPanel.Dock="Right" Margin="16,0,24,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Report_Details"
                           IsChecked="{Binding ShowDetails}" Content="{l:T Report_Details}" />
                 <TextBlock FontSize="24" FontWeight="Light" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding TotalText}" />
@@ -17,7 +24,24 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel MaxWidth="1040" Margin="36,26,36,24">
-                <c:PageHeader Title="{Binding Heading}" Subtitle="{l:T Report_Subtitle}" Margin="0,0,0,18" />
+                <c:PageHeader Title="{Binding Heading}" Subtitle="{Binding Subtitle}" Margin="0,0,0,18" />
+                <TextBlock Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}"
+                           Text="{Binding DataContext.Scan.Warning, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding CleanupOnly}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.Scan.HasWarning, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Border Style="{StaticResource Card}">
                     <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
@@ -53,4 +77,6 @@
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
+    </Grid>
+    </Grid>
 </UserControl>

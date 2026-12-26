@@ -22,6 +22,8 @@
                     <StackPanel VerticalAlignment="Center" Margin="28,0" TextElement.Foreground="White">
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Confirm_Title}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Result_Title}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
+                        <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Preview_Title}" Visibility="{Binding IsPreview, Converter={StaticResource Visible}}" />
+                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T Preview_Subtitle}" Visibility="{Binding IsPreview, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T Confirm_Subtitle}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Grid>
@@ -33,7 +35,11 @@
                     <StackPanel DockPanel.Dock="Bottom">
                         <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Confirm_Network}"
                                    Visibility="{Binding NeedsNetwork, Converter={StaticResource Visible}}" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{l:T Result_Note}" />
+                        <TextBlock Margin="0,12,0,0" AutomationProperties.AutomationId="Overlay_Note" Text="{Binding Note}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}" />
+                            </TextBlock.Style>
+                        </TextBlock>
                         <Grid Margin="0,16,0,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}">
                                 <Button x:Name="CancelButton" Style="{StaticResource Outline}" Margin="0,0,10,0" AutomationProperties.AutomationId="Overlay_Cancel"
@@ -42,7 +48,7 @@
                                         Command="{Binding ConfirmCommand}" Content="{l:T Confirm_Ok}" />
                             </StackPanel>
                             <Button x:Name="CloseButton" Style="{StaticResource Primary}" HorizontalAlignment="Right" AutomationProperties.AutomationId="Overlay_Close"
-                                    Command="{Binding CloseCommand}" Content="{l:T Result_Close}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
+                                    Command="{Binding CloseCommand}" Content="{l:T Result_Close}" Visibility="{Binding CanClose, Converter={StaticResource Visible}}" />
                         </Grid>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

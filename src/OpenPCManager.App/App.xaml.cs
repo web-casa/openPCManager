@@ -1,10 +1,12 @@
 using System.IO;
+using System.Security.Principal;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
 
@@ -17,6 +19,8 @@ public partial class App : Application
     private Window? _window;
     private Page _page = Page.Home;
     private MainViewModel? _main;
+    private ScanSession _scan = null!;
+    private Task? _scanning;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -42,7 +46,53 @@ public partial class App : Application
         _settings.Sanitize();
         _switched = (_settings.Shell, _settings.Theme, _settings.Language);
 
+        _scan = CreateScanSession(_args.GetValueOrDefault("scan-root"));
+        // For screenshots of a finished scan.
+        if (_args.GetValueOrDefault("open") is "scan" or "preview")
+        {
+            _scanning = _scan.StartAsync();
+        }
+
         ShowCurrent();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _scan?.Cancel();
+        base.OnExit(e);
+    }
+
+    /// <summary>
+    /// The scanner behind both interfaces. --scan-root points it at folders made for a test, so
+    /// development and UI checks never read the real user folders or the real scan store.
+    /// </summary>
+    private static ScanSession CreateScanSession(string? root)
+    {
+        Func<string, string?> folder = root is null ? FileReader.KnownFolder : token => token.ToUpperInvariant() switch
+        {
+            "%LOCALAPPDATA%" => Path.Combine(root, "local"),
+            "%APPDATA%" => Path.Combine(root, "roaming"),
+            "%USERPROFILE%" => Path.Combine(root, "profile"),
+            _ => null,
+        };
+        var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System);
+        var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
+        return new ScanSession((progress, cancel) =>
+        {
+            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
+                .Scan(ScanRules.Default, user, ScanRules.Version, cancel, progress);
+            try
+            {
+                // So that pcctl can look at the same scan.
+                store.Save(snapshot);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The window still shows the result; only pcctl cannot.
+            }
+
+            return snapshot;
+        });
     }
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>
@@ -69,6 +119,7 @@ public partial class App : Application
         }
         else
         {
+            _main?.Detach();
             _main = NewMain(_settings, _page);
             next = new MainWindow { DataContext = _main };
         }
@@ -110,9 +161,9 @@ public partial class App : Application
             {
                 _main.Overlay.PreviewResult(Planner.Build(SampleCatalog.Candidates));
             }
-            else
+            else if (open == "confirm")
             {
-                _main.Workbench.PreviewCommand.Execute(null);
+                _main.Overlay.Request(Planner.Build(SampleCatalog.Candidates));
             }
         }
 
@@ -136,16 +187,28 @@ public partial class App : Application
 
         if (_args.TryGetValue("screenshot", out var target))
         {
-            next.ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            next.ContentRendered += async (_, _) =>
             {
-                SaveScreenshot(next, target);
-                Shutdown();
-            });
+                if (_scanning is not null)
+                {
+                    await _scanning;
+                    if (_args.GetValueOrDefault("open") == "preview")
+                    {
+                        _main?.Workbench.PreviewCommand.Execute(null);
+                    }
+                }
+
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                {
+                    SaveScreenshot(next, target);
+                    Shutdown();
+                });
+            };
         }
     }
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
-        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter());
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan);
 
     private void ApplyEffects(bool dark)
     {

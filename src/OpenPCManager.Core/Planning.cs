@@ -8,13 +8,23 @@ namespace OpenPCManager.Core;
 /// <summary>What the user is asked to approve. Its id changes whenever its content changes.</summary>
 public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
 {
-    public double TotalGb => Math.Round(Entries.Sum(e => e.SizeGb), 1);
+    public const double BytesPerGb = 1024.0 * 1024 * 1024;
+
+    /// <summary>The scan this plan was made from, or null for sample data.</summary>
+    public Guid? ScanId { get; init; }
+
+    /// <summary>What the plan would free, when it was worked out from a scan.</summary>
+    public long? ExactBytes { get; init; }
+
+    private double UnroundedGb => ExactBytes is { } bytes ? bytes / BytesPerGb : Entries.Sum(e => e.SizeGb);
+
+    public double TotalGb => Math.Round(UnroundedGb, 1);
 
     public bool NeedsNetwork => Entries.Any(e => e.NeedsNetwork);
 
-    // Rounded up, so a small remaining gap is never reported as "reached".
+    // From the unrounded total and rounded up, so a small remaining gap is never reported as "reached".
     public double ShortfallGb(double targetGb) =>
-        targetGb - TotalGb is var gap && gap > 1e-9 ? Math.Ceiling(Math.Round(gap * 10, 6)) / 10 : 0;
+        targetGb - UnroundedGb is var gap && gap > 1e-9 ? Math.Ceiling(Math.Round(gap * 10, 6)) / 10 : 0;
 
     public string Id
     {
@@ -23,6 +33,12 @@ public sealed record OperationPlan(IReadOnlyList<PlanEntry> Entries)
             var content = string.Join('\n', Entries
                 .Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.Kind}|{e.Id}|{e.SizeGb}|{e.NeedsNetwork}|{e.NeedsElevation}"))
                 .Order(StringComparer.Ordinal));
+            // A plan from a scan is a different plan after the next scan, even with the same ticks.
+            if (ScanId is { } scan)
+            {
+                content += string.Create(CultureInfo.InvariantCulture, $"\n{scan:N}|{ExactBytes}");
+            }
+
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
             return $"{hash[..4]}-{hash[4..8]}";
         }
@@ -48,7 +64,7 @@ public static class Planner
             .Where(c => chosen.Contains(c.Id))
             .Select(c => c.Risk == Risk.Protected
                 ? throw new InvalidOperationException($"'{c.Id}' is protected and cannot be planned.")
-                : new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork))
+                : new PlanEntry(c.Id, ActionKind.Clean, c.SizeGb, c.NeedsNetwork) { Bytes = c.Bytes })
             .ToList());
 
     /// <summary>Low-risk items only, plus whatever review items the user ticked one by one.</summary>

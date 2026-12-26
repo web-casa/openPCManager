@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OpenPCManager.Core;
@@ -54,9 +52,6 @@ public sealed class CliRunner(
         }
     }
 
-    public static string CandidateId(Guid scanId, string ruleId) =>
-        "c-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{scanId:N}|{ruleId}")))[..10];
-
     private int Scan(CancellationToken cancel)
     {
         var snapshot = scanner.Scan(rules, userId, ScanRules.Version, cancel);
@@ -90,7 +85,7 @@ public sealed class CliRunner(
             return Bad("No such scan. Run 'pcctl scan' again.");
         }
 
-        var candidate = snapshot.Candidates.FirstOrDefault(c => CandidateId(snapshot.ScanId, c.Rule.Id) == options.GetValueOrDefault("candidate-id"));
+        var candidate = snapshot.Candidates.FirstOrDefault(c => ScanCandidate.PublicId(snapshot.ScanId, c.Rule.Id) == options.GetValueOrDefault("candidate-id"));
         if (candidate is null)
         {
             return Bad("No such candidate in this scan.");
@@ -134,7 +129,7 @@ public sealed class CliRunner(
         }
 
         var offline = options.ContainsKey("offline");
-        var all = snapshot.Candidates.ToDictionary(c => CandidateId(snapshot.ScanId, c.Rule.Id));
+        var all = snapshot.Candidates.ToDictionary(c => ScanCandidate.PublicId(snapshot.ScanId, c.Rule.Id));
         var included = (options.GetValueOrDefault("include") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
         foreach (var id in included)
         {
@@ -168,7 +163,7 @@ public sealed class CliRunner(
 
     private static object Summary(Guid scanId, ScanCandidate c) => new
     {
-        Id = CandidateId(scanId, c.Rule.Id),
+        Id = ScanCandidate.PublicId(scanId, c.Rule.Id),
         RuleId = c.Rule.Id,
         c.Rule.Risk,
         c.Rule.NeedsNetwork,

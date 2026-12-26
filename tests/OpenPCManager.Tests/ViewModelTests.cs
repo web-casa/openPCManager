@@ -1,6 +1,7 @@
 using OpenPCManager.App;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 using Xunit;
 
 namespace OpenPCManager.Tests;
@@ -9,6 +10,14 @@ public sealed class ViewModelTests
 {
     private static string[] Ticked(IEnumerable<CheckRow> rows) =>
         [.. rows.Where(r => r.IsChecked).SelectMany(r => r.Entries).Select(e => e.Id).Order()];
+
+    // The plan page is filled from a scan; the sample catalogue stands in for one here.
+    private static PlansViewModel Plans(OverlayViewModel overlay, bool offline = true)
+    {
+        var plans = new PlansViewModel(overlay) { RequireOffline = offline };
+        plans.Load(SampleCatalog.Candidates);
+        return plans;
+    }
 
     [Fact]
     public void One_click_optimize_starts_with_nothing_that_needs_its_own_consent()
@@ -59,7 +68,7 @@ public sealed class ViewModelTests
     [InlineData("0")]
     public void An_invalid_goal_cannot_be_approved(string text)
     {
-        var plans = new PlansViewModel(new OverlayViewModel()) { RequireOffline = false };
+        var plans = Plans(new OverlayViewModel(), offline: false);
         plans.ReviewRows[0].IsChecked = true;
 
         plans.TargetText = text;
@@ -73,7 +82,7 @@ public sealed class ViewModelTests
     [Fact]
     public void A_new_request_forgets_earlier_ticks()
     {
-        var plans = new PlansViewModel(new OverlayViewModel()) { RequireOffline = false };
+        var plans = Plans(new OverlayViewModel(), offline: false);
         plans.ReviewRows[0].IsChecked = true;
 
         plans.Request(10);
@@ -87,7 +96,7 @@ public sealed class ViewModelTests
     public void Each_plan_shows_its_own_id_and_the_confirmation_repeats_it()
     {
         var overlay = new OverlayViewModel();
-        var plans = new PlansViewModel(overlay) { RequireOffline = false };
+        var plans = Plans(overlay, offline: false);
         plans.ReviewRows[0].IsChecked = true;
         Assert.NotEqual(plans.ConservativeId, plans.BalancedId);
 
@@ -129,7 +138,8 @@ public sealed class ViewModelTests
     [Fact]
     public void Every_key_built_from_data_has_a_text()
     {
-        var keys = SampleCatalog.Candidates.SelectMany(c => new[] { "Item_" + c.Id, "Impact_" + c.Id })
+        var keys = SampleCatalog.Candidates.Select(c => c.Id).Concat(ScanRules.Default.Select(r => r.Id))
+            .SelectMany(id => new[] { "Item_" + id, "Impact_" + id })
             .Concat(SampleCatalog.Leftovers.Select(e => "Leftover_" + e.Id))
             .Concat(SampleLists.Startup.Select(s => "App_" + s.Id))
             .Concat(SampleLists.Apps.Select(a => "App_" + a.Id))

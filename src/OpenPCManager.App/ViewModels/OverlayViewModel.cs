@@ -23,7 +23,15 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsResult { get; private set; }
 
-    public bool IsConfirm => !IsResult;
+    public bool IsConfirm => !IsResult && !IsPreview;
+
+    /// <summary>A list to look at. There is nothing to approve, only to close.</summary>
+    [ObservableProperty]
+    public partial bool IsPreview { get; private set; }
+
+    public bool CanClose => IsResult || IsPreview;
+
+    public string Note => Loc.Get(IsPreview ? "Preview_Note" : "Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
     public Weather Weather => IsResult ? Weather.Clear : HealthSnapshot.Sample.Weather;
@@ -43,7 +51,36 @@ public sealed partial class OverlayViewModel : ObservableObject
     partial void OnIsResultChanged(bool value)
     {
         OnPropertyChanged(nameof(IsConfirm));
+        OnPropertyChanged(nameof(CanClose));
         OnPropertyChanged(nameof(Weather));
+    }
+
+    partial void OnIsPreviewChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsConfirm));
+        OnPropertyChanged(nameof(CanClose));
+        OnPropertyChanged(nameof(Note));
+    }
+
+    /// <summary>
+    /// Shows what a plan from a real scan contains. It never reaches the approval gate, because
+    /// this build cannot clean and must not look as if it had.
+    /// </summary>
+    public void Preview(OperationPlan plan)
+    {
+        _gate.Cancel();
+        if (plan.Entries.Count == 0)
+        {
+            return;
+        }
+
+        PlanId = Loc.Format("Confirm_PlanId", plan.Id);
+        Lines = Describe(plan);
+        Summary = Describe("Confirm_Summary", plan);
+        NeedsNetwork = plan.NeedsNetwork;
+        IsResult = false;
+        IsPreview = true;
+        IsOpen = true;
     }
 
     public void Request(OperationPlan plan)
@@ -58,6 +95,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         Summary = Describe("Confirm_Summary", plan);
         NeedsNetwork = plan.NeedsNetwork;
         IsResult = false;
+        IsPreview = false;
         IsOpen = true;
     }
 
@@ -76,6 +114,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _gate.Cancel();
         PlanId = Loc.Format("Confirm_PlanId", plan.Id);
         Lines = Describe(plan);
+        IsPreview = false;
         ShowResult(plan);
         IsOpen = true;
     }
@@ -95,11 +134,13 @@ public sealed partial class OverlayViewModel : ObservableObject
     }
 
     // Only plans that free disk space mention a size.
-    private static string Describe(string key, OperationPlan plan) => plan.TotalGb > 0
-        ? Loc.Format(key, plan.Entries.Count, Text.Gb(plan.TotalGb))
+    private static string Describe(string key, OperationPlan plan) =>
+        plan.ExactBytes is { } bytes ? Loc.Format(key, plan.Entries.Count, Text.Size(bytes))
+        : plan.TotalGb > 0 ? Loc.Format(key, plan.Entries.Count, Text.Gb(plan.TotalGb))
         : Loc.Format(key + "Plain", plan.Entries.Count);
 
     private static List<ResultLine> Describe(OperationPlan plan) => plan.Entries
-        .Select(e => new ResultLine(Text.NameOf(e), e.Kind == ActionKind.Clean ? Text.Gb(e.SizeGb) : ""))
+        .Select(e => new ResultLine(Text.NameOf(e),
+            e.Kind != ActionKind.Clean ? "" : plan.ScanId is null ? Text.Gb(e.SizeGb) : Text.Size(e.Bytes)))
         .ToList();
 }

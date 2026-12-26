@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 
 namespace OpenPCManager.App.ViewModels;
 
@@ -10,9 +11,13 @@ public sealed partial class ReportViewModel : ObservableObject
     private readonly IReadOnlyList<CheckRow> _cleanup;
     private readonly IReadOnlyList<CheckRow> _others;
 
-    public ReportViewModel(OverlayViewModel overlay)
+    private readonly ScanSession? _session;
+    private IReadOnlyList<CheckRow> _scanned = [];
+
+    public ReportViewModel(OverlayViewModel overlay, ScanSession? session = null)
     {
         _overlay = overlay;
+        _session = session;
         _cleanup =
         [
             Group("Report_GroupFiles", "Report_GroupFilesNote", Art.Files, "temp", "logs", "appcache", "thumbs"),
@@ -25,24 +30,65 @@ public sealed partial class ReportViewModel : ObservableObject
                 [e], Planner.IsSelectedByDefault(e), Update, Art.Leftovers)),
             .. SampleCatalog.Startup.Select(e => new CheckRow(Text.NameOf(e), Loc.Get("Report_StartupNote"), "", [e], Planner.IsSelectedByDefault(e), Update, Art.Startup)),
         ];
+        Load();
     }
 
-    /// <summary>True on the classic "cleanup" tab, which shows only the junk files.</summary>
+    /// <summary>Takes the cleanup rows from the session's scan. Called again after each new scan.</summary>
+    public void Load()
+    {
+        _scanned = _session?.Snapshot is not { } snapshot ? [] :
+        [
+            .. ScanPlans.Candidates(snapshot).OrderBy(c => c.Risk).ThenByDescending(c => c.Bytes).Select(c =>
+            {
+                var entry = Planner.FromSelection([c], new HashSet<string> { c.Id }).Entries[0];
+                return new CheckRow(
+                    Loc.Get("Item_" + c.Id), Loc.Get("Impact_" + c.Id), Text.Size(c.Bytes), [entry],
+                    _session.Chosen.Contains(c.Id), Tick, c.Id.StartsWith("browser.", StringComparison.Ordinal) ? Art.Web : Art.Files,
+                    Loc.Format("Report_Location", c.Path, c.Files));
+            }),
+        ];
+        OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>True on the classic "cleanup" tab, which shows only the files the scan found.</summary>
     [ObservableProperty]
     public partial bool CleanupOnly { get; set; }
 
     [ObservableProperty]
     public partial bool ShowDetails { get; set; }
 
-    public IReadOnlyList<CheckRow> Rows => CleanupOnly ? _cleanup : [.. _cleanup, .. _others];
+    public IReadOnlyList<CheckRow> Rows => CleanupOnly ? _scanned : [.. _cleanup, .. _others];
 
     public string Heading => CleanupOnly ? Loc.Get("Report_CleanupHeading") : Loc.Format("Report_Heading", Rows.Count);
 
-    public string TotalText => Loc.Format("Report_Total", Text.Gb(Plan.TotalGb));
+    public string Subtitle => Loc.Get(CleanupOnly ? "Report_CleanupSubtitle" : "Report_Subtitle");
 
-    private OperationPlan Plan => new(Rows.Where(r => r.IsChecked).SelectMany(r => r.Entries).ToList());
+    public string ProcessText => Loc.Get(CleanupOnly ? "Report_Preview" : "Report_Process");
+
+    public string TotalText => Loc.Format("Report_Total", CleanupOnly ? Text.Size(Plan.ExactBytes ?? 0) : Text.Gb(Plan.TotalGb));
+
+    private OperationPlan Plan => CleanupOnly
+        ? _session?.Snapshot is { } snapshot ? ScanPlans.Plan(snapshot, _session.Chosen) : new([])
+        : new(Rows.Where(r => r.IsChecked).SelectMany(r => r.Entries).ToList());
 
     partial void OnCleanupOnlyChanged(bool value) => OnPropertyChanged(string.Empty);
+
+    private void Tick()
+    {
+        foreach (var row in _scanned)
+        {
+            if (row.IsChecked)
+            {
+                _session!.Chosen.Add(row.Entries[0].Id);
+            }
+            else
+            {
+                _session!.Chosen.Remove(row.Entries[0].Id);
+            }
+        }
+
+        Update();
+    }
 
     private CheckRow Group(string titleKey, string noteKey, string picture, params string[] ids)
     {
@@ -55,5 +101,16 @@ public sealed partial class ReportViewModel : ObservableObject
     private void Update() => OnPropertyChanged(nameof(TotalText));
 
     [RelayCommand]
-    private void Process() => _overlay.Request(Plan);
+    private void Process()
+    {
+        // Files from a real scan can only be looked at: this build cannot clean them.
+        if (CleanupOnly)
+        {
+            _overlay.Preview(Plan);
+        }
+        else
+        {
+            _overlay.Request(Plan);
+        }
+    }
 }

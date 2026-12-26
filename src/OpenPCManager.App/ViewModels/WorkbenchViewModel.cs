@@ -4,16 +4,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 
 namespace OpenPCManager.App.ViewModels;
 
-public sealed partial class CandidateRow(CleanupCandidate candidate, Action changed) : ObservableObject
+public sealed partial class CandidateRow(CleanupCandidate candidate, double share, string command, bool isSelected, Action<CandidateRow> changed) : ObservableObject
 {
     public CleanupCandidate Candidate { get; } = candidate;
     public string Name { get; } = Loc.Get("Item_" + candidate.Id);
     /// <summary>Size against the largest item that can be cleaned; protected items are not compared.</summary>
-    public double Share { get; } = candidate.SizeGb / SampleCatalog.Candidates.Where(c => c.Risk != Risk.Protected).Max(c => c.SizeGb);
-    public string SizeText { get; } = Text.Gb(candidate.SizeGb);
+    public double Share { get; } = share;
+    public string SizeText { get; } = Text.Size(candidate.Bytes);
     public Risk Risk => Candidate.Risk;
     public string RiskText { get; } = Loc.Get("Risk_" + candidate.Risk);
     public string GroupName { get; } = Loc.Get("Group_" + candidate.Risk);
@@ -28,33 +29,35 @@ public sealed partial class CandidateRow(CleanupCandidate candidate, Action chan
     };
     public string Impact { get; } = Loc.Get("Impact_" + candidate.Id);
     public string FilesText { get; } = candidate.Files.ToString("N0");
-    public string Command { get; } = $"pcctl clean inspect --scan-id 7f3a --candidate-id {candidate.Id} --json";
+    public string Command { get; } = command;
     public bool CanSelect => Candidate.Risk != Risk.Protected;
 
     [ObservableProperty]
-    public partial bool IsSelected { get; set; } = candidate.Risk == Risk.Low;
+    public partial bool IsSelected { get; set; } = isSelected;
 
-    partial void OnIsSelectedChanged(bool value) => changed();
+    partial void OnIsSelectedChanged(bool value) => changed(this);
 
     public override string ToString() => Name;
 }
 
+/// <summary>The files a scan found, as a list to tick and look into.</summary>
 public sealed partial class WorkbenchViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
+    private readonly ScanSession _session;
 
-    public WorkbenchViewModel(OverlayViewModel overlay)
+    public WorkbenchViewModel(OverlayViewModel overlay, ScanSession session)
     {
         _overlay = overlay;
-        Rows = SampleCatalog.Candidates.Select(c => new CandidateRow(c, Update)).ToList();
-        View = CollectionViewSource.GetDefaultView(Rows);
-        View.Filter = Matches;
-        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CandidateRow.GroupName)));
-        Current = Rows.First(r => r.Candidate.Id == "browser");
+        _session = session;
+        Load();
     }
 
-    public IReadOnlyList<CandidateRow> Rows { get; }
-    public ICollectionView View { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<CandidateRow> Rows { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial ICollectionView? View { get; private set; }
 
     [ObservableProperty]
     public partial CandidateRow? Current { get; set; }
@@ -62,14 +65,34 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [ObservableProperty]
     public partial string Filter { get; set; } = "";
 
-    public string SelectedText => Loc.Format("Work_Selected", Loc.Format("Work_Items", Plan.Entries.Count));
-    public string SelectedSize => Text.Gb(Plan.TotalGb);
-    public string PreviewText => Loc.Format("Work_Preview", Text.Gb(Plan.TotalGb));
+    public string SelectedText => Loc.Format("Work_Selected", Loc.Format("Work_Items", Plan?.Entries.Count ?? 0));
+    public string PreviewText => Loc.Format("Work_Preview", Text.Size(Plan?.ExactBytes ?? 0));
 
-    private OperationPlan Plan => Planner.FromSelection(
-        SampleCatalog.Candidates, Rows.Where(r => r.IsSelected && r.CanSelect).Select(r => r.Candidate.Id).ToHashSet());
+    private OperationPlan? Plan => _session.Snapshot is { } snapshot ? ScanPlans.Plan(snapshot, _session.Chosen) : null;
 
-    partial void OnFilterChanged(string value) => View.Refresh();
+    /// <summary>Takes the rows from the session's scan. Called again after each new scan.</summary>
+    public void Load()
+    {
+        var snapshot = _session.Snapshot;
+        var candidates = snapshot is null ? [] : ScanPlans.Candidates(snapshot);
+        var largest = candidates.Where(c => c.Risk != Risk.Protected).Select(c => c.Bytes).DefaultIfEmpty(0).Max();
+        Rows = candidates
+            .OrderBy(c => c.Risk).ThenByDescending(c => c.Bytes)
+            .Select(c => new CandidateRow(
+                c,
+                largest > 0 ? (double)c.Bytes / largest : 0,
+                $"pcctl clean inspect --scan-id {snapshot!.ScanId:N} --candidate-id {ScanCandidate.PublicId(snapshot.ScanId, c.Id)}",
+                _session.Chosen.Contains(c.Id),
+                Tick))
+            .ToList();
+        var view = new ListCollectionView(Rows.ToList()) { Filter = Matches };
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CandidateRow.GroupName)));
+        View = view;
+        Current = Rows.FirstOrDefault();
+        Update();
+    }
+
+    partial void OnFilterChanged(string value) => View?.Refresh();
 
     private bool Matches(object item)
     {
@@ -81,13 +104,35 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             || row.Candidate.RuleId.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
+    private void Tick(CandidateRow row)
+    {
+        if (row.IsSelected)
+        {
+            _session.Chosen.Add(row.Candidate.Id);
+        }
+        else
+        {
+            _session.Chosen.Remove(row.Candidate.Id);
+        }
+
+        Update();
+    }
+
     private void Update()
     {
         OnPropertyChanged(nameof(PreviewText));
         OnPropertyChanged(nameof(SelectedText));
-        OnPropertyChanged(nameof(SelectedSize));
+        PreviewCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand]
-    private void Preview() => _overlay.Request(Plan);
+    private bool CanPreview() => Plan is { Entries.Count: > 0 };
+
+    [RelayCommand(CanExecute = nameof(CanPreview))]
+    private void Preview()
+    {
+        if (Plan is { } plan)
+        {
+            _overlay.Preview(plan);
+        }
+    }
 }

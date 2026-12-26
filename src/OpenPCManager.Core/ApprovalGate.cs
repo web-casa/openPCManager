@@ -19,7 +19,7 @@ public sealed class ApprovalGate
             throw new InvalidOperationException("A protected item cannot be proposed.");
         }
 
-        Pending = plan.Entries.Count > 0 ? new OperationPlan([.. plan.Entries]) : null;
+        Pending = plan.Entries.Count > 0 ? plan with { Entries = [.. plan.Entries] } : null;
         return Pending is not null;
     }
 

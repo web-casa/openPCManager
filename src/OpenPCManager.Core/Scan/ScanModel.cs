@@ -47,6 +47,10 @@ public sealed record ScannedFile(string Path, FileFacts Facts, bool Counted, boo
 
 public sealed record ScanCandidate(ScanRule Rule, string Root, IReadOnlyList<ScannedFile> Files)
 {
+    /// <summary>The id pcctl and the app use for one rule's findings in one scan.</summary>
+    public static string PublicId(Guid scanId, string ruleId) =>
+        "c-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{scanId:N}|{ruleId}")))[..10];
+
     // Worked out on demand, so that reading an edited file does not fail before it can be checked.
     public long Bytes => Files.Where(f => f.Counted).Sum(f => f.Facts.Bytes);
 

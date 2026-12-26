@@ -7,6 +7,12 @@ public static class Text
 {
     public static string Gb(double value) => Loc.Format("Unit_Gb", value);
 
+    /// <summary>A real size in the unit that suits it. 1 GB is 1024³ bytes, as Windows counts.</summary>
+    public static string Size(long bytes) =>
+        bytes >= 1L << 30 ? Loc.Format("Unit_Gb", bytes / OperationPlan.BytesPerGb)
+        : bytes >= 1L << 20 ? Loc.Format("Unit_Mb", bytes / (1024.0 * 1024))
+        : Loc.Format("Unit_Kb", Math.Ceiling(bytes / 1024.0));
+
     public static string App(string id) => Loc.Get("App_" + id);
 
     public static string NameOf(PlanEntry entry) => entry.Kind switch
