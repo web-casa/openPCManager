@@ -1,6 +1,32 @@
 # 进度
 
-**当前状态（2026-12-26）：** 阶段 0、1A、1B、2 已完成并确认；即将进入阶段 3（B1–B4 后端，删除暂仅限构造测试目录）。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 已本地提交（未推送），`ui-smoke.ps1 -Stress`（ARM64 与 x64）已通过；**真实用户目录仍保持只读预览模式（必须传 `--scan-root` 才开放删除/隔离）**，等待 `bendi-pve` Windows 虚拟机真实软件环境验证与负责人确认解锁范围。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## 阶段 3：安全清理（B1–B6 自动化验收，2026-12-27，未对真实目录开放）
+
+完成：
+
+- **B1–B4（本地提交 `ed16652`）**：`ApprovalGate` 绑定方案内容 + 快照 `ContentHash()` + 10 分钟有效期并签发一次性 `ApprovedExecution`；`IFileCleaner` / `FileCleaner` 与 `IFileReader` 彻底分离，句柄校验后通过同一句柄删除/隔离/回滚，检测并跳过额外 NTFS 数据流（ADS），保留并恢复原始 DACL；`OperationJournal` 追加写 + 每行刷盘（`Flush(flushToDisk: true)`）；`QuarantineStore` 30 天保留、外部 `.locks` 锁、受保护用户独占 ACL；`CleanScope` 拦截盘符根、系统/用户敏感目录及祖先目录和 8.3 别名。
+- **B5（本地提交 `7435bf8`）**：两套界面的工作台、经典大字报告、方案对比与“打开 pcctl 计划”接入统一确认→执行（进度与取消）→结果流程；操作记录与隔离区页面接入真实日志与隔离项（冻结确认 ID 集合、读取失败显式提示与重试）；`--scan-root` 缺失时严格回退只读预览；5 张离屏截图（浅/深、中/英、简约/经典）已获负责人确认。
+- **B6**：新增 [Stage3AcceptanceTests.cs](../tests/OpenPCManager.Tests/Stage3AcceptanceTests.cs)，包括独立 `DirectoryState` 前后对比工具、混合清理+隔离+恢复+受保护同名文件测试、`pcctl` 严格只读边界验证、经典/简约共用 `ApprovalGate` 防篡改验证，以及基于真实子进程 `Process.Kill(entireProcessTree: true)` 的中断恢复测试（杀进程后重启可准确恢复 `Deleted`/`Quarantined`/`InProgressInterrupted`/`NotStartedFiles`，并无损恢复已隔离文件）。
+
+| 检查 | 结果 |
+|---|---|
+| Debug 构建（警告视为错误） | 通过，0 警告、0 错误 |
+| 单元测试 298 项 | 通过（`+298 / x0 / ?0`） |
+| 便携版发布（`tools/publish.ps1`） | `win-arm64` 157.5 MB（280 文件）、`win-x64` 147.0 MB（281 文件） |
+| Codex 安全评审（B1–B4 5 轮，B5 11 轮完成 + 第 12 轮网络断连） | 所有已核实 P0/P1 已修复并补回归测试 |
+| `pi-review`（`deepseek-v4.1-flash`，`--thinking low` 分两路） | 0 P0；3 项 P1（关闭窗口拦截与退出等待、标记校验下沉全入口、命中标记后重申受保护 ACL）已修复并纳入 `7435bf8`；4 项 P2 留待 alpha 1 决策记录 |
+| Windows 沙盒 / 虚拟机真实软件环境验证 | **未做**（本机非管理员 ARM64 LTSC 无 `WindowsSandbox.exe`；计划改用 `bendi-pve` Windows 虚拟机验证，待配置连接信息） |
+| 交互式 `tools/ui-smoke.ps1 -Stress`（ARM64 与 x64 发布版） | 均 `PASS`（退出码 0，按键与焦点恢复未跳过） |
+| 界面来回切换 50 次，10 次 → 50 次 | ARM64：328 → 522 MB，句柄 701 → 703，1 窗口，最慢 1120 ms；x64（模拟）：416 → 657 MB，句柄 779 → 779，1 窗口，最慢 1934 ms。**私有内存增长仍存在，根因未查** |
+| 对真实用户目录开放删除 | **未开放**（仍强制要求 `--scan-root`） |
+
+留待 alpha 1 前决定的 `pi-review` P2 项：
+- `--scan-root` 在 Release 构建中仍可用（当前 `ui-smoke.ps1` 需要它）；开放真实目录或发版前需收紧为 `#if DEBUG` 或限定 `%TEMP%` + 测试标记。
+- 隔离区单个“恢复”按钮当前在 UI 线程同步执行且未弹二次确认（底层已做 `CreateNew`/Scope/ACL/SHA-256 校验）。
+- 清空隔离区建议与真实清理一致，使用绑定 ID 集合哈希的一次性能力对象。
+- `DeleteVerifiedDirectoryHandle` 子项枚举/打开仍按路径（已有顶层句柄固定、`CleanScope` 与非链接复核兜底）。
 
 ## 阶段 2 收尾与评审修复（2026-12-26，已确认进入阶段 3）
 
