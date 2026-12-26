@@ -765,4 +765,67 @@
   <data name="Impact_dev.bun.cache" xml:space="preserve"><value>下次安装时需要重新下载软件包。</value></data>
   <data name="Item_dev.deno.cache" xml:space="preserve"><value>Deno 缓存</value></data>
   <data name="Impact_dev.deno.cache" xml:space="preserve"><value>下次运行时需要重新下载模块。</value></data>
+  <data name="Work_Clean" xml:space="preserve"><value>清理 {0}</value></data>
+  <data name="Report_Clean" xml:space="preserve"><value>开始清理</value></data>
+  <data name="Plans_CleanConservative" xml:space="preserve"><value>清理稳妥项</value></data>
+  <data name="Plans_CleanBalanced" xml:space="preserve"><value>清理所选方案</value></data>
+  <data name="Confirm_RealNote" xml:space="preserve"><value>测试目录模式：删除前会按句柄核对文件身份，不会触及测试目录以外的任何位置。</value></data>
+  <data name="Confirm_QuarantineNote" xml:space="preserve"><value>包含移入隔离区的项目。隔离文件保留 30 天内可恢复，清空隔离区后才会释放空间。</value></data>
+  <data name="Clean_RunningTitle" xml:space="preserve"><value>正在清理</value></data>
+  <data name="Clean_RunningSubtitle" xml:space="preserve"><value>正在逐项核对并处理选中的文件。</value></data>
+  <data name="Clean_Progress" xml:space="preserve"><value>已处理 {0} / {1} 个文件（{2}）</value></data>
+  <data name="Clean_Cancel" xml:space="preserve"><value>停止</value></data>
+  <data name="Clean_ResultTitle" xml:space="preserve"><value>清理已完成</value></data>
+  <data name="Clean_CancelledTitle" xml:space="preserve"><value>清理已停止</value></data>
+  <data name="Clean_ResultSummary" xml:space="preserve"><value>已处理 {0} 个文件，{1}</value></data>
+  <data name="Clean_DiskGain" xml:space="preserve"><value>磁盘可用空间变化 {0}。</value></data>
+  <data name="Clean_QuarantineSpaceNote" xml:space="preserve"><value>隔离文件仍占用磁盘空间（保留 30 天），清空隔离区后才会释放空间。</value></data>
+  <data name="Clean_LineDone" xml:space="preserve"><value>{0}（已删 {1} 个）</value></data>
+  <data name="Clean_LineQuarantined" xml:space="preserve"><value>{0}（隔离 {1} 个）</value></data>
+  <data name="Clean_SkippedCount" xml:space="preserve"><value>跳过 {0} 个（{1}）</value></data>
+  <data name="Clean_FailedCount" xml:space="preserve"><value>失败 {0} 个（{1}）</value></data>
+  <data name="Clean_Expired" xml:space="preserve"><value>此次确认已过期或与当前扫描不一致，请关闭后重新核对。</value></data>
+  <data name="CleanReason_None" xml:space="preserve"><value>无</value></data>
+  <data name="CleanReason_Link" xml:space="preserve"><value>符号链接或联接点</value></data>
+  <data name="CleanReason_CloudOnly" xml:space="preserve"><value>云端占位文件</value></data>
+  <data name="CleanReason_OutsideRule" xml:space="preserve"><value>超出规则范围</value></data>
+  <data name="CleanReason_TooNew" xml:space="preserve"><value>修改时间过近</value></data>
+  <data name="CleanReason_Changed" xml:space="preserve"><value>扫描后已变化</value></data>
+  <data name="CleanReason_Vanished" xml:space="preserve"><value>文件已不存在</value></data>
+  <data name="CleanReason_InUse" xml:space="preserve"><value>正在使用中</value></data>
+  <data name="CleanReason_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
+  <data name="CleanReason_ReadOnly" xml:space="preserve"><value>只读文件</value></data>
+  <data name="CleanReason_HasExtraStreams" xml:space="preserve"><value>含额外 NTFS 数据流</value></data>
+  <data name="CleanReason_QuarantineFailed" xml:space="preserve"><value>移入隔离区失败</value></data>
+  <data name="CleanReason_InsufficientSpace" xml:space="preserve"><value>磁盘空间不足</value></data>
+  <data name="CleanReason_ScopeBlocked" xml:space="preserve"><value>超出允许的测试目录</value></data>
+  <data name="CleanReason_Unreadable" xml:space="preserve"><value>无法读取</value></data>
+  <data name="CleanReason_Cancelled" xml:space="preserve"><value>结束前已停止</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>还没有任何清理记录。</value></data>
+  <data name="History_EmptyTitle" xml:space="preserve"><value>暂无记录</value></data>
+  <data name="History_QuarantineSize" xml:space="preserve"><value>隔离区共 {0} 项 · {1}</value></data>
+  <data name="History_QuarantineEmpty" xml:space="preserve"><value>隔离区为空</value></data>
+  <data name="History_QuarantineNote" xml:space="preserve"><value>清空隔离区后才会释放空间，项目满 30 天自动清除。</value></data>
+  <data name="History_EmptyQuarantine" xml:space="preserve"><value>清空隔离区</value></data>
+  <data name="History_QuarantineSection" xml:space="preserve"><value>隔离区</value></data>
+  <data name="History_OperationsSection" xml:space="preserve"><value>操作记录</value></data>
+  <data name="History_RealClean" xml:space="preserve"><value>清理文件</value></data>
+  <data name="History_StatusCompleted" xml:space="preserve"><value>已完成</value></data>
+  <data name="History_StatusCancelled" xml:space="preserve"><value>已停止</value></data>
+  <data name="History_StatusInterrupted" xml:space="preserve"><value>已中断</value></data>
+  <data name="History_QuarantineItem" xml:space="preserve"><value>{0}（已隔离）</value></data>
+  <data name="History_RestoreOk" xml:space="preserve"><value>文件已恢复。</value></data>
+  <data name="History_RestoreExists" xml:space="preserve"><value>原位置已存在文件，未覆盖。</value></data>
+  <data name="History_RestoreFailed" xml:space="preserve"><value>无法恢复该文件。</value></data>
+  <data name="History_Emptied" xml:space="preserve"><value>已清空 {0} 项隔离文件（{1}）。</value></data>
+  <data name="History_NotStarted" xml:space="preserve"><value>未开始 {0} 个</value></data>
+  <data name="Clean_FailedTitle" xml:space="preserve"><value>清理未完成</value></data>
+  <data name="Clean_IoFailed" xml:space="preserve"><value>写入操作记录或处理文件时发生系统错误，部分文件可能已处理，请在“操作记录”中核对实际结果。</value></data>
+  <data name="History_EmptyFailed" xml:space="preserve"><value>清空隔离区时发生文件错误，部分项目可能仍在隔离区中。</value></data>
+  <data name="History_EmptiedPartial" xml:space="preserve"><value>已清空 {0} 项隔离文件（{1}），另有 {2} 项未处理。</value></data>
+  <data name="Report_CleanupTestSubtitle" xml:space="preserve"><value>来自测试目录扫描。确认后仅在测试目录内执行删除或隔离。</value></data>
+  <data name="Classic_TestCleanNote" xml:space="preserve"><value>测试目录模式：确认后仅在测试目录内执行清理或隔离，不会触及真实用户目录</value></data>
+  <data name="History_LoadFailed" xml:space="preserve"><value>无法读取操作记录。</value></data>
+  <data name="History_QuarantineLoadFailed" xml:space="preserve"><value>无法读取隔离区。</value></data>
+  <data name="History_Retry" xml:space="preserve"><value>重试</value></data>
 </root>

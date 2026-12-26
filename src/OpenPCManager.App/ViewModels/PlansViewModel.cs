@@ -60,7 +60,14 @@ public sealed partial class PlansViewModel : ObservableObject
                 }
                 else
                 {
-                    _overlay.Preview(plan, fromFile: true);
+                    if (_overlay.CanExecuteReal && result.Snapshot is { } snapshot)
+                    {
+                        _overlay.RequestReal(plan, snapshot, fromFile: true);
+                    }
+                    else
+                    {
+                        _overlay.Preview(plan, fromFile: true);
+                    }
                 }
             }
         }
@@ -168,13 +175,36 @@ public sealed partial class PlansViewModel : ObservableObject
         ApproveBalancedCommand.NotifyCanExecuteChanged();
     }
 
+    public string ConservativeButtonText => Loc.Get(_overlay.CanExecuteReal ? "Plans_CleanConservative" : "Plans_ApproveConservative");
+    public string BalancedButtonText => Loc.Get(_overlay.CanExecuteReal ? "Plans_CleanBalanced" : "Plans_ApproveBalanced");
+
     private bool CanApproveConservative() => !IsTargetInvalid && _conservative.Entries.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanApproveConservative))]
-    private void ApproveConservative() => _overlay.Preview(_conservative);
+    private void ApproveConservative()
+    {
+        if (_overlay.CanExecuteReal && _snapshot is { } snapshot)
+        {
+            _overlay.RequestReal(_conservative, snapshot);
+        }
+        else
+        {
+            _overlay.Preview(_conservative);
+        }
+    }
 
     private bool CanApproveBalanced() => !IsTargetInvalid && !IsBlocked && ReviewRows.Any(r => r.IsChecked);
 
     [RelayCommand(CanExecute = nameof(CanApproveBalanced))]
-    private void ApproveBalanced() => _overlay.Preview(_balanced);
+    private void ApproveBalanced()
+    {
+        if (_overlay.CanExecuteReal && _snapshot is { } snapshot)
+        {
+            _overlay.RequestReal(_balanced, snapshot);
+        }
+        else
+        {
+            _overlay.Preview(_balanced);
+        }
+    }
 }

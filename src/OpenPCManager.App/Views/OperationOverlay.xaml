@@ -21,9 +21,11 @@
                     <c:SkyScene Radius="16,16,0,0" Shade="0.9" Weather="{Binding Weather}" />
                     <StackPanel VerticalAlignment="Center" Margin="28,0" TextElement.Foreground="White">
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Confirm_Title}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
-                        <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Result_Title}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
+                        <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Clean_RunningTitle}" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+                        <TextBlock FontSize="26" FontWeight="Light" Text="{Binding ResultHeading}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Preview_Title}" Visibility="{Binding IsPreview, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T Preview_Subtitle}" Visibility="{Binding IsPreview, Converter={StaticResource Visible}}" />
+                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T Clean_RunningSubtitle}" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T Confirm_Subtitle}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Grid>
@@ -33,11 +35,19 @@
                         <TextBlock AutomationProperties.AutomationId="Overlay_Summary" FontSize="16" FontWeight="SemiBold" Text="{Binding Summary}" TextWrapping="Wrap" />
                     </DockPanel>
                     <StackPanel DockPanel.Dock="Bottom">
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}">
+                            <ProgressBar IsIndeterminate="True" Height="4" />
+                            <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="Overlay_Progress" TextWrapping="Wrap"
+                                       Style="{StaticResource Caption}" Text="{Binding ProgressText}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="Overlay_SpaceDetail"
+                                   Foreground="{DynamicResource InkSoftBrush}" Text="{Binding SpaceDetail}"
+                                   Visibility="{Binding HasSpaceDetail, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Confirm_Network}"
                                    Visibility="{Binding NeedsNetwork, Converter={StaticResource Visible}}" />
                         <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="Overlay_Warning" Foreground="{DynamicResource WarnInkBrush}"
                                    Text="{Binding Warning}" Visibility="{Binding HasWarning, Converter={StaticResource Visible}}" />
-                        <TextBlock Margin="0,12,0,0" AutomationProperties.AutomationId="Overlay_Note" Text="{Binding Note}">
+                        <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="Overlay_Note" Text="{Binding Note}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}" />
                             </TextBlock.Style>
@@ -49,6 +59,8 @@
                                 <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Overlay_Confirm"
                                         Command="{Binding ConfirmCommand}" Content="{l:T Confirm_Ok}" />
                             </StackPanel>
+                            <Button x:Name="CancelRunButton" Style="{StaticResource Outline}" HorizontalAlignment="Right" AutomationProperties.AutomationId="Overlay_CancelRun"
+                                    Command="{Binding CancelRunCommand}" Content="{l:T Clean_Cancel}" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
                             <Button x:Name="CloseButton" Style="{StaticResource Primary}" HorizontalAlignment="Right" AutomationProperties.AutomationId="Overlay_Close"
                                     Command="{Binding CloseCommand}" Content="{l:T Result_Close}" Visibility="{Binding CanClose, Converter={StaticResource Visible}}" />
                         </Grid>

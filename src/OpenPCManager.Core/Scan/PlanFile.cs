@@ -4,7 +4,7 @@ namespace OpenPCManager.Core.Scan;
 
 public enum PlanFileProblem { None, NotAPlan, ScanGone, Mismatch, Empty }
 
-public sealed record PlanFileResult(OperationPlan? Plan, PlanFileProblem Problem);
+public sealed record PlanFileResult(OperationPlan? Plan, PlanFileProblem Problem, ScanSnapshot? Snapshot = null);
 
 /// <summary>
 /// Opens what <c>pcctl plan</c> printed. The file is a suggestion from outside: only the scan it
@@ -37,7 +37,7 @@ public static class PlanFile
 
         return asked.CandidateIds.Count == 0
             ? new(null, PlanFileProblem.Empty)
-            : new(ScanPlans.Plan(snapshot, asked.CandidateIds.Select(id => offered[id]).ToHashSet()), PlanFileProblem.None);
+            : new(ScanPlans.Plan(snapshot, asked.CandidateIds.Select(id => offered[id]).ToHashSet()), PlanFileProblem.None, snapshot);
     }
 
     private sealed record Asked(Guid ScanId, string RulesVersion, IReadOnlyList<string> CandidateIds);

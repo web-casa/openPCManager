@@ -36,6 +36,15 @@ public partial class MainWindow
         };
         // Screenshot switches can open a dialog before the handlers above see it.
         Loaded += (_, _) => FrostBackground((MainViewModel)DataContext);
+        Closing += (_, e) =>
+        {
+            if (DataContext is MainViewModel main && main.Overlay.IsRunning)
+            {
+                // Request cooperative stop instead of killing an in-flight delete or quarantine commit.
+                main.Overlay.CancelRunCommand.Execute(null);
+                e.Cancel = true;
+            }
+        };
         Closed += (_, _) => _focusedBefore = null;
     }
 
@@ -71,7 +80,14 @@ public partial class MainWindow
         var main = (MainViewModel)DataContext;
         if (e.Key == Key.Escape && main.Overlay.IsOpen)
         {
-            main.Overlay.CloseCommand.Execute(null);
+            if (main.Overlay.IsRunning)
+            {
+                main.Overlay.CancelRunCommand.Execute(null);
+            }
+            else
+            {
+                main.Overlay.CloseCommand.Execute(null);
+            }
         }
         else if (e.Key == Key.Escape && main.Palette.IsOpen)
         {

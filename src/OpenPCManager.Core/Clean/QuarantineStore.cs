@@ -11,7 +11,7 @@ public sealed record QuarantineEntry(
 
 public sealed record RestoreResult(RestoreStatus Status, string? RestoredPath = null, string? Sha256 = null);
 
-public sealed record PurgeResult(int RemovedEntries, long FreedBytes);
+public sealed record PurgeResult(int RemovedEntries, long FreedBytes, bool Cancelled = false, int RemainingEntries = 0);
 
 /// <summary>
 /// Holds quarantined files for 30 days. Entry locks live OUTSIDE the entry directory under
@@ -23,7 +23,8 @@ public sealed class QuarantineStore(
     CleanScope? restoreScope = null)
 {
     public static readonly TimeSpan Retention = TimeSpan.FromDays(30);
-    private static readonly TimeSpan OrphanGrace = TimeSpan.FromHours(1);
+    private const string MarkerFileName = ".openpcmanager-quarantine";
+    private static readonly byte[] MarkerBytes = "openpcmanager-quarantine-v1"u8.ToArray();
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     private readonly Action<string> _restrictDirectory = restrictDirectory ?? throw new ArgumentNullException(nameof(restrictDirectory));
@@ -42,21 +43,34 @@ public sealed class QuarantineStore(
             }
         }
 
-        FileStream? lockStream = null;
+        IDisposable? rootPin = null;
+        IDisposable? lockHandle = null;
+        IDisposable? entryPin = null;
         try
         {
-            Directory.CreateDirectory(folder);
-            _restrictDirectory(folder);
-            Directory.CreateDirectory(LocksDir);
-            _restrictDirectory(LocksDir);
-            lockStream = OpenExclusiveLock(id);
-            Directory.CreateDirectory(entryDir);
+            if (restoreScope is not null && !restoreScope.Contains(folder))
+            {
+                throw new IOException("Quarantine directory is outside the allowed scope.");
+            }
+
+            rootPin = EnsureOwnedRoot(out _);
+            lockHandle = restorer.TryAcquireVerifiedLock(LocksDir, id + ".lock", restoreScope, createLocksDir: true)
+                ?? throw new IOException("Quarantine entry is already in use.");
+            if (restoreScope is not null && !restoreScope.Contains(entryDir))
+            {
+                throw new IOException("Quarantine entry directory is outside the allowed scope.");
+            }
+
             _restrictDirectory(entryDir);
-            return new QuarantineLease(this, id, entryDir, lockStream);
+            entryPin = restorer.PinVerifiedDirectory(entryDir, restoreScope, out _, forDelete: true)
+                ?? throw new IOException("Quarantine entry directory is unsafe or outside the allowed scope.");
+            return new QuarantineLease(this, id, entryDir, lockHandle, rootPin, entryPin);
         }
         catch
         {
-            lockStream?.Dispose();
+            entryPin?.Dispose();
+            lockHandle?.Dispose();
+            rootPin?.Dispose();
             ReleaseId(id);
             throw;
         }
@@ -66,22 +80,39 @@ public sealed class QuarantineStore(
     {
         ValidateId(entry.Id);
         var entryDir = EntryDir(entry.Id);
-        Directory.CreateDirectory(entryDir);
-        var temp = Path.Combine(entryDir, "meta.json.tmp");
-        var target = Path.Combine(entryDir, "meta.json");
-        var json = JsonSerializer.SerializeToUtf8Bytes(entry, Options);
-        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        bool heldByLease;
+        lock (_sync)
         {
-            stream.Write(json);
-            stream.Flush(flushToDisk: true);
+            heldByLease = _activeLeases.Contains(entry.Id);
         }
 
-        File.Move(temp, target, overwrite: true);
+        IDisposable? tempPin = null;
+        try
+        {
+            if (!heldByLease)
+            {
+                tempPin = restorer.PinVerifiedDirectory(entryDir, restoreScope, out _)
+                    ?? throw new IOException("Quarantine entry directory is unsafe or outside the allowed scope.");
+            }
+
+            var json = JsonSerializer.SerializeToUtf8Bytes(entry, Options);
+            restorer.WriteVerifiedNewFile(MetaOf(entryDir), json, restoreScope);
+        }
+        finally
+        {
+            tempPin?.Dispose();
+        }
     }
 
     public void Abort(string id)
     {
         if (!IsValidId(id))
+        {
+            return;
+        }
+
+        using var rootPin = restorer.PinVerifiedDirectory(folder, restoreScope, out _);
+        if (rootPin is null || !HasVerifiedMarker())
         {
             return;
         }
@@ -94,8 +125,12 @@ public sealed class QuarantineStore(
 
         try
         {
-            // Keep the external lock handle OPEN across the entire directory deletion.
-            TryDeleteDirectory(entryDir);
+            using var entryPin = restorer.PinVerifiedDirectory(entryDir, restoreScope, out _, forDelete: true);
+            if (entryPin is not null)
+            {
+                // Keep the external lock handle and pinned DeleteAccess handle OPEN across deletion.
+                DeleteEntryDir(entryDir, entryPin);
+            }
         }
         finally
         {
@@ -104,8 +139,44 @@ public sealed class QuarantineStore(
         }
     }
 
-    public IReadOnlyList<QuarantineEntry> List()
+    public IReadOnlyList<QuarantineEntry> List() => List(out _);
+
+    public IReadOnlyList<QuarantineEntry> List(out bool hasUnreadable)
     {
+        hasUnreadable = false;
+        using var rootPin = PinRootOrThrow(out var missing);
+        if (missing)
+        {
+            return [];
+        }
+
+        return ListPinned(out hasUnreadable);
+    }
+
+    public long TotalBytes()
+    {
+        using var rootPin = PinRootOrThrow(out var missing);
+        if (missing)
+        {
+            return 0;
+        }
+
+        long total = 0;
+        foreach (var entry in ListPinned(out _))
+        {
+            var payload = new FileInfo(PayloadOf(EntryDir(entry.Id)));
+            if (payload.Exists)
+            {
+                total += payload.Length;
+            }
+        }
+
+        return total;
+    }
+
+    private IReadOnlyList<QuarantineEntry> ListPinned(out bool hasUnreadable)
+    {
+        hasUnreadable = false;
         var root = new DirectoryInfo(folder);
         if (!root.Exists)
         {
@@ -120,28 +191,43 @@ public sealed class QuarantineStore(
                 continue;
             }
 
-            if (LoadEntry(dir.FullName) is { } entry && File.Exists(PayloadOf(dir.FullName)))
+            using var entryPin = restorer.PinVerifiedDirectory(dir.FullName, restoreScope, out _);
+            if (entryPin is null)
             {
-                entries.Add(entry);
+                hasUnreadable = true;
+                continue;
             }
+
+            var entry = LoadEntryPinned(dir.FullName);
+            if (entry is null)
+            {
+                if (HasPayloadOrMetadata(dir.FullName))
+                {
+                    hasUnreadable = true;
+                }
+
+                continue;
+            }
+
+            var payloadPath = PayloadOf(dir.FullName);
+            try
+            {
+                if (!File.Exists(payloadPath) || File.GetAttributes(payloadPath).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    hasUnreadable = true;
+                    continue;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                hasUnreadable = true;
+                continue;
+            }
+
+            entries.Add(entry);
         }
 
         return entries.OrderByDescending(e => e.QuarantinedAt).ToList();
-    }
-
-    public long TotalBytes()
-    {
-        long total = 0;
-        foreach (var entry in List())
-        {
-            var payload = new FileInfo(PayloadOf(EntryDir(entry.Id)));
-            if (payload.Exists)
-            {
-                total += payload.Length;
-            }
-        }
-
-        return total;
     }
 
     public RestoreResult Restore(string id)
@@ -149,6 +235,17 @@ public sealed class QuarantineStore(
         if (!IsValidId(id))
         {
             return new(RestoreStatus.NotFound);
+        }
+
+        using var rootPin = restorer.PinVerifiedDirectory(folder, restoreScope, out var missing);
+        if (rootPin is null)
+        {
+            return missing ? new(RestoreStatus.NotFound) : new(RestoreStatus.ScopeBlocked);
+        }
+
+        if (!HasVerifiedMarker())
+        {
+            return new(RestoreStatus.ScopeBlocked);
         }
 
         var entryDir = EntryDir(id);
@@ -162,10 +259,17 @@ public sealed class QuarantineStore(
             return new(RestoreStatus.InProgress);
         }
 
+        IDisposable? entryPin = null;
         try
         {
+            entryPin = restorer.PinVerifiedDirectory(entryDir, restoreScope, out var entryMissing, forDelete: true);
+            if (entryPin is null)
+            {
+                return entryMissing ? new(RestoreStatus.NotFound) : new(RestoreStatus.ScopeBlocked);
+            }
+
             var payloadPath = PayloadOf(entryDir);
-            if (LoadEntry(entryDir) is not { } entry || !File.Exists(payloadPath))
+            if (LoadEntryPinned(entryDir) is not { } entry || !File.Exists(payloadPath))
             {
                 return new(RestoreStatus.NotFound);
             }
@@ -179,14 +283,15 @@ public sealed class QuarantineStore(
                 payloadPath, entry.OriginalPath, entry.Sha256, entry.OriginalModifiedUtc, entry.OriginalDaclSddl, restoreScope);
             if (result.Status == RestoreStatus.Restored)
             {
-                // External lock stays held while the entry directory is removed.
-                TryDeleteDirectory(entryDir);
+                // Delete through the exact same pinned DeleteAccess handle: zero reopen window.
+                DeleteEntryDir(entryDir, entryPin);
             }
 
             return result;
         }
         finally
         {
+            entryPin?.Dispose();
             lockStream?.Dispose();
             ReleaseId(id);
         }
@@ -194,12 +299,19 @@ public sealed class QuarantineStore(
 
     public PurgeResult PurgeExpired()
     {
-        var root = new DirectoryInfo(folder);
-        if (!root.Exists)
+        using var rootPin = PinRootOrThrow(out var missing);
+        if (missing)
         {
             return new(0, 0);
         }
 
+        var marker = restorer.ReadVerifiedFile(Path.Combine(folder, MarkerFileName), restoreScope, 64);
+        if (marker is null || !marker.AsSpan().SequenceEqual(MarkerBytes))
+        {
+            return new(0, 0);
+        }
+
+        var root = new DirectoryInfo(folder);
         var now = clock.GetUtcNow();
         var removed = 0;
         long freed = 0;
@@ -210,21 +322,28 @@ public sealed class QuarantineStore(
                 continue;
             }
 
+            IDisposable? entryPin = null;
             try
             {
-                var entry = LoadEntry(dir.FullName);
-                var expired = entry is not null
-                    ? now > entry.ExpiresAt
-                    : now.UtcDateTime - dir.LastWriteTimeUtc > OrphanGrace;
-                if (!expired)
+                entryPin = restorer.PinVerifiedDirectory(dir.FullName, restoreScope, out _, forDelete: true);
+                if (entryPin is null)
+                {
+                    continue;
+                }
+
+                var entry = LoadEntryPinned(dir.FullName);
+                // Startup purge only deletes verified, metadata-matched entries past the 30-day retention.
+                // Never auto-delete unowned, metadata-less or corrupted directories.
+                if (entry is null || now <= entry.ExpiresAt)
                 {
                     continue;
                 }
 
                 var payload = new FileInfo(PayloadOf(dir.FullName));
-                var size = entry is not null ? (payload.Exists ? payload.Length : 0) : DirectoryBytes(dir);
-                // External lock stays held while the entry directory is removed.
-                if (TryDeleteDirectory(dir.FullName))
+                var size = payload.Exists ? payload.Length : 0;
+
+                // Delete through the exact same pinned DeleteAccess handle: zero reopen window.
+                if (DeleteEntryDir(dir.FullName, entryPin))
                 {
                     removed++;
                     freed += size;
@@ -232,6 +351,7 @@ public sealed class QuarantineStore(
             }
             finally
             {
+                entryPin?.Dispose();
                 lockStream?.Dispose();
                 ReleaseId(dir.Name);
             }
@@ -240,43 +360,117 @@ public sealed class QuarantineStore(
         return new(removed, freed);
     }
 
-    public PurgeResult Empty()
+    public PurgeResult Empty() => Empty(ids: null, CancellationToken.None);
+
+    public PurgeResult Empty(IReadOnlySet<string>? ids, CancellationToken cancel = default)
     {
-        var root = new DirectoryInfo(folder);
-        if (!root.Exists)
+        using var rootPin = PinRootOrThrow(out var missing);
+        if (missing)
         {
             return new(0, 0);
         }
 
-        var removed = 0;
-        long freed = 0;
-        foreach (var dir in root.EnumerateDirectories())
+        List<string> candidates;
+        if (ids is not null)
         {
-            if (!IsValidId(dir.Name) || !TryAcquireExisting(dir.Name, dir.FullName, out var lockStream))
+            candidates = ids.Where(IsValidId).ToList();
+        }
+        else
+        {
+            candidates = new DirectoryInfo(folder)
+                .EnumerateDirectories()
+                .Select(d => d.Name)
+                .Where(IsValidId)
+                .ToList();
+        }
+
+        var removed = 0;
+        var remaining = 0;
+        var cancelled = false;
+        long freed = 0;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (cancel.IsCancellationRequested)
+            {
+                cancelled = true;
+                for (var j = i; j < candidates.Count; j++)
+                {
+                    if (Directory.Exists(EntryDir(candidates[j])))
+                    {
+                        remaining++;
+                    }
+                }
+
+                break;
+            }
+
+            var id = candidates[i];
+            var entryDir = EntryDir(id);
+            if (!Directory.Exists(entryDir))
             {
                 continue;
             }
 
+            if (!TryAcquireExisting(id, entryDir, out var lockStream))
+            {
+                remaining++;
+                continue;
+            }
+
+            IDisposable? entryPin = null;
             try
             {
-                var entry = LoadEntry(dir.FullName);
-                var payload = new FileInfo(PayloadOf(dir.FullName));
-                var size = entry is not null ? (payload.Exists ? payload.Length : 0) : DirectoryBytes(dir);
-                // External lock stays held while the entry directory is removed.
-                if (TryDeleteDirectory(dir.FullName))
+                entryPin = restorer.PinVerifiedDirectory(entryDir, restoreScope, out _, forDelete: true);
+                if (entryPin is null)
+                {
+                    remaining++;
+                    continue;
+                }
+
+                var entry = LoadEntryPinned(entryDir);
+                // Targeted deletions confirmed by the user may remove only verified metadata-matched entries.
+                if (ids is not null && entry is null)
+                {
+                    remaining++;
+                    continue;
+                }
+
+                var payload = new FileInfo(PayloadOf(entryDir));
+                long size;
+                if (entry is not null)
+                {
+                    size = payload.Exists ? payload.Length : 0;
+                }
+                else if (restorer.MeasureVerifiedDirectoryBytes(entryDir, restoreScope) is { } measured)
+                {
+                    size = measured;
+                }
+                else
+                {
+                    remaining++;
+                    continue;
+                }
+
+                // Delete through the exact same pinned DeleteAccess handle: zero reopen window.
+                if (DeleteEntryDir(entryDir, entryPin))
                 {
                     removed++;
                     freed += size;
                 }
+                else
+                {
+                    remaining++;
+                }
             }
             finally
             {
+                entryPin?.Dispose();
                 lockStream?.Dispose();
-                ReleaseId(dir.Name);
+                ReleaseId(id);
             }
         }
 
-        return new(removed, freed);
+        return new(removed, freed, cancelled, remaining);
     }
 
     public sealed class QuarantineLease : IDisposable
@@ -284,29 +478,35 @@ public sealed class QuarantineStore(
         private readonly QuarantineStore _store;
         private readonly string _id;
         private readonly string _entryDir;
-        private FileStream? _lockStream;
+        private IDisposable? _lockHandle;
+        private IDisposable? _rootPin;
+        private IDisposable? _entryPin;
 
-        internal QuarantineLease(QuarantineStore store, string id, string entryDir, FileStream lockStream)
+        internal QuarantineLease(
+            QuarantineStore store, string id, string entryDir,
+            IDisposable lockHandle, IDisposable rootPin, IDisposable entryPin)
         {
             _store = store;
             _id = id;
             _entryDir = entryDir;
-            _lockStream = lockStream;
+            _lockHandle = lockHandle;
+            _rootPin = rootPin;
+            _entryPin = entryPin;
         }
 
         public string PayloadPath => Path.Combine(_entryDir, "payload");
 
-        /// <summary>Deletes the entry directory while still holding the external lock, then releases the lock.</summary>
+        /// <summary>Deletes the entry directory through its already-pinned DeleteAccess handle, then releases everything.</summary>
         public void AbortAndDispose()
         {
-            if (Volatile.Read(ref _lockStream) is null)
+            if (Volatile.Read(ref _lockHandle) is null)
             {
                 return;
             }
 
             try
             {
-                TryDeleteDirectory(_entryDir);
+                _store.DeleteEntryDir(_entryDir, Volatile.Read(ref _entryPin));
             }
             finally
             {
@@ -316,15 +516,19 @@ public sealed class QuarantineStore(
 
         public void Dispose()
         {
-            var stream = Interlocked.Exchange(ref _lockStream, null);
-            if (stream is null)
+            var lockHandle = Interlocked.Exchange(ref _lockHandle, null);
+            var entryPin = Interlocked.Exchange(ref _entryPin, null);
+            var rootPin = Interlocked.Exchange(ref _rootPin, null);
+            if (lockHandle is null && entryPin is null && rootPin is null)
             {
                 return;
             }
 
             try
             {
-                stream.Dispose();
+                entryPin?.Dispose();
+                lockHandle?.Dispose();
+                rootPin?.Dispose();
             }
             finally
             {
@@ -333,12 +537,9 @@ public sealed class QuarantineStore(
         }
     }
 
-    private FileStream OpenExclusiveLock(string id) =>
-        new(LockFileOf(id), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
-
-    private bool TryAcquireExisting(string id, string entryDir, out FileStream? lockStream)
+    private bool TryAcquireExisting(string id, string entryDir, out IDisposable? lockHandle)
     {
-        lockStream = null;
+        lockHandle = null;
         lock (_sync)
         {
             if (!_activeLeases.Add(id))
@@ -349,24 +550,29 @@ public sealed class QuarantineStore(
 
         try
         {
-            Directory.CreateDirectory(LocksDir);
-            lockStream = OpenExclusiveLock(id);
+            lockHandle = restorer.TryAcquireVerifiedLock(LocksDir, id + ".lock", restoreScope, createLocksDir: true);
+            if (lockHandle is null)
+            {
+                ReleaseId(id);
+                return false;
+            }
+
             if (!Directory.Exists(entryDir))
             {
-                lockStream.Dispose();
-                lockStream = null;
+                lockHandle.Dispose();
+                lockHandle = null;
                 ReleaseId(id);
                 return false;
             }
 
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch
         {
-            lockStream?.Dispose();
-            lockStream = null;
+            lockHandle?.Dispose();
+            lockHandle = null;
             ReleaseId(id);
-            return false;
+            throw;
         }
     }
 
@@ -380,22 +586,7 @@ public sealed class QuarantineStore(
             }
         }
 
-        var lockPath = LockFileOf(id);
-        if (!File.Exists(lockPath))
-        {
-            return false;
-        }
-
-        try
-        {
-            // Probe without DeleteOnClose so checking does not delete a file owned by another check.
-            using var probe = new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            return false;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return true;
-        }
+        return restorer.IsVerifiedLockHeld(LocksDir, id + ".lock", restoreScope);
     }
 
     private void ReleaseId(string id)
@@ -407,7 +598,6 @@ public sealed class QuarantineStore(
     }
 
     private string LocksDir => Path.Combine(folder, ".locks");
-    private string LockFileOf(string id) => Path.Combine(LocksDir, id + ".lock");
     private string EntryDir(string id) => Path.Combine(folder, id);
     private static string PayloadOf(string entryDir) => Path.Combine(entryDir, "payload");
     private static string MetaOf(string entryDir) => Path.Combine(entryDir, "meta.json");
@@ -422,19 +612,105 @@ public sealed class QuarantineStore(
         }
     }
 
-    private static QuarantineEntry? LoadEntry(string entryDir)
+    private IDisposable EnsureOwnedRoot(out bool missing)
     {
-        var metaPath = MetaOf(entryDir);
-        if (!File.Exists(metaPath))
+        var existingPin = restorer.PinVerifiedDirectory(folder, restoreScope, out missing);
+        if (existingPin is not null)
         {
-            return null;
+            var markerPath = Path.Combine(folder, MarkerFileName);
+            var marker = restorer.ReadVerifiedFile(markerPath, restoreScope, 64);
+            if (marker is not null && marker.AsSpan().SequenceEqual(MarkerBytes))
+            {
+                existingPin.Dispose();
+                // Always re-apply protected ACL even when marker matches, guarding against relaxed ACLs.
+                _restrictDirectory(folder);
+                return restorer.PinVerifiedDirectory(folder, restoreScope, out _)
+                    ?? throw new IOException("Quarantine directory is unsafe or outside the allowed scope.");
+            }
+
+            if (Directory.EnumerateFileSystemEntries(folder, "*", new EnumerationOptions { AttributesToSkip = 0 }).Any())
+            {
+                existingPin.Dispose();
+                throw new IOException("Quarantine directory already exists and is not owned by openPCManager.");
+            }
+
+            existingPin.Dispose();
+            _restrictDirectory(folder);
+            var pin = restorer.PinVerifiedDirectory(folder, restoreScope, out _)
+                ?? throw new IOException("Quarantine directory is unsafe or outside the allowed scope.");
+            try
+            {
+                restorer.WriteVerifiedNewFile(markerPath, MarkerBytes, restoreScope);
+                return pin;
+            }
+            catch
+            {
+                pin.Dispose();
+                throw;
+            }
         }
 
+        if (!missing)
+        {
+            throw new IOException("Quarantine directory is unsafe or outside the allowed scope.");
+        }
+
+        _restrictDirectory(folder);
+        var createdPin = restorer.PinVerifiedDirectory(folder, restoreScope, out _)
+            ?? throw new IOException("Quarantine directory is unsafe or outside the allowed scope.");
         try
         {
-            var entry = JsonSerializer.Deserialize<QuarantineEntry>(File.ReadAllText(metaPath), Options);
+            restorer.WriteVerifiedNewFile(Path.Combine(folder, MarkerFileName), MarkerBytes, restoreScope);
+            return createdPin;
+        }
+        catch
+        {
+            createdPin.Dispose();
+            throw;
+        }
+    }
+
+    private bool HasVerifiedMarker()
+    {
+        var marker = restorer.ReadVerifiedFile(Path.Combine(folder, MarkerFileName), restoreScope, 64);
+        return marker is not null && marker.AsSpan().SequenceEqual(MarkerBytes);
+    }
+
+    private IDisposable? PinRootOrThrow(out bool missing)
+    {
+        var pin = restorer.PinVerifiedDirectory(folder, restoreScope, out missing);
+        if (pin is null && !missing)
+        {
+            throw new IOException("Quarantine directory is unsafe or outside the allowed scope.");
+        }
+
+        if (pin is not null && !HasVerifiedMarker())
+        {
+            pin.Dispose();
+            throw new IOException("Quarantine directory is not owned by openPCManager.");
+        }
+
+        return pin;
+    }
+
+    private bool DeleteEntryDir(string entryDir, IDisposable? entryPin = null) =>
+        restorer.DeleteVerifiedEntryDirectory(entryDir, restoreScope, entryPin);
+
+    private QuarantineEntry? LoadEntryPinned(string entryDir)
+    {
+        try
+        {
+            var bytes = restorer.ReadVerifiedFile(MetaOf(entryDir), restoreScope);
+            if (bytes is null)
+            {
+                return null;
+            }
+
+            var dirName = Path.GetFileName(entryDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            var entry = JsonSerializer.Deserialize<QuarantineEntry>(bytes, Options);
             return entry is { Id: not null, RuleId: not null, OriginalPath: not null, Sha256: not null, OriginalDaclSddl.Length: > 0, Bytes: >= 0 }
                 && IsValidId(entry.Id)
+                && string.Equals(entry.Id, dirName, StringComparison.OrdinalIgnoreCase)
                 ? entry
                 : null;
         }
@@ -444,38 +720,26 @@ public sealed class QuarantineStore(
         }
     }
 
-    private static long DirectoryBytes(DirectoryInfo dir)
-    {
-        long total = 0;
-        try
-        {
-            foreach (var file in dir.EnumerateFiles("*", SearchOption.AllDirectories))
-            {
-                total += file.Length;
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return total;
-        }
-
-        return total;
-    }
-
-    private static bool TryDeleteDirectory(string path)
+    private static bool HasPayloadOrMetadata(string entryDir)
     {
         try
         {
-            if (Directory.Exists(path))
+            foreach (var path in Directory.EnumerateFileSystemEntries(entryDir, "*", new EnumerationOptions { AttributesToSkip = 0 }))
             {
-                Directory.Delete(path, recursive: true);
+                var name = Path.GetFileName(path);
+                if (name.Equals("payload", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("meta.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
 
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
             return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Fail closed: if we cannot inspect the directory, do not auto-delete it.
+            return true;
         }
     }
 }

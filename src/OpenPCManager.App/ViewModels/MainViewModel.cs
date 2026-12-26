@@ -2,6 +2,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
 using Wpf.Ui.Controls;
 
@@ -43,13 +44,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(
         HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter,
-        ScanSession session, Func<string, PlanFileResult>? openPlan = null)
+        ScanSession session, Func<string, PlanFileResult>? openPlan = null,
+        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null,
+        OperationJournal? journal = null, QuarantineStore? quarantine = null)
     {
         Scan = new(session);
         Cockpit = new(security, meter);
         Snapshot = snapshot;
         _settings = settings;
         _rebuild = rebuild;
+        Overlay = new(executeClean, OnRealCleanFinished);
+        Overlay.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
+            {
+                SwitchShellCommand.NotifyCanExecuteChanged();
+            }
+        };
 
         Modules =
         [
@@ -71,7 +82,7 @@ public sealed partial class MainViewModel : ObservableObject
         Startup = new(Overlay);
         Uninstall = new(Overlay);
         Leftovers = new(Overlay);
-        History = new(Overlay);
+        History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
@@ -111,7 +122,9 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowReportList));
     }
 
-    public OverlayViewModel Overlay { get; } = new();
+    private void OnRealCleanFinished() => History.Load();
+
+    public OverlayViewModel Overlay { get; }
     public CockpitViewModel Cockpit { get; }
     public BoostViewModel Boost { get; }
     public StartupViewModel Startup { get; }
@@ -172,10 +185,13 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHome => CurrentPage == Page.Home;
     public bool IsSettings => CurrentPage == Page.Settings;
     public bool IsSecurity => CurrentPage == Page.Security;
-    // Security, cleanup and the plans show this PC; every other page is still sample data.
-    public bool ShowsThisPc => CurrentPage is Page.Security or Page.Cleanup or Page.Plans;
+    // Security, cleanup, plans (and history when real records are attached) show this PC; other pages are sample data.
+    public bool ShowsThisPc => CurrentPage is Page.Security or Page.Cleanup or Page.Plans || (CurrentPage == Page.History && History.IsReal);
     public string WindowTitle => Loc.Get(ShowsThisPc ? "AppTitle" : "AppTitleSample");
-    public string FooterNote => Loc.Get(ShowsThisPc ? "Classic_RealNote" : "Classic_SampleNote");
+    public string FooterNote => Loc.Get(
+        !ShowsThisPc ? "Classic_SampleNote"
+        : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History ? "Classic_TestCleanNote"
+        : "Classic_RealNote");
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
     // The classic interface shows cleanup as the large-text checklist, not the workbench.
@@ -275,7 +291,9 @@ public sealed partial class MainViewModel : ObservableObject
         Plans.Request(targetGb);
         Navigate(Page.Plans);
     }
-    [RelayCommand]
+    private bool CanSwitchShell() => !Overlay.IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanSwitchShell))]
     private void SwitchShell() =>
         SelectedShell = SelectedShell == ShellMode.Simple ? ShellMode.Classic : ShellMode.Simple;
 

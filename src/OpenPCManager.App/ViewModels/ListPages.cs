@@ -1,7 +1,9 @@
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Clean;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -167,10 +169,147 @@ public sealed record HistoryRow(HistoryRecord Record, string Day, string Time, s
     public override string ToString() => $"{Day} {Time} {Title}";
 }
 
-public sealed partial class HistoryViewModel(OverlayViewModel overlay) : ObservableObject
+public sealed record QuarantineRow(string Id, string Title, string Detail, string Status, string AutomationId, string ActionName)
 {
-    public IReadOnlyList<IGrouping<string, HistoryRow>> Days { get; } =
-        SampleLists.History.Select(ToRow).GroupBy(r => r.Day).ToList();
+    public override string ToString() => $"{Title} {Detail}";
+}
+
+public sealed partial class HistoryViewModel : ObservableObject
+{
+    private readonly OverlayViewModel _overlay;
+    private readonly OperationJournal? _journal;
+    private readonly QuarantineStore? _quarantine;
+    private long _quarantineBytes;
+
+    public HistoryViewModel(OverlayViewModel overlay, OperationJournal? journal = null, QuarantineStore? quarantine = null)
+    {
+        _overlay = overlay;
+        _journal = journal;
+        _quarantine = quarantine;
+        Load();
+    }
+
+    public bool IsReal => _journal is not null || _quarantine is not null;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<IGrouping<string, HistoryRow>> Days { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<QuarantineRow> QuarantineItems { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string ActionMessage { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    public partial bool HistoryLoadFailed { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(QuarantineSummary))]
+    public partial bool QuarantineLoadFailed { get; private set; }
+
+    public bool HasActionMessage => ActionMessage.Length > 0;
+    public bool HasQuarantine => IsReal && QuarantineItems.Count > 0;
+    public bool CanEmptyQuarantine => IsReal && _quarantine is not null && QuarantineItems.Count > 0;
+    public bool IsEmpty => IsReal && !HistoryLoadFailed && !QuarantineLoadFailed && Days.Count == 0 && QuarantineItems.Count == 0;
+    public bool HasDays => Days.Count > 0;
+    public string QuarantineSummary => QuarantineLoadFailed && QuarantineItems.Count == 0
+        ? Loc.Get("History_QuarantineLoadFailed")
+        : QuarantineLoadFailed
+            ? $"{Loc.Format("History_QuarantineSize", QuarantineItems.Count, Text.Size(_quarantineBytes))} · {Loc.Get("History_QuarantineLoadFailed")}"
+            : QuarantineItems.Count == 0
+                ? Loc.Get("History_QuarantineEmpty")
+                : Loc.Format("History_QuarantineSize", QuarantineItems.Count, Text.Size(_quarantineBytes));
+    public string QuarantineNote => Loc.Get("History_QuarantineNote");
+
+    public void Load()
+    {
+        if (!IsReal)
+        {
+            HistoryLoadFailed = false;
+            QuarantineLoadFailed = false;
+            Days = SampleLists.History.Select(ToRow).GroupBy(r => r.Day).ToList();
+            QuarantineItems = [];
+            _quarantineBytes = 0;
+        }
+        else
+        {
+            try
+            {
+                var hasUnreadable = false;
+                var operations = _journal is not null ? _journal.LoadAll(out hasUnreadable) : [];
+                Days = operations.Select(ToRealRow).GroupBy(r => r.Day).ToList();
+                HistoryLoadFailed = hasUnreadable;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Days = [];
+                HistoryLoadFailed = true;
+            }
+
+            try
+            {
+                var hasUnreadableQuarantine = false;
+                var entries = _quarantine is not null ? _quarantine.List(out hasUnreadableQuarantine) : [];
+                _quarantineBytes = _quarantine?.TotalBytes() ?? 0;
+                QuarantineItems = entries.Select(ToQuarantineRow).ToList();
+                QuarantineLoadFailed = hasUnreadableQuarantine;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _quarantineBytes = 0;
+                QuarantineItems = [];
+                QuarantineLoadFailed = true;
+            }
+        }
+
+        OnPropertyChanged(nameof(HasQuarantine));
+        OnPropertyChanged(nameof(CanEmptyQuarantine));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasDays));
+        OnPropertyChanged(nameof(QuarantineSummary));
+        EmptyQuarantineCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void Reload() => Load();
+
+    partial void OnActionMessageChanged(string value) => OnPropertyChanged(nameof(HasActionMessage));
+
+    private static HistoryRow ToRealRow(JournalOperation op)
+    {
+        var local = op.StartedAt.ToLocalTime();
+        var day = local.Date == DateTime.Today ? Loc.Get("History_Today") : local.ToString("M");
+        var doneCount = op.Items.Count(i => i.State is JournalItemState.Deleted or JournalItemState.Quarantined);
+        var parts = new List<string> { Loc.Format("History_Items", doneCount) };
+        if (op.ProcessedBytes > 0)
+        {
+            parts.Add(Text.Size(op.ProcessedBytes));
+        }
+
+        if (op.NotStartedFiles > 0)
+        {
+            parts.Add(Loc.Format("History_NotStarted", op.NotStartedFiles));
+        }
+
+        var status = Loc.Get("History_Status" + op.Status);
+        var record = new HistoryRecord("real_clean", (int)(DateTime.Today - local.Date).TotalDays, TimeOnly.FromDateTime(local.DateTime), doneCount, 0, null);
+        return new(record, day, local.ToString("t"), Loc.Get("History_RealClean"), string.Join(" · ", parts), status, SymbolRegular.Broom24);
+    }
+
+    private static QuarantineRow ToQuarantineRow(QuarantineEntry entry)
+    {
+        var title = Loc.Format("History_QuarantineItem", Loc.Get("Item_" + entry.RuleId));
+        var daysLeft = Math.Max(0, (int)Math.Ceiling((entry.ExpiresAt - DateTimeOffset.UtcNow).TotalDays));
+        return new(
+            entry.Id,
+            title,
+            Text.Size(entry.Bytes),
+            Loc.Format("History_Left", daysLeft),
+            $"Quarantine_Restore_{entry.Id}",
+            $"{Loc.Get("History_Restore")}: {title}");
+    }
 
     private static HistoryRow ToRow(HistoryRecord record)
     {
@@ -194,5 +333,43 @@ public sealed partial class HistoryViewModel(OverlayViewModel overlay) : Observa
 
     [RelayCommand]
     private void Restore(HistoryRow row) =>
-        overlay.Request(new OperationPlan([new PlanEntry(row.Record.Id, ActionKind.Restore)]));
+        _overlay.Request(new OperationPlan([new PlanEntry(row.Record.Id, ActionKind.Restore)]));
+
+    [RelayCommand]
+    private void RestoreQuarantine(QuarantineRow row)
+    {
+        if (_quarantine is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = _quarantine.Restore(row.Id);
+            ActionMessage = result.Status switch
+            {
+                RestoreStatus.Restored => Loc.Get("History_RestoreOk"),
+                RestoreStatus.TargetExists => Loc.Get("History_RestoreExists"),
+                _ => Loc.Get("History_RestoreFailed"),
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ActionMessage = Loc.Get("History_RestoreFailed");
+        }
+
+        Load();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEmptyQuarantine))]
+    private void EmptyQuarantine()
+    {
+        if (_quarantine is null || QuarantineItems.Count == 0)
+        {
+            return;
+        }
+
+        var ids = QuarantineItems.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _overlay.RequestEmptyQuarantine(ids, _quarantineBytes, (frozenIds, cancel) => _quarantine.Empty(frozenIds, cancel));
+    }
 }

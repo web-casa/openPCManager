@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
@@ -23,6 +24,9 @@ public partial class App : Application
     private Task? _scanning;
     private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
+    private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
+    private OperationJournal? _journal;
+    private QuarantineStore? _quarantine;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -50,7 +54,7 @@ public partial class App : Application
         _settings.Sanitize();
         _switched = (_settings.Shell, _settings.Theme, _settings.Language);
 
-        (_scan, _openPlan) = CreateScanSession(_args.GetValueOrDefault("scan-root"));
+        (_scan, _openPlan, _executeClean, _journal, _quarantine) = CreateScanSession(_args.GetValueOrDefault("scan-root"));
         // For screenshots of a finished scan.
         if (_args.GetValueOrDefault("open") is "scan" or "preview")
         {
@@ -63,15 +67,26 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _scan?.Cancel();
+        _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
         base.OnExit(e);
     }
 
     /// <summary>
     /// The scanner behind both interfaces. --scan-root points it at folders made for a test, so
     /// development and UI checks never read the real user folders or the real scan store.
+    /// Real deletion and quarantine are constructed ONLY when --scan-root is passed.
     /// </summary>
-    private static (ScanSession, Func<string, PlanFileResult>) CreateScanSession(string? root)
+    private static (ScanSession, Func<string, PlanFileResult>,
+        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>?,
+        OperationJournal?, QuarantineStore?) CreateScanSession(string? root)
     {
+        CleanScope? scope = null;
+        if (root is not null)
+        {
+            root = Path.GetFullPath(root);
+            scope = FileCleaner.CreateScope(root);
+        }
+
         Func<string, string?> folder = root is null ? FileReader.KnownFolder : token => token.ToUpperInvariant() switch
         {
             "%LOCALAPPDATA%" => Path.Combine(root, "local"),
@@ -108,7 +123,29 @@ public partial class App : Application
 
             return snapshot;
         });
-        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user));
+
+        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null;
+        OperationJournal? journal = null;
+        QuarantineStore? quarantine = null;
+        if (root is not null && scope is not null)
+        {
+            var cleaner = new FileCleaner();
+            journal = cleaner.CreateOperationJournal(Path.Combine(root, "journal"), scope);
+            quarantine = cleaner.CreateQuarantineStore(Path.Combine(root, "quarantine"), TimeProvider.System, scope);
+            try
+            {
+                quarantine.PurgeExpired();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Purge retries on next startup.
+            }
+
+            var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System);
+            executeClean = (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
+        }
+
+        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine);
     }
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>
@@ -246,7 +283,7 @@ public partial class App : Application
     }
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
-        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan);
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine);
 
     private void ApplyEffects(bool dark)
     {

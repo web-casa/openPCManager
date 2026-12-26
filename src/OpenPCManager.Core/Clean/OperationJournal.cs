@@ -26,8 +26,12 @@ public sealed record JournalOperation(
 /// Append-only, disk-flushed JSONL operation log. Every item records intent before touching disk
 /// and outcome immediately afterwards, so a mid-process crash leaves every item accounted for.
 /// </summary>
-public sealed class OperationJournal(string folder)
+public sealed class OperationJournal(
+    string folder, IFileRestorer? verifier = null, Action<string>? restrictDirectory = null, CleanScope? scope = null)
 {
+    private const string MarkerFileName = ".openpcmanager-journal";
+    private static readonly byte[] MarkerBytes = "openpcmanager-journal-v1"u8.ToArray();
+
     private static readonly JsonSerializerOptions Options = new()
     {
         Converters = { new JsonStringEnumConverter() },
@@ -39,22 +43,92 @@ public sealed class OperationJournal(string folder)
         Guid operationId, Guid scanId, string planId, DateTimeOffset startedAt,
         int plannedFiles, IReadOnlyList<string> plannedRules, long? diskFreeBefore)
     {
-        Directory.CreateDirectory(folder);
-        var path = PathOf(operationId);
-        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-        var writer = new OperationJournalWriter(stream, Options, Utf8);
-        writer.WriteStart(operationId, scanId, planId, startedAt, plannedFiles, plannedRules, diskFreeBefore);
-        return writer;
+        if (scope is not null && verifier is null)
+        {
+            throw new InvalidOperationException("A directory verifier is required when a CleanScope is set.");
+        }
+
+        if (scope is not null && !scope.Contains(folder))
+        {
+            throw new IOException("Journal directory is outside the allowed scope.");
+        }
+
+        IDisposable? pin = null;
+        FileStream? stream = null;
+        try
+        {
+            if (verifier is not null && restrictDirectory is not null)
+            {
+                pin = EnsureOwnedFolder(verifier, restrictDirectory);
+            }
+            else
+            {
+                if (restrictDirectory is not null)
+                {
+                    restrictDirectory(folder);
+                }
+                else
+                {
+                    Directory.CreateDirectory(folder);
+                }
+
+                if (verifier is not null)
+                {
+                    pin = verifier.PinVerifiedDirectory(folder, scope, out _)
+                        ?? throw new IOException("Journal directory is unsafe or outside the allowed scope.");
+                }
+            }
+
+            var path = PathOf(operationId);
+            if (scope is not null && !scope.Contains(path))
+            {
+                throw new IOException("Journal file is outside the allowed scope.");
+            }
+
+            stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+            var writer = new OperationJournalWriter(stream, Options, Utf8);
+            stream = null;
+            try
+            {
+                writer.WriteStart(operationId, scanId, planId, startedAt, plannedFiles, plannedRules, diskFreeBefore);
+                return writer;
+            }
+            catch
+            {
+                writer.Dispose();
+                throw;
+            }
+        }
+        finally
+        {
+            stream?.Dispose();
+            pin?.Dispose();
+        }
     }
 
     public JournalOperation? Load(Guid operationId)
     {
+        using var pin = PinForRead(out var missing);
+        if (missing)
+        {
+            return null;
+        }
+
         var path = PathOf(operationId);
-        return File.Exists(path) ? LoadFile(path) : null;
+        return File.Exists(path) ? LoadFile(path, out _) : null;
     }
 
-    public IReadOnlyList<JournalOperation> LoadAll()
+    public IReadOnlyList<JournalOperation> LoadAll() => LoadAll(out _);
+
+    public IReadOnlyList<JournalOperation> LoadAll(out bool hasUnreadable)
     {
+        hasUnreadable = false;
+        using var pin = PinForRead(out var missing);
+        if (missing)
+        {
+            return [];
+        }
+
         var directory = new DirectoryInfo(folder);
         if (!directory.Exists)
         {
@@ -65,7 +139,17 @@ public sealed class OperationJournal(string folder)
         foreach (var file in directory.EnumerateFiles("*.jsonl"))
         {
             var stem = Path.GetFileNameWithoutExtension(file.Name);
-            if (Guid.TryParseExact(stem, "N", out _) && LoadFile(file.FullName) is { } op)
+            if (!Guid.TryParseExact(stem, "N", out _))
+            {
+                continue;
+            }
+
+            var op = LoadFile(file.FullName, out var unreadable);
+            if (unreadable)
+            {
+                hasUnreadable = true;
+            }
+            else if (op is not null)
             {
                 operations.Add(op);
             }
@@ -74,17 +158,115 @@ public sealed class OperationJournal(string folder)
         return operations.OrderByDescending(o => o.StartedAt).ToList();
     }
 
-    private string PathOf(Guid operationId) => Path.Combine(folder, operationId.ToString("N") + ".jsonl");
-
-    private static JournalOperation? LoadFile(string path)
+    private IDisposable EnsureOwnedFolder(IFileRestorer fileVerifier, Action<string> restrict)
     {
-        string[] lines;
+        var existingPin = fileVerifier.PinVerifiedDirectory(folder, scope, out var missing);
+        var markerPath = Path.Combine(folder, MarkerFileName);
+        if (existingPin is not null)
+        {
+            var marker = fileVerifier.ReadVerifiedFile(markerPath, scope, 64);
+            if (marker is not null && marker.AsSpan().SequenceEqual(MarkerBytes))
+            {
+                existingPin.Dispose();
+                // Always re-apply protected ACL even when marker matches, guarding against relaxed ACLs.
+                restrict(folder);
+                return fileVerifier.PinVerifiedDirectory(folder, scope, out _)
+                    ?? throw new IOException("Journal directory is unsafe or outside the allowed scope.");
+            }
+
+            if (Directory.EnumerateFileSystemEntries(folder, "*", new EnumerationOptions { AttributesToSkip = 0 }).Any())
+            {
+                existingPin.Dispose();
+                throw new IOException("Journal directory already exists and is not owned by openPCManager.");
+            }
+
+            existingPin.Dispose();
+            restrict(folder);
+            var pin = fileVerifier.PinVerifiedDirectory(folder, scope, out _)
+                ?? throw new IOException("Journal directory is unsafe or outside the allowed scope.");
+            try
+            {
+                fileVerifier.WriteVerifiedNewFile(markerPath, MarkerBytes, scope);
+                return pin;
+            }
+            catch
+            {
+                pin.Dispose();
+                throw;
+            }
+        }
+
+        if (!missing)
+        {
+            throw new IOException("Journal directory is unsafe or outside the allowed scope.");
+        }
+
+        restrict(folder);
+        var createdPin = fileVerifier.PinVerifiedDirectory(folder, scope, out _)
+            ?? throw new IOException("Journal directory is unsafe or outside the allowed scope.");
         try
         {
-            lines = File.ReadAllLines(path, Utf8);
+            fileVerifier.WriteVerifiedNewFile(markerPath, MarkerBytes, scope);
+            return createdPin;
+        }
+        catch
+        {
+            createdPin.Dispose();
+            throw;
+        }
+    }
+
+    private IDisposable? PinForRead(out bool missing)
+    {
+        missing = false;
+        if (verifier is null)
+        {
+            return null;
+        }
+
+        var pin = verifier.PinVerifiedDirectory(folder, scope, out missing);
+        if (pin is null && !missing)
+        {
+            throw new IOException("Journal directory is unsafe or outside the allowed scope.");
+        }
+
+        return pin;
+    }
+
+    private string PathOf(Guid operationId) => Path.Combine(folder, operationId.ToString("N") + ".jsonl");
+
+    private const int MaxLineChars = 64 * 1024;
+
+    private JournalOperation? LoadFile(string path, out bool unreadable)
+    {
+        unreadable = false;
+        Stream? stream = null;
+        try
+        {
+            if (verifier is not null)
+            {
+                stream = verifier.OpenVerifiedReadStream(path, scope);
+                if (stream is null)
+                {
+                    unreadable = true;
+                    return null;
+                }
+            }
+            else
+            {
+                if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    unreadable = true;
+                    return null;
+                }
+
+                stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            stream?.Dispose();
+            unreadable = true;
             return null;
         }
 
@@ -92,63 +274,87 @@ public sealed class OperationJournal(string folder)
         JournalRecord? finish = null;
         var items = new Dictionary<int, JournalItem>();
 
-        foreach (var raw in lines)
+        using (var reader = new StreamReader(stream, Utf8, detectEncodingFromByteOrderMarks: false))
         {
-            if (string.IsNullOrWhiteSpace(raw))
+            while (true)
             {
-                continue;
-            }
-
-            JournalRecord? entry;
-            try
-            {
-                entry = JsonSerializer.Deserialize<JournalRecord>(raw, Options);
-            }
-            catch (JsonException)
-            {
-                // A truncated trailing line is expected if the process died mid-write.
-                break;
-            }
-
-            if (entry is null)
-            {
-                continue;
-            }
-
-            switch (entry.Type)
-            {
-                case "start":
-                    start = entry;
-                    break;
-                case "intent" when entry.Sequence is { } seq && entry.RuleId is not null && entry.Path is not null:
-                    items[seq] = new JournalItem(
-                        seq, entry.RuleId, entry.Path, entry.RequestedAction ?? CleanAction.Delete,
-                        JournalItemState.InProgressInterrupted, CleanReason.None,
-                        entry.Bytes ?? 0, 0, entry.QuarantineId, null);
-                    break;
-                case "result" when entry.Sequence is { } seq && entry.RuleId is not null && entry.Path is not null:
-                    var state = entry.Outcome switch
+                string? raw;
+                try
+                {
+                    if (!TryReadBoundedLine(reader, MaxLineChars, out raw))
                     {
-                        CleanOutcome.Deleted => JournalItemState.Deleted,
-                        CleanOutcome.Quarantined => JournalItemState.Quarantined,
-                        CleanOutcome.Skipped => JournalItemState.Skipped,
-                        CleanOutcome.Cancelled => JournalItemState.Cancelled,
-                        _ => JournalItemState.Failed,
-                    };
-                    items[seq] = new JournalItem(
-                        seq, entry.RuleId, entry.Path, entry.RequestedAction ?? CleanAction.Delete,
-                        state, entry.Reason ?? CleanReason.Unreadable,
-                        entry.Bytes ?? 0, entry.ReclaimedBytes ?? 0, entry.QuarantineId, entry.Sha256);
+                        unreadable = true;
+                        return null;
+                    }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    unreadable = true;
+                    return null;
+                }
+
+                if (raw is null)
+                {
                     break;
-                case "finish":
-                    finish = entry;
+                }
+
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+
+                JournalRecord? entry;
+                try
+                {
+                    entry = JsonSerializer.Deserialize<JournalRecord>(raw, Options);
+                }
+                catch (JsonException)
+                {
+                    // A truncated trailing line is expected if the process died mid-write.
                     break;
+                }
+
+                if (entry is null)
+                {
+                    continue;
+                }
+
+                switch (entry.Type)
+                {
+                    case "start":
+                        start = entry;
+                        break;
+                    case "intent" when entry.Sequence is { } seq && entry.RuleId is not null && entry.Path is not null:
+                        items[seq] = new JournalItem(
+                            seq, entry.RuleId, entry.Path, entry.RequestedAction ?? CleanAction.Delete,
+                            JournalItemState.InProgressInterrupted, CleanReason.None,
+                            entry.Bytes ?? 0, 0, entry.QuarantineId, null);
+                        break;
+                    case "result" when entry.Sequence is { } seq && entry.RuleId is not null && entry.Path is not null:
+                        var state = entry.Outcome switch
+                        {
+                            CleanOutcome.Deleted => JournalItemState.Deleted,
+                            CleanOutcome.Quarantined => JournalItemState.Quarantined,
+                            CleanOutcome.Skipped => JournalItemState.Skipped,
+                            CleanOutcome.Cancelled => JournalItemState.Cancelled,
+                            _ => JournalItemState.Failed,
+                        };
+                        items[seq] = new JournalItem(
+                            seq, entry.RuleId, entry.Path, entry.RequestedAction ?? CleanAction.Delete,
+                            state, entry.Reason ?? CleanReason.Unreadable,
+                            entry.Bytes ?? 0, entry.ReclaimedBytes ?? 0, entry.QuarantineId, entry.Sha256);
+                        break;
+                    case "finish":
+                        finish = entry;
+                        break;
+                }
             }
         }
 
         if (start is null || start.OperationId is not { } opId || start.ScanId is not { } scanId
             || start.PlanId is null || start.At is not { } startedAt)
         {
+            unreadable = true;
             return null;
         }
 
@@ -166,6 +372,39 @@ public sealed class OperationJournal(string folder)
             opId, scanId, start.PlanId, startedAt, finish?.At, status,
             start.PlannedFiles ?? ordered.Count, start.PlannedRules ?? [],
             processed, reclaimed, start.DiskFreeBefore, finish?.DiskFreeAfter, ordered);
+    }
+
+    private static bool TryReadBoundedLine(StreamReader reader, int maxChars, out string? line)
+    {
+        var sb = new StringBuilder();
+        while (true)
+        {
+            var next = reader.Read();
+            if (next < 0)
+            {
+                line = sb.Length == 0 ? null : sb.ToString();
+                return true;
+            }
+
+            if (next == '\n')
+            {
+                if (sb.Length > 0 && sb[^1] == '\r')
+                {
+                    sb.Length--;
+                }
+
+                line = sb.ToString();
+                return true;
+            }
+
+            if (sb.Length >= maxChars)
+            {
+                line = null;
+                return false;
+            }
+
+            sb.Append((char)next);
+        }
     }
 
     internal sealed class JournalRecord

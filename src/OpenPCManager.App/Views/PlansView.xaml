@@ -47,7 +47,7 @@
             <Border Style="{StaticResource PlanCard}">
                 <DockPanel>
                     <Button DockPanel.Dock="Bottom" Style="{StaticResource Primary}" Margin="0,20,0,0" AutomationProperties.AutomationId="Plans_ApproveConservative"
-                            Command="{Binding ApproveConservativeCommand}" Content="{l:T Plans_ApproveConservative}" />
+                            Command="{Binding ApproveConservativeCommand}" Content="{Binding ConservativeButtonText}" />
                     <StackPanel>
                         <DockPanel>
                             <c:Chip DockPanel.Dock="Right" Tone="Good" Text="{l:T Plans_OfflineOk}" />
@@ -73,7 +73,7 @@
             <Border Grid.Column="2" Style="{StaticResource PlanCard}">
                 <DockPanel>
                     <Button DockPanel.Dock="Bottom" Style="{StaticResource Outline}" Margin="0,20,0,0" AutomationProperties.AutomationId="Plans_ApproveBalanced"
-                            Command="{Binding ApproveBalancedCommand}" Content="{l:T Plans_ApproveBalanced}" />
+                            Command="{Binding ApproveBalancedCommand}" Content="{Binding BalancedButtonText}" />
                     <StackPanel>
                         <DockPanel>
                             <Grid DockPanel.Dock="Right">

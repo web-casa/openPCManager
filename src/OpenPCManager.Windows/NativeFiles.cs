@@ -17,6 +17,7 @@ internal static class NativeFiles
     public const uint GenericWrite = 0x40000000;
     public const uint CreateNew = 1;
     public const uint OpenExisting = 3;
+    public const uint OpenAlways = 4;
     public const uint OpenReparsePoint = 0x00200000;
     public const uint OpenNoRecall = 0x00100000;
     public const uint BackupSemantics = 0x02000000;

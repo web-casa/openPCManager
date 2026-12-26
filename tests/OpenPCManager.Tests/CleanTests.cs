@@ -163,8 +163,8 @@ public sealed class CleanTests : IDisposable
         var scope = FileCleaner.CreateScope(_root.FullName);
         var journalDir = Path.Combine(_root.FullName, "_journal");
         var quarantineDir = Path.Combine(_root.FullName, "_quarantine");
-        var journal = new OperationJournal(journalDir);
         var restorer = new FileCleaner();
+        var journal = restorer.CreateOperationJournal(journalDir, scope);
         var quarantine = restorer.CreateQuarantineStore(quarantineDir, time, scope);
         var engine = new CleanupEngine(cleaner ?? restorer, Folder, journal, quarantine, scope, time);
         return (engine, journal, quarantine, scope, journalDir, quarantineDir);
@@ -812,6 +812,393 @@ public sealed class CleanTests : IDisposable
             .ToList();
         var onlyRule = Assert.Single(rules);
         Assert.Equal(currentUser.Value, onlyRule.IdentityReference.Value);
+    }
+
+    [Fact]
+    public void Quarantine_purge_and_empty_refuse_junction_root_outside_scope()
+    {
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-qoutside-");
+        try
+        {
+            var expiredId = Guid.NewGuid().ToString("N");
+            var expiredDir = Directory.CreateDirectory(Path.Combine(outside.FullName, expiredId)).FullName;
+            var payloadPath = Path.Combine(expiredDir, "payload");
+            File.WriteAllBytes(payloadPath, [1, 2, 3, 4]);
+            var oldTime = DateTimeOffset.UtcNow.AddDays(-40);
+            File.WriteAllText(Path.Combine(expiredDir, "meta.json"), System.Text.Json.JsonSerializer.Serialize(new QuarantineEntry(
+                expiredId, Guid.NewGuid(), "windows.crashdumps", Path.Combine(outside.FullName, "x.dmp"), 4,
+                oldTime.UtcDateTime, Convert.ToHexStringLower(SHA256.HashData([1, 2, 3, 4])),
+                oldTime, oldTime.AddDays(30), "D:(A;;FA;;;SY)")));
+
+            var orphanId = Guid.NewGuid().ToString("N");
+            var orphanDir = Directory.CreateDirectory(Path.Combine(outside.FullName, orphanId)).FullName;
+            var orphanFile = Path.Combine(orphanDir, "orphan.bin");
+            File.WriteAllBytes(orphanFile, [9, 8, 7]);
+            Directory.SetLastWriteTimeUtc(orphanDir, DateTime.UtcNow.AddDays(-2));
+
+            var link = Path.Combine(_root.FullName, "q-link");
+            Mklink("/J", link, outside.FullName);
+            _junctions.Add(link);
+
+            var scope = FileCleaner.CreateScope(_root.FullName);
+            var quarantine = new FileCleaner().CreateQuarantineStore(link, TimeProvider.System, scope);
+
+            Assert.Throws<IOException>(() => quarantine.PurgeExpired());
+            Assert.Throws<IOException>(() => quarantine.Empty());
+            Assert.Throws<IOException>(() => quarantine.List());
+            Assert.Throws<IOException>(() => quarantine.BeginEntry(Guid.NewGuid().ToString("N")));
+
+            Assert.True(File.Exists(payloadPath));
+            Assert.True(File.Exists(orphanFile));
+        }
+        finally
+        {
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Quarantine_ignores_entry_whose_metadata_id_differs_from_directory_name()
+    {
+        var (_, _, quarantine, _, _, quarantineDir) = BuildEnv();
+        var idA = Guid.NewGuid().ToString("N");
+        var idB = Guid.NewGuid().ToString("N");
+        var now = DateTimeOffset.UtcNow;
+        byte[] data = [1, 2, 3, 4, 5];
+        var hash = Convert.ToHexStringLower(SHA256.HashData(data));
+
+        foreach (var id in new[] { idA, idB })
+        {
+            using var lease = quarantine.BeginEntry(id);
+            File.WriteAllBytes(lease.PayloadPath, data);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id, Guid.NewGuid(), "windows.crashdumps", Path.Combine(Home, id + ".dmp"), data.Length,
+                now.UtcDateTime.AddDays(-3), hash, now, now.AddDays(30), "D:(A;;FA;;;SY)"));
+        }
+
+        // Spoof meta.json inside idA so its Id points at idB.
+        var spoofedMeta = Path.Combine(quarantineDir, idA, "meta.json");
+        File.WriteAllText(spoofedMeta, System.Text.Json.JsonSerializer.Serialize(new QuarantineEntry(
+            idB, Guid.NewGuid(), "windows.crashdumps", Path.Combine(Home, "spoofed.dmp"), data.Length,
+            now.UtcDateTime.AddDays(-3), hash, now, now.AddDays(30), "D:(A;;FA;;;SY)")));
+
+        var listed = quarantine.List();
+        Assert.Equal(idB, Assert.Single(listed).Id);
+        Assert.Equal(RestoreStatus.NotFound, quarantine.Restore(idA).Status);
+
+        var purged = quarantine.Empty(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { idA }, TestContext.Current.CancellationToken);
+        Assert.Equal(0, purged.RemovedEntries);
+        Assert.Equal(1, purged.RemainingEntries);
+        Assert.True(Directory.Exists(Path.Combine(quarantineDir, idB)));
+        Assert.Equal(idB, Assert.Single(quarantine.List()).Id);
+    }
+
+    [Fact]
+    public void Quarantine_purge_preserves_corrupted_or_mismatched_metadata_entry_past_orphan_grace()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        var (_, _, quarantine, _, _, quarantineDir) = BuildEnv(clock: clock);
+        var idA = Guid.NewGuid().ToString("N");
+        var idB = Guid.NewGuid().ToString("N");
+        var idC = Guid.NewGuid().ToString("N");
+        byte[] data = [10, 20, 30, 40];
+        var hash = Convert.ToHexStringLower(SHA256.HashData(data));
+
+        using (var leaseA = quarantine.BeginEntry(idA))
+        {
+            File.WriteAllBytes(leaseA.PayloadPath, data);
+            File.WriteAllText(Path.Combine(quarantineDir, idA, "meta.json"), "{ corrupted json");
+        }
+
+        using (var leaseB = quarantine.BeginEntry(idB))
+        {
+            File.WriteAllBytes(leaseB.PayloadPath, data);
+            File.WriteAllText(Path.Combine(quarantineDir, idB, "meta.json"), System.Text.Json.JsonSerializer.Serialize(new QuarantineEntry(
+                idA, Guid.NewGuid(), "windows.crashdumps", Path.Combine(Home, "b.dmp"), data.Length,
+                clock.Now.UtcDateTime.AddDays(-3), hash, clock.Now, clock.Now.AddDays(30), "D:(A;;FA;;;SY)")));
+        }
+
+        var emptyDir = Directory.CreateDirectory(Path.Combine(quarantineDir, idC)).FullName;
+        Directory.SetLastWriteTimeUtc(emptyDir, clock.Now.UtcDateTime.AddHours(-2));
+        Directory.SetLastWriteTimeUtc(Path.Combine(quarantineDir, idA), clock.Now.UtcDateTime.AddHours(-2));
+        Directory.SetLastWriteTimeUtc(Path.Combine(quarantineDir, idB), clock.Now.UtcDateTime.AddHours(-2));
+
+        clock.Now = clock.Now.AddHours(2);
+        var purged = quarantine.PurgeExpired();
+
+        Assert.Equal(0, purged.RemovedEntries);
+        Assert.True(Directory.Exists(emptyDir));
+        Assert.True(File.Exists(Path.Combine(quarantineDir, idA, "payload")));
+        Assert.True(File.Exists(Path.Combine(quarantineDir, idB, "payload")));
+    }
+
+    [Fact]
+    public void Journal_refuses_junction_directory_outside_scope()
+    {
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-joutside-");
+        try
+        {
+            var link = Path.Combine(_root.FullName, "j-link");
+            Mklink("/J", link, outside.FullName);
+            _junctions.Add(link);
+
+            var journal = new FileCleaner().CreateOperationJournal(link, FileCleaner.CreateScope(_root.FullName));
+            Assert.Throws<IOException>(() =>
+                journal.Begin(Guid.NewGuid(), Guid.NewGuid(), "plan-1", DateTimeOffset.UtcNow, 1, ["windows.temp"], 1000));
+            Assert.Throws<IOException>(() => journal.LoadAll());
+            Assert.Throws<IOException>(() => journal.Load(Guid.NewGuid()));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside.FullName));
+        }
+        finally
+        {
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Empty_preserves_metadata_and_recoverability_when_payload_or_metadata_is_locked()
+    {
+        var dump = Write(@"local\CrashDumps\app.dmp", Encoding.UTF8.GetBytes("must-remain-recoverable"));
+        var originalHash = Sha256Of(dump);
+        var rule = new ScanRule("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false, Action: CleanAction.Quarantine);
+        var snapshot = Scan(rule);
+        var (engine, _, quarantine, _, _, quarantineDir) = BuildEnv();
+        engine.Execute(Approve(snapshot, rule.Id), [rule], TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(quarantine.List());
+        var payloadPath = Path.Combine(quarantineDir, entry.Id, "payload");
+        var metaPath = Path.Combine(quarantineDir, entry.Id, "meta.json");
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entry.Id };
+
+        // Case A: payload locked without FILE_SHARE_DELETE.
+        using (new FileStream(payloadPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var r = quarantine.Empty(ids, TestContext.Current.CancellationToken);
+            Assert.Equal(0, r.RemovedEntries);
+            Assert.Equal(1, r.RemainingEntries);
+            Assert.True(File.Exists(payloadPath));
+            Assert.True(File.Exists(metaPath));
+            Assert.Equal(entry.Id, Assert.Single(quarantine.List()).Id);
+        }
+
+        // Case B: meta.json locked without FILE_SHARE_DELETE.
+        using (new FileStream(metaPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var r = quarantine.Empty(ids, TestContext.Current.CancellationToken);
+            Assert.Equal(0, r.RemovedEntries);
+            Assert.Equal(1, r.RemainingEntries);
+            Assert.True(File.Exists(payloadPath));
+            Assert.True(File.Exists(metaPath));
+        }
+
+        var restored = quarantine.Restore(entry.Id);
+        Assert.Equal(RestoreStatus.Restored, restored.Status);
+        Assert.Equal(originalHash, Sha256Of(dump));
+    }
+
+    [Fact]
+    public void Quarantine_refuses_locks_junction_outside_scope()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        var (_, _, quarantine, _, _, quarantineDir) = BuildEnv(clock: clock);
+        var id = Guid.NewGuid().ToString("N");
+        byte[] data = [1, 2, 3, 4];
+        var hash = Convert.ToHexStringLower(SHA256.HashData(data));
+        using (var lease = quarantine.BeginEntry(id))
+        {
+            File.WriteAllBytes(lease.PayloadPath, data);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id, Guid.NewGuid(), "windows.crashdumps", Path.Combine(Home, "x.dmp"), data.Length,
+                clock.Now.UtcDateTime.AddDays(-3), hash, clock.Now, clock.Now.AddDays(30), "D:(A;;FA;;;SY)"));
+        }
+
+        clock.Now = clock.Now.AddDays(31);
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-lockout-");
+        var locksDir = Path.Combine(quarantineDir, ".locks");
+        try
+        {
+            var externalLock = Path.Combine(outside.FullName, id + ".lock");
+            File.WriteAllText(externalLock, "keep-me");
+            if (Directory.Exists(locksDir))
+            {
+                Directory.Delete(locksDir, recursive: true);
+            }
+
+            Mklink("/J", locksDir, outside.FullName);
+            _junctions.Add(locksDir);
+
+            Assert.Throws<IOException>(() => quarantine.PurgeExpired());
+            Assert.Throws<IOException>(() => quarantine.Empty());
+            Assert.Throws<IOException>(() => quarantine.List());
+            Assert.Throws<IOException>(() => quarantine.BeginEntry(Guid.NewGuid().ToString("N")));
+
+            Assert.True(File.Exists(externalLock));
+            Assert.Equal("keep-me", File.ReadAllText(externalLock));
+            Assert.Single(Directory.EnumerateFileSystemEntries(outside.FullName));
+        }
+        finally
+        {
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Quarantine_lease_pins_entry_directory_against_rename_until_disposed()
+    {
+        var (_, _, quarantine, _, _, quarantineDir) = BuildEnv();
+        var id = Guid.NewGuid().ToString("N");
+        var entryDir = Path.Combine(quarantineDir, id);
+        var renamedDir = Path.Combine(quarantineDir, "renamed");
+
+        using var lease = quarantine.BeginEntry(id);
+        Assert.Throws<IOException>(() => Directory.Move(entryDir, renamedDir));
+
+        lease.AbortAndDispose();
+        Assert.False(Directory.Exists(entryDir));
+        Assert.False(Directory.Exists(renamedDir));
+    }
+
+    [Fact]
+    public void CommitMetadata_refuses_preplaced_link_at_meta_path()
+    {
+        var (_, _, quarantine, _, _, quarantineDir) = BuildEnv();
+        var id = Guid.NewGuid().ToString("N");
+        var victim = Path.Combine(_root.FullName, "outside-victim.txt");
+        File.WriteAllText(victim, "untouched");
+        var now = DateTimeOffset.UtcNow;
+
+        using var lease = quarantine.BeginEntry(id);
+        var metaPath = Path.Combine(quarantineDir, id, "meta.json");
+        Mklink("/H", metaPath, victim);
+
+        Assert.Throws<IOException>(() => quarantine.CommitMetadata(new QuarantineEntry(
+            id, Guid.NewGuid(), "windows.crashdumps", Path.Combine(Home, "x.dmp"), 4,
+            now.UtcDateTime.AddDays(-3), new string('a', 64), now, now.AddDays(30), "D:(A;;FA;;;SY)")));
+
+        Assert.Equal("untouched", File.ReadAllText(victim));
+    }
+
+    [Fact]
+    public void Quarantine_refuses_entry_directory_junction_outside_scope()
+    {
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-qentryout-");
+        try
+        {
+            var (_, _, quarantine, _, _, quarantineDir) = BuildEnv();
+            // Create the quarantine root directory first.
+            var dummyId = Guid.NewGuid().ToString("N");
+            using (var dummy = quarantine.BeginEntry(dummyId))
+            {
+                dummy.AbortAndDispose();
+            }
+
+            var id = Guid.NewGuid().ToString("N");
+            var restoredTarget = Path.Combine(Home, "CrashDumps", "evil.dmp");
+            byte[] data = [5, 6, 7, 8];
+            var hash = Convert.ToHexStringLower(SHA256.HashData(data));
+            var now = DateTimeOffset.UtcNow;
+            File.WriteAllBytes(Path.Combine(outside.FullName, "payload"), data);
+            File.WriteAllText(Path.Combine(outside.FullName, "meta.json"), System.Text.Json.JsonSerializer.Serialize(new QuarantineEntry(
+                id, Guid.NewGuid(), "windows.crashdumps", restoredTarget, data.Length,
+                now.UtcDateTime.AddDays(-3), hash, now, now.AddDays(30), "D:(A;;FA;;;SY)")));
+
+            var entryLink = Path.Combine(quarantineDir, id);
+            Mklink("/J", entryLink, outside.FullName);
+            _junctions.Add(entryLink);
+
+            Assert.Empty(quarantine.List());
+            Assert.Equal(RestoreStatus.ScopeBlocked, quarantine.Restore(id).Status);
+            Assert.False(File.Exists(restoredTarget));
+            Assert.True(File.Exists(Path.Combine(outside.FullName, "payload")));
+            Assert.True(File.Exists(Path.Combine(outside.FullName, "meta.json")));
+        }
+        finally
+        {
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PurgeExpired_skips_orphan_directory_containing_junction_outside_scope()
+    {
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-orphout-");
+        var subLink = "";
+        try
+        {
+            var secret = Path.Combine(outside.FullName, "secret.bin");
+            File.WriteAllBytes(secret, [1, 2, 3, 4, 5]);
+            var (_, _, quarantine, _, _, quarantineDir) = BuildEnv();
+            var dummyId = Guid.NewGuid().ToString("N");
+            using (var dummy = quarantine.BeginEntry(dummyId))
+            {
+                dummy.AbortAndDispose();
+            }
+
+            var orphanId = Guid.NewGuid().ToString("N");
+            var orphanDir = Directory.CreateDirectory(Path.Combine(quarantineDir, orphanId)).FullName;
+            subLink = Path.Combine(orphanDir, "sub");
+            Mklink("/J", subLink, outside.FullName);
+            _junctions.Add(subLink);
+            Directory.SetLastWriteTimeUtc(orphanDir, DateTime.UtcNow.AddHours(-2));
+
+            var purged = quarantine.PurgeExpired();
+            Assert.Equal(0, purged.RemovedEntries);
+            Assert.True(Directory.Exists(orphanDir));
+            Assert.True(File.Exists(secret));
+        }
+        finally
+        {
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Journal_streams_large_log_over_16mb_and_rejects_oversized_single_line()
+    {
+        var (_, journal, _, _, journalDir, _) = BuildEnv();
+        var opId = Guid.NewGuid();
+        var scanId = Guid.NewGuid();
+        Directory.CreateDirectory(journalDir);
+        var largePath = Path.Combine(journalDir, opId.ToString("N") + ".jsonl");
+        var now = DateTimeOffset.UtcNow;
+        var pad = new string('x', 500);
+        using (var sw = new StreamWriter(largePath, append: false, new UTF8Encoding(false)))
+        {
+            sw.WriteLine($"{{\"Type\":\"start\",\"OperationId\":\"{opId}\",\"ScanId\":\"{scanId}\",\"PlanId\":\"p1\",\"At\":\"{now:O}\",\"PlannedFiles\":30000,\"PlannedRules\":[\"windows.temp\"]}}");
+            for (var i = 0; i < 29000; i++)
+            {
+                sw.WriteLine($"{{\"Type\":\"result\",\"Sequence\":{i},\"RuleId\":\"windows.temp\",\"Path\":\"{pad}{i}\",\"RequestedAction\":\"Delete\",\"Outcome\":\"Deleted\",\"Reason\":\"None\",\"Bytes\":10,\"ReclaimedBytes\":10}}");
+            }
+
+            sw.WriteLine($"{{\"Type\":\"finish\",\"At\":\"{now:O}\",\"Cancelled\":false,\"ProcessedBytes\":290000,\"EstimatedReclaimedBytes\":290000}}");
+        }
+
+        Assert.True(new FileInfo(largePath).Length > 16 * 1024 * 1024);
+        var ops = journal.LoadAll(out var hasUnreadable);
+        Assert.False(hasUnreadable);
+        Assert.Equal(JournalStatus.Completed, Assert.Single(ops).Status);
+
+        var badId = Guid.NewGuid();
+        File.WriteAllText(Path.Combine(journalDir, badId.ToString("N") + ".jsonl"), new string('a', 70 * 1024) + "\n");
+        var ops2 = journal.LoadAll(out var hasUnreadable2);
+        Assert.True(hasUnreadable2);
+        Assert.Single(ops2);
+    }
+
+    [Fact]
+    public void Journal_refuses_to_overwrite_acl_of_existing_unowned_directory()
+    {
+        var (_, journal, _, _, journalDir, _) = BuildEnv();
+        Directory.CreateDirectory(journalDir);
+        var unrelated = Path.Combine(journalDir, "unrelated.txt");
+        File.WriteAllText(unrelated, "keep");
+        var beforeProtected = new DirectoryInfo(journalDir).GetAccessControl().AreAccessRulesProtected;
+
+        Assert.Throws<IOException>(() =>
+            journal.Begin(Guid.NewGuid(), Guid.NewGuid(), "plan-1", DateTimeOffset.UtcNow, 1, ["windows.temp"], 1000));
+
+        Assert.Equal("keep", File.ReadAllText(unrelated));
+        Assert.Equal(beforeProtected, new DirectoryInfo(journalDir).GetAccessControl().AreAccessRulesProtected);
     }
 
     private sealed class CallbackCleaner(IFileCleaner inner, Action afterMetadataCommitted) : IFileCleaner

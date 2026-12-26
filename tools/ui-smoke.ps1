@@ -160,11 +160,11 @@ function Complete-Operation($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"
     Invoke-Id 'Overlay_Close'
 }
-# A real scan can only be looked at: the dialog must offer nothing to approve.
-function Close-Preview($expected) {
+# Under --scan-root the dialog offers real confirmation strictly inside the throwaway folder; cancel to leave fixtures untouched.
+function Cancel-Confirm($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"
-    Assert-Gone 'Overlay_Confirm'
-    Invoke-Id 'Overlay_Close'
+    $null = Find-Id 'Overlay_Confirm'
+    Invoke-Id 'Overlay_Cancel'
 }
 
 try {
@@ -208,13 +208,13 @@ try {
     $null = Find-Id 'Work_Preview'
     if (Compare-Object $before (Get-Fixtures)) { throw 'the scan changed a file' }
     Invoke-Id 'Work_Preview'
-    Close-Preview '4 items, 8 MB'
+    Cancel-Confirm '4 items, 8 MB'
     Switch-Box 'Work_Item_dev.npm.cache'
     Invoke-Id 'Work_Preview'
-    Close-Preview '5 items, 10 MB'
+    Cancel-Confirm '5 items, 10 MB'
     'ok  scan and workbench flow'
 
-    # The five list pages: nothing runs before something is ticked and confirmed.
+    # The four sample list pages plus real empty history under --scan-root.
     Invoke-Id 'Nav_Boost'
     Assert-Disabled 'Boost_Apply'
     Switch-Box 'Row_chat'
@@ -235,8 +235,8 @@ try {
     Invoke-Id 'Leftovers_Apply'
     Complete-Operation 'Items: 2'
     Invoke-Id 'Nav_History'
-    Invoke-Id 'History_dumps_3'
-    Complete-Operation 'Items: 1'
+    $null = Find-Id 'History_QuarantineSummary'
+    $null = Find-Id 'History_EmptyText'
     'ok  speed up, startup, uninstall, leftovers and history'
 
     # Command center -> plans; balanced stays blocked while offline is required
@@ -249,7 +249,7 @@ try {
     Assert-Disabled 'Plans_ApproveBalanced'
     Switch-Box 'Plans_Offline'
     Invoke-Id 'Plans_ApproveBalanced'
-    Close-Preview '5 items, 10 MB'
+    Cancel-Confirm '5 items, 10 MB'
     'ok  plan comparison flow'
 
     # Someone using the PC can take the focus away at any moment: that leaves the checks
@@ -349,8 +349,8 @@ try {
     $null = Find-Id 'Report_Process'
     Assert-Gone 'Scan_Start'
     Invoke-Id 'Report_Process'
-    Assert-Gone 'Overlay_Confirm'
-    Invoke-Id 'Overlay_Close'
+    $null = Find-Id 'Overlay_Confirm'
+    Invoke-Id 'Overlay_Cancel'
     if (Compare-Object $before (Get-Fixtures)) { throw 'the scan changed a file' }
     'ok  scan result survives rebuilds'
     if ($app.HasExited) { throw 'app exited unexpectedly' }

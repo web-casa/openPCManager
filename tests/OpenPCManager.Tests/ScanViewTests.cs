@@ -4,6 +4,7 @@ using OpenPCManager.App;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Cli;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Windows;
 using Xunit;
@@ -546,5 +547,463 @@ public sealed class ScanViewTests : IDisposable
         Assert.False(real.ProcessCommand.CanExecute(null));
         real.Rows[0].IsChecked = true;
         Assert.True(real.ProcessCommand.CanExecute(null));
+    }
+
+    private static (MainViewModel Main, ScanSession Session, QuarantineStore Quarantine, OperationJournal Journal) NewRealMain(
+        DirectoryInfo temp, IReadOnlyList<ScanRule> rules)
+    {
+        var folder = FolderFor(temp.FullName);
+        var scope = FileCleaner.CreateScope(temp.FullName);
+        var cleaner = new FileCleaner();
+        var journal = cleaner.CreateOperationJournal(Path.Combine(temp.FullName, "journal"), scope);
+        var quarantine = cleaner.CreateQuarantineStore(Path.Combine(temp.FullName, "quarantine"), TimeProvider.System, scope);
+        var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System);
+        var session = new ScanSession((progress, cancel) =>
+            new Scanner(new FileReader(), folder, TimeProvider.System)
+                .Scan(rules, "tester", ScanRules.Version, cancel, progress));
+        var main = new MainViewModel(
+            HealthSnapshot.Sample, new AppSettings { Shell = ShellMode.Simple }, () => { }, Page.Cleanup,
+            new StubSecurityReader(), new StubSystemMeter(), session,
+            executeClean: (approval, progress, cancel) => engine.Execute(approval, rules, cancel, progress),
+            journal: journal, quarantine: quarantine);
+        return (main, session, quarantine, journal);
+    }
+
+    [Fact]
+    public async Task Real_clean_through_overlay_deletes_in_test_root_and_records_in_history()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5clean-");
+        try
+        {
+            var tempFile = Path.Combine(temp.FullName, @"local\Temp\old.tmp");
+            var dumpFile = Path.Combine(temp.FullName, @"local\CrashDumps\app.dmp");
+            WriteOld(temp.FullName, @"local\Temp\old.tmp", 2 << 20);
+            WriteOld(temp.FullName, @"local\CrashDumps\app.dmp", 1 << 20);
+            var rules = ScanRules.Default.Where(r => r.Id is "windows.temp" or "windows.crashdumps").ToArray();
+            var (main, session, quarantine, journal) = NewRealMain(temp, rules);
+            try
+            {
+                Assert.True(main.Overlay.CanExecuteReal);
+                await session.StartAsync();
+
+                main.Workbench.Rows.Single(r => r.Candidate.Id == "windows.crashdumps").IsSelected = true;
+                main.Workbench.PreviewCommand.Execute(null);
+
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm && main.Overlay.HasQuarantineWarning);
+                Assert.False(main.Overlay.IsPreview);
+
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+
+                Assert.True(main.Overlay.IsResult && main.Overlay.IsRealResult && !main.Overlay.IsCancelledResult);
+                Assert.False(File.Exists(tempFile));
+                Assert.False(File.Exists(dumpFile));
+                Assert.Single(quarantine.List());
+                Assert.Single(journal.LoadAll());
+                Assert.Single(main.History.Days);
+                Assert.Single(main.History.QuarantineItems);
+                Assert.True(main.History.CanEmptyQuarantine);
+                Assert.All(main.Overlay.Lines, l =>
+                {
+                    Assert.DoesNotContain("old.tmp", l.Name, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("app.dmp", l.Name, StringComparison.OrdinalIgnoreCase);
+                });
+            }
+            finally
+            {
+                main.Detach();
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Without_executor_real_scan_stays_preview_only_and_deletes_nothing()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5preview-");
+        try
+        {
+            var tempFile = Path.Combine(temp.FullName, @"local\Temp\old.tmp");
+            WriteOld(temp.FullName, @"local\Temp\old.tmp", 2 << 20);
+            var rules = ScanRules.Default.Where(r => r.Id == "windows.temp").ToArray();
+            var session = new ScanSession((progress, cancel) =>
+                new Scanner(new FileReader(), FolderFor(temp.FullName), TimeProvider.System)
+                    .Scan(rules, "tester", ScanRules.Version, cancel, progress));
+            var main = NewMain(session);
+            try
+            {
+                await session.StartAsync();
+                Assert.False(main.Overlay.CanExecuteReal);
+
+                main.Workbench.PreviewCommand.Execute(null);
+                Assert.True(main.Overlay.IsPreview && !main.Overlay.IsConfirm);
+
+                var plan = ScanPlans.Plan(session.Snapshot!, session.Chosen);
+                main.Overlay.RequestReal(plan, session.Snapshot!);
+                Assert.True(main.Overlay.IsPreview && !main.Overlay.IsConfirm);
+
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+                Assert.False(main.Overlay.IsResult);
+                Assert.True(File.Exists(tempFile));
+            }
+            finally
+            {
+                main.Detach();
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Quarantine_restore_and_empty_work_through_history_and_overlay()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5quar-");
+        try
+        {
+            var dumpA = Path.Combine(temp.FullName, @"local\CrashDumps\a.dmp");
+            var dumpB = Path.Combine(temp.FullName, @"local\CrashDumps\b.dmp");
+            WriteOld(temp.FullName, @"local\CrashDumps\a.dmp", 128 * 1024);
+            WriteOld(temp.FullName, @"local\CrashDumps\b.dmp", 256 * 1024);
+            var rules = ScanRules.Default.Where(r => r.Id == "windows.crashdumps").ToArray();
+            var (main, session, quarantine, _) = NewRealMain(temp, rules);
+            try
+            {
+                await session.StartAsync();
+                main.Workbench.Rows.Single(r => r.Candidate.Id == "windows.crashdumps").IsSelected = true;
+                main.Workbench.PreviewCommand.Execute(null);
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+                main.Overlay.CloseCommand.Execute(null);
+
+                Assert.False(File.Exists(dumpA));
+                Assert.False(File.Exists(dumpB));
+                Assert.Equal(2, main.History.QuarantineItems.Count);
+
+                var entries = quarantine.List();
+                var entryA = entries.Single(e => e.OriginalPath.EndsWith("a.dmp", StringComparison.OrdinalIgnoreCase));
+                var rowA = main.History.QuarantineItems.Single(r => r.Id == entryA.Id);
+                main.History.RestoreQuarantineCommand.Execute(rowA);
+
+                Assert.True(File.Exists(dumpA));
+                Assert.Equal(Loc.Get("History_RestoreOk"), main.History.ActionMessage);
+                Assert.Single(main.History.QuarantineItems);
+
+                main.History.EmptyQuarantineCommand.Execute(null);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm);
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+
+                Assert.True(main.Overlay.IsResult && main.Overlay.IsRealResult);
+                Assert.Empty(main.History.QuarantineItems);
+                Assert.Equal(0, quarantine.TotalBytes());
+                Assert.True(File.Exists(dumpA));
+                Assert.False(File.Exists(dumpB));
+            }
+            finally
+            {
+                main.Detach();
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Every_clean_reason_has_a_localized_string()
+    {
+        foreach (var name in Enum.GetNames<CleanReason>())
+        {
+            var value = Loc.Get("CleanReason_" + name);
+            Assert.False(string.IsNullOrWhiteSpace(value), $"Missing CleanReason_{name}");
+            Assert.NotEqual("CleanReason_" + name, value);
+        }
+    }
+
+    private static string SeedQuarantineEntry(QuarantineStore quarantine, string originalPath, byte[] payload)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var now = DateTimeOffset.UtcNow;
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(payload));
+        using (var lease = quarantine.BeginEntry(id))
+        {
+            File.WriteAllBytes(lease.PayloadPath, payload);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id, Guid.NewGuid(), "windows.crashdumps", originalPath, payload.Length,
+                now.UtcDateTime.AddDays(-3), hash, now, now.AddDays(30), "D:(A;;FA;;;SY)"));
+        }
+
+        return id;
+    }
+
+    [Fact]
+    public async Task Empty_quarantine_only_removes_confirmed_ids_and_keeps_newly_added_items()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5emptyids-");
+        try
+        {
+            var rules = ScanRules.Default.Where(r => r.Id == "windows.crashdumps").ToArray();
+            var (main, _, quarantine, _) = NewRealMain(temp, rules);
+            try
+            {
+                var idA = SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\a.dmp"), new byte[1024]);
+                main.History.Load();
+                Assert.Single(main.History.QuarantineItems);
+
+                main.History.EmptyQuarantineCommand.Execute(null);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm);
+
+                // Simulate another instance quarantining b.dmp after the confirm dialog opened.
+                var idB = SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\b.dmp"), new byte[2048]);
+
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+
+                Assert.True(main.Overlay.IsResult && main.Overlay.IsRealResult && !main.Overlay.IsFailedResult);
+                var remaining = quarantine.List();
+                Assert.DoesNotContain(remaining, e => e.Id == idA);
+                Assert.Contains(remaining, e => e.Id == idB);
+                Assert.Equal(idB, Assert.Single(main.History.QuarantineItems).Id);
+            }
+            finally
+            {
+                main.Detach();
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Empty_quarantine_honors_cancellation_token()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5emptycancel-");
+        try
+        {
+            var rules = ScanRules.Default.Where(r => r.Id == "windows.crashdumps").ToArray();
+            var (main, _, quarantine, _) = NewRealMain(temp, rules);
+            try
+            {
+                var idA = SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\a.dmp"), new byte[512]);
+                var idB = SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\b.dmp"), new byte[1024]);
+                var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { idA, idB };
+
+                var result = quarantine.Empty(ids, new CancellationToken(canceled: true));
+
+                Assert.True(result.Cancelled);
+                Assert.Equal(0, result.RemovedEntries);
+                Assert.Equal(2, result.RemainingEntries);
+                Assert.Equal(2, quarantine.List().Count);
+            }
+            finally
+            {
+                main.Detach();
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Clean_and_empty_io_exceptions_show_failed_result_without_crashing()
+    {
+        var session = await Scanned();
+        var plan = ScanPlans.Plan(session.Snapshot!, session.Chosen);
+        var notified = 0;
+
+        var cleanOverlay = new OverlayViewModel(
+            (_, _, _) => throw new IOException("disk full"),
+            () => notified++);
+        cleanOverlay.RequestReal(plan, session.Snapshot!);
+        await cleanOverlay.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.True(cleanOverlay.IsOpen && cleanOverlay.IsResult && cleanOverlay.IsFailedResult && !cleanOverlay.IsRunning);
+        Assert.Equal(Loc.Get("Clean_IoFailed"), cleanOverlay.Warning);
+        Assert.Equal(Loc.Get("Clean_FailedTitle"), cleanOverlay.ResultHeading);
+        Assert.Equal(1, notified);
+
+        var emptyOverlay = new OverlayViewModel(onRealCleanFinished: () => notified++);
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Guid.NewGuid().ToString("N") };
+        emptyOverlay.RequestEmptyQuarantine(ids, 1024, (_, _) => throw new UnauthorizedAccessException("denied"));
+        await emptyOverlay.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.True(emptyOverlay.IsOpen && emptyOverlay.IsResult && emptyOverlay.IsFailedResult && !emptyOverlay.IsRunning);
+        Assert.Equal(Loc.Get("History_EmptyFailed"), emptyOverlay.Warning);
+        Assert.Equal(Loc.Get("Clean_FailedTitle"), emptyOverlay.ResultHeading);
+        Assert.Equal(2, notified);
+    }
+
+    [Fact]
+    public void History_read_error_does_not_claim_empty()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5histfail-");
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-b5histout-");
+        var link = Path.Combine(temp.FullName, "quarantine");
+        try
+        {
+            var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+            foreach (var argument in new[] { "/c", "mklink", "/J", link, outside.FullName })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using (var process = Process.Start(start)!)
+            {
+                process.WaitForExit();
+                Assert.Equal(0, process.ExitCode);
+            }
+
+            var scope = FileCleaner.CreateScope(temp.FullName);
+            var cleaner = new FileCleaner();
+            var quarantine = cleaner.CreateQuarantineStore(link, TimeProvider.System, scope);
+            var journal = cleaner.CreateOperationJournal(Path.Combine(temp.FullName, "journal"), scope);
+            var history = new HistoryViewModel(new OverlayViewModel(), journal, quarantine);
+
+            Assert.True(history.QuarantineLoadFailed);
+            Assert.False(history.IsEmpty);
+            Assert.Equal(Loc.Get("History_QuarantineLoadFailed"), history.QuarantineSummary);
+            Assert.False(history.CanEmptyQuarantine);
+        }
+        finally
+        {
+            if (Directory.Exists(link))
+            {
+                Directory.Delete(link);
+            }
+
+            temp.Delete(recursive: true);
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void History_restore_handles_locks_io_error_without_crashing()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5restfail-");
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-b5restout-");
+        var locksDir = Path.Combine(temp.FullName, "quarantine", ".locks");
+        try
+        {
+            var scope = FileCleaner.CreateScope(temp.FullName);
+            var cleaner = new FileCleaner();
+            var quarantine = cleaner.CreateQuarantineStore(Path.Combine(temp.FullName, "quarantine"), TimeProvider.System, scope);
+            var journal = cleaner.CreateOperationJournal(Path.Combine(temp.FullName, "journal"), scope);
+            SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\a.dmp"), [1, 2, 3, 4]);
+
+            var history = new HistoryViewModel(new OverlayViewModel(), journal, quarantine);
+            var row = Assert.Single(history.QuarantineItems);
+            Assert.False(history.QuarantineLoadFailed);
+
+            if (Directory.Exists(locksDir))
+            {
+                Directory.Delete(locksDir, recursive: true);
+            }
+
+            var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+            foreach (var argument in new[] { "/c", "mklink", "/J", locksDir, outside.FullName })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using (var process = Process.Start(start)!)
+            {
+                process.WaitForExit();
+                Assert.Equal(0, process.ExitCode);
+            }
+
+            history.RestoreQuarantineCommand.Execute(row);
+
+            Assert.Equal(Loc.Get("History_RestoreFailed"), history.ActionMessage);
+            Assert.True(history.QuarantineLoadFailed);
+        }
+        finally
+        {
+            if (Directory.Exists(locksDir))
+            {
+                Directory.Delete(locksDir);
+            }
+
+            temp.Delete(recursive: true);
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Journal_LoadAll_reports_unreadable_file_and_history_shows_error()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5jread-");
+        try
+        {
+            var scope = FileCleaner.CreateScope(temp.FullName);
+            var journalDir = Path.Combine(temp.FullName, "journal");
+            var journal = new FileCleaner().CreateOperationJournal(journalDir, scope);
+            var opId = Guid.NewGuid();
+            using (var writer = journal.Begin(opId, Guid.NewGuid(), "plan-1", DateTimeOffset.UtcNow, 1, ["windows.temp"], 1000))
+            {
+                writer.RecordFinish(DateTimeOffset.UtcNow, false, 0, 0, 1000);
+            }
+
+            var path = Path.Combine(journalDir, opId.ToString("N") + ".jsonl");
+            using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+            var ops = journal.LoadAll(out var hasUnreadable);
+            Assert.Empty(ops);
+            Assert.True(hasUnreadable);
+
+            var history = new HistoryViewModel(new OverlayViewModel(), journal, null);
+            Assert.True(history.HistoryLoadFailed);
+            Assert.False(history.IsEmpty);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Corrupt_quarantine_metadata_and_journal_start_report_unreadable_in_history()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-b5corrupt-");
+        try
+        {
+            var scope = FileCleaner.CreateScope(temp.FullName);
+            var cleaner = new FileCleaner();
+            var quarantineDir = Path.Combine(temp.FullName, "quarantine");
+            var journalDir = Path.Combine(temp.FullName, "journal");
+            var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
+            var journal = cleaner.CreateOperationJournal(journalDir, scope);
+
+            var qId = Guid.NewGuid().ToString("N");
+            using (var lease = quarantine.BeginEntry(qId))
+            {
+                File.WriteAllBytes(lease.PayloadPath, [1, 2, 3, 4]);
+                File.WriteAllText(Path.Combine(quarantineDir, qId, "meta.json"), "{ bad json");
+            }
+
+            Assert.Empty(quarantine.List(out var qUnreadable));
+            Assert.True(qUnreadable);
+
+            Directory.CreateDirectory(journalDir);
+            File.WriteAllText(Path.Combine(journalDir, Guid.NewGuid().ToString("N") + ".jsonl"), "{\"Type\":\"finish\"}\n");
+            Assert.Empty(journal.LoadAll(out var jUnreadable));
+            Assert.True(jUnreadable);
+
+            var history = new HistoryViewModel(new OverlayViewModel(), journal, quarantine);
+            Assert.True(history.HistoryLoadFailed);
+            Assert.True(history.QuarantineLoadFailed);
+            Assert.False(history.IsEmpty);
+            Assert.Equal(Loc.Get("History_QuarantineLoadFailed"), history.QuarantineSummary);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
     }
 }

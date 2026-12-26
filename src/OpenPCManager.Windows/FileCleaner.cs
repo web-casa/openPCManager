@@ -30,7 +30,7 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         var root = Path.GetPathRoot(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (string.IsNullOrEmpty(full) || string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
         {
-            throw new IOException("A drive root cannot be used as a quarantine directory.");
+            throw new IOException("A drive root cannot be used as a protected directory.");
         }
 
         var currentUser = WindowsIdentity.GetCurrent().User
@@ -38,19 +38,19 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         var sddl = $"D:P(A;OICI;FA;;;{currentUser.Value})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
         if (!NativeFiles.TryParseDacl(sddl, out var sd, out var pDacl, out _))
         {
-            throw new IOException("Could not construct protected ACL for quarantine directory.");
+            throw new IOException("Could not construct protected ACL for protected directory.");
         }
 
         var pinned = new List<SafeFileHandle>();
         try
         {
-            // Keep every directory segment from below the drive root through the quarantine directory
+            // Keep every directory segment from below the drive root through the protected directory
             // pinned without FILE_SHARE_DELETE so no ancestor or target can be swapped while securing it.
             if (!EnsureParentChain(full, pinned, out var parentStatus))
             {
                 throw new IOException(parentStatus == RestoreStatus.TargetIsLink
-                    ? "Quarantine directory cannot be or sit beneath a link."
-                    : "Could not create or open quarantine directory.");
+                    ? "Protected directory cannot be or sit beneath a link."
+                    : "Could not create or open protected directory.");
             }
 
             var extended = NativeFiles.Extended(full);
@@ -64,12 +64,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 IntPtr.Zero);
             if (dirHandle.IsInvalid)
             {
-                throw new IOException($"Could not open quarantine directory to apply ACL (Win32 error {Marshal.GetLastWin32Error()}).");
+                throw new IOException($"Could not open protected directory to apply ACL (Win32 error {Marshal.GetLastWin32Error()}).");
             }
 
             if (!IsDirectoryWithoutLink(dirHandle, extended))
             {
-                throw new IOException("Quarantine directory cannot be or sit beneath a link.");
+                throw new IOException("Protected directory cannot be or sit beneath a link.");
             }
 
             var setErr = NativeFiles.SetSecurityInfo(
@@ -79,13 +79,13 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 IntPtr.Zero, IntPtr.Zero, pDacl, IntPtr.Zero);
             if (setErr != 0)
             {
-                throw new IOException($"Could not apply protected ACL to quarantine directory (Win32 error {setErr}).");
+                throw new IOException($"Could not apply protected ACL to protected directory (Win32 error {setErr}).");
             }
 
             var actualSddl = NativeFiles.ReadDaclSddl(dirHandle);
             if (actualSddl is null || !actualSddl.StartsWith("D:P", StringComparison.Ordinal))
             {
-                throw new IOException("Could not verify protected ACL on quarantine directory.");
+                throw new IOException("Could not verify protected ACL on protected directory.");
             }
         }
         finally
@@ -101,6 +101,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     public QuarantineStore CreateQuarantineStore(string folder, TimeProvider clock, CleanScope? scope = null) =>
         new(folder, clock, this, RestrictDirectoryToCurrentUser, scope);
+
+    public OperationJournal CreateOperationJournal(string folder, CleanScope? scope = null) =>
+        new(folder, this, RestrictDirectoryToCurrentUser, scope);
 
     public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
     {
@@ -209,6 +212,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 null, actualLinks, actualBytes);
         }
 
+        if (!NativeFiles.IsAt(payloadHandle, extendedPayload))
+        {
+            DeleteByHandle(payloadHandle);
+            return new(CleanOutcome.Failed, CleanReason.QuarantineFailed, null, actualLinks, actualBytes);
+        }
+
         string sha256;
         using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
@@ -307,12 +316,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         string sourcePayloadPath, string destinationPath, string expectedSha256,
         DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope)
     {
-        if (!Path.IsPathFullyQualified(destinationPath))
+        if (!Path.IsPathFullyQualified(sourcePayloadPath) || !Path.IsPathFullyQualified(destinationPath))
         {
             return new(RestoreStatus.Failed);
         }
 
-        if (scope is not null && !scope.Contains(destinationPath))
+        if (scope is not null && (!scope.Contains(sourcePayloadPath) || !scope.Contains(destinationPath)))
         {
             return new(RestoreStatus.ScopeBlocked);
         }
@@ -327,6 +336,41 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
             || !NativeFiles.TryParseDacl(originalDaclSddl, out var sd, out var pDacl, out var isProtected))
         {
             return new(RestoreStatus.Failed);
+        }
+
+        var extendedSource = NativeFiles.Extended(sourcePayloadPath);
+        using var sourceHandle = NativeFiles.CreateFileW(
+            extendedSource,
+            NativeFiles.FileReadData | NativeFiles.FileReadAttributes,
+            FileShare.Read,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (sourceHandle.IsInvalid)
+        {
+            NativeFiles.LocalFree(sd);
+            return new(RestoreStatus.Failed);
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(sourceHandle, out var sourceInfo)
+            || ((FileAttributes)sourceInfo.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)sourceInfo.Attributes).HasFlag(FileAttributes.Directory)
+            || ((FileAttributes)sourceInfo.Attributes & NativeFiles.CloudOnly) != 0
+            || !NativeFiles.IsAt(sourceHandle, extendedSource))
+        {
+            NativeFiles.LocalFree(sd);
+            return new(RestoreStatus.TargetIsLink);
+        }
+
+        if (scope is not null)
+        {
+            var srcFinal = NativeFiles.FinalPath(sourceHandle);
+            if (srcFinal is null || !scope.Contains(srcFinal))
+            {
+                NativeFiles.LocalFree(sd);
+                return new(RestoreStatus.ScopeBlocked);
+            }
         }
 
         var extendedTarget = NativeFiles.Extended(destinationPath);
@@ -395,12 +439,22 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
             string actualHash;
             try
             {
-                using var source = File.OpenRead(sourcePayloadPath);
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 var buffer = new byte[CopyBufferBytes];
-                int read;
-                while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+                while (true)
                 {
+                    if (!NativeFiles.ReadFile(sourceHandle, buffer, (uint)buffer.Length, out var bytesRead, IntPtr.Zero))
+                    {
+                        DeleteByHandle(targetHandle);
+                        return new(RestoreStatus.Failed);
+                    }
+
+                    if (bytesRead == 0)
+                    {
+                        break;
+                    }
+
+                    var read = (int)bytesRead;
                     var offset = 0;
                     while (offset < read)
                     {
@@ -450,6 +504,749 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
             NativeFiles.LocalFree(sd);
         }
+    }
+
+    public IDisposable? PinVerifiedDirectory(string directoryPath, CleanScope? scope, out bool notFound, bool forDelete = false)
+    {
+        notFound = false;
+        if (string.IsNullOrWhiteSpace(directoryPath) || !Path.IsPathFullyQualified(directoryPath))
+        {
+            return null;
+        }
+
+        var full = Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var root = Path.GetPathRoot(full);
+        if (string.IsNullOrEmpty(root))
+        {
+            return null;
+        }
+
+        var relative = full[root.Length..].Trim(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var segments = relative.Length == 0 ? [] : relative.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+        {
+            return null;
+        }
+
+        var pinned = new List<SafeFileHandle>();
+        var current = root;
+        for (var i = 0; i <= segments.Length; i++)
+        {
+            if (i > 0)
+            {
+                current = Path.Join(current, segments[i - 1]);
+            }
+
+            var extended = NativeFiles.Extended(current);
+            var share = i == 0
+                ? FileShare.Read | FileShare.Write | FileShare.Delete
+                : FileShare.Read | FileShare.Write;
+            var desiredAccess = forDelete && i == segments.Length
+                ? NativeFiles.DeleteAccess | NativeFiles.FileReadData | NativeFiles.FileReadAttributes
+                : NativeFiles.FileReadData | NativeFiles.FileReadAttributes;
+            var handle = NativeFiles.CreateFileW(
+                extended,
+                desiredAccess,
+                share,
+                IntPtr.Zero,
+                NativeFiles.OpenExisting,
+                NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                IntPtr.Zero);
+            if (handle.IsInvalid && i < segments.Length && Marshal.GetLastWin32Error() == 5)
+            {
+                handle.Dispose();
+                // Ancestors outside the target may grant traverse without list permission.
+                handle = NativeFiles.CreateFileW(
+                    extended,
+                    NativeFiles.FileReadAttributes,
+                    share,
+                    IntPtr.Zero,
+                    NativeFiles.OpenExisting,
+                    NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                    IntPtr.Zero);
+            }
+            if (handle.IsInvalid)
+            {
+                var err = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                DisposeAll(pinned);
+                if (err is 2 or 3 && (scope is null || scope.Contains(full)))
+                {
+                    notFound = true;
+                }
+
+                return null;
+            }
+
+            if (!IsDirectoryWithoutLink(handle, extended))
+            {
+                handle.Dispose();
+                DisposeAll(pinned);
+                return null;
+            }
+
+            if (i == 0)
+            {
+                handle.Dispose();
+            }
+            else
+            {
+                pinned.Add(handle);
+            }
+        }
+
+        var finalPath = NativeFiles.FinalPath(pinned[^1]);
+        if (finalPath is null || (scope is not null && !scope.Contains(finalPath)))
+        {
+            DisposeAll(pinned);
+            return null;
+        }
+
+        return new PinnedHandles(pinned);
+    }
+
+    public bool DeleteVerifiedEntryDirectory(string entryDirectoryPath, CleanScope? scope, IDisposable? pinnedEntry = null)
+    {
+        if (string.IsNullOrWhiteSpace(entryDirectoryPath) || !Path.IsPathFullyQualified(entryDirectoryPath))
+        {
+            return false;
+        }
+
+        var full = Path.GetFullPath(entryDirectoryPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (pinnedEntry is PinnedHandles existingPin)
+        {
+            // Reuse the caller's already-pinned DeleteAccess leaf handle: zero close/reopen window.
+            return DeleteVerifiedDirectoryHandle(full, existingPin.LeafHandle, scope);
+        }
+
+        var parent = Path.GetDirectoryName(full);
+        if (string.IsNullOrEmpty(parent))
+        {
+            return false;
+        }
+
+        using var parentPin = PinVerifiedDirectory(parent, scope, out _);
+        return parentPin is not null && DeleteVerifiedDirectoryCore(full, scope);
+    }
+
+    private static bool DeleteVerifiedDirectoryCore(string dirPath, CleanScope? scope)
+    {
+        var extended = NativeFiles.Extended(dirPath);
+        using var dirHandle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes,
+            FileShare.Read | FileShare.Write,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+            IntPtr.Zero);
+        if (dirHandle.IsInvalid)
+        {
+            return Marshal.GetLastWin32Error() is 2 or 3;
+        }
+
+        return DeleteVerifiedDirectoryHandle(dirPath, dirHandle, scope);
+    }
+
+    private static bool DeleteVerifiedDirectoryHandle(string dirPath, SafeFileHandle dirHandle, CleanScope? scope)
+    {
+        var extended = NativeFiles.Extended(dirPath);
+        if (!IsDirectoryWithoutLink(dirHandle, extended))
+        {
+            return false;
+        }
+
+        if (scope is not null)
+        {
+            var finalPath = NativeFiles.FinalPath(dirHandle);
+            if (finalPath is null || !scope.Contains(finalPath))
+            {
+                return false;
+            }
+        }
+
+        List<string> children;
+        try
+        {
+            children = Directory.EnumerateFileSystemEntries(extended, "*", new EnumerationOptions { AttributesToSkip = 0 }).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        // Delete extra children first, then pre-open and verify both payload and meta.json before
+        // removing payload FIRST and meta.json LAST so a locked/unsafe file never hides a live payload.
+        var extras = new List<string>();
+        string? payloadPath = null;
+        string? metaPath = null;
+        foreach (var childExtended in children)
+        {
+            var name = Path.GetFileName(childExtended);
+            if (name.Equals("payload", StringComparison.OrdinalIgnoreCase))
+            {
+                payloadPath = childExtended;
+            }
+            else if (name.Equals("meta.json", StringComparison.OrdinalIgnoreCase))
+            {
+                metaPath = childExtended;
+            }
+            else
+            {
+                extras.Add(childExtended);
+            }
+        }
+
+        foreach (var childExtended in extras)
+        {
+            bool isDirectory;
+            using (var probe = NativeFiles.CreateFileW(
+                       childExtended,
+                       NativeFiles.FileReadAttributes,
+                       FileShare.Read | FileShare.Write,
+                       IntPtr.Zero,
+                       NativeFiles.OpenExisting,
+                       NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                       IntPtr.Zero))
+            {
+                if (probe.IsInvalid)
+                {
+                    if (Marshal.GetLastWin32Error() is 2 or 3)
+                    {
+                        continue;
+                    }
+
+                    return false;
+                }
+
+                if (!NativeFiles.GetFileInformationByHandle(probe, out var info))
+                {
+                    return false;
+                }
+
+                var attrs = (FileAttributes)info.Attributes;
+                if (attrs.HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return false;
+                }
+
+                isDirectory = attrs.HasFlag(FileAttributes.Directory);
+            }
+
+            if (isDirectory)
+            {
+                if (!DeleteVerifiedDirectoryCore(childExtended, scope))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                if (!TryOpenVerifiedFileForDelete(childExtended, scope, out var fileHandle))
+                {
+                    return false;
+                }
+
+                if (fileHandle is not null)
+                {
+                    using (fileHandle)
+                    {
+                        if (DeleteByHandle(fileHandle).Outcome != CleanOutcome.Deleted)
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        SafeFileHandle? payloadHandle = null;
+        SafeFileHandle? metaHandle = null;
+        try
+        {
+            if (payloadPath is not null && !TryOpenVerifiedFileForDelete(payloadPath, scope, out payloadHandle))
+            {
+                return false;
+            }
+
+            if (metaPath is not null && !TryOpenVerifiedFileForDelete(metaPath, scope, out metaHandle))
+            {
+                return false;
+            }
+
+            if (payloadHandle is not null)
+            {
+                if (DeleteByHandle(payloadHandle).Outcome != CleanOutcome.Deleted)
+                {
+                    return false;
+                }
+
+                payloadHandle.Dispose();
+                payloadHandle = null;
+            }
+
+            if (metaHandle is not null)
+            {
+                if (DeleteByHandle(metaHandle).Outcome != CleanOutcome.Deleted)
+                {
+                    return false;
+                }
+
+                metaHandle.Dispose();
+                metaHandle = null;
+            }
+        }
+        finally
+        {
+            payloadHandle?.Dispose();
+            metaHandle?.Dispose();
+        }
+
+        return DeleteByHandle(dirHandle).Outcome == CleanOutcome.Deleted;
+    }
+
+    private static bool TryOpenVerifiedFileForDelete(string childExtended, CleanScope? scope, out SafeFileHandle? handle)
+    {
+        handle = null;
+        var candidate = NativeFiles.CreateFileW(
+            childExtended,
+            NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes,
+            FileShare.Read,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (candidate.IsInvalid)
+        {
+            var err = Marshal.GetLastWin32Error();
+            candidate.Dispose();
+            return err is 2 or 3;
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(candidate, out var fileInfo)
+            || ((FileAttributes)fileInfo.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)fileInfo.Attributes).HasFlag(FileAttributes.Directory)
+            || !NativeFiles.IsAt(candidate, childExtended))
+        {
+            candidate.Dispose();
+            return false;
+        }
+
+        if (scope is not null)
+        {
+            var childFinal = NativeFiles.FinalPath(candidate);
+            if (childFinal is null || !scope.Contains(childFinal))
+            {
+                candidate.Dispose();
+                return false;
+            }
+        }
+
+        handle = candidate;
+        return true;
+    }
+
+    public IDisposable? TryAcquireVerifiedLock(string locksDirectory, string lockFileName, CleanScope? scope, bool createLocksDir)
+    {
+        if (createLocksDir)
+        {
+            if (scope is not null && !scope.Contains(locksDirectory))
+            {
+                throw new IOException("Locks directory is outside the allowed scope.");
+            }
+
+            RestrictDirectoryToCurrentUser(locksDirectory);
+        }
+
+        var locksPin = PinVerifiedDirectory(locksDirectory, scope, out var missing);
+        if (locksPin is null)
+        {
+            if (missing && !createLocksDir)
+            {
+                return null;
+            }
+
+            throw new IOException("Locks directory is unsafe or outside the allowed scope.");
+        }
+
+        var extendedLock = NativeFiles.Extended(Path.Combine(locksDirectory, lockFileName));
+        // Never use DeleteOnClose: verify the handle first and delete by handle only in VerifiedLock.Dispose().
+        var lockHandle = NativeFiles.CreateFileW(
+            extendedLock,
+            NativeFiles.FileReadAttributes | NativeFiles.GenericWrite | NativeFiles.DeleteAccess,
+            FileShare.None,
+            IntPtr.Zero,
+            NativeFiles.OpenAlways,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (lockHandle.IsInvalid)
+        {
+            var err = Marshal.GetLastWin32Error();
+            lockHandle.Dispose();
+            locksPin.Dispose();
+            if (err is 32 or 33)
+            {
+                return null;
+            }
+
+            throw new IOException($"Could not acquire lock (Win32 error {err}).");
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(lockHandle, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.Directory)
+            || !NativeFiles.IsAt(lockHandle, extendedLock)
+            || (scope is not null && (NativeFiles.FinalPath(lockHandle) is not { } finalPath || !scope.Contains(finalPath))))
+        {
+            lockHandle.Dispose();
+            locksPin.Dispose();
+            throw new IOException("Lock file is unsafe or outside the allowed scope.");
+        }
+
+        return new VerifiedLock(locksPin, lockHandle);
+    }
+
+    public bool IsVerifiedLockHeld(string locksDirectory, string lockFileName, CleanScope? scope)
+    {
+        using var locksPin = PinVerifiedDirectory(locksDirectory, scope, out var missing);
+        if (locksPin is null)
+        {
+            if (missing)
+            {
+                return false;
+            }
+
+            throw new IOException("Locks directory is unsafe or outside the allowed scope.");
+        }
+
+        var extendedLock = NativeFiles.Extended(Path.Combine(locksDirectory, lockFileName));
+        using var probe = NativeFiles.CreateFileW(
+            extendedLock,
+            NativeFiles.FileReadAttributes | NativeFiles.GenericWrite,
+            FileShare.None,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (probe.IsInvalid)
+        {
+            var err = Marshal.GetLastWin32Error();
+            if (err is 2 or 3)
+            {
+                return false;
+            }
+
+            if (err is 32 or 33)
+            {
+                return true;
+            }
+
+            throw new IOException($"Could not inspect lock (Win32 error {err}).");
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(probe, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.Directory)
+            || !NativeFiles.IsAt(probe, extendedLock)
+            || (scope is not null && (NativeFiles.FinalPath(probe) is not { } finalPath || !scope.Contains(finalPath))))
+        {
+            throw new IOException("Lock file is unsafe or outside the allowed scope.");
+        }
+
+        return false;
+    }
+
+    private sealed class VerifiedLock(IDisposable locksPin, SafeFileHandle lockHandle) : IDisposable
+    {
+        private int _disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                DeleteByHandle(lockHandle);
+            }
+            finally
+            {
+                lockHandle.Dispose();
+                locksPin.Dispose();
+            }
+        }
+    }
+
+    public void WriteVerifiedNewFile(string path, byte[] content, CleanScope? scope)
+    {
+        if (!Path.IsPathFullyQualified(path) || (scope is not null && !scope.Contains(path)))
+        {
+            throw new IOException("Target file is outside the allowed scope.");
+        }
+
+        var extended = NativeFiles.Extended(path);
+        using var handle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.GenericWrite | NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes,
+            FileShare.None,
+            IntPtr.Zero,
+            NativeFiles.CreateNew,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            var err = Marshal.GetLastWin32Error();
+            throw new IOException($"Could not create verified file (Win32 error {err}).",
+                NativeFiles.IsDiskFullError(err) ? unchecked((int)0x80070070) : 0);
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(handle, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.Directory)
+            || info.Links != 1
+            || !NativeFiles.IsAt(handle, extended)
+            || (scope is not null && (NativeFiles.FinalPath(handle) is not { } finalPath || !scope.Contains(finalPath))))
+        {
+            DeleteByHandle(handle);
+            throw new IOException("Created file failed safety verification.");
+        }
+
+        var offset = 0;
+        while (offset < content.Length)
+        {
+            var chunk = offset == 0 ? content : content.AsSpan(offset).ToArray();
+            if (!NativeFiles.WriteFile(handle, chunk, (uint)chunk.Length, out var written, IntPtr.Zero) || written == 0)
+            {
+                var err = Marshal.GetLastWin32Error();
+                DeleteByHandle(handle);
+                throw new IOException($"Could not write verified file (Win32 error {err}).",
+                    NativeFiles.IsDiskFullError(err) ? unchecked((int)0x80070070) : 0);
+            }
+
+            offset += (int)written;
+        }
+
+        if (!NativeFiles.FlushFileBuffers(handle))
+        {
+            var err = Marshal.GetLastWin32Error();
+            DeleteByHandle(handle);
+            throw new IOException($"Could not flush verified file (Win32 error {err}).",
+                NativeFiles.IsDiskFullError(err) ? unchecked((int)0x80070070) : 0);
+        }
+    }
+
+    public Stream? OpenVerifiedReadStream(string path, CleanScope? scope)
+    {
+        if (!Path.IsPathFullyQualified(path) || (scope is not null && !scope.Contains(path)))
+        {
+            return null;
+        }
+
+        var extended = NativeFiles.Extended(path);
+        var handle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.FileReadData | NativeFiles.FileReadAttributes,
+            FileShare.Read,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            handle.Dispose();
+            return null;
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(handle, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.Directory)
+            || ((FileAttributes)info.Attributes & NativeFiles.CloudOnly) != 0
+            || !NativeFiles.IsAt(handle, extended)
+            || (scope is not null && (NativeFiles.FinalPath(handle) is not { } finalPath || !scope.Contains(finalPath))))
+        {
+            handle.Dispose();
+            return null;
+        }
+
+        return new FileStream(handle, FileAccess.Read);
+    }
+
+    public long? MeasureVerifiedDirectoryBytes(string directoryPath, CleanScope? scope)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath) || !Path.IsPathFullyQualified(directoryPath))
+        {
+            return null;
+        }
+
+        const int maxDepth = 32;
+        long total = 0;
+        var stack = new Stack<(string Path, int Depth)>();
+        stack.Push((Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), 0));
+        while (stack.TryPop(out var current))
+        {
+            if (current.Depth > maxDepth)
+            {
+                return null;
+            }
+
+            var extended = NativeFiles.Extended(current.Path);
+            // Share Delete on the root probe only so it coexists with a caller's pinned DeleteAccess handle
+            // (which already excludes external renamers/deleters).
+            var share = current.Depth == 0
+                ? FileShare.Read | FileShare.Write | FileShare.Delete
+                : FileShare.Read | FileShare.Write;
+            using var dirHandle = NativeFiles.CreateFileW(
+                extended,
+                NativeFiles.FileReadData | NativeFiles.FileReadAttributes,
+                share,
+                IntPtr.Zero,
+                NativeFiles.OpenExisting,
+                NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                IntPtr.Zero);
+            if (dirHandle.IsInvalid || !IsDirectoryWithoutLink(dirHandle, extended))
+            {
+                return null;
+            }
+
+            if (scope is not null)
+            {
+                var dirFinal = NativeFiles.FinalPath(dirHandle);
+                if (dirFinal is null || !scope.Contains(dirFinal))
+                {
+                    return null;
+                }
+            }
+
+            List<string> children;
+            try
+            {
+                children = Directory.EnumerateFileSystemEntries(extended, "*", new EnumerationOptions { AttributesToSkip = 0 }).ToList();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+
+            foreach (var childExtended in children)
+            {
+                using var probe = NativeFiles.CreateFileW(
+                    childExtended,
+                    NativeFiles.FileReadAttributes,
+                    FileShare.Read | FileShare.Write,
+                    IntPtr.Zero,
+                    NativeFiles.OpenExisting,
+                    NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                    IntPtr.Zero);
+                if (probe.IsInvalid || !NativeFiles.GetFileInformationByHandle(probe, out var info))
+                {
+                    return null;
+                }
+
+                var attrs = (FileAttributes)info.Attributes;
+                if (attrs.HasFlag(FileAttributes.ReparsePoint) || !NativeFiles.IsAt(probe, childExtended))
+                {
+                    return null;
+                }
+
+                if (scope is not null)
+                {
+                    var childFinal = NativeFiles.FinalPath(probe);
+                    if (childFinal is null || !scope.Contains(childFinal))
+                    {
+                        return null;
+                    }
+                }
+
+                if (attrs.HasFlag(FileAttributes.Directory))
+                {
+                    stack.Push((childExtended, current.Depth + 1));
+                }
+                else
+                {
+                    total += NativeFiles.Size(info);
+                }
+            }
+        }
+
+        return total;
+    }
+
+    public byte[]? ReadVerifiedFile(string path, CleanScope? scope, int maxBytes = 1024 * 1024)
+    {
+        if (!Path.IsPathFullyQualified(path) || (scope is not null && !scope.Contains(path)))
+        {
+            return null;
+        }
+
+        var extended = NativeFiles.Extended(path);
+        using var handle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.FileReadData | NativeFiles.FileReadAttributes,
+            FileShare.Read,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            return null;
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(handle, out var info)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.ReparsePoint)
+            || ((FileAttributes)info.Attributes).HasFlag(FileAttributes.Directory)
+            || ((FileAttributes)info.Attributes & NativeFiles.CloudOnly) != 0
+            || !NativeFiles.IsAt(handle, extended)
+            || (scope is not null && (NativeFiles.FinalPath(handle) is not { } finalPath || !scope.Contains(finalPath))))
+        {
+            return null;
+        }
+
+        var size = NativeFiles.Size(info);
+        if (size < 0 || size > maxBytes)
+        {
+            return null;
+        }
+
+        using var memory = new MemoryStream((int)size);
+        var buffer = new byte[Math.Min(CopyBufferBytes, Math.Max(1, maxBytes))];
+        while (true)
+        {
+            if (!NativeFiles.ReadFile(handle, buffer, (uint)buffer.Length, out var bytesRead, IntPtr.Zero))
+            {
+                return null;
+            }
+
+            if (bytesRead == 0)
+            {
+                break;
+            }
+
+            if (memory.Length + bytesRead > maxBytes)
+            {
+                return null;
+            }
+
+            memory.Write(buffer, 0, (int)bytesRead);
+        }
+
+        return memory.ToArray();
+    }
+
+    private static void DisposeAll(List<SafeFileHandle> handles)
+    {
+        foreach (var handle in handles)
+        {
+            handle.Dispose();
+        }
+    }
+
+    private sealed class PinnedHandles(List<SafeFileHandle> handles) : IDisposable
+    {
+        internal SafeFileHandle LeafHandle => handles[^1];
+        public void Dispose() => DisposeAll(handles);
     }
 
     public long? AvailableFreeBytes(string path)
@@ -502,12 +1299,25 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 : FileShare.Read | FileShare.Write;
             var handle = NativeFiles.CreateFileW(
                 extended,
-                NativeFiles.FileReadAttributes,
+                NativeFiles.FileReadData | NativeFiles.FileReadAttributes,
                 share,
                 IntPtr.Zero,
                 NativeFiles.OpenExisting,
                 NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
                 IntPtr.Zero);
+            if (handle.IsInvalid && i < segments.Length && Marshal.GetLastWin32Error() == 5)
+            {
+                handle.Dispose();
+                // Ancestors outside the target may grant traverse without list permission.
+                handle = NativeFiles.CreateFileW(
+                    extended,
+                    NativeFiles.FileReadAttributes,
+                    share,
+                    IntPtr.Zero,
+                    NativeFiles.OpenExisting,
+                    NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+                    IntPtr.Zero);
+            }
             if (handle.IsInvalid)
             {
                 handle.Dispose();

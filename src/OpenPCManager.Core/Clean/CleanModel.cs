@@ -58,12 +58,67 @@ public interface IFileCleaner
     long? AvailableFreeBytes(string path);
 }
 
-/// <summary>Handle-verified restoration from quarantine, pinning parent directories and rolling back by handle.</summary>
+/// <summary>Handle-verified restoration and directory containment for quarantine operations.</summary>
 public interface IFileRestorer
 {
     RestoreResult RestoreVerified(
         string sourcePayloadPath, string destinationPath, string expectedSha256,
         DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope);
+
+    /// <summary>
+    /// Pins every ancestor segment through <paramref name="directoryPath"/> without FILE_SHARE_DELETE,
+    /// rejecting links and paths outside <paramref name="scope"/>. Returns null with
+    /// <paramref name="notFound"/> set only when the path is inside scope and does not exist yet.
+    /// When <paramref name="forDelete"/> is true, the leaf handle also requests DeleteAccess so
+    /// deletion can reuse the exact pinned handle without reopening.
+    /// </summary>
+    IDisposable? PinVerifiedDirectory(string directoryPath, CleanScope? scope, out bool notFound, bool forDelete = false);
+
+    /// <summary>
+    /// Deletes a quarantine entry directory and its contents by handle without following any link,
+    /// requiring the directory and every descendant to stay inside <paramref name="scope"/>.
+    /// When <paramref name="pinnedEntry"/> is supplied from <see cref="PinVerifiedDirectory"/> with
+    /// <c>forDelete: true</c>, the exact pinned leaf handle is deleted without reopening.
+    /// </summary>
+    bool DeleteVerifiedEntryDirectory(string entryDirectoryPath, CleanScope? scope, IDisposable? pinnedEntry = null);
+
+    /// <summary>
+    /// Pins <paramref name="locksDirectory"/> without FILE_SHARE_DELETE, opens <paramref name="lockFileName"/>
+    /// exclusively without DeleteOnClose, verifies it is not a link and lies inside <paramref name="scope"/>,
+    /// and deletes the lock file by handle only when the returned handle is disposed.
+    /// Returns null only when already locked (or missing and <paramref name="createLocksDir"/> is false).
+    /// </summary>
+    IDisposable? TryAcquireVerifiedLock(string locksDirectory, string lockFileName, CleanScope? scope, bool createLocksDir);
+
+    /// <summary>
+    /// Checks whether <paramref name="lockFileName"/> inside <paramref name="locksDirectory"/> is held,
+    /// rejecting unsafe directories or reparse points without deleting anything.
+    /// </summary>
+    bool IsVerifiedLockHeld(string locksDirectory, string lockFileName, CleanScope? scope);
+
+    /// <summary>
+    /// Creates a new file exclusively (<c>CreateNew</c>) without following links, verifies it has a
+    /// single link inside <paramref name="scope"/>, writes and flushes all bytes, or deletes it by handle on failure.
+    /// </summary>
+    void WriteVerifiedNewFile(string path, byte[] content, CleanScope? scope);
+
+    /// <summary>
+    /// Opens an existing file without following links or recalling cloud placeholders, verifies it
+    /// resides inside <paramref name="scope"/>, and reads up to <paramref name="maxBytes"/> bytes by handle.
+    /// </summary>
+    byte[]? ReadVerifiedFile(string path, CleanScope? scope, int maxBytes = 1024 * 1024);
+
+    /// <summary>
+    /// Opens an existing file without following links or recalling cloud placeholders, verifies it
+    /// resides inside <paramref name="scope"/>, and returns a read stream bound to that exact handle.
+    /// </summary>
+    Stream? OpenVerifiedReadStream(string path, CleanScope? scope);
+
+    /// <summary>
+    /// Walks <paramref name="directoryPath"/> without following any link, verifying every directory
+    /// and file resides inside <paramref name="scope"/>, and returns total file bytes or null if unsafe.
+    /// </summary>
+    long? MeasureVerifiedDirectoryBytes(string directoryPath, CleanScope? scope);
 }
 
 /// <summary>

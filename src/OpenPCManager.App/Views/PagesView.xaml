@@ -185,10 +185,70 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- History: a timeline, newest first. -->
+        <!-- History: a timeline, newest first, plus quarantine when real records are connected. -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsHistory, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding History}">
             <c:PageHeader Title="{l:T Title_History}" Subtitle="{l:T Sub_History}" />
-            <ItemsControl x:Name="DayList" Focusable="False" ItemsSource="{Binding Days}">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,20" Padding="20,18" Visibility="{Binding IsReal, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="16,6" VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="History_EmptyQuarantine"
+                                Command="{Binding EmptyQuarantineCommand}" Content="{l:T History_EmptyQuarantine}"
+                                Visibility="{Binding CanEmptyQuarantine, Converter={StaticResource Visible}}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="16,6" VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="History_QuarantineRetry"
+                                Command="{Binding ReloadCommand}" Content="{l:T History_Retry}"
+                                Visibility="{Binding QuarantineLoadFailed, Converter={StaticResource Visible}}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontWeight="SemiBold" FontSize="15" Text="{l:T History_QuarantineSection}" />
+                            <TextBlock Style="{StaticResource Secondary}" Margin="0,2,0,0" AutomationProperties.AutomationId="History_QuarantineSummary" Text="{Binding QuarantineSummary}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding QuarantineNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource BrandInkBrush}"
+                               AutomationProperties.AutomationId="History_ActionMessage"
+                               Text="{Binding ActionMessage}" Visibility="{Binding HasActionMessage, Converter={StaticResource Visible}}" />
+                    <ItemsControl Margin="0,12,0,0" Focusable="False" ItemsSource="{Binding QuarantineItems}"
+                                  Visibility="{Binding HasQuarantine, Converter={StaticResource Visible}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <ui:SymbolIcon DockPanel.Dock="Left" Width="38" Margin="-9,0,0,0" FontSize="20" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                       Foreground="{DynamicResource BrandInkBrush}" Symbol="Archive24" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="16,6" VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding ActionName}"
+                                                Command="{Binding DataContext.History.RestoreQuarantineCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                CommandParameter="{Binding}" Content="{l:T History_Restore}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                                <Run Text="{Binding Detail, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="20,24" Margin="0,0,0,20" Visibility="{Binding HistoryLoadFailed, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="16,6" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="History_Retry"
+                            Command="{Binding ReloadCommand}" Content="{l:T History_Retry}" />
+                    <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="History_LoadError" Text="{l:T History_LoadFailed}" />
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="20,24" Margin="0,0,0,20" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" FontSize="15" Text="{l:T History_EmptyTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" AutomationProperties.AutomationId="History_EmptyText" Text="{l:T History_Empty}" />
+                </StackPanel>
+            </Border>
+            <ItemsControl x:Name="DayList" Focusable="False" ItemsSource="{Binding Days}" Visibility="{Binding HasDays, Converter={StaticResource Visible}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,0,0,20">

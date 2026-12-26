@@ -65,9 +65,9 @@ public sealed partial class ReportViewModel : ObservableObject
 
     public string Heading => CleanupOnly ? Loc.Get("Report_CleanupHeading") : Loc.Format("Report_Heading", Rows.Count);
 
-    public string Subtitle => Loc.Get(CleanupOnly ? "Report_CleanupSubtitle" : "Report_Subtitle");
+    public string Subtitle => Loc.Get(!CleanupOnly ? "Report_Subtitle" : _overlay.CanExecuteReal ? "Report_CleanupTestSubtitle" : "Report_CleanupSubtitle");
 
-    public string ProcessText => Loc.Get(CleanupOnly ? "Report_Preview" : "Report_Process");
+    public string ProcessText => Loc.Get(!CleanupOnly ? "Report_Process" : _overlay.CanExecuteReal ? "Report_Clean" : "Report_Preview");
 
     public string TotalText => Loc.Format("Report_Total", CleanupOnly ? Text.Size(Plan.ExactBytes ?? 0) : Text.Gb(Plan.TotalGb));
 
@@ -119,10 +119,16 @@ public sealed partial class ReportViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanProcess))]
     private void Process()
     {
-        // Files from a real scan can only be looked at: this build cannot clean them.
         if (CleanupOnly)
         {
-            _overlay.Preview(Plan);
+            if (_overlay.CanExecuteReal && _session?.Snapshot is { } snapshot)
+            {
+                _overlay.RequestReal(Plan, snapshot);
+            }
+            else
+            {
+                _overlay.Preview(Plan);
+            }
         }
         else
         {
