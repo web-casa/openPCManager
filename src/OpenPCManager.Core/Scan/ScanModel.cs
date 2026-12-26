@@ -4,9 +4,32 @@ using System.Text.Json.Serialization;
 
 namespace OpenPCManager.Core.Scan;
 
-/// <summary>Where one rule looks. The root starts with a known folder token and names at least one folder below it.</summary>
-public sealed record ScanRule(
-    string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true);
+/// <summary>
+/// One place a rule looks. The root starts with a known folder token and names a folder below it;
+/// folders further down may use * and ?. The pattern lists file names, separated by semicolons.
+/// </summary>
+public sealed record ScanTarget(string Root, string Pattern = "*", bool Recurse = true);
+
+/// <summary>What one kind of finding covers. Two rules with the same content are equal.</summary>
+[method: JsonConstructor]
+public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnlyList<ScanTarget> Targets, int MinAgeDays)
+{
+    public ScanRule(string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true)
+        : this(Id, Risk, NeedsNetwork, [new ScanTarget(Root, Pattern, Recurse)], MinAgeDays)
+    {
+    }
+
+    /// <summary>The first place, for short descriptions.</summary>
+    [JsonIgnore]
+    public string Root => Targets[0].Root;
+
+    // A stored scan is compared with the rules of this build, so the places count, not the list object.
+    public bool Equals(ScanRule? other) =>
+        other is not null && Id == other.Id && Risk == other.Risk && NeedsNetwork == other.NeedsNetwork
+        && MinAgeDays == other.MinAgeDays && Targets.SequenceEqual(other.Targets);
+
+    public override int GetHashCode() => HashCode.Combine(Id, Risk, NeedsNetwork, MinAgeDays);
+}
 
 /// <summary>The file itself, whatever it is called: two hard links have the same identity.</summary>
 public readonly record struct FileIdentity(ulong Volume, ulong IdHigh, ulong IdLow);
@@ -46,8 +69,16 @@ public sealed record Skipped(string Path, SkipReason Reason);
 /// <param name="FreesSpace">True on one name when every name of the file is in the same candidate.</param>
 public sealed record ScannedFile(string Path, FileFacts Facts, bool Counted, bool FreesSpace);
 
-public sealed record ScanCandidate(ScanRule Rule, string Root, IReadOnlyList<ScannedFile> Files)
+/// <summary>A known folder the findings lie under, with the token that stands for it in output.</summary>
+public sealed record ScanBase(string Token, string Path);
+
+public sealed record ScanCandidate(ScanRule Rule, IReadOnlyList<ScanBase> Bases, IReadOnlyList<ScannedFile> Files)
 {
+    /// <summary>The known folder a file is under; the longest one, as they nest.</summary>
+    public ScanBase? BaseOf(string path) => Bases
+        .Where(b => path.StartsWith(b.Path + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        .MaxBy(b => b.Path.Length);
+
     /// <summary>The id pcctl and the app use for one rule's findings in one scan.</summary>
     public static string PublicId(Guid scanId, string ruleId) =>
         "c-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{scanId:N}|{ruleId}")))[..10];

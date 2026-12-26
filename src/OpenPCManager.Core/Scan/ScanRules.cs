@@ -6,18 +6,29 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public static class ScanRules
 {
-    public const string Version = "1";
+    public const string Version = "2";
+
+    /// <summary>
+    /// Whether a folder name directly below a known folder says enough: plain, or with a wildcard
+    /// only after four fixed characters ("Discord*"), so it can never stand for most of what is there.
+    /// </summary>
+    public static bool NamesEnough(string folder) => folder.IndexOfAny(['*', '?']) is -1 or >= 4;
 
     public static IReadOnlyList<ScanRule> Default { get; } =
     [
         // Files written in the last day may belong to something that is still running.
         new("windows.temp", Risk.Low, false, @"%LocalAppData%\Temp", MinAgeDays: 1),
-        new("browser.edge.cache", Risk.Low, false, @"%LocalAppData%\Microsoft\Edge\User Data\Default\Cache"),
-        new("browser.chrome.cache", Risk.Low, false, @"%LocalAppData%\Google\Chrome\User Data\Default\Cache"),
+        Browser("browser.edge.cache", @"%LocalAppData%\Microsoft\Edge\User Data"),
+        Browser("browser.chrome.cache", @"%LocalAppData%\Google\Chrome\User Data"),
         new("windows.thumbnails", Risk.Low, false, @"%LocalAppData%\Microsoft\Windows\Explorer", "thumbcache_*.db", Recurse: false),
         new("windows.crashdumps", Risk.Review, false, @"%LocalAppData%\CrashDumps", "*.dmp", Recurse: false),
         new("dev.npm.cache", Risk.Review, true, @"%LocalAppData%\npm-cache\_cacache"),
         new("dev.gradle.cache", Risk.Review, true, @"%UserProfile%\.gradle\caches"),
         new("dev.nuget.packages", Risk.Review, true, @"%UserProfile%\.nuget\packages"),
     ];
+
+    // Every profile's caches, and nothing that holds sign-ins, history or what sites have stored.
+    private static ScanRule Browser(string id, string userData) => new(
+        id, Risk.Low, false,
+        [new(userData + @"\*\Cache"), new(userData + @"\*\Code Cache"), new(userData + @"\*\GPUCache")], 0);
 }

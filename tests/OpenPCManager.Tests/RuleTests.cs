@@ -1,0 +1,288 @@
+using System.Diagnostics;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
+using OpenPCManager.Windows;
+using Xunit;
+
+namespace OpenPCManager.Tests;
+
+/// <summary>
+/// The shipped rules and the folders with wildcards. Everything is scanned inside a made-up user
+/// folder under the temp directory.
+/// </summary>
+public sealed class RuleTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("openpcmanager-rules-");
+    private readonly List<string> _junctions = [];
+
+    public void Dispose()
+    {
+        foreach (var junction in _junctions)
+        {
+            Directory.Delete(junction);
+        }
+
+        _root.Delete(recursive: true);
+    }
+
+    private string? Folder(string token) => token.ToUpperInvariant() switch
+    {
+        "%LOCALAPPDATA%" => Path.Combine(_root.FullName, "local"),
+        "%APPDATA%" => Path.Combine(_root.FullName, "roaming"),
+        "%USERPROFILE%" => Path.Combine(_root.FullName, "profile"),
+        _ => null,
+    };
+
+    private string Write(string relative)
+    {
+        var path = Path.Combine(_root.FullName, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, new byte[16]);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-3));
+        return path;
+    }
+
+    private Scanner Scanner(Func<ScanRule, bool>? applies = null) =>
+        new(new FileReader(), Folder, TimeProvider.System, applies);
+
+    private ScanSnapshot Scan(params ScanRule[] rules) =>
+        Scanner().Scan(rules, "tester", "test", TestContext.Current.CancellationToken);
+
+    private List<string> Found(ScanSnapshot snapshot) =>
+        [.. snapshot.Candidates.SelectMany(c => c.Files).Select(f => Path.GetRelativePath(_root.FullName, f.Path)).Order()];
+
+    private static ScanRule Rule(string root, string pattern = "*", bool recurse = true) =>
+        new("rule", Risk.Low, false, root, pattern, 0, recurse);
+
+    [Fact]
+    public void Wildcards_stand_for_folders_of_that_name_only()
+    {
+        Write(@"local\App\One\Cache\a");
+        Write(@"local\App\Two\Cache\b");
+        Write(@"local\App\Two\Data\keep");
+        Write(@"local\App\Cache\keep");
+        Write(@"local\Other\One\Cache\keep");
+
+        Assert.Equal([@"local\App\One\Cache\a", @"local\App\Two\Cache\b"], Found(Scan(Rule(@"%LocalAppData%\App\*\Cache"))));
+    }
+
+    [Fact]
+    public void Several_patterns_and_no_recursion_narrow_a_target()
+    {
+        Write(@"local\App\a.log");
+        Write(@"local\App\b.tmp");
+        Write(@"local\App\keep.db");
+        Write(@"local\App\below\keep.log");
+
+        Assert.Equal([@"local\App\a.log", @"local\App\b.tmp"], Found(Scan(Rule(@"%LocalAppData%\App", "*.log;*.tmp", false))));
+    }
+
+    [Fact]
+    public void A_junction_that_matches_a_wildcard_is_not_entered()
+    {
+        Write(@"local\App\real\Cache\a");
+        Write(@"elsewhere\Cache\keep");
+        var link = Path.Combine(_root.FullName, "local", "App", "linked");
+        var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+        foreach (var argument in new[] { "/c", "mklink", "/J", link, Path.Combine(_root.FullName, "elsewhere") })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using (var process = Process.Start(start)!)
+        {
+            process.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+        }
+
+        _junctions.Add(link);
+
+        var snapshot = Scan(Rule(@"%LocalAppData%\App\*\Cache"));
+
+        Assert.Equal([@"local\App\real\Cache\a"], Found(snapshot));
+        Assert.Contains(snapshot.Skipped, s => s.Reason == SkipReason.Link);
+    }
+
+    [Theory]
+    [InlineData(@"%LocalAppData%\*\Cache")]
+    [InlineData(@"%LocalAppData%\Ap?\Cache")]
+    [InlineData(@"%LocalAppData%\App*\Cache")]
+    [InlineData(@"%LocalAppData%\*Data\Cache")]
+    [InlineData(@"%LocalAppData%\App\..\*")]
+    public void The_first_folder_below_a_known_one_must_say_enough(string root) =>
+        Assert.Null(Scanner().Expand(root));
+
+    [Fact]
+    public void A_wildcard_after_four_fixed_characters_is_allowed()
+    {
+        Write(@"local\Discord\a");
+        Write(@"local\DiscordPTB\b");
+        Write(@"local\Disco\keep");
+
+        Assert.Equal([@"local\Discord\a", @"local\DiscordPTB\b"], Found(Scan(Rule(@"%LocalAppData%\Discord*"))));
+    }
+
+    [Fact]
+    public void A_rule_that_does_not_apply_is_not_scanned()
+    {
+        Write(@"local\App\a");
+
+        var snapshot = Scanner(_ => false).Scan([Rule(@"%LocalAppData%\App")], "tester", "test", TestContext.Current.CancellationToken);
+
+        Assert.Empty(snapshot.Candidates);
+    }
+
+    [Fact]
+    public void A_stored_scan_with_several_places_still_belongs_to_its_rules()
+    {
+        Write(@"local\App\a");
+        Write(@"roaming\App\b");
+        var rule = new ScanRule("two", Risk.Low, false, [new(@"%LocalAppData%\App"), new(@"%AppData%\App")], 0);
+        var store = new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System);
+        var snapshot = Scan(rule);
+        store.Save(snapshot);
+
+        var loaded = store.LoadFor(snapshot.ScanId, "tester", [rule]);
+
+        Assert.Equal(snapshot.ContentHash(), loaded!.ContentHash());
+        Assert.Null(store.LoadFor(snapshot.ScanId, "tester", [rule with { Targets = [new(@"%LocalAppData%\App")] }]));
+    }
+
+    [Fact]
+    public void Every_shipped_rule_loads_with_places_inside_the_users_folders()
+    {
+        var real = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
+
+        Assert.Equal(ScanRules.Default.Count + RuleCatalog.Choices.Count, RuleCatalog.All.Count);
+        Assert.Equal(RuleCatalog.All.Count, RuleCatalog.All.Select(r => r.Id).Distinct().Count());
+        Assert.All(RuleCatalog.All.SelectMany(r => r.Targets), t => Assert.NotNull(real.Expand(t.Root)));
+    }
+
+    // The reviewed file may drop entries and lines, never add or reword them.
+    [Fact]
+    public void The_reviewed_entries_are_unchanged_lines_of_the_pinned_source()
+    {
+        static Dictionary<string, HashSet<string>> Sections(string text)
+        {
+            var sections = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            var current = "";
+            foreach (var line in text.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0 && l[0] != ';'))
+            {
+                if (line[0] == '[' && line[^1] == ']')
+                {
+                    sections[current = line] = [];
+                }
+                else if (current.Length > 0)
+                {
+                    sections[current].Add(line);
+                }
+            }
+
+            return sections;
+        }
+
+        var source = Sections(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Winapp2.upstream.ini")));
+        var reviewed = Sections(RuleCatalog.ReviewedText());
+
+        Assert.Equal(RuleCatalog.Choices.Count, reviewed.Count);
+        Assert.All(reviewed, section =>
+        {
+            Assert.True(source.ContainsKey(section.Key), section.Key);
+            Assert.Subset(source[section.Key], section.Value);
+        });
+    }
+
+    [Theory]
+    [InlineData(@"RegKey1=HKCU\Software\App")]
+    [InlineData(@"ExcludeKey1=FILE|%LocalAppData%\App\|keep.db")]
+    [InlineData("SpecialDetect=DET_CHROME")]
+    [InlineData("DetectOS=10.0|")]
+    [InlineData("SomethingNew=1")]
+    [InlineData("a line without a key")]
+    [InlineData(@"FileKey2=%ProgramFiles%\App|*.log")]
+    [InlineData(@"FileKey2=%LocalAppData%|*.log")]
+    [InlineData(@"FileKey2=%LocalAppData%\*|*.log")]
+    [InlineData(@"FileKey2=%LocalAppData%\App\..\..|*")]
+    [InlineData(@"FileKey2=%LocalAppData%\App\%Other%|*")]
+    [InlineData(@"FileKey2=C:\Windows|*")]
+    [InlineData(@"FileKey2=%LocalAppData%\App|*|DELETEALL")]
+    [InlineData(@"FileKey2=%LocalAppData%\App|RECURSE")]
+    [InlineData(@"FileKey2=%LocalAppData%\App|..\*.db")]
+    [InlineData(@"FileKey2=%LocalAppData%\App")]
+    public void One_line_that_is_not_understood_drops_the_whole_entry(string line)
+    {
+        const string Good = "[App *]\nDetectFile=%LocalAppData%\\App\nFileKey1=%LocalAppData%\\App\\Cache|*.*|RECURSE\n";
+        var choice = new Winapp2Choice("App", "app", Risk.Low, false);
+
+        Assert.Single(Winapp2Rules.Read(Good, [choice]));
+        Assert.Empty(Winapp2Rules.Read(Good + line + "\n", [choice]));
+    }
+
+    [Fact]
+    public void An_entry_given_twice_is_not_used_and_all_files_means_all_files()
+    {
+        const string Entry = "[App]\nDetectFile=%LocalAppData%\\App\nFileKey1=%LocalAppData%\\App|*.*\n";
+        var choice = new Winapp2Choice("App", "app", Risk.Low, false);
+
+        Assert.Empty(Winapp2Rules.Read(Entry + Entry, [choice]));
+        Assert.Equal(new ScanTarget(@"%LocalAppData%\App", "*", false), Assert.Single(Winapp2Rules.Read(Entry, [choice])).Rule.Targets[0]);
+    }
+
+    // What people would miss. No shipped rule may ever list any of it.
+    [Fact]
+    public void No_rule_reaches_chats_sign_ins_bookmarks_or_work()
+    {
+        string[] precious =
+        [
+            @"profile\Documents\Tencent Files\10001\Msg3.0.db",
+            @"profile\Documents\WeChat Files\wxid\Msg\ChatMsg.db",
+            @"profile\Documents\project\main.cs",
+            @"roaming\Tencent\WeChat\All Users\config\config.data",
+            @"roaming\Tencent\WXWork\Data\1\Cache\File\2026-12\report.docx",
+            @"roaming\Code\User\settings.json",
+            @"roaming\Code\User\History\a\entry.ts",
+            @"roaming\Code\Local Storage\leveldb\000003.log",
+            @"roaming\Code\Cookies",
+            @"roaming\Code\Backups\workspace\untitled",
+            @"roaming\Cursor\User\settings.json",
+            @"roaming\discord\Local Storage\leveldb\000003.log",
+            @"roaming\discord\Network\Cookies",
+            @"roaming\Slack\storage\root-state.json",
+            @"roaming\Slack\Cookies",
+            @"roaming\Mozilla\Firefox\Profiles\x.default\logins.json",
+            @"roaming\Mozilla\Firefox\Profiles\x.default\places.sqlite",
+            @"local\Mozilla\Firefox\Profiles\x.default\keep.txt",
+            @"local\Microsoft\Edge\User Data\Default\Login Data",
+            @"local\Microsoft\Edge\User Data\Default\Bookmarks",
+            @"local\Microsoft\Edge\User Data\Default\Local Storage\leveldb\000003.log",
+            @"local\Microsoft\Edge\User Data\Default\Service Worker\CacheStorage\a",
+            @"local\Google\Chrome\User Data\Profile 1\History",
+            @"local\Google\Chrome\User Data\Profile 1\IndexedDB\a",
+            @"local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Cookies",
+            @"profile\.cargo\bin\tool.exe",
+            @"profile\.gradle\gradle.properties",
+            @"profile\.nuget\NuGet\NuGet.Config",
+            @"profile\.m2\repository\mine\lib.jar",
+        ];
+        // One file for each kind of place, to show the rules do work on this made-up folder.
+        string[] caches =
+        [
+            @"local\Microsoft\Edge\User Data\Profile 2\Code Cache\js\a",
+            @"local\Mozilla\Firefox\Profiles\x.default\cache2\entries\a",
+            @"roaming\Code\CachedData\a",
+            @"roaming\discord\Cache\a",
+            @"roaming\Tencent\WeChat\Log\a.log",
+            @"local\D3DSCache\a",
+            @"profile\AppData\LocalLow\NVIDIA\DXCache\a",
+            @"local\pnpm\store\a",
+        ];
+        foreach (var file in precious.Concat(caches))
+        {
+            Write(file);
+        }
+
+        var found = Found(Scan([.. RuleCatalog.All]));
+
+        Assert.Equal(caches.Order(), found);
+    }
+}

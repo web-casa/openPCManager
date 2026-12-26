@@ -14,5 +14,9 @@ foreach ($runtime in $Rid) {
         & $DotNet publish (Join-Path $source $project) -c Release -r $runtime --self-contained -o $target -v q
         if ($LASTEXITCODE -ne 0) { throw "publishing $project for $runtime failed" }
     }
+    # The licences have to travel with what they cover.
+    foreach ($notice in 'LICENSE', 'THIRD-PARTY-NOTICES.md') {
+        Copy-Item (Join-Path $PSScriptRoot "..\$notice") $target
+    }
     "$runtime -> $((Resolve-Path $target).Path)"
 }

@@ -51,9 +51,11 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
     // once and every file is below its candidate's folder.
     private static bool IsWellFormed(ScanSnapshot snapshot) =>
         snapshot is { User: not null, RulesVersion: not null, Candidates: not null, Skipped: not null }
-        && snapshot.Candidates.All(c => c is { Rule.Id: not null, Rule.Root: not null, Root: not null, Files: not null }
-            && c.Files.All(f => f is { Path: not null, Facts: { Bytes: >= 0 } }
-                && f.Path.StartsWith(c.Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+        && snapshot.Candidates.All(c => c is { Rule: { Id: not null, Targets.Count: > 0 }, Bases: not null, Files: not null }
+            && c.Rule.Targets.All(t => t is { Root: not null, Pattern: not null })
+            && c.Bases.All(b => b is { Token: not null, Path: not null }
+                && c.Rule.Targets.Any(t => t.Root.StartsWith(b.Token + "\\", StringComparison.OrdinalIgnoreCase)))
+            && c.Files.All(f => f is { Path: not null, Facts: { Bytes: >= 0 } } && c.BaseOf(f.Path) is not null))
         && snapshot.Candidates.Select(c => c.Rule.Id).Distinct().Count() == snapshot.Candidates.Count;
 
     /// <summary>

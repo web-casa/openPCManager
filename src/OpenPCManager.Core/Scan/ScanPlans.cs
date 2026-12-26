@@ -7,7 +7,7 @@ public static class ScanPlans
     [
         .. snapshot.Candidates.Select(c => new CleanupCandidate(
             c.Rule.Id, (double)c.ReclaimableBytes / OperationPlan.BytesPerGb, c.Rule.Risk, c.Rule.NeedsNetwork,
-            c.Rule.Root, c.Rule.Id, c.Files.Count)
+            string.Join(Environment.NewLine, c.Rule.Targets.Select(t => t.Root).Distinct()), c.Rule.Id, c.Files.Count)
         {
             Bytes = c.ReclaimableBytes,
         }),

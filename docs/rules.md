@@ -1,0 +1,54 @@
+# 清理规则与审核记录
+
+最后更新：2026-12-26。当前共 27 条：8 条自写，19 条来自 Winapp2。规则版本 `2`。
+
+## 原则
+
+- 只开放缓存和日志。聊天记录、登录状态、书签、历史、设置、扩展、源代码和收到的文件一律不碰。
+- 只扫描当前用户的 `%LocalAppData%`、`%AppData%`、`%UserProfile%` 下面的目录。紧跟其后的第一层目录名要么不带通配符，要么通配符前至少有 4 个固定字符。
+- “低风险”默认勾选；“需确认”不默认勾选。风险和是否需要重新下载由本项目判断，不采用规则文件里的 `Default`。
+- 一条规则里只要有一行读不懂（注册表项、排除项、其他变量、未知的键），整条停用。
+- 按读规则文件和已知的目录结构判断。**各软件的实际目录内容没有逐一在装有该软件的电脑上核对。**
+
+## Winapp2 条目
+
+来源见 [第三方声明](../THIRD-PARTY-NOTICES.md)。软件是否安装按条目里的 `Detect` / `DetectFile` 判断。
+
+| 条目 | 风险 | 取了哪些 | 没取的和原因 |
+|---|---|---|---|
+| Microsoft DirectX Shader Cache | 低 | 用户目录的着色器缓存 | 系统账户目录：不在当前用户范围 |
+| NVIDIA Shader Cache | 低 | `%LocalAppData%\NVIDIA\*Cache`、LocalLow 下两处 | 系统目录和应用包目录 |
+| Mozilla Firefox Caches | 低 | `%LocalAppData%` 配置目录下的 `*cache*` | 漫游目录里的状态文件、临时存储；商店版 |
+| Discord | 低 | `*Cache`、`Logs` | 按类型删除的数据库日志和配额文件、模块数据、安装包 |
+| Slack | 低 | `*Cache`、`logs` | Service Worker 缓存（网页离线数据） |
+| Microsoft Teams (new) | 需确认 | `*Cache`、`Logs` | Service Worker 缓存、崩溃报告 |
+| Tencent WeChat | 低 | 两处日志目录 | `bak` 目录：内容不明；浏览组件日志 |
+| Tencent WeChat Work | 低 | 日志目录 | 缓存图片和截图：可能是用户要的文件 |
+| Microsoft VS Code | 需确认 | 各类 `Cache` 目录 | **`cookies*`、`Local Storage`**（登录状态和扩展数据）、`blob_storage` |
+| Cursor Cache | 需确认 | 全部 | |
+| JetBrains IDE Logs | 低 | 全部 | |
+| pip / Yarn / pnpm / Cargo / Electron / Bun / Deno | 需确认，需联网 | 全部 | |
+| Go Build Cache | 需确认，可离线 | 全部 | |
+
+## 看过但不开放
+
+| 条目 | 原因 |
+|---|---|
+| **Tencent QQ** | 会删除整个 `Documents\Tencent Files`，即全部聊天记录和收到的文件；上游默认勾选 |
+| Google Chrome / Microsoft Edge 各条目 | 含按类型删除 LevelDB、数据库日志等行；本项目用自写规则，只取各配置的 `Cache`、`Code Cache`、`GPUCache` |
+| Maven Repository | 仓库里可能有只在本机安装过、无法重新下载的产物 |
+| Playwright Browsers、Cypress | 删掉后工具不能用，要手动重装，不算垃圾 |
+| JetBrains IDE Caches | 是否连带本地历史没有确认 |
+| Telegram、Zoom、Spotify、Postman、Notion、Docker Desktop | 混有数据库日志、下载目录或离线内容，或收益小，以后再审 |
+
+## 增加一条规则
+
+1. 在子模块的 `Winapp2.ini` 里找到条目，逐行确认删掉会失去什么。
+2. 把条目复制到 `src/OpenPCManager.Windows/Rules/winapp2-reviewed.ini`，只能整行删减，不能改写；删了哪些在条目上方注明。
+3. 在 `RuleCatalog.Choices` 里登记编号和风险，在中英文资源里加 `Item_` 和 `Impact_`。
+4. 在 `RuleTests` 的“不可触碰”清单里加上该软件的用户数据样例。
+5. 在本页记录结论。
+
+## 更新子模块
+
+固定的提交只在读过差异后更新：查看 `FluentCleaner.Core` 那 8 个文件和 `Winapp2.ini` 中已开放条目的变化，再跑测试（它会指出审核文件里与新版本不一致的行）。

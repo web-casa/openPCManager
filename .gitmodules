@@ -1,0 +1,4 @@
+[submodule "third_party/FluentCleaner"]
+	path = third_party/FluentCleaner
+	url = https://github.com/builtbybel/FluentCleaner
+	shallow = true

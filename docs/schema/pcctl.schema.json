@@ -11,13 +11,14 @@
     "summary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "ruleId", "risk", "needsNetwork", "location", "files", "bytes", "reclaimableBytes"],
+      "required": ["id", "ruleId", "risk", "needsNetwork", "location", "locations", "files", "bytes", "reclaimableBytes"],
       "properties": {
         "id": { "type": "string", "pattern": "^c-[0-9a-f]{10}$" },
         "ruleId": { "type": "string" },
         "risk": { "enum": ["low", "review", "protected"] },
         "needsNetwork": { "type": "boolean" },
-        "location": { "type": "string", "description": "A folder token such as %LocalAppData% followed by folder names. Never a full path." },
+        "location": { "type": "string", "description": "The first place the rule looks: a folder token such as %LocalAppData% followed by folder names, which may hold * and ?. Never a full path." },
+        "locations": { "type": "array", "items": { "type": "string" }, "description": "Every place the rule looks, written like location." },
         "files": { "type": "integer", "minimum": 0 },
         "bytes": { "type": "integer", "minimum": 0 },
         "reclaimableBytes": { "type": "integer", "minimum": 0, "description": "What deleting this candidate alone would give back. A set of candidates can give back more than the sum: a file linked from two of them is freed only when both go." }

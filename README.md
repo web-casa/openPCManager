@@ -1,6 +1,6 @@
 # openPCManager
 
-开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前在**阶段 2**：“安全”页读取本机的实际防护状态和资源占用，清理页和方案对比页显示真实扫描结果（临时文件、浏览器缓存、开发工具缓存、崩溃转储），只能预览；其他页面仍是示例数据。程序不更改电脑设置，也不删除文件。
+开源的 Windows 11 电脑管家，提供简约和经典两套界面。目前在**阶段 2**：“安全”页读取本机的实际防护状态和资源占用，清理页和方案对比页显示真实扫描结果（临时文件、浏览器缓存、常用软件和开发工具的缓存与日志，共 27 条[规则](docs/rules.md)），只能预览；其他页面仍是示例数据。程序不更改电脑设置，也不删除文件。
 
 ## 环境
 
@@ -8,6 +8,12 @@
 - .NET SDK 11.0.101（见 `global.json`）
 
 ## 构建与运行
+
+清理规则的解析器来自子模块，第一次先取回：
+
+```powershell
+git submodule update --init
+```
 
 ```powershell
 dotnet build openPCManager.slnx
@@ -53,6 +59,7 @@ pcctl plan --scan-id <扫描编号> --free-gb 20
 - [技术栈](docs/tech-stack.md)
 - [开发方案](docs/development-plan.md)
 - [开发规范](docs/conventions.md)
+- [清理规则与审核记录](docs/rules.md)
 - [测试策略](docs/testing.md)
 - [进度与验收记录](docs/progress.md)
 - [界面稿](design/ui-concepts.html)

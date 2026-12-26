@@ -91,8 +91,9 @@ public partial class App : Application
         var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
         var session = new ScanSession((progress, cancel) =>
         {
-            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
-                .Scan(ScanRules.Default, user, ScanRules.Version, cancel, progress);
+            // With --scan-root nothing outside that folder is looked at, not even to find programs.
+            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System, root is null ? RuleCatalog.InstalledOnThisPc() : null)
+                .Scan(RuleCatalog.All, user, ScanRules.Version, cancel, progress);
             try
             {
                 // So that pcctl can look at the same scan.
@@ -106,7 +107,7 @@ public partial class App : Application
 
             return snapshot;
         });
-        return (session, path => PlanFile.Open(path, store, ScanRules.Default, user));
+        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user));
     }
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>

@@ -7,4 +7,20 @@
     <PackageReference Include="System.Management" />
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
   </ItemGroup>
+  <!--
+    FluentCleaner (MIT), pinned by the git submodule: only the files that read Winapp2 entries and
+    find installed programs. Its project is not referenced, so none of its cleaning code or
+    packages come along.
+  -->
+  <ItemGroup>
+    <FluentCleaner Include="Models\CleanerEntry.cs;Models\FileKeyEntry.cs;Models\ExcludeKeyEntry.cs;Models\RegKeyEntry.cs" />
+    <FluentCleaner Include="Services\Winapp2Parser.cs;Services\DetectionService.cs;Services\PathExpander.cs;Services\RegistryHelpers.cs" />
+    <Compile Include="@(FluentCleaner->'..\..\third_party\FluentCleaner\FluentCleaner.Core\%(Identity)')" Link="FluentCleaner\%(Filename).cs" />
+    <!-- Winapp2 data (CC-BY-SA-4.0), only the entries that were reviewed. -->
+    <EmbeddedResource Include="Rules\winapp2-reviewed.ini" LogicalName="winapp2-reviewed.ini" />
+  </ItemGroup>
+  <Target Name="CheckSubmodule" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('..\..\third_party\FluentCleaner\FluentCleaner.Core\Services\Winapp2Parser.cs')"
+           Text="third_party/FluentCleaner is empty. Run: git submodule update --init" />
+  </Target>
 </Project>

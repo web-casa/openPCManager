@@ -9,7 +9,42 @@
 | [.NET 运行时](https://github.com/dotnet/runtime) 与 [WPF](https://github.com/dotnet/wpf) | 11.0 | MIT | 自带运行时版本分发 |
 | [xunit.v3](https://github.com/xunit/xunit) | 4.0.4 | Apache-2.0 | 仅测试 |
 
-目前没有移植任何第三方项目的源码。正式发布前需要在发布包中附上各许可证全文。
+## 引用的源码和数据
+
+| 来源 | 版本 | 许可证 | 用了什么 |
+|---|---|---|---|
+| [FluentCleaner](https://github.com/builtbybel/FluentCleaner) | 提交 `b2220019fd681494ca05236287ffc86a050e2abd`（git 子模块 `third_party/FluentCleaner`） | MIT | `FluentCleaner.Core` 中读取 Winapp2 格式和检测软件是否安装的 8 个源文件，未修改；它的清理代码不编译进本程序 |
+| [Winapp2](https://github.com/MoscaDotTo/Winapp2) | 取自上述提交附带的 `Winapp2.ini`（文件头为 261208-custom） | [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 19 个条目，部分只取其中几行；改动见 `src/OpenPCManager.Windows/Rules/winapp2-reviewed.ini` 文件头和[审核记录](docs/rules.md) |
+
+`winapp2-reviewed.ini` 是 Winapp2 的改编内容，按 CC-BY-SA-4.0 分发，以资源形式嵌入 `openPCManager.Windows.dll`；原文可在上面的链接取得。
+
+FluentCleaner 的许可证：
+
+```text
+MIT License
+
+Copyright (c) 2026 A Belim app creation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+正式发布前需要在发布包中附上其余依赖的许可证全文。
 
 ## 图片素材
 

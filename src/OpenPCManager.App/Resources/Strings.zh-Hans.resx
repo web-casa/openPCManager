@@ -726,4 +726,42 @@
   <data name="Scan_Incomplete" xml:space="preserve"><value>扫描不完整</value></data>
   <data name="Work_NotSaved" xml:space="preserve"><value>扫描结果没能保存到本机，命令行无法查看。</value></data>
   <data name="Plan_Busy" xml:space="preserve"><value>读计划时另一个对话框打开了，所以没有显示。关掉它后请再打开一次。</value></data>
+  <data name="Item_windows.shadercache" xml:space="preserve"><value>DirectX 着色器缓存</value></data>
+  <data name="Impact_windows.shadercache" xml:space="preserve"><value>游戏和图形软件会重新生成，首次启动可能稍慢。</value></data>
+  <data name="Item_gpu.nvidia.cache" xml:space="preserve"><value>NVIDIA 着色器缓存</value></data>
+  <data name="Impact_gpu.nvidia.cache" xml:space="preserve"><value>显卡驱动会重新生成，游戏首次运行可能短暂卡顿。</value></data>
+  <data name="Item_browser.firefox.cache" xml:space="preserve"><value>Firefox 浏览器缓存</value></data>
+  <data name="Impact_browser.firefox.cache" xml:space="preserve"><value>网页首次打开稍慢，登录状态保留。</value></data>
+  <data name="Item_app.discord.cache" xml:space="preserve"><value>Discord 缓存和日志</value></data>
+  <data name="Impact_app.discord.cache" xml:space="preserve"><value>图片等内容查看时会重新加载。</value></data>
+  <data name="Item_app.slack.cache" xml:space="preserve"><value>Slack 缓存和日志</value></data>
+  <data name="Impact_app.slack.cache" xml:space="preserve"><value>图片等内容查看时会重新加载。</value></data>
+  <data name="Item_app.teams.cache" xml:space="preserve"><value>Teams 缓存和日志</value></data>
+  <data name="Impact_app.teams.cache" xml:space="preserve"><value>请先退出 Teams；下次启动会稍慢。</value></data>
+  <data name="Item_app.wechat.logs" xml:space="preserve"><value>微信日志</value></data>
+  <data name="Impact_app.wechat.logs" xml:space="preserve"><value>只含日志，不含聊天记录和收到的文件。</value></data>
+  <data name="Item_app.wxwork.logs" xml:space="preserve"><value>企业微信日志</value></data>
+  <data name="Impact_app.wxwork.logs" xml:space="preserve"><value>只含日志，不含聊天记录和收到的文件。</value></data>
+  <data name="Item_dev.vscode.cache" xml:space="preserve"><value>VS Code 缓存</value></data>
+  <data name="Impact_dev.vscode.cache" xml:space="preserve"><value>请先关闭 VS Code；不含设置、扩展和登录信息。</value></data>
+  <data name="Item_dev.cursor.cache" xml:space="preserve"><value>Cursor 缓存</value></data>
+  <data name="Impact_dev.cursor.cache" xml:space="preserve"><value>请先关闭 Cursor；不含设置和扩展。</value></data>
+  <data name="Item_dev.jetbrains.logs" xml:space="preserve"><value>JetBrains IDE 日志</value></data>
+  <data name="Impact_dev.jetbrains.logs" xml:space="preserve"><value>只含日志；如果正准备反馈问题，请先保留。</value></data>
+  <data name="Item_dev.pip.cache" xml:space="preserve"><value>pip 缓存</value></data>
+  <data name="Impact_dev.pip.cache" xml:space="preserve"><value>下次安装时需要重新下载软件包。</value></data>
+  <data name="Item_dev.yarn.cache" xml:space="preserve"><value>Yarn 缓存</value></data>
+  <data name="Impact_dev.yarn.cache" xml:space="preserve"><value>下次安装时需要重新下载软件包。</value></data>
+  <data name="Item_dev.pnpm.store" xml:space="preserve"><value>pnpm 仓库</value></data>
+  <data name="Impact_dev.pnpm.store" xml:space="preserve"><value>现有项目的文件不受影响，之后安装需要重新下载。</value></data>
+  <data name="Item_dev.cargo.cache" xml:space="preserve"><value>Cargo 下载缓存</value></data>
+  <data name="Impact_dev.cargo.cache" xml:space="preserve"><value>下次构建时重新下载 crate 和 Git 依赖。</value></data>
+  <data name="Item_dev.go.cache" xml:space="preserve"><value>Go 构建缓存</value></data>
+  <data name="Impact_dev.go.cache" xml:space="preserve"><value>下次构建会全部重新编译，不需要联网。</value></data>
+  <data name="Item_dev.electron.cache" xml:space="preserve"><value>Electron 下载缓存</value></data>
+  <data name="Impact_dev.electron.cache" xml:space="preserve"><value>项目下次用到时重新下载。</value></data>
+  <data name="Item_dev.bun.cache" xml:space="preserve"><value>Bun 缓存</value></data>
+  <data name="Impact_dev.bun.cache" xml:space="preserve"><value>下次安装时需要重新下载软件包。</value></data>
+  <data name="Item_dev.deno.cache" xml:space="preserve"><value>Deno 缓存</value></data>
+  <data name="Impact_dev.deno.cache" xml:space="preserve"><value>下次运行时需要重新下载模块。</value></data>
 </root>

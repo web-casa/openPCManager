@@ -138,7 +138,7 @@ public sealed class ViewModelTests
     [Fact]
     public void Every_key_built_from_data_has_a_text()
     {
-        var keys = SampleCatalog.Candidates.Select(c => c.Id).Concat(ScanRules.Default.Select(r => r.Id))
+        var keys = SampleCatalog.Candidates.Select(c => c.Id).Concat(OpenPCManager.Windows.RuleCatalog.All.Select(r => r.Id))
             .SelectMany(id => new[] { "Item_" + id, "Impact_" + id })
             .Concat(SampleCatalog.Leftovers.Select(e => "Leftover_" + e.Id))
             .Concat(SampleLists.Startup.Select(s => "App_" + s.Id))

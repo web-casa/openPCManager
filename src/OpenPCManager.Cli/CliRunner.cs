@@ -168,6 +168,7 @@ public sealed class CliRunner(
         c.Rule.Risk,
         c.Rule.NeedsNetwork,
         Location = c.Rule.Root,
+        Locations = c.Rule.Targets.Select(t => t.Root).Distinct(),
         Files = c.Files.Count,
         c.Bytes,
         c.ReclaimableBytes,
@@ -177,8 +178,18 @@ public sealed class CliRunner(
     // The token is left alone: a user called "App" must not turn %LocalAppData% into nonsense.
     private string Shown(ScanCandidate candidate, string path)
     {
-        var below = path[candidate.Root.Length..];
-        return candidate.Rule.Root + (userName.Length == 0 ? below : below.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase));
+        var known = candidate.BaseOf(path)!;
+        var shown = known.Token + path[known.Path.Length..];
+        // Folder names the rule spells out are ours, not the user's; wildcards and all below are not.
+        var written = candidate.Rule.Targets
+            .Select(t => string.Join('\\', t.Root.Split('\\').TakeWhile(p => p.IndexOfAny(['*', '?']) < 0)))
+            .Where(prefix => shown.StartsWith(prefix + "\\", StringComparison.OrdinalIgnoreCase))
+            .Select(prefix => prefix.Length)
+            .Append(known.Token.Length)
+            .Max();
+        return userName.Length == 0
+            ? shown
+            : shown[..written] + shown[written..].Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
     }
 
     private ScanSnapshot? Find(Dictionary<string, string> options) =>

@@ -726,4 +726,42 @@
   <data name="Scan_Incomplete" xml:space="preserve"><value>Not everything was scanned</value></data>
   <data name="Work_NotSaved" xml:space="preserve"><value>This scan could not be saved, so the command line cannot look at it.</value></data>
   <data name="Plan_Busy" xml:space="preserve"><value>Another dialog opened while the plan was being read, so it was not shown. Close it and open the file again.</value></data>
+  <data name="Item_windows.shadercache" xml:space="preserve"><value>DirectX shader cache</value></data>
+  <data name="Impact_windows.shadercache" xml:space="preserve"><value>Games and graphics programs build it again; the first start may be slower.</value></data>
+  <data name="Item_gpu.nvidia.cache" xml:space="preserve"><value>NVIDIA shader cache</value></data>
+  <data name="Impact_gpu.nvidia.cache" xml:space="preserve"><value>The driver builds it again; a game may stutter the first time.</value></data>
+  <data name="Item_browser.firefox.cache" xml:space="preserve"><value>Firefox cache</value></data>
+  <data name="Impact_browser.firefox.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_app.discord.cache" xml:space="preserve"><value>Discord cache and logs</value></data>
+  <data name="Impact_app.discord.cache" xml:space="preserve"><value>Pictures are loaded again when you look at them.</value></data>
+  <data name="Item_app.slack.cache" xml:space="preserve"><value>Slack cache and logs</value></data>
+  <data name="Impact_app.slack.cache" xml:space="preserve"><value>Pictures are loaded again when you look at them.</value></data>
+  <data name="Item_app.teams.cache" xml:space="preserve"><value>Teams cache and logs</value></data>
+  <data name="Impact_app.teams.cache" xml:space="preserve"><value>Close Teams first. It starts more slowly the next time.</value></data>
+  <data name="Item_app.wechat.logs" xml:space="preserve"><value>WeChat logs</value></data>
+  <data name="Impact_app.wechat.logs" xml:space="preserve"><value>Logs only. Chats and received files are not included.</value></data>
+  <data name="Item_app.wxwork.logs" xml:space="preserve"><value>WeCom logs</value></data>
+  <data name="Impact_app.wxwork.logs" xml:space="preserve"><value>Logs only. Chats and received files are not included.</value></data>
+  <data name="Item_dev.vscode.cache" xml:space="preserve"><value>VS Code cache</value></data>
+  <data name="Impact_dev.vscode.cache" xml:space="preserve"><value>Close VS Code first. Settings, extensions and sign-ins are not included.</value></data>
+  <data name="Item_dev.cursor.cache" xml:space="preserve"><value>Cursor cache</value></data>
+  <data name="Impact_dev.cursor.cache" xml:space="preserve"><value>Close Cursor first. Settings and extensions are not included.</value></data>
+  <data name="Item_dev.jetbrains.logs" xml:space="preserve"><value>JetBrains IDE logs</value></data>
+  <data name="Impact_dev.jetbrains.logs" xml:space="preserve"><value>Only logs; keep them if you are about to report a problem.</value></data>
+  <data name="Item_dev.pip.cache" xml:space="preserve"><value>pip cache</value></data>
+  <data name="Impact_dev.pip.cache" xml:space="preserve"><value>Packages are downloaded again when next installed.</value></data>
+  <data name="Item_dev.yarn.cache" xml:space="preserve"><value>Yarn cache</value></data>
+  <data name="Impact_dev.yarn.cache" xml:space="preserve"><value>Packages are downloaded again when next installed.</value></data>
+  <data name="Item_dev.pnpm.store" xml:space="preserve"><value>pnpm store</value></data>
+  <data name="Impact_dev.pnpm.store" xml:space="preserve"><value>Projects keep their files; new installs download again.</value></data>
+  <data name="Item_dev.cargo.cache" xml:space="preserve"><value>Cargo download cache</value></data>
+  <data name="Impact_dev.cargo.cache" xml:space="preserve"><value>Crates and Git dependencies are fetched again on the next build.</value></data>
+  <data name="Item_dev.go.cache" xml:space="preserve"><value>Go build cache</value></data>
+  <data name="Impact_dev.go.cache" xml:space="preserve"><value>The next build compiles everything again; no download needed.</value></data>
+  <data name="Item_dev.electron.cache" xml:space="preserve"><value>Electron download cache</value></data>
+  <data name="Impact_dev.electron.cache" xml:space="preserve"><value>Downloaded again when a project next needs it.</value></data>
+  <data name="Item_dev.bun.cache" xml:space="preserve"><value>Bun cache</value></data>
+  <data name="Impact_dev.bun.cache" xml:space="preserve"><value>Packages are downloaded again when next installed.</value></data>
+  <data name="Item_dev.deno.cache" xml:space="preserve"><value>Deno cache</value></data>
+  <data name="Impact_dev.deno.cache" xml:space="preserve"><value>Modules are downloaded again on the next run.</value></data>
 </root>

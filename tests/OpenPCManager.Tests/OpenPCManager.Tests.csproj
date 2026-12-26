@@ -18,5 +18,6 @@
   <ItemGroup>
     <None Include="..\..\src\OpenPCManager.App\Resources\*.resx" LinkBase="resx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\schema\pcctl.schema.json" Link="pcctl.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\FluentCleaner\Winapp2.ini" Link="Winapp2.upstream.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

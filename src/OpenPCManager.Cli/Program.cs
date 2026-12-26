@@ -12,9 +12,9 @@ Console.CancelKeyPress += (_, e) =>
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var runner = new CliRunner(
-    new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System),
+    new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System, RuleCatalog.InstalledOnThisPc()),
     new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System),
-    ScanRules.Default,
+    RuleCatalog.All,
     WindowsIdentity.GetCurrent().User?.Value ?? "unknown",
     Environment.UserName,
     Console.Out,
