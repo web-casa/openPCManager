@@ -5,6 +5,7 @@ using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Windows;
@@ -147,6 +148,33 @@ public sealed class Stage4HelperPuaTests
         public DefenderPuaBackupRecord? LoadTrustedPuaBackup() => TrustedPuaBackup;
 
         public void DeleteTrustedPuaBackup() => TrustedPuaBackup = null;
+
+        public bool TryFindMachineLeftover(LeftoverKind kind, string? registrySubKey, string? valueName, string? taskPath, string? serviceName, out LeftoverItem? item)
+        {
+            item = null;
+            return false;
+        }
+
+        public TargetCheckOutcome VerifyMachineLeftoverTargetMissing(LeftoverItem item) => TargetCheckOutcome.Indeterminate;
+        public bool TrySnapshotMachineKey(string subKey, out RegistryKeySnapshot? snapshot) { snapshot = null; return false; }
+        public bool TrySnapshotMachineRunValue(string subKey, string valueName, out RegistryValueSnapshot? snapshot) { snapshot = null; return false; }
+        public bool MachineKeyExists(string subKey) => false;
+        public bool MachineRunValueExists(string subKey, string valueName) => false;
+        public void DeleteMachineKeyTree(string subKey) { }
+        public void DeleteMachineRunValue(string subKey, string valueName) { }
+        public void RestoreMachineKey(string subKey, RegistryKeySnapshot snapshot) { }
+        public void RestoreMachineRunValue(string subKey, RegistryValueSnapshot snapshot) { }
+        public bool TryReadServiceConfig(string serviceName, out int serviceType, out int startValue, out int? delayedAutoStart)
+        {
+            serviceType = 0;
+            startValue = 0;
+            delayedAutoStart = null;
+            return false;
+        }
+        public void WriteServiceStartConfig(string serviceName, int startValue, int? delayedAutoStart, bool updateDelayedAutoStart = false) { }
+        public bool SaveTrustedLeftoverBackupIfAbsent(LeftoverBackupRecord record) => false;
+        public LeftoverBackupRecord? LoadTrustedLeftoverBackup(string leftoverId) => null;
+        public void DeleteTrustedLeftoverBackup(string leftoverId) { }
     }
 
     private sealed class FakeTransport(bool available, Func<HelperRequest, HelperResponse> handler) : IHelperTransport

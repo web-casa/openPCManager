@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
 
 namespace OpenPCManager.Windows;
@@ -20,7 +21,77 @@ public sealed class WindowsHelperBackend : IHelperBackend
     public static string TrustedPuaBackupDir =>
         Path.Combine(TrustedPuaRootDir, "pua-backup");
 
+    public static string TrustedLeftoverBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "leftover-backups");
+
     private const string PuaBackupFileName = "pua-original.json";
+
+    public static IReadOnlyList<LeftoverBackupRecord> TryReadTrustedLeftoverBackups()
+    {
+        var root = TrustedPuaRootDir;
+        var dir = TrustedLeftoverBackupDir;
+        if (!Directory.Exists(dir)
+            || FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir))
+        {
+            return [];
+        }
+
+        try
+        {
+            var store = new LeftoverBackupStore(dir, TimeProvider.System, new FileCleaner());
+            var list = new List<LeftoverBackupRecord>();
+            foreach (var file in Directory.EnumerateFiles(dir, "lo-*.json"))
+            {
+                var id = Path.GetFileNameWithoutExtension(file);
+                if (!LeftoverPolicy.IsValidLeftoverId(id)
+                    || !FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+                {
+                    continue;
+                }
+
+                if (store.Load(id) is { } record)
+                {
+                    list.Add(record);
+                }
+            }
+
+            return list.OrderByDescending(r => r.BackedUpAt).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    public static LeftoverBackupRecord? TryReadTrustedLeftoverBackup(string leftoverId)
+    {
+        if (!LeftoverPolicy.IsValidLeftoverId(leftoverId))
+        {
+            return null;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedLeftoverBackupDir;
+        var file = Path.Combine(dir, leftoverId + ".json");
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir)
+            || !FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new LeftoverBackupStore(dir, TimeProvider.System, new FileCleaner()).Load(leftoverId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public static DefenderPuaBackupRecord? TryReadTrustedPuaBackup()
     {
@@ -74,6 +145,387 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
 
         new DefenderPuaBackupStore(dir, new FileCleaner()).Delete();
+    }
+
+    public bool TryFindMachineLeftover(
+        LeftoverKind kind, string? registrySubKey, string? valueName, string? taskPath, string? serviceName, out LeftoverItem? item)
+    {
+        item = null;
+        if (kind == LeftoverKind.ContextMenuMachine)
+        {
+            if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(registrySubKey))
+            {
+                return false;
+            }
+
+            using var verbKey = Registry.LocalMachine.OpenSubKey(registrySubKey!, writable: false);
+            using var cmdKey = verbKey?.OpenSubKey("command", writable: false);
+            var rawCmd = cmdKey?.GetValue(null, null, RegistryValueOptions.None) as string;
+            if (string.IsNullOrWhiteSpace(rawCmd))
+            {
+                return false;
+            }
+
+            var verb = Path.GetFileName(registrySubKey!);
+            var display = (verbKey?.GetValue("MUIVerb") as string)
+                ?? (verbKey?.GetValue(null) as string)
+                ?? verb;
+            if (!LeftoverPolicy.TryExtractExecutableTarget(rawCmd, LeftoverManager.ExpandEnv, out var target) || target is null)
+            {
+                return false;
+            }
+
+            var location = $@"HKLM\{registrySubKey}";
+            var id = LeftoverPolicy.MakeId(kind, location, target);
+            item = new LeftoverItem(id, display, kind, LeftoverScope.Machine, true, location, target, "target_missing", "HKLM", registrySubKey!);
+            return true;
+        }
+
+        if (kind == LeftoverKind.StartupRunMachine)
+        {
+            if (!LeftoverPolicy.IsSafeMachineRunSubKey(registrySubKey) || !StartupPolicy.IsValidValueName(valueName))
+            {
+                return false;
+            }
+
+            using var key = Registry.LocalMachine.OpenSubKey(registrySubKey!, writable: false);
+            var rawCmd = key?.GetValue(valueName!, null, RegistryValueOptions.None)?.ToString();
+            if (string.IsNullOrWhiteSpace(rawCmd))
+            {
+                return false;
+            }
+
+            if (!LeftoverPolicy.TryExtractExecutableTarget(rawCmd, LeftoverManager.ExpandEnv, out var target) || target is null)
+            {
+                return false;
+            }
+
+            var location = $@"HKLM\{registrySubKey}\{valueName}";
+            var id = LeftoverPolicy.MakeId(kind, location, target);
+            item = new LeftoverItem(id, valueName!, kind, LeftoverScope.Machine, true, location, target, "target_missing", "HKLM", registrySubKey!, ValueName: valueName);
+            return true;
+        }
+
+        if (kind == LeftoverKind.ScheduledTaskMachine)
+        {
+            if (!StartupPolicy.IsValidMachineTaskPath(taskPath))
+            {
+                return false;
+            }
+
+            object? service = null;
+            try
+            {
+                service = ConnectTaskService();
+                if (service is null)
+                {
+                    return false;
+                }
+
+                dynamic root = ((dynamic)service).GetFolder("\\");
+                object? taskObj = null;
+                object? defObj = null;
+                object? actionsObj = null;
+                object? actionObj = null;
+                try
+                {
+                    taskObj = root.GetTask(taskPath!);
+                    dynamic task = taskObj;
+                    var actualPath = (string)task.Path;
+                    var taskName = (string)task.Name;
+                    defObj = task.Definition;
+                    actionsObj = ((dynamic)defObj).Actions;
+                    dynamic actions = actionsObj;
+                    if ((int)actions.Count != 1)
+                    {
+                        return false;
+                    }
+
+                    actionObj = actions[1];
+                    dynamic action = actionObj;
+                    if ((int)action.Type != 0)
+                    {
+                        return false;
+                    }
+
+                    var rawPath = (string?)action.Path;
+                    if (string.IsNullOrWhiteSpace(rawPath)
+                        || !LeftoverPolicy.TryExtractExecutableTarget(rawPath, LeftoverManager.ExpandEnv, out var target)
+                        || target is null)
+                    {
+                        return false;
+                    }
+
+                    var id = LeftoverPolicy.MakeId(LeftoverKind.ScheduledTaskMachine, actualPath, target);
+                    item = new LeftoverItem(
+                        id, taskName, LeftoverKind.ScheduledTaskMachine, LeftoverScope.Machine, true,
+                        actualPath, target, "target_missing", "TaskScheduler", actualPath, TaskPath: actualPath);
+                    return true;
+                }
+                finally
+                {
+                    ReleaseCom(actionObj);
+                    ReleaseCom(actionsObj);
+                    ReleaseCom(defObj);
+                    ReleaseCom(taskObj);
+                    ReleaseCom(root);
+                }
+            }
+            catch (Exception e) when (e is COMException or FileNotFoundException or DirectoryNotFoundException)
+            {
+                return false;
+            }
+            finally
+            {
+                ReleaseCom(service);
+            }
+        }
+
+        if (kind == LeftoverKind.BrokenService)
+        {
+            if (!LeftoverPolicy.IsSafeServiceName(serviceName))
+            {
+                return false;
+            }
+
+            var subKey = $@"{LeftoverManager.ServicesSubKey}\{serviceName}";
+            using var svc = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+            if (svc is null)
+            {
+                return false;
+            }
+
+            var type = svc.GetValue("Type") as int?;
+            if (type is not (0x10 or 0x20))
+            {
+                return false;
+            }
+
+            var rawImage = svc.GetValue("ImagePath", null, RegistryValueOptions.None) as string;
+            var display = (svc.GetValue("DisplayName") as string) ?? serviceName!;
+            if (string.IsNullOrWhiteSpace(rawImage)
+                || !LeftoverPolicy.TryExtractExecutableTarget(rawImage, LeftoverManager.ExpandEnv, out var target)
+                || target is null)
+            {
+                return false;
+            }
+
+            var location = $@"HKLM\{subKey}";
+            var id = LeftoverPolicy.MakeId(LeftoverKind.BrokenService, location, target);
+            item = new LeftoverItem(
+                id, display, LeftoverKind.BrokenService, LeftoverScope.Machine, true,
+                location, target, "service_missing", "HKLM", subKey, ServiceName: serviceName);
+            return true;
+        }
+
+        return false;
+    }
+
+    public TargetCheckOutcome VerifyMachineLeftoverTargetMissing(LeftoverItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return LeftoverPolicy.EvaluateMissingTarget(
+            item.MissingTarget,
+            LeftoverManager.IsFixedDriveReady,
+            LeftoverManager.HasReparsePointOnExistingAncestors,
+            LeftoverManager.ProbeFileExistence,
+            LeftoverManager.ReadRunningProcessPaths());
+    }
+
+    public bool TrySnapshotMachineKey(string subKey, out RegistryKeySnapshot? snapshot)
+    {
+        snapshot = null;
+        if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(subKey))
+        {
+            return false;
+        }
+
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        if (key is null)
+        {
+            return false;
+        }
+
+        snapshot = LeftoverManager.SnapshotKeyRecursive(key, "");
+        return true;
+    }
+
+    public bool TrySnapshotMachineRunValue(string subKey, string valueName, out RegistryValueSnapshot? snapshot)
+    {
+        snapshot = null;
+        if (!LeftoverPolicy.IsSafeMachineRunSubKey(subKey) || !StartupPolicy.IsValidValueName(valueName))
+        {
+            return false;
+        }
+
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        if (key is null || !key.GetValueNames().Contains(valueName, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var kind = key.GetValueKind(valueName);
+        var val = key.GetValue(valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        snapshot = LeftoverManager.EncodeValue(valueName, kind, val);
+        return snapshot is not null;
+    }
+
+    public bool MachineKeyExists(string subKey)
+    {
+        if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(subKey))
+        {
+            return false;
+        }
+
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        return key is not null;
+    }
+
+    public bool MachineRunValueExists(string subKey, string valueName)
+    {
+        if (!LeftoverPolicy.IsSafeMachineRunSubKey(subKey) || !StartupPolicy.IsValidValueName(valueName))
+        {
+            return false;
+        }
+
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        return key is not null && key.GetValueNames().Contains(valueName, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void DeleteMachineKeyTree(string subKey)
+    {
+        if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(subKey))
+        {
+            throw new UnauthorizedAccessException("Unsafe machine context-menu registry path.");
+        }
+
+        Registry.LocalMachine.DeleteSubKeyTree(subKey, throwOnMissingSubKey: false);
+    }
+
+    public void DeleteMachineRunValue(string subKey, string valueName)
+    {
+        if (!LeftoverPolicy.IsSafeMachineRunSubKey(subKey) || !StartupPolicy.IsValidValueName(valueName))
+        {
+            throw new UnauthorizedAccessException("Unsafe machine Run registry path.");
+        }
+
+        using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: true);
+        key?.DeleteValue(valueName, throwOnMissingValue: false);
+    }
+
+    public void RestoreMachineKey(string subKey, RegistryKeySnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(subKey))
+        {
+            throw new UnauthorizedAccessException("Unsafe machine context-menu registry path.");
+        }
+
+        using var key = Registry.LocalMachine.CreateSubKey(subKey, writable: true)
+            ?? throw new IOException($"Cannot recreate HKLM\\{subKey}.");
+        LeftoverManager.RestoreKeyRecursive(key, snapshot);
+    }
+
+    public void RestoreMachineRunValue(string subKey, RegistryValueSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (!LeftoverPolicy.IsSafeMachineRunSubKey(subKey) || !StartupPolicy.IsValidValueName(snapshot.Name))
+        {
+            throw new UnauthorizedAccessException("Unsafe machine Run registry path.");
+        }
+
+        using var key = Registry.LocalMachine.CreateSubKey(subKey, writable: true)
+            ?? throw new IOException($"Cannot open HKLM\\{subKey}.");
+        LeftoverManager.WriteDecodedValue(key, snapshot);
+    }
+
+    public bool TryReadServiceConfig(string serviceName, out int serviceType, out int startValue, out int? delayedAutoStart)
+    {
+        serviceType = 0;
+        startValue = 0;
+        delayedAutoStart = null;
+        if (!LeftoverPolicy.IsSafeServiceName(serviceName))
+        {
+            return false;
+        }
+
+        var subKey = $@"{LeftoverManager.ServicesSubKey}\{serviceName}";
+        using var svc = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
+        if (svc?.GetValue("Type") is not int type || svc.GetValue("Start") is not int start)
+        {
+            return false;
+        }
+
+        serviceType = type;
+        startValue = start;
+        delayedAutoStart = svc.GetValue("DelayedAutostart") as int?;
+        return true;
+    }
+
+    public void WriteServiceStartConfig(string serviceName, int startValue, int? delayedAutoStart, bool updateDelayedAutoStart = false)
+    {
+        if (!LeftoverPolicy.IsSafeServiceName(serviceName) || startValue is < 0 or > 4)
+        {
+            throw new UnauthorizedAccessException("Invalid service name or start value.");
+        }
+
+        var subKey = $@"{LeftoverManager.ServicesSubKey}\{serviceName}";
+        using var svc = Registry.LocalMachine.OpenSubKey(subKey, writable: true)
+            ?? throw new IOException($"Cannot open HKLM\\{subKey} for writing.");
+        if (svc.GetValue("Type") is not int type || type is not (0x10 or 0x20))
+        {
+            throw new UnauthorizedAccessException("Only Win32 services may be modified; drivers are never touched.");
+        }
+
+        svc.SetValue("Start", startValue, RegistryValueKind.DWord);
+        if (updateDelayedAutoStart)
+        {
+            if (delayedAutoStart is { } delayed)
+            {
+                svc.SetValue("DelayedAutostart", delayed, RegistryValueKind.DWord);
+            }
+            else
+            {
+                svc.DeleteValue("DelayedAutostart", throwOnMissingValue: false);
+            }
+        }
+    }
+
+    public bool SaveTrustedLeftoverBackupIfAbsent(LeftoverBackupRecord record)
+    {
+        var root = TrustedPuaRootDir;
+        var dir = TrustedLeftoverBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir))
+        {
+            throw new IOException("Trusted leftover backup directory cannot be or sit beneath a link.");
+        }
+
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+        var store = new FileCleaner().CreateAdminLeftoverBackupStore(dir, TimeProvider.System);
+        return store.SaveOriginalIfAbsent(record);
+    }
+
+    public LeftoverBackupRecord? LoadTrustedLeftoverBackup(string leftoverId) =>
+        TryReadTrustedLeftoverBackup(leftoverId);
+
+    public void DeleteTrustedLeftoverBackup(string leftoverId)
+    {
+        if (!LeftoverPolicy.IsValidLeftoverId(leftoverId))
+        {
+            return;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedLeftoverBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir))
+        {
+            return;
+        }
+
+        new LeftoverBackupStore(dir, TimeProvider.System, new FileCleaner()).Delete(leftoverId);
     }
     public bool TryFindMachineStartup(StartupSourceKind source, string? valueName, string? taskPath, out StartupEntry? entry)
     {
@@ -208,6 +660,14 @@ public sealed class WindowsHelperBackend : IHelperBackend
     public bool TryReadMachineApprovedBytes(StartupSourceKind source, string valueName, out byte[]? bytes)
     {
         bytes = null;
+        if (!StartupPolicy.IsMachineSource(source)
+            || !StartupPolicy.IsMachineRegistryOrFolder(source)
+            || !StartupPolicy.IsValidValueName(valueName)
+            || (source == StartupSourceKind.StartupFolderMachine && valueName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
         var subKey = StartupManager.MachineApprovedSubKeyFor(source);
         using var key = Registry.LocalMachine.OpenSubKey(subKey, writable: false);
         if (key?.GetValue(valueName) is byte[] existing)
@@ -221,6 +681,14 @@ public sealed class WindowsHelperBackend : IHelperBackend
 
     public void WriteMachineApprovedBytes(StartupSourceKind source, string valueName, byte[]? bytes)
     {
+        if (!StartupPolicy.IsMachineSource(source)
+            || !StartupPolicy.IsMachineRegistryOrFolder(source)
+            || !StartupPolicy.IsValidValueName(valueName)
+            || (source == StartupSourceKind.StartupFolderMachine && valueName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new UnauthorizedAccessException("Invalid machine startup target.");
+        }
+
         var subKey = StartupManager.MachineApprovedSubKeyFor(source);
         using var key = Registry.LocalMachine.CreateSubKey(subKey, writable: true)
             ?? throw new UnauthorizedAccessException($"Cannot open HKLM\\{subKey} for writing.");

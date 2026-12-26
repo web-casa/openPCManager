@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Security.Principal;
 using System.Windows;
@@ -9,8 +10,10 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
 
@@ -41,6 +44,14 @@ public partial class App : Application
     private Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? _executePua;
     private Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? _executeMachineStartup;
     private Func<string, StartupBackupRecord?>? _readStartupBackup;
+    private IInstalledAppReader? _installedAppReader;
+    private Func<ApprovedUninstall, CancellationToken, UninstallResult>? _executeUninstall;
+    private ILeftoverReader? _leftoverReader;
+    private Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary>? _executeLeftoverRemove;
+    private Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary>? _executeLeftoverRestore;
+    private Func<IReadOnlyList<LeftoverBackupRecord>>? _loadLeftoverBackups;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineLeftover;
+    private Func<IReadOnlyList<LeftoverBackupRecord>>? _loadAdminLeftoverBackups;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -70,6 +81,13 @@ public partial class App : Application
 
         if (_args.TryGetValue("scan-root", out var rawRoot))
         {
+            if (RuntimeEnvironmentDetector.Detect(allowHelper: false).IsInstalledBuild)
+            {
+                Console.Error.WriteLine("Development switch --scan-root is disabled on installed builds.");
+                Shutdown(2);
+                return;
+            }
+
             if (!FileCleaner.TryCreateTestScope(rawRoot, out var testScope) || testScope is null)
             {
                 // Fail closed: an invalid --scan-root must never fall back to real user directories.
@@ -84,6 +102,15 @@ public partial class App : Application
         else
         {
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: true);
+            if (_runtimeEnv.IsInstalledBuild)
+            {
+                _args.Remove("screenshot");
+                _args.Remove("settings");
+                _args.Remove("plan");
+                _args.Remove("open");
+                _args.Remove("step");
+            }
+
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
         }
         // For screenshots of a finished scan.
@@ -174,21 +201,38 @@ public partial class App : Application
             var journalDir = Path.Combine(appData, "journal");
             var quarantineDir = Path.Combine(appData, "quarantine");
             var startupBackupsDir = Path.Combine(appData, "startup-backups");
-            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir, startupBackupsDir: startupBackupsDir);
+            var leftoverBackupsDir = Path.Combine(appData, "leftover-backups");
+            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir, startupBackupsDir: startupBackupsDir, leftoverBackupsDir: leftoverBackupsDir);
             var cleaner = new FileCleaner();
             var journal = cleaner.CreateOperationJournal(journalDir, scope);
             var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
             var startupBackups = cleaner.CreateStartupBackupStore(startupBackupsDir, scope);
+            var leftoverBackups = cleaner.CreateLeftoverBackupStore(leftoverBackupsDir, TimeProvider.System, scope);
+            try { leftoverBackups.PurgeExpired(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             var processManager = new ProcessManager();
             var boostEngine = new BoostEngine(processManager, Environment.ProcessId, ProcessManager.GetAncestorPids(Environment.ProcessId), TimeProvider.System);
             var startupManager = new StartupManager();
             var startupEngine = new StartupEngine(startupManager, startupManager, startupBackups, TimeProvider.System);
+            var appManager = new InstalledAppManager();
+            var uninstallEngine = new UninstallEngine(
+                appManager, appManager, RuntimeEnvironmentDetector.IsCurrentProcessElevated,
+                File.Exists, Environment.ExpandEnvironmentVariables, Environment.SystemDirectory, TimeProvider.System);
+            var leftoverManager = new LeftoverManager();
+            var leftoverEngine = new LeftoverEngine(leftoverManager, leftoverManager, leftoverBackups, TimeProvider.System);
             _processReader = processManager;
             _executeProcessClose = (approval, groups, cancel, progress) => boostEngine.Execute(approval, groups, cancel, progress);
             _startupReader = startupManager;
             _executeStartup = (approval, cancel) => startupEngine.Execute(approval, cancel);
             _readPuaBackup = WindowsHelperBackend.TryReadTrustedPuaBackup;
             _readStartupBackup = id => startupBackups.Load(id);
+            _installedAppReader = appManager;
+            _executeUninstall = (approval, cancel) => uninstallEngine.Execute(approval, cancel);
+            _leftoverReader = leftoverManager;
+            _executeLeftoverRemove = (approval, cancel) => leftoverEngine.RemoveApproved(approval, cancel);
+            _executeLeftoverRestore = (approval, cancel) => leftoverEngine.RestoreApproved(approval, cancel);
+            _loadLeftoverBackups = () => leftoverBackups.LoadAll(out _);
+            _loadAdminLeftoverBackups = WindowsHelperBackend.TryReadTrustedLeftoverBackups;
             if (_runtimeEnv.IsInstalledBuild && _runtimeEnv.HelperPath is { } helperPath)
             {
                 var helperClient = new HelperClient(helperPath);
@@ -200,6 +244,7 @@ public partial class App : Application
                     (source, name) => (startupManager.TryReadMachineApprovedBytes(source, name, out var bytes), bytes),
                     taskPath => (startupManager.TryReadTaskEnabled(taskPath, out var enabled), enabled),
                     cancel);
+                _executeMachineLeftover = (approval, cancel) => helperEngine.ExecuteLeftoverHelper(approval, cancel);
             }
             try
             {
@@ -226,6 +271,15 @@ public partial class App : Application
             _executePua = null;
             _executeMachineStartup = null;
             _readStartupBackup = null;
+            _installedAppReader = null;
+            _executeUninstall = null;
+            _leftoverReader = null;
+            _executeLeftoverRemove = null;
+            _executeLeftoverRestore = null;
+            _loadLeftoverBackups = null;
+            _executeMachineLeftover = null;
+            _loadAdminLeftoverBackups = null;
+            _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
         }
     }
@@ -286,16 +340,22 @@ public partial class App : Application
             next = new MainWindow { DataContext = _main };
         }
 
-        if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h])
+        if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h]
+            && double.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
+            && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var height)
+            && double.IsFinite(width) && double.IsFinite(height) && width > 0 && height > 0)
         {
-            (next.Width, next.Height) = (double.Parse(w), double.Parse(h));
+            (next.Width, next.Height) = (width, height);
         }
 
         // Small or strongly scaled screens: never open larger than the desktop.
         var area = SystemParameters.WorkArea.Size;
-        if (_args.TryGetValue("workarea", out var pretend) && pretend.Split('x') is [var areaWidth, var areaHeight])
+        if (_args.TryGetValue("workarea", out var pretend) && pretend.Split('x') is [var areaWidth, var areaHeight]
+            && double.TryParse(areaWidth, NumberStyles.Float, CultureInfo.InvariantCulture, out var aw)
+            && double.TryParse(areaHeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var ah)
+            && double.IsFinite(aw) && double.IsFinite(ah) && aw > 0 && ah > 0)
         {
-            area = new Size(double.Parse(areaWidth), double.Parse(areaHeight));
+            area = new Size(aw, ah);
         }
 
         var (fitted, floor) = WindowFit.Fit(new Size(next.Width, next.Height), new Size(next.MinWidth, next.MinHeight), area);
@@ -336,9 +396,11 @@ public partial class App : Application
             _opening = _main.Plans.OpenFileAsync(planFile);
         }
 
-        if (_main is not null && _args.TryGetValue("step", out var step))
+        if (_main is not null && _args.TryGetValue("step", out var step)
+            && int.TryParse(step, NumberStyles.Integer, CultureInfo.InvariantCulture, out var stepIndex)
+            && stepIndex >= 0)
         {
-            _main.Wizard.Step = int.Parse(step);
+            _main.Wizard.Step = stepIndex;
         }
 
         // Screenshots render off screen, so taking a batch does not interrupt whoever is at the PC.
@@ -384,7 +446,9 @@ public partial class App : Application
     private MainViewModel NewMain(AppSettings settings, Page page) =>
         new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot,
             _processReader, _executeProcessClose, ProcessManager.GetAncestorPids, _startupReader, _executeStartup,
-            _runtimeEnv, _readPuaBackup, _executePua, _executeMachineStartup, _readStartupBackup);
+            _runtimeEnv, _readPuaBackup, _executePua, _executeMachineStartup, _readStartupBackup,
+            _installedAppReader, _executeUninstall, _leftoverReader, _executeLeftoverRemove, _executeLeftoverRestore, _loadLeftoverBackups,
+            _executeMachineLeftover, _loadAdminLeftoverBackups);
 
     private void ApplyEffects(bool dark)
     {
@@ -403,6 +467,11 @@ public partial class App : Application
 
     private void Rebuild()
     {
+        if (_main?.Overlay.IsRunning == true)
+        {
+            return;
+        }
+
         _page = _main?.CurrentPage ?? _page;
         if (!_args.ContainsKey("screenshot") && !_store.Save(SettingsToSave()))
         {
@@ -425,6 +494,12 @@ public partial class App : Application
 
     private static void SaveScreenshot(Window window, string path)
     {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            throw new IOException("Screenshot output path cannot be empty or a UNC path.");
+        }
+
+        var fullPath = Path.GetFullPath(path);
         var root = (FrameworkElement)window.Content;
         const double scale = 1.0;
         var bitmap = new RenderTargetBitmap((int)(root.ActualWidth * scale), (int)(root.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
@@ -438,7 +513,7 @@ public partial class App : Application
         bitmap.Render(root);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(path);
+        using var stream = File.Create(fullPath);
         encoder.Save(stream);
     }
 }

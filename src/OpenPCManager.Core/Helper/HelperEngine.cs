@@ -134,6 +134,29 @@ public sealed class HelperEngine
         return restoreResponse;
     }
 
+    public HelperResponse ExecuteLeftoverHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (
+            HelperOperation.RemoveMachineLeftover
+            or HelperOperation.RestoreMachineLeftover
+            or HelperOperation.DisableBrokenService
+            or HelperOperation.RestoreServiceStart))
+        {
+            return new(HelperStatus.Rejected, "Expected a machine leftover or service helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        // Authoritative machine leftover and service backups live inside the elevated helper under
+        // %ProgramData%\openPCManager\leftover-backups so standard users cannot forge restore state.
+        return _transport.Send(request, cancel);
+    }
+
     private static bool MatchesRequestTarget(HelperRequest request, StartupEntry entry)
     {
         if (entry.Scope != StartupScope.Machine || entry.Source != request.StartupSource)

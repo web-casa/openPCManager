@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
 
 namespace OpenPCManager.Core.Helper;
@@ -12,6 +13,10 @@ public enum HelperOperation
     RestoreMachineStartup = 2,
     EnableDefenderPua = 3,
     RestoreDefenderPua = 4,
+    RemoveMachineLeftover = 5,
+    RestoreMachineLeftover = 6,
+    DisableBrokenService = 7,
+    RestoreServiceStart = 8,
 }
 
 public enum HelperStatus
@@ -39,7 +44,11 @@ public sealed record HelperRequest(
     bool HadPriorApprovedValue = false,
     string? PriorApprovedBase64 = null,
     bool? PriorTaskEnabled = null,
-    ProtectionMode? TargetPuaMode = null)
+    ProtectionMode? TargetPuaMode = null,
+    LeftoverKind? LeftoverKind = null,
+    string? LeftoverId = null,
+    string? RegistrySubKey = null,
+    string? ServiceName = null)
 {
     public static HelperRequest DisableMachineStartup(StartupEntry entry)
     {
@@ -78,6 +87,47 @@ public sealed record HelperRequest(
     public static HelperRequest RestoreDefenderPua(ProtectionMode originalMode) =>
         new(HelperOperation.RestoreDefenderPua, TargetPuaMode: originalMode);
 
+    public static HelperRequest RemoveMachineLeftover(LeftoverItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Kind switch
+        {
+            Leftovers.LeftoverKind.ContextMenuMachine => new(
+                HelperOperation.RemoveMachineLeftover,
+                LeftoverKind: item.Kind,
+                LeftoverId: item.Id,
+                RegistrySubKey: item.RegistrySubKey),
+            Leftovers.LeftoverKind.StartupRunMachine => new(
+                HelperOperation.RemoveMachineLeftover,
+                LeftoverKind: item.Kind,
+                LeftoverId: item.Id,
+                RegistrySubKey: item.RegistrySubKey,
+                ValueName: item.ValueName),
+            Leftovers.LeftoverKind.ScheduledTaskMachine => new(
+                HelperOperation.RemoveMachineLeftover,
+                LeftoverKind: item.Kind,
+                LeftoverId: item.Id,
+                TaskPath: item.TaskPath),
+            _ => throw new ArgumentException($"Unsupported machine leftover kind: {item.Kind}", nameof(item)),
+        };
+    }
+
+    public static HelperRequest RestoreMachineLeftover(string leftoverId) =>
+        new(HelperOperation.RestoreMachineLeftover, LeftoverId: leftoverId);
+
+    public static HelperRequest DisableBrokenService(LeftoverItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return new(
+            HelperOperation.DisableBrokenService,
+            LeftoverKind: Leftovers.LeftoverKind.BrokenService,
+            LeftoverId: item.Id,
+            ServiceName: item.ServiceName);
+    }
+
+    public static HelperRequest RestoreServiceStart(string leftoverId) =>
+        new(HelperOperation.RestoreServiceStart, LeftoverId: leftoverId);
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
@@ -88,9 +138,10 @@ public sealed record HelperRequest(
 
         if (Operation is HelperOperation.DisableMachineStartup or HelperOperation.RestoreMachineStartup)
         {
-            if (TargetPuaMode is not null)
+            if (TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || ServiceName is not null)
             {
-                reason = "Startup operations cannot carry PUA parameters.";
+                reason = "Startup operations cannot carry PUA or leftover parameters.";
                 return false;
             }
 
@@ -182,26 +233,119 @@ public sealed record HelperRequest(
             return true;
         }
 
-        // Defender PUA operations.
-        if (StartupSource is not null || ValueName is not null || TaskPath is not null
-            || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null)
+        if (Operation is HelperOperation.EnableDefenderPua or HelperOperation.RestoreDefenderPua)
         {
-            reason = "PUA operations cannot carry startup parameters.";
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || LeftoverKind is not null || LeftoverId is not null || RegistrySubKey is not null || ServiceName is not null)
+            {
+                reason = "PUA operations cannot carry startup or leftover parameters.";
+                return false;
+            }
+
+            if (Operation == HelperOperation.EnableDefenderPua)
+            {
+                if (TargetPuaMode is not null && TargetPuaMode != ProtectionMode.On)
+                {
+                    reason = "EnableDefenderPua only allows target mode On.";
+                    return false;
+                }
+            }
+            else if (TargetPuaMode is not { } mode || !Enum.IsDefined(mode))
+            {
+                reason = "RestoreDefenderPua requires a valid target mode.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        // Leftover & broken-service operations cannot carry startup or PUA parameters.
+        if (StartupSource is not null || HadPriorApprovedValue || PriorApprovedBase64 is not null
+            || PriorTaskEnabled is not null || TargetPuaMode is not null)
+        {
+            reason = "Leftover operations cannot carry startup or PUA parameters.";
             return false;
         }
 
-        if (Operation == HelperOperation.EnableDefenderPua)
+        if (!LeftoverPolicy.IsValidLeftoverId(LeftoverId))
         {
-            if (TargetPuaMode is not null && TargetPuaMode != ProtectionMode.On)
+            reason = "Invalid leftover identifier.";
+            return false;
+        }
+
+        if (Operation is HelperOperation.RestoreMachineLeftover or HelperOperation.RestoreServiceStart)
+        {
+            if (LeftoverKind is not null || RegistrySubKey is not null || ValueName is not null
+                || TaskPath is not null || ServiceName is not null)
             {
-                reason = "EnableDefenderPua only allows target mode On.";
+                reason = "Restore operations accept only a leftover ID and load state from admin-trusted backups.";
                 return false;
             }
+
+            reason = "";
+            return true;
         }
-        else if (TargetPuaMode is not { } mode || !Enum.IsDefined(mode))
+
+        if (Operation == HelperOperation.DisableBrokenService)
         {
-            reason = "RestoreDefenderPua requires a valid target mode.";
+            if ((LeftoverKind is not null && LeftoverKind != Leftovers.LeftoverKind.BrokenService)
+                || RegistrySubKey is not null || ValueName is not null || TaskPath is not null)
+            {
+                reason = "DisableBrokenService accepts only a leftover ID and service name.";
+                return false;
+            }
+
+            if (!LeftoverPolicy.IsSafeServiceName(ServiceName))
+            {
+                reason = "Invalid service name.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        // RemoveMachineLeftover
+        if (ServiceName is not null || LeftoverKind is not { } loKind || !Enum.IsDefined(loKind))
+        {
+            reason = "Invalid machine leftover kind.";
             return false;
+        }
+
+        switch (loKind)
+        {
+            case Leftovers.LeftoverKind.ContextMenuMachine:
+                if (!LeftoverPolicy.IsSafeMachineContextMenuSubKey(RegistrySubKey) || ValueName is not null || TaskPath is not null)
+                {
+                    reason = "Invalid machine context-menu registry subkey.";
+                    return false;
+                }
+
+                break;
+
+            case Leftovers.LeftoverKind.StartupRunMachine:
+                if (!LeftoverPolicy.IsSafeMachineRunSubKey(RegistrySubKey) || !StartupPolicy.IsValidValueName(ValueName) || TaskPath is not null)
+                {
+                    reason = "Invalid machine Run registry target.";
+                    return false;
+                }
+
+                break;
+
+            case Leftovers.LeftoverKind.ScheduledTaskMachine:
+                if (!StartupPolicy.IsValidMachineTaskPath(TaskPath) || RegistrySubKey is not null || ValueName is not null)
+                {
+                    reason = "Invalid machine scheduled task target.";
+                    return false;
+                }
+
+                break;
+
+            default:
+                reason = "Only machine context-menu, Run, or scheduled-task leftovers can be removed via RemoveMachineLeftover.";
+                return false;
         }
 
         reason = "";
@@ -239,6 +383,22 @@ public interface IHelperBackend
     bool SaveOriginalPuaBackupIfAbsent(ProtectionMode originalMode, DateTimeOffset recordedAt);
     DefenderPuaBackupRecord? LoadTrustedPuaBackup();
     void DeleteTrustedPuaBackup();
+
+    bool TryFindMachineLeftover(LeftoverKind kind, string? registrySubKey, string? valueName, string? taskPath, string? serviceName, out LeftoverItem? item);
+    TargetCheckOutcome VerifyMachineLeftoverTargetMissing(LeftoverItem item);
+    bool TrySnapshotMachineKey(string subKey, out RegistryKeySnapshot? snapshot);
+    bool TrySnapshotMachineRunValue(string subKey, string valueName, out RegistryValueSnapshot? snapshot);
+    bool MachineKeyExists(string subKey);
+    bool MachineRunValueExists(string subKey, string valueName);
+    void DeleteMachineKeyTree(string subKey);
+    void DeleteMachineRunValue(string subKey, string valueName);
+    void RestoreMachineKey(string subKey, RegistryKeySnapshot snapshot);
+    void RestoreMachineRunValue(string subKey, RegistryValueSnapshot snapshot);
+    bool TryReadServiceConfig(string serviceName, out int serviceType, out int startValue, out int? delayedAutoStart);
+    void WriteServiceStartConfig(string serviceName, int startValue, int? delayedAutoStart, bool updateDelayedAutoStart = false);
+    bool SaveTrustedLeftoverBackupIfAbsent(LeftoverBackupRecord record);
+    LeftoverBackupRecord? LoadTrustedLeftoverBackup(string leftoverId);
+    void DeleteTrustedLeftoverBackup(string leftoverId);
 }
 
 public interface IHelperTransport
@@ -289,6 +449,10 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             HelperOperation.RestoreMachineStartup => HandleMachineStartup(request, disable: false),
             HelperOperation.EnableDefenderPua => HandleEnableDefenderPua(),
             HelperOperation.RestoreDefenderPua => HandleRestoreDefenderPua(request.TargetPuaMode!.Value),
+            HelperOperation.RemoveMachineLeftover => HandleRemoveMachineLeftover(request),
+            HelperOperation.RestoreMachineLeftover => HandleRestoreMachineLeftover(request.LeftoverId!),
+            HelperOperation.DisableBrokenService => HandleDisableBrokenService(request),
+            HelperOperation.RestoreServiceStart => HandleRestoreServiceStart(request.LeftoverId!),
             _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
         };
     }
@@ -511,11 +675,399 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         }
     }
 
+    private HelperResponse HandleRemoveMachineLeftover(HelperRequest request)
+    {
+        var kind = request.LeftoverKind!.Value;
+        try
+        {
+            if (!backend.TryFindMachineLeftover(kind, request.RegistrySubKey, request.ValueName, request.TaskPath, null, out var item)
+                || item is null)
+            {
+                return new(HelperStatus.NotFound, "Machine leftover entry was not found.");
+            }
+
+            if (item.Scope != LeftoverScope.Machine || item.Kind != kind
+                || !string.Equals(item.Id, request.LeftoverId, StringComparison.Ordinal))
+            {
+                return new(HelperStatus.Rejected, "Target leftover identity mismatch.");
+            }
+
+            if (LeftoverPolicy.IsProtectedTargetOrName(item.Name, item.MissingTarget, item.TaskPath))
+            {
+                return new(HelperStatus.Protected, "Protected system leftover cannot be modified.");
+            }
+
+            if (backend.VerifyMachineLeftoverTargetMissing(item) != TargetCheckOutcome.ConfirmedMissing)
+            {
+                return new(HelperStatus.Rejected, "Target executable exists or cannot be confirmed missing.");
+            }
+
+            var now = clock.GetUtcNow();
+            var expires = now + LeftoverPolicy.Retention;
+            LeftoverBackupRecord record;
+
+            if (kind == LeftoverKind.ContextMenuMachine)
+            {
+                if (!backend.TrySnapshotMachineKey(item.RegistrySubKey, out var keySnap) || keySnap is null)
+                {
+                    return new(HelperStatus.Failed, "Could not snapshot machine context-menu key.");
+                }
+
+                record = new LeftoverBackupRecord(
+                    item.Id, item.Name, item.Kind, item.Scope, item.Location, item.MissingTarget,
+                    "HKLM", item.RegistrySubKey, null, keySnap, null,
+                    null, null, null, null, null, now, expires);
+            }
+            else if (kind == LeftoverKind.StartupRunMachine)
+            {
+                if (item.ValueName is null
+                    || !backend.TrySnapshotMachineRunValue(item.RegistrySubKey, item.ValueName, out var valSnap)
+                    || valSnap is null)
+                {
+                    return new(HelperStatus.Failed, "Could not snapshot machine Run value.");
+                }
+
+                record = new LeftoverBackupRecord(
+                    item.Id, item.Name, item.Kind, item.Scope, item.Location, item.MissingTarget,
+                    "HKLM", item.RegistrySubKey, item.ValueName, null, valSnap,
+                    null, null, null, null, null, now, expires);
+            }
+            else if (kind == LeftoverKind.ScheduledTaskMachine && item.TaskPath is { } taskPath)
+            {
+                if (!backend.TryReadMachineTaskEnabled(taskPath, out var priorEnabled))
+                {
+                    return new(HelperStatus.NotFound, "Scheduled task was not found.");
+                }
+
+                if (!priorEnabled)
+                {
+                    return new(HelperStatus.AlreadyInState);
+                }
+
+                record = new LeftoverBackupRecord(
+                    item.Id, item.Name, item.Kind, item.Scope, item.Location, item.MissingTarget,
+                    "TaskScheduler", taskPath, null, null, null,
+                    taskPath, priorEnabled, null, null, null, now, expires);
+            }
+            else
+            {
+                return new(HelperStatus.Rejected, "Unsupported machine leftover kind.");
+            }
+
+            bool createdBackup;
+            try
+            {
+                createdBackup = backend.SaveTrustedLeftoverBackupIfAbsent(record);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return new(HelperStatus.Failed, "Could not save admin-trusted leftover backup.");
+            }
+
+            try
+            {
+                bool verified;
+                if (kind == LeftoverKind.ContextMenuMachine)
+                {
+                    backend.DeleteMachineKeyTree(item.RegistrySubKey);
+                    verified = !backend.MachineKeyExists(item.RegistrySubKey);
+                }
+                else if (kind == LeftoverKind.StartupRunMachine)
+                {
+                    backend.DeleteMachineRunValue(item.RegistrySubKey, item.ValueName!);
+                    verified = !backend.MachineRunValueExists(item.RegistrySubKey, item.ValueName!);
+                }
+                else
+                {
+                    backend.WriteMachineTaskEnabled(item.TaskPath!, enabled: false);
+                    verified = backend.TryReadMachineTaskEnabled(item.TaskPath!, out var afterEnabled) && !afterEnabled;
+                }
+
+                if (!verified)
+                {
+                    if (createdBackup)
+                    {
+                        TryDeleteTrustedLeftoverBackup(record.Id);
+                    }
+
+                    return new(HelperStatus.VerifyFailed, "Machine leftover read-back mismatch.");
+                }
+
+                return new(HelperStatus.Succeeded);
+            }
+            catch
+            {
+                if (createdBackup)
+                {
+                    TryDeleteTrustedLeftoverBackup(record.Id);
+                }
+
+                throw;
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(HelperStatus.AccessDenied);
+        }
+        catch (Exception e) when (e is IOException or FormatException)
+        {
+            return new(HelperStatus.Failed, e.Message);
+        }
+    }
+
+    private HelperResponse HandleRestoreMachineLeftover(string leftoverId)
+    {
+        try
+        {
+            var backup = backend.LoadTrustedLeftoverBackup(leftoverId);
+            if (backup is null)
+            {
+                return new(HelperStatus.Rejected, "No admin-trusted leftover backup exists.");
+            }
+
+            if (backup.Scope != LeftoverScope.Machine || !string.Equals(backup.Id, leftoverId, StringComparison.Ordinal))
+            {
+                return new(HelperStatus.Rejected, "Trusted leftover backup scope or identity mismatch.");
+            }
+
+            if (backup.Kind == LeftoverKind.ContextMenuMachine)
+            {
+                if (backup.KeySnapshot is null || !LeftoverPolicy.IsSafeMachineContextMenuSubKey(backup.RegistrySubKey))
+                {
+                    return new(HelperStatus.Rejected, "Trusted context-menu backup is invalid.");
+                }
+
+                backend.RestoreMachineKey(backup.RegistrySubKey, backup.KeySnapshot);
+                if (!backend.MachineKeyExists(backup.RegistrySubKey))
+                {
+                    return new(HelperStatus.VerifyFailed, "Machine context-menu restore read-back mismatch.");
+                }
+
+                TryDeleteTrustedLeftoverBackup(backup.Id);
+                return new(HelperStatus.Succeeded);
+            }
+
+            if (backup.Kind == LeftoverKind.StartupRunMachine)
+            {
+                if (backup.ValueSnapshot is null
+                    || !LeftoverPolicy.IsSafeMachineRunSubKey(backup.RegistrySubKey)
+                    || !StartupPolicy.IsValidValueName(backup.ValueName))
+                {
+                    return new(HelperStatus.Rejected, "Trusted Run backup is invalid.");
+                }
+
+                backend.RestoreMachineRunValue(backup.RegistrySubKey, backup.ValueSnapshot);
+                if (!backend.MachineRunValueExists(backup.RegistrySubKey, backup.ValueName!))
+                {
+                    return new(HelperStatus.VerifyFailed, "Machine Run restore read-back mismatch.");
+                }
+
+                TryDeleteTrustedLeftoverBackup(backup.Id);
+                return new(HelperStatus.Succeeded);
+            }
+
+            if (backup.Kind == LeftoverKind.ScheduledTaskMachine)
+            {
+                if (!StartupPolicy.IsValidMachineTaskPath(backup.TaskPath) || backup.PriorTaskEnabled is not { } targetEnabled)
+                {
+                    return new(HelperStatus.Rejected, "Trusted task backup is invalid.");
+                }
+
+                if (!backend.TryReadMachineTaskEnabled(backup.TaskPath!, out var currentEnabled))
+                {
+                    return new(HelperStatus.NotFound, "Scheduled task was not found.");
+                }
+
+                if (currentEnabled == targetEnabled)
+                {
+                    TryDeleteTrustedLeftoverBackup(backup.Id);
+                    return new(HelperStatus.AlreadyInState);
+                }
+
+                backend.WriteMachineTaskEnabled(backup.TaskPath!, targetEnabled);
+                if (!backend.TryReadMachineTaskEnabled(backup.TaskPath!, out var afterEnabled) || afterEnabled != targetEnabled)
+                {
+                    return new(HelperStatus.VerifyFailed, "Scheduled task restore read-back mismatch.");
+                }
+
+                TryDeleteTrustedLeftoverBackup(backup.Id);
+                return new(HelperStatus.Succeeded);
+            }
+
+            return new(HelperStatus.Rejected, "Backup does not represent a machine leftover.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(HelperStatus.AccessDenied);
+        }
+        catch (Exception e) when (e is IOException or FormatException or ArgumentException)
+        {
+            return new(HelperStatus.Failed, e.Message);
+        }
+    }
+
+    private HelperResponse HandleDisableBrokenService(HelperRequest request)
+    {
+        var serviceName = request.ServiceName!;
+        try
+        {
+            if (!backend.TryFindMachineLeftover(LeftoverKind.BrokenService, null, null, null, serviceName, out var item)
+                || item is null)
+            {
+                return new(HelperStatus.NotFound, "Service was not found.");
+            }
+
+            if (item.Scope != LeftoverScope.Machine || item.Kind != LeftoverKind.BrokenService
+                || !string.Equals(item.Id, request.LeftoverId, StringComparison.Ordinal))
+            {
+                return new(HelperStatus.Rejected, "Target service identity mismatch.");
+            }
+
+            if (!LeftoverPolicy.IsSafeServiceName(serviceName)
+                || LeftoverPolicy.IsProtectedTargetOrName(item.Name, item.MissingTarget, serviceName))
+            {
+                return new(HelperStatus.Protected, "Protected system service cannot be modified.");
+            }
+
+            if (!backend.TryReadServiceConfig(serviceName, out var serviceType, out var priorStart, out var priorDelayed))
+            {
+                return new(HelperStatus.NotFound, "Service registry entry was not found.");
+            }
+
+            if (serviceType is not (0x10 or 0x20))
+            {
+                return new(HelperStatus.Protected, "Only Win32 services may be disabled; drivers are never touched.");
+            }
+
+            if (priorStart == 4)
+            {
+                return new(HelperStatus.AlreadyInState);
+            }
+
+            if (backend.VerifyMachineLeftoverTargetMissing(item) != TargetCheckOutcome.ConfirmedMissing)
+            {
+                return new(HelperStatus.Rejected, "Service executable exists or cannot be confirmed missing.");
+            }
+
+            var now = clock.GetUtcNow();
+            var record = new LeftoverBackupRecord(
+                item.Id, item.Name, LeftoverKind.BrokenService, LeftoverScope.Machine,
+                item.Location, item.MissingTarget, "HKLM", item.RegistrySubKey, null, null, null,
+                null, null, serviceName, priorStart, priorDelayed, now, now + LeftoverPolicy.Retention);
+
+            bool createdBackup;
+            try
+            {
+                createdBackup = backend.SaveTrustedLeftoverBackupIfAbsent(record);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return new(HelperStatus.Failed, "Could not save admin-trusted service backup.");
+            }
+
+            try
+            {
+                // Disable only (Start = 4). Services are never deleted.
+                backend.WriteServiceStartConfig(serviceName, startValue: 4, delayedAutoStart: null, updateDelayedAutoStart: false);
+                if (!backend.TryReadServiceConfig(serviceName, out _, out var afterStart, out _) || afterStart != 4)
+                {
+                    if (createdBackup)
+                    {
+                        TryDeleteTrustedLeftoverBackup(record.Id);
+                    }
+
+                    return new(HelperStatus.VerifyFailed, "Service disable read-back mismatch.");
+                }
+
+                return new(HelperStatus.Succeeded);
+            }
+            catch
+            {
+                if (createdBackup)
+                {
+                    TryDeleteTrustedLeftoverBackup(record.Id);
+                }
+
+                throw;
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(HelperStatus.AccessDenied);
+        }
+        catch (Exception e) when (e is IOException or FormatException)
+        {
+            return new(HelperStatus.Failed, e.Message);
+        }
+    }
+
+    private HelperResponse HandleRestoreServiceStart(string leftoverId)
+    {
+        try
+        {
+            var backup = backend.LoadTrustedLeftoverBackup(leftoverId);
+            if (backup is null)
+            {
+                return new(HelperStatus.Rejected, "No admin-trusted service backup exists.");
+            }
+
+            if (backup.Scope != LeftoverScope.Machine
+                || backup.Kind != LeftoverKind.BrokenService
+                || !string.Equals(backup.Id, leftoverId, StringComparison.Ordinal)
+                || !LeftoverPolicy.IsSafeServiceName(backup.ServiceName)
+                || backup.PriorServiceStart is not (>= 0 and <= 4))
+            {
+                return new(HelperStatus.Rejected, "Trusted service backup is invalid.");
+            }
+
+            var serviceName = backup.ServiceName!;
+            if (!backend.TryReadServiceConfig(serviceName, out var serviceType, out _, out _))
+            {
+                return new(HelperStatus.NotFound, "Service registry entry was not found.");
+            }
+
+            if (serviceType is not (0x10 or 0x20))
+            {
+                return new(HelperStatus.Protected, "Only Win32 services may be restored; drivers are never touched.");
+            }
+
+            backend.WriteServiceStartConfig(serviceName, backup.PriorServiceStart.Value, backup.PriorServiceDelayedAutoStart, updateDelayedAutoStart: true);
+            if (!backend.TryReadServiceConfig(serviceName, out _, out var afterStart, out var afterDelayed)
+                || afterStart != backup.PriorServiceStart.Value
+                || afterDelayed != backup.PriorServiceDelayedAutoStart)
+            {
+                return new(HelperStatus.VerifyFailed, "Service restore read-back mismatch.");
+            }
+
+            TryDeleteTrustedLeftoverBackup(backup.Id);
+            return new(HelperStatus.Succeeded);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(HelperStatus.AccessDenied);
+        }
+        catch (Exception e) when (e is IOException or FormatException)
+        {
+            return new(HelperStatus.Failed, e.Message);
+        }
+    }
+
     private void TryDeleteTrustedPuaBackup()
     {
         try
         {
             backend.DeleteTrustedPuaBackup();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private void TryDeleteTrustedLeftoverBackup(string leftoverId)
+    {
+        try
+        {
+            backend.DeleteTrustedLeftoverBackup(leftoverId);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

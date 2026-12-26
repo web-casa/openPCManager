@@ -909,4 +909,52 @@
   <data name="HelperStatus_Failed" xml:space="preserve"><value>未能应用改动</value></data>
   <data name="Action_Refresh" xml:space="preserve"><value>刷新</value></data>
   <data name="Startup_EmptyUser" xml:space="preserve"><value>当前用户没有已启用的启动项。</value></data>
+  <data name="Uninstall_CheckLeftovers" xml:space="preserve"><value>检查残留</value></data>
+  <data name="Uninstall_RealCount" xml:space="preserve"><value>共 {0} 个已安装软件</value></data>
+  <data name="Uninstall_ConfirmSummary" xml:space="preserve"><value>卸载 {0}</value></data>
+  <data name="Uninstall_ConfirmNote" xml:space="preserve"><value>会以当前普通权限调用软件自带卸载程序（或移除商店应用），绝不经过 Helper 或静默批量卸载。</value></data>
+  <data name="Uninstall_Launching" xml:space="preserve"><value>正在启动卸载程序…</value></data>
+  <data name="UninstallStatus_Launched" xml:space="preserve"><value>已启动卸载程序</value></data>
+  <data name="UninstallStatus_Completed" xml:space="preserve"><value>已移除应用</value></data>
+  <data name="UninstallStatus_BlockedElevated" xml:space="preserve"><value>管理员状态下已禁用软件卸载</value></data>
+  <data name="UninstallStatus_Protected" xml:space="preserve"><value>受保护的系统组件不可卸载</value></data>
+  <data name="UninstallStatus_NotFound" xml:space="preserve"><value>软件已不存在或信息已变化</value></data>
+  <data name="UninstallStatus_InvalidCommand" xml:space="preserve"><value>卸载命令缺失或不安全</value></data>
+  <data name="UninstallStatus_Cancelled" xml:space="preserve"><value>已取消卸载</value></data>
+  <data name="UninstallStatus_Failed" xml:space="preserve"><value>未能启动卸载程序</value></data>
+  <data name="Leftovers_Empty" xml:space="preserve"><value>没有发现失效残留。</value></data>
+  <data name="Leftovers_ReadOnlySection" xml:space="preserve"><value>全机或服务残留（需管理员，安装版可处理）</value></data>
+  <data name="Leftovers_MachineSection" xml:space="preserve"><value>全机或服务残留（经 Helper 处理，默认不勾选）</value></data>
+  <data name="Leftovers_RemoveAdmin" xml:space="preserve"><value>移除（需管理员）</value></data>
+  <data name="Leftovers_DisableTaskAdmin" xml:space="preserve"><value>禁用任务（需管理员）</value></data>
+  <data name="Leftovers_DisableServiceAdmin" xml:space="preserve"><value>禁用服务（需管理员）</value></data>
+  <data name="Leftovers_MachineConfirmNote" xml:space="preserve"><value>会先通过安装版 Helper 重新核对目标确已不存在，并保存到管理员受保护的备份目录（30 天内可恢复）。</value></data>
+  <data name="Leftovers_ServiceConfirmNote" xml:space="preserve"><value>仅将服务启动类型设为禁用（Start=4），绝不删除服务；原启动类型与延迟自启设置将保存到管理员受保护的备份目录。</value></data>
+  <data name="Leftovers_RestoreAdminNote" xml:space="preserve"><value>将从管理员受保护的备份目录精确恢复该残留项或服务启动设置。</value></data>
+  <data name="Leftovers_RestoreAdmin" xml:space="preserve"><value>恢复（需管理员）</value></data>
+  <data name="Leftovers_BackupsSection" xml:space="preserve"><value>已移除（30 天内可恢复）</value></data>
+  <data name="Leftovers_RemoveConfirmNote" xml:space="preserve"><value>移除前会再次核对目标确已不存在，并保存完整注册表快照（30 天内可恢复）；备份失败则不执行。</value></data>
+  <data name="Leftovers_RestoreConfirmNote" xml:space="preserve"><value>会将备份的注册表项精确恢复到原状。</value></data>
+  <data name="Leftovers_RestoreSummary" xml:space="preserve"><value>恢复 {0}</value></data>
+  <data name="Leftovers_Removing" xml:space="preserve"><value>正在备份并移除残留…</value></data>
+  <data name="Leftovers_Restoring" xml:space="preserve"><value>正在恢复残留项…</value></data>
+  <data name="Leftovers_ResultSummary" xml:space="preserve"><value>已处理 {0} 项，跳过 {1} 项，失败 {2} 项</value></data>
+  <data name="LeftoverKind_ContextMenuCurrentUser" xml:space="preserve"><value>当前用户右键菜单</value></data>
+  <data name="LeftoverKind_StartupRunCurrentUser" xml:space="preserve"><value>当前用户启动项</value></data>
+  <data name="LeftoverKind_ContextMenuMachine" xml:space="preserve"><value>全机右键菜单</value></data>
+  <data name="LeftoverKind_StartupRunMachine" xml:space="preserve"><value>全机启动项</value></data>
+  <data name="LeftoverKind_ScheduledTaskMachine" xml:space="preserve"><value>系统计划任务</value></data>
+  <data name="LeftoverKind_BrokenService" xml:space="preserve"><value>服务（仅禁用）</value></data>
+  <data name="LeftoverStatus_Removed" xml:space="preserve"><value>已移除（已备份）</value></data>
+  <data name="LeftoverStatus_Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="LeftoverStatus_Restored" xml:space="preserve"><value>已恢复</value></data>
+  <data name="LeftoverStatus_AlreadyHandled" xml:space="preserve"><value>已处理</value></data>
+  <data name="LeftoverStatus_Protected" xml:space="preserve"><value>系统保护</value></data>
+  <data name="LeftoverStatus_RequiresElevation" xml:space="preserve"><value>需要管理员权限</value></data>
+  <data name="LeftoverStatus_TargetExistsNow" xml:space="preserve"><value>目标已存在或无法确认</value></data>
+  <data name="LeftoverStatus_NotFound" xml:space="preserve"><value>未找到</value></data>
+  <data name="LeftoverStatus_BackupFailed" xml:space="preserve"><value>备份失败</value></data>
+  <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
+  <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>校验未通过</value></data>
+  <data name="LeftoverStatus_Failed" xml:space="preserve"><value>失败</value></data>
 </root>

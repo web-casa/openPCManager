@@ -5,8 +5,10 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -60,7 +62,15 @@ public sealed partial class MainViewModel : ObservableObject
         Func<DefenderPuaBackupRecord?>? readPuaBackup = null,
         Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? executePua = null,
         Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? executeMachineStartup = null,
-        Func<string, StartupBackupRecord?>? readStartupBackup = null)
+        Func<string, StartupBackupRecord?>? readStartupBackup = null,
+        IInstalledAppReader? installedAppReader = null,
+        Func<ApprovedUninstall, CancellationToken, UninstallResult>? executeUninstall = null,
+        ILeftoverReader? leftoverReader = null,
+        Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary>? executeLeftoverRemove = null,
+        Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary>? executeLeftoverRestore = null,
+        Func<IReadOnlyList<LeftoverBackupRecord>>? loadLeftoverBackups = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineLeftover = null,
+        Func<IReadOnlyList<LeftoverBackupRecord>>? loadAdminLeftoverBackups = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -97,8 +107,8 @@ public sealed partial class MainViewModel : ObservableObject
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
         Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
-        Uninstall = new(Overlay, env.IsElevated);
-        Leftovers = new(Overlay);
+        Uninstall = new(Overlay, env.IsElevated, installedAppReader, executeUninstall, () => Navigate(Page.Leftovers));
+        Leftovers = new(Overlay, leftoverReader, executeLeftoverRemove, executeLeftoverRestore, loadLeftoverBackups, executeMachineLeftover, loadAdminLeftoverBackups);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
@@ -210,7 +220,9 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentPage is Page.Security or Page.Cleanup or Page.Plans
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
-        || (CurrentPage == Page.Startup && Startup.IsReal);
+        || (CurrentPage == Page.Startup && Startup.IsReal)
+        || (CurrentPage == Page.Uninstall && Uninstall.IsReal)
+        || (CurrentPage == Page.Leftovers && Leftovers.IsReal);
     public string WindowTitle => Loc.Get(ShowsThisPc ? "AppTitle" : "AppTitleSample");
     public string FooterNote => Loc.Get(
         !ShowsThisPc ? "Classic_SampleNote"

@@ -5,8 +5,10 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.App.ViewModels;
 
@@ -32,6 +34,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (IReadOnlyList<ProcessTarget> Targets, IReadOnlyList<BackgroundAppGroup> Groups, Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary> Action, Action? OnFinished)? _pendingProcessClose;
     private (IReadOnlyList<StartupChangeRequest> Changes, StartupEntryState TargetState, Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> Action, Action? OnFinished)? _pendingStartupChange;
     private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished)? _pendingHelperAction;
+    private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished)? _pendingUninstall;
+    private (IReadOnlyList<string> ItemIds, bool IsRestore, Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> Action, Action? OnFinished)? _pendingLeftover;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -126,6 +130,9 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingStartupChange is { TargetState: StartupEntryState.Disabled } ? Loc.Get("Startup_ConfirmDisableNote")
         : _pendingStartupChange is not null ? Loc.Get("Startup_ConfirmEnableNote")
         : _pendingHelperAction is { } helperPending ? Loc.Get(helperPending.ConfirmNoteKey)
+        : _pendingUninstall is not null ? Loc.Get("Uninstall_ConfirmNote")
+        : _pendingLeftover is { IsRestore: true } ? Loc.Get("Leftovers_RestoreConfirmNote")
+        : _pendingLeftover is not null ? Loc.Get("Leftovers_RemoveConfirmNote")
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -426,6 +433,116 @@ public sealed partial class OverlayViewModel : ObservableObject
         PlanId = Loc.Format("Confirm_PlanId", planIdLabel);
         Lines = lines;
         Summary = summary;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes launching a single vendor uninstaller or Store removal via a one-time capability.</summary>
+    public void RequestUninstall(
+        InstalledSoftware app,
+        Func<ApprovedUninstall, CancellationToken, UninstallResult> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || app.IsProtected)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeUninstall(app))
+        {
+            return;
+        }
+
+        _pendingUninstall = (app, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", "uninstall");
+        Lines = [new ResultLine(app.Name, app.Version)];
+        Summary = Loc.Format("Uninstall_ConfirmSummary", app.Name);
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes removing selected current-user leftovers with backup-before-delete via a one-time capability.</summary>
+    public void RequestLeftoverChange(
+        IReadOnlyList<LeftoverItem> items,
+        Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || items.Count == 0)
+        {
+            return;
+        }
+
+        var ids = items.Select(i => i.Id).ToList();
+        ClearPending();
+        if (!_gate.ProposeLeftoverChange(ids, isRestore: false))
+        {
+            return;
+        }
+
+        _pendingLeftover = (ids, false, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", "leftover-remove");
+        Lines = items.Select(i => new ResultLine(i.Name, "")).ToList();
+        Summary = Loc.Format("Leftovers_Remove", items.Count);
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes restoring one backed-up leftover entry via a one-time capability.</summary>
+    public void RequestLeftoverRestore(
+        LeftoverBackupRecord backup,
+        Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning)
+        {
+            return;
+        }
+
+        var ids = new[] { backup.Id };
+        ClearPending();
+        if (!_gate.ProposeLeftoverChange(ids, isRestore: true))
+        {
+            return;
+        }
+
+        _pendingLeftover = (ids, true, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", "leftover-restore");
+        Lines = [new ResultLine(backup.Name, "")];
+        Summary = Loc.Format("Leftovers_RestoreSummary", backup.Name);
         NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
@@ -816,6 +933,112 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingUninstall is { } uninstallJob)
+        {
+            ClearPending();
+            var approvedUninstall = _gate.ApproveUninstall(uninstallJob.App);
+            if (approvedUninstall is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Uninstall_Launching");
+            try
+            {
+                var run = Task.Run(() => uninstallJob.Action(approvedUninstall, cts.Token));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = result.Status == UninstallStatus.Cancelled;
+                IsFailedResult = result.Status is not UninstallStatus.Launched and not UninstallStatus.Completed and not UninstallStatus.Cancelled;
+                Summary = Loc.Get("UninstallStatus_" + result.Status);
+                Lines = [new ResultLine(result.Name, "")];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                uninstallJob.OnFinished?.Invoke();
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingLeftover is { } leftoverJob)
+        {
+            ClearPending();
+            var approvedLeftover = _gate.ApproveLeftoverChange(leftoverJob.ItemIds, leftoverJob.IsRestore);
+            if (approvedLeftover is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get(leftoverJob.IsRestore ? "Leftovers_Restoring" : "Leftovers_Removing");
+            try
+            {
+                var run = Task.Run(() => leftoverJob.Action(approvedLeftover, cts.Token));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = cts.IsCancellationRequested;
+                IsFailedResult = result.SucceededCount == 0 && result.FailedCount > 0;
+                Summary = Loc.Format("Leftovers_ResultSummary", result.SucceededCount, result.SkippedCount, result.FailedCount);
+                Lines = result.Results
+                    .Select(r => new ResultLine($"{r.Name} · {Loc.Get("LeftoverStatus_" + r.Status)}", ""))
+                    .ToList();
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                leftoverJob.OnFinished?.Invoke();
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -965,6 +1188,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingProcessClose = null;
         _pendingStartupChange = null;
         _pendingHelperAction = null;
+        _pendingUninstall = null;
+        _pendingLeftover = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

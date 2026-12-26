@@ -909,4 +909,52 @@
   <data name="HelperStatus_Failed" xml:space="preserve"><value>Could not apply the change</value></data>
   <data name="Action_Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Startup_EmptyUser" xml:space="preserve"><value>No enabled current-user startup items.</value></data>
+  <data name="Uninstall_CheckLeftovers" xml:space="preserve"><value>Check leftovers</value></data>
+  <data name="Uninstall_RealCount" xml:space="preserve"><value>{0} installed apps</value></data>
+  <data name="Uninstall_ConfirmSummary" xml:space="preserve"><value>Uninstall {0}</value></data>
+  <data name="Uninstall_ConfirmNote" xml:space="preserve"><value>Launches the app's own uninstaller (or Windows Store removal) with your current permissions, never through the helper.</value></data>
+  <data name="Uninstall_Launching" xml:space="preserve"><value>Launching uninstaller…</value></data>
+  <data name="UninstallStatus_Launched" xml:space="preserve"><value>Uninstaller started</value></data>
+  <data name="UninstallStatus_Completed" xml:space="preserve"><value>App removed</value></data>
+  <data name="UninstallStatus_BlockedElevated" xml:space="preserve"><value>Blocked while running as administrator</value></data>
+  <data name="UninstallStatus_Protected" xml:space="preserve"><value>Protected system component cannot be uninstalled</value></data>
+  <data name="UninstallStatus_NotFound" xml:space="preserve"><value>App is no longer installed or changed</value></data>
+  <data name="UninstallStatus_InvalidCommand" xml:space="preserve"><value>Uninstaller command is missing or unsafe</value></data>
+  <data name="UninstallStatus_Cancelled" xml:space="preserve"><value>Uninstall cancelled</value></data>
+  <data name="UninstallStatus_Failed" xml:space="preserve"><value>Could not start uninstaller</value></data>
+  <data name="Leftovers_Empty" xml:space="preserve"><value>No broken leftovers were found.</value></data>
+  <data name="Leftovers_ReadOnlySection" xml:space="preserve"><value>System-wide or service leftovers (admin required, use installed build)</value></data>
+  <data name="Leftovers_MachineSection" xml:space="preserve"><value>System-wide or service leftovers (via helper, never pre-selected)</value></data>
+  <data name="Leftovers_RemoveAdmin" xml:space="preserve"><value>Remove (admin)</value></data>
+  <data name="Leftovers_DisableTaskAdmin" xml:space="preserve"><value>Disable task (admin)</value></data>
+  <data name="Leftovers_DisableServiceAdmin" xml:space="preserve"><value>Disable service (admin)</value></data>
+  <data name="Leftovers_MachineConfirmNote" xml:space="preserve"><value>The installed helper re-verifies that the target executable is missing and writes an admin-protected backup (restorable for 30 days) before changing anything.</value></data>
+  <data name="Leftovers_ServiceConfirmNote" xml:space="preserve"><value>Sets the service start type to Disabled (Start=4) only—never deletes the service—and saves the exact Start and DelayedAutostart settings to an admin-protected backup.</value></data>
+  <data name="Leftovers_RestoreAdminNote" xml:space="preserve"><value>Restores this leftover entry or service start setting from its admin-protected backup.</value></data>
+  <data name="Leftovers_RestoreAdmin" xml:space="preserve"><value>Restore (admin)</value></data>
+  <data name="Leftovers_BackupsSection" xml:space="preserve"><value>Removed (restorable for 30 days)</value></data>
+  <data name="Leftovers_RemoveConfirmNote" xml:space="preserve"><value>Targets are re-checked as missing and full registry snapshots are backed up for 30 days before removal.</value></data>
+  <data name="Leftovers_RestoreConfirmNote" xml:space="preserve"><value>Restores the backed-up registry entry to its exact prior state.</value></data>
+  <data name="Leftovers_RestoreSummary" xml:space="preserve"><value>Restore {0}</value></data>
+  <data name="Leftovers_Removing" xml:space="preserve"><value>Backing up and removing leftovers…</value></data>
+  <data name="Leftovers_Restoring" xml:space="preserve"><value>Restoring leftover entry…</value></data>
+  <data name="Leftovers_ResultSummary" xml:space="preserve"><value>Updated {0}, skipped {1}, failed {2}</value></data>
+  <data name="LeftoverKind_ContextMenuCurrentUser" xml:space="preserve"><value>Current user context menu</value></data>
+  <data name="LeftoverKind_StartupRunCurrentUser" xml:space="preserve"><value>Current user startup entry</value></data>
+  <data name="LeftoverKind_ContextMenuMachine" xml:space="preserve"><value>System-wide context menu</value></data>
+  <data name="LeftoverKind_StartupRunMachine" xml:space="preserve"><value>System-wide startup entry</value></data>
+  <data name="LeftoverKind_ScheduledTaskMachine" xml:space="preserve"><value>System scheduled task</value></data>
+  <data name="LeftoverKind_BrokenService" xml:space="preserve"><value>Service (disable only)</value></data>
+  <data name="LeftoverStatus_Removed" xml:space="preserve"><value>Removed (backed up)</value></data>
+  <data name="LeftoverStatus_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="LeftoverStatus_Restored" xml:space="preserve"><value>Restored</value></data>
+  <data name="LeftoverStatus_AlreadyHandled" xml:space="preserve"><value>Already handled</value></data>
+  <data name="LeftoverStatus_Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="LeftoverStatus_RequiresElevation" xml:space="preserve"><value>Needs administrator</value></data>
+  <data name="LeftoverStatus_TargetExistsNow" xml:space="preserve"><value>Target exists or unreadable</value></data>
+  <data name="LeftoverStatus_NotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="LeftoverStatus_BackupFailed" xml:space="preserve"><value>Backup failed</value></data>
+  <data name="LeftoverStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="LeftoverStatus_VerifyFailed" xml:space="preserve"><value>Verify failed</value></data>
+  <data name="LeftoverStatus_Failed" xml:space="preserve"><value>Failed</value></data>
 </root>

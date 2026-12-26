@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 
@@ -51,8 +52,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
     /// <summary>Creates the alpha 1 real-user <see cref="CleanScope"/> restricted to low-risk rules only.</summary>
     public static CleanScope CreateRealUserScope(
         IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir,
-        Func<string, string?>? knownFolder = null, string? startupBackupsDir = null, string? puaBackupDir = null) =>
-        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir, puaBackupDir);
+        Func<string, string?>? knownFolder = null, string? startupBackupsDir = null, string? puaBackupDir = null,
+        string? leftoverBackupsDir = null) =>
+        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir, puaBackupDir, leftoverBackupsDir);
 
     /// <summary>Returns true if <paramref name="path"/> or any existing ancestor down to the drive root is a reparse point.</summary>
     public static bool HasReparsePointOnPath(string path)
@@ -264,6 +266,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     public DefenderPuaBackupStore CreateAdminPuaBackupStore(string folder) =>
         new(folder, this, RestrictDirectoryToAdminsReadByUsers);
+
+    public LeftoverBackupStore CreateLeftoverBackupStore(string folder, TimeProvider clock, CleanScope? scope = null) =>
+        new(folder, clock, this, RestrictDirectoryToCurrentUser, scope);
+
+    public LeftoverBackupStore CreateAdminLeftoverBackupStore(string folder, TimeProvider clock) =>
+        new(folder, clock, this, RestrictDirectoryToAdminsReadByUsers);
 
     public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
     {

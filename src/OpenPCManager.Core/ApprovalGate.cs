@@ -5,8 +5,10 @@ using System.Text;
 using System.Text.Json;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.Core;
 
@@ -157,6 +159,61 @@ public sealed class ApprovedHelperAction
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to launch one vendor uninstaller.</summary>
+public sealed class ApprovedUninstall
+{
+    private int _consumed;
+
+    internal ApprovedUninstall(
+        string appId, string appName, string expectedCommandOrPackage, string requestHash,
+        DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        AppId = appId;
+        AppName = appName;
+        ExpectedCommandOrPackage = expectedCommandOrPackage;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public string AppId { get; }
+    public string AppName { get; }
+    public string ExpectedCommandOrPackage { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to remove or restore specific leftovers.</summary>
+public sealed class ApprovedLeftoverChange
+{
+    private readonly ReadOnlyCollection<string> _itemIds;
+    private int _consumed;
+
+    internal ApprovedLeftoverChange(
+        ReadOnlyCollection<string> itemIds, bool isRestore, string requestHash,
+        DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        _itemIds = itemIds;
+        IsRestore = isRestore;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public IReadOnlyList<string> ItemIds => _itemIds;
+    public bool IsRestore { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -175,6 +232,8 @@ public sealed class ApprovalGate
     private ProcessCloseProposal? _pendingProcessClose;
     private StartupChangeProposal? _pendingStartupChange;
     private HelperActionProposal? _pendingHelperAction;
+    private UninstallProposal? _pendingUninstall;
+    private LeftoverProposal? _pendingLeftover;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -461,6 +520,92 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeUninstall(InstalledSoftware app)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (app is null || app.IsProtected || !UninstallPolicy.IsValidAppId(app.Id))
+            {
+                return false;
+            }
+
+            var token = app.Kind == AppInstallKind.Store ? (app.PackageFullName ?? "") : (app.UninstallCommand ?? "");
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return false;
+            }
+
+            var now = _clock.GetUtcNow();
+            _pendingUninstall = new(app.Id, app.Name, token, HashUninstallTarget(app.Id, token), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedUninstall? ApproveUninstall(InstalledSoftware app)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingUninstall;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || app is null || app.IsProtected || !UninstallPolicy.IsValidAppId(app.Id))
+            {
+                return null;
+            }
+
+            var token = app.Kind == AppInstallKind.Store ? (app.PackageFullName ?? "") : (app.UninstallCommand ?? "");
+            var hash = HashUninstallTarget(app.Id, token);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedUninstall(app.Id, app.Name, token, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    public bool ProposeLeftoverChange(IReadOnlyList<string> itemIds, bool isRestore)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (itemIds is null || itemIds.Count == 0 || itemIds.Any(id => !LeftoverPolicy.IsValidLeftoverId(id)))
+            {
+                return false;
+            }
+
+            var frozen = itemIds.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList().AsReadOnly();
+            var now = _clock.GetUtcNow();
+            _pendingLeftover = new(frozen, isRestore, HashLeftoverIds(frozen, isRestore), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedLeftoverChange? ApproveLeftoverChange(IReadOnlyList<string> itemIds, bool isRestore)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingLeftover;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || pending.IsRestore != isRestore
+                || itemIds is null || itemIds.Count == 0 || itemIds.Any(id => !LeftoverPolicy.IsValidLeftoverId(id)))
+            {
+                return null;
+            }
+
+            var frozen = itemIds.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList().AsReadOnly();
+            var hash = HashLeftoverIds(frozen, isRestore);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedLeftoverChange(frozen, isRestore, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -525,6 +670,8 @@ public sealed class ApprovalGate
         _pendingProcessClose = null;
         _pendingStartupChange = null;
         _pendingHelperAction = null;
+        _pendingUninstall = null;
+        _pendingLeftover = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -567,6 +714,15 @@ public sealed class ApprovalGate
     internal static string HashHelperRequest(HelperRequest request) =>
         Convert.ToHexStringLower(SHA256.HashData(HelperPipeProtocol.SerializeRequest(request)));
 
+    internal static string HashUninstallTarget(string appId, string expectedCommandOrPackage) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { appId, expectedCommandOrPackage })));
+
+    internal static string HashLeftoverIds(IReadOnlyList<string> itemIds, bool isRestore)
+    {
+        var ordered = itemIds.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { ordered, isRestore })));
+    }
+
     private static bool HasProtected(OperationPlan plan, ScanSnapshot? snapshot) =>
         plan.Entries.Any(e =>
             e.Risk == Risk.Protected
@@ -587,4 +743,6 @@ public sealed class ApprovalGate
     private sealed record ProcessCloseProposal(ReadOnlyCollection<ProcessTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record StartupChangeProposal(ReadOnlyCollection<StartupChangeRequest> Changes, string ChangesHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record HelperActionProposal(HelperRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record UninstallProposal(string AppId, string AppName, string ExpectedCommandOrPackage, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record LeftoverProposal(ReadOnlyCollection<string> ItemIds, bool IsRestore, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }
