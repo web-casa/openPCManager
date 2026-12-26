@@ -119,6 +119,59 @@ public sealed class PlanFileTests : IDisposable
         Assert.Equal(PlanFileProblem.NotAPlan, Open(Saved(_printed + new string(' ', PlanFile.MaxBytes))).Problem);
     }
 
+    // Both files can be edited by anyone. Whatever is in them, opening must not throw, and a plan
+    // that does come out may only contain what the scan really found.
+    [Fact]
+    public void Randomly_damaged_files_never_throw_or_add_anything()
+    {
+        var scanFile = Directory.GetFiles(Path.Combine(_root.FullName, "scans"), "*.json").Single();
+        var scan = File.ReadAllText(scanFile);
+        var plan = Saved(_printed);
+        var found = _snapshot.Candidates.Select(c => c.Rule.Id).ToHashSet();
+        string[] bits = ["null", "0", "-1", "\"\"", "{}", "[]", "true", "9999999999999999999", "\"a\\u0000b\"", "{", "}", "]", ",", ":", "\""];
+
+        // A fixed seed: a failure can be run again.
+        var random = new Random(20261226);
+        string Damage(string text)
+        {
+            for (var change = random.Next(1, 4); change > 0; change--)
+            {
+                var values = System.Text.RegularExpressions.Regex.Matches(text, "\"[^\"\\\\]*\"|-?\\d+|true|false|null");
+                if (random.Next(2) == 0 && values.Count > 0)
+                {
+                    var value = values[random.Next(values.Count)];
+                    text = text[..value.Index] + bits[random.Next(bits.Length)] + text[(value.Index + value.Length)..];
+                }
+                else if (text.Length > 1)
+                {
+                    var at = random.Next(text.Length - 1);
+                    text = text[..at] + bits[random.Next(bits.Length)] + text[(at + random.Next(1, Math.Min(40, text.Length - at)))..];
+                }
+            }
+
+            return text;
+        }
+
+        var outcomes = new HashSet<PlanFileProblem>();
+        for (var round = 0; round < 1500; round++)
+        {
+            var damageScan = round % 2 == 0;
+            File.WriteAllText(scanFile, damageScan ? Damage(scan) : scan);
+            File.WriteAllText(plan, damageScan ? _printed : Damage(_printed));
+
+            var result = Open(plan);
+            outcomes.Add(result.Problem);
+
+            Assert.Equal(result.Problem == PlanFileProblem.None, result.Plan is not null);
+            Assert.All(result.Plan?.Entries ?? [], e => Assert.Contains(e.Id, found));
+        }
+
+        // The damage has to reach every way out, or this is testing only the parser.
+        Assert.Superset(
+            new HashSet<PlanFileProblem> { PlanFileProblem.None, PlanFileProblem.NotAPlan, PlanFileProblem.ScanGone, PlanFileProblem.Mismatch },
+            outcomes);
+    }
+
     [Fact]
     public void Opening_a_plan_only_previews_it()
     {
