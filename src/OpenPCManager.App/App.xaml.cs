@@ -6,8 +6,10 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
 
@@ -29,6 +31,10 @@ public partial class App : Application
     private QuarantineStore? _quarantine;
     private Risk _maxExecutableRisk = Risk.Review;
     private bool _isTestRoot;
+    private IProcessReader? _processReader;
+    private Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? _executeProcessClose;
+    private IStartupReader? _startupReader;
+    private Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? _executeStartup;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -137,7 +143,7 @@ public partial class App : Application
     /// Creates the alpha 1 real-user session. Real deletion is restricted to <see cref="Risk.Low"/>
     /// rules only; fails closed to read-only preview if the user profile paths are unsafe.
     /// </summary>
-    private static (ScanSession, Func<string, PlanFileResult>,
+    private (ScanSession, Func<string, PlanFileResult>,
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>?,
         OperationJournal?, QuarantineStore?, Risk, bool) CreateRealScanSession()
     {
@@ -159,10 +165,20 @@ public partial class App : Application
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "openPCManager");
             var journalDir = Path.Combine(appData, "journal");
             var quarantineDir = Path.Combine(appData, "quarantine");
-            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir);
+            var startupBackupsDir = Path.Combine(appData, "startup-backups");
+            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir, startupBackupsDir: startupBackupsDir);
             var cleaner = new FileCleaner();
             var journal = cleaner.CreateOperationJournal(journalDir, scope);
             var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
+            var startupBackups = cleaner.CreateStartupBackupStore(startupBackupsDir, scope);
+            var processManager = new ProcessManager();
+            var boostEngine = new BoostEngine(processManager, Environment.ProcessId, ProcessManager.GetAncestorPids(Environment.ProcessId), TimeProvider.System);
+            var startupManager = new StartupManager();
+            var startupEngine = new StartupEngine(startupManager, startupManager, startupBackups, TimeProvider.System);
+            _processReader = processManager;
+            _executeProcessClose = (approval, groups, cancel, progress) => boostEngine.Execute(approval, groups, cancel, progress);
+            _startupReader = startupManager;
+            _executeStartup = (approval, cancel) => startupEngine.Execute(approval, cancel);
             try
             {
                 quarantine.PurgeExpired();
@@ -335,7 +351,8 @@ public partial class App : Application
     }
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
-        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot);
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot,
+            _processReader, _executeProcessClose, ProcessManager.GetAncestorPids, _startupReader, _executeStartup);
 
     private void ApplyEffects(bool dark)
     {

@@ -835,4 +835,44 @@
   <data name="History_RestoreConfirmNote" xml:space="preserve"><value>将文件恢复到原位置，如原位置已有文件则不会覆盖。</value></data>
   <data name="History_Restoring" xml:space="preserve"><value>正在恢复文件…</value></data>
   <data name="History_RestoreCancelled" xml:space="preserve"><value>已取消恢复，文件仍安全保留在隔离区中。</value></data>
+  <data name="Boost_Processes" xml:space="preserve"><value>{0} 个进程</value></data>
+  <data name="Boost_Empty" xml:space="preserve"><value>没有发现高占用的后台程序。</value></data>
+  <data name="Boost_ConfirmNote" xml:space="preserve"><value>会正常请求程序关闭，以便提示保存未完成的工作；不会强制结束。</value></data>
+  <data name="Boost_Progress" xml:space="preserve"><value>正在关闭 {0} / {1} 个进程…</value></data>
+  <data name="Boost_ResultSummary" xml:space="preserve"><value>已关闭 {0} 项，仍在运行 {1} 项（约 {2}）</value></data>
+  <data name="BoostStatus_Closed" xml:space="preserve"><value>已关闭</value></data>
+  <data name="BoostStatus_StillRunning" xml:space="preserve"><value>仍在运行</value></data>
+  <data name="BoostStatus_AlreadyExited" xml:space="preserve"><value>已退出</value></data>
+  <data name="BoostStatus_Protected" xml:space="preserve"><value>受保护</value></data>
+  <data name="BoostStatus_Mismatch" xml:space="preserve"><value>进程已变化</value></data>
+  <data name="BoostStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
+  <data name="BoostStatus_Failed" xml:space="preserve"><value>已跳过</value></data>
+  <data name="Startup_EnabledUser" xml:space="preserve"><value>当前用户已启用的启动项</value></data>
+  <data name="Startup_DisabledSection" xml:space="preserve"><value>已禁用（可恢复）</value></data>
+  <data name="Startup_ReadOnlySection" xml:space="preserve"><value>受保护或全机启动项（只读）</value></data>
+  <data name="Startup_ProtectedBadge" xml:space="preserve"><value>系统保护</value></data>
+  <data name="Startup_AdminBadge" xml:space="preserve"><value>需管理员（安装版）</value></data>
+  <data name="Startup_On" xml:space="preserve"><value>已启用</value></data>
+  <data name="Startup_ConfirmDisableNote" xml:space="preserve"><value>会先备份原状态，再用 Windows 官方机制禁用，不会删除启动项，随时可恢复。</value></data>
+  <data name="Startup_ConfirmEnableNote" xml:space="preserve"><value>会将选中项目恢复到先前的启动状态。</value></data>
+  <data name="Startup_RestoreSummary" xml:space="preserve"><value>恢复 {0} 个启动项</value></data>
+  <data name="Startup_Applying" xml:space="preserve"><value>正在更新启动项…</value></data>
+  <data name="Startup_ResultSummary" xml:space="preserve"><value>已更新 {0} 项，跳过 {1} 项，失败 {2} 项</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRun" xml:space="preserve"><value>当前用户 Run 注册表</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRunOnce" xml:space="preserve"><value>当前用户 RunOnce 注册表</value></data>
+  <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>当前用户启动文件夹</value></data>
+  <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>当前用户计划任务</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>全机 Run 注册表</value></data>
+  <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>所有用户启动文件夹</value></data>
+  <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>系统计划任务</value></data>
+  <data name="StartupStatus_Changed" xml:space="preserve"><value>已更新</value></data>
+  <data name="StartupStatus_Restored" xml:space="preserve"><value>已恢复</value></data>
+  <data name="StartupStatus_AlreadyInState" xml:space="preserve"><value>无需变更</value></data>
+  <data name="StartupStatus_Protected" xml:space="preserve"><value>系统保护</value></data>
+  <data name="StartupStatus_RequiresElevation" xml:space="preserve"><value>需要管理员权限</value></data>
+  <data name="StartupStatus_NotFound" xml:space="preserve"><value>未找到</value></data>
+  <data name="StartupStatus_BackupFailed" xml:space="preserve"><value>备份失败</value></data>
+  <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>权限不足</value></data>
+  <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>校验未通过</value></data>
+  <data name="StartupStatus_Failed" xml:space="preserve"><value>失败</value></data>
 </root>

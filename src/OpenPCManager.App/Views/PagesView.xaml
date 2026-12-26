@@ -42,13 +42,18 @@
         <!-- Speed up -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsBoost, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Boost}">
             <c:PageHeader Title="{l:T Title_Boost}" Subtitle="{l:T Sub_Boost}">
-                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Boost_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource Outline}" Margin="0,0,10,0" AutomationProperties.AutomationId="Boost_Refresh"
+                            Visibility="{Binding IsReal, Converter={StaticResource Visible}}" Command="{Binding RefreshCommand}" Content="{l:T History_Retry}" />
+                    <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Boost_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+                </StackPanel>
             </c:PageHeader>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
                 <TextBlock Style="{StaticResource Display}" Text="{Binding Total}" />
                 <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Bottom" Margin="14,0,0,13" Text="{Binding TotalNote}" />
             </StackPanel>
-            <Border Style="{StaticResource Card}">
+            <TextBlock Style="{StaticResource Secondary}" Margin="4,12,0,12" Text="{l:T Boost_Empty}" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
+            <Border Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Visible}}">
                 <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -79,16 +84,65 @@
         <!-- Startup apps -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsStartup, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Startup}">
             <c:PageHeader Title="{l:T Title_Startup}" Subtitle="{l:T Sub_Startup}">
-                <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Startup_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource Outline}" Margin="0,0,10,0" AutomationProperties.AutomationId="Startup_Refresh"
+                            Visibility="{Binding IsReal, Converter={StaticResource Visible}}" Command="{Binding RefreshCommand}" Content="{l:T History_Retry}" />
+                    <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Startup_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
+                </StackPanel>
             </c:PageHeader>
-            <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{l:T Startup_Suggested}" />
+            <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{Binding FirstSectionTitle}" />
             <Border Style="{StaticResource Card}">
                 <ItemsControl Focusable="False" ItemsSource="{Binding Suggested}" ItemTemplate="{StaticResource StartupLine}" />
             </Border>
-            <TextBlock Style="{StaticResource Section}" Text="{l:T Startup_Keep}" />
-            <Border Style="{StaticResource Card}">
-                <ItemsControl Focusable="False" ItemsSource="{Binding Keep}" ItemTemplate="{StaticResource StartupLine}" />
-            </Border>
+            <StackPanel Visibility="{Binding ShowSampleSections, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Startup_Keep}" />
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Keep}" ItemTemplate="{StaticResource StartupLine}" />
+                </Border>
+            </StackPanel>
+            <StackPanel Visibility="{Binding HasDisabled, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Startup_DisabledSection}" />
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Disabled}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="16,0,0,0" Padding="14,6"
+                                                AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding RestoreActionName}"
+                                                Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" Content="{l:T History_Restore}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Note}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+            <StackPanel Visibility="{Binding HasReadOnly, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Startup_ReadOnlySection}" />
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding ReadOnly}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <c:Chip DockPanel.Dock="Right" Margin="16,0,0,0" Text="{Binding Impact}" Tone="{Binding Tone}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Note}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
         </StackPanel>
 
         <!-- Uninstall -->

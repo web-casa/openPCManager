@@ -2,8 +2,10 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -47,7 +49,12 @@ public sealed partial class MainViewModel : ObservableObject
         ScanSession session, Func<string, PlanFileResult>? openPlan = null,
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null,
         OperationJournal? journal = null, QuarantineStore? quarantine = null,
-        Risk maxExecutableRisk = Risk.Review, bool isTestRoot = true)
+        Risk maxExecutableRisk = Risk.Review, bool isTestRoot = true,
+        IProcessReader? processReader = null,
+        Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? executeProcessClose = null,
+        Func<int, IReadOnlySet<int>>? processAncestors = null,
+        IStartupReader? startupReader = null,
+        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeStartup = null)
     {
         Scan = new(session);
         Cockpit = new(security, meter);
@@ -79,14 +86,15 @@ public sealed partial class MainViewModel : ObservableObject
 
         ClassicTabs = [CheckTab, Security, .. Modules, HistoryItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
-        Boost = new(Overlay);
-        Startup = new(Overlay);
+        Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
+        Startup = new(Overlay, startupReader, executeStartup);
         Uninstall = new(Overlay);
         Leftovers = new(Overlay);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
+        Wizard = isTestRoot ? new() : new(session, executeClean, maxExecutableRisk, startupReader, executeStartup);
         Palette = new(NavigateFromPalette, PlanFor, () => session.Snapshot);
         if (session.Snapshot is { } earlier)
         {
@@ -135,7 +143,7 @@ public sealed partial class MainViewModel : ObservableObject
     public WorkbenchViewModel Workbench { get; }
     public PlansViewModel Plans { get; }
     public ReportViewModel Report { get; }
-    public WizardViewModel Wizard { get; } = new();
+    public WizardViewModel Wizard { get; }
     public PaletteViewModel Palette { get; }
 
     public bool IsClassic => SelectedShell == ShellMode.Classic;
@@ -187,7 +195,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSettings => CurrentPage == Page.Settings;
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and history when real records are attached) show this PC; other pages are sample data.
-    public bool ShowsThisPc => CurrentPage is Page.Security or Page.Cleanup or Page.Plans || (CurrentPage == Page.History && History.IsReal);
+    public bool ShowsThisPc =>
+        CurrentPage is Page.Security or Page.Cleanup or Page.Plans
+        || (CurrentPage == Page.History && History.IsReal)
+        || (CurrentPage == Page.Boost && Boost.IsReal)
+        || (CurrentPage == Page.Startup && Startup.IsReal);
     public string WindowTitle => Loc.Get(ShowsThisPc ? "AppTitle" : "AppTitleSample");
     public string FooterNote => Loc.Get(
         !ShowsThisPc ? "Classic_SampleNote"

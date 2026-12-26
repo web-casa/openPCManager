@@ -2,8 +2,10 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
 
 namespace OpenPCManager.App.ViewModels;
 
@@ -26,6 +28,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     private ScanSnapshot? _pendingSnapshot;
     private (IReadOnlySet<string> Ids, long Bytes, Func<ApprovedQuarantinePurge, CancellationToken, PurgeResult> EmptyAction)? _pendingEmptyQuarantine;
     private (string EntryId, string Title, long Bytes, Func<ApprovedQuarantineRestore, CancellationToken, RestoreResult> RestoreAction, Action<string>? OnResultMessage)? _pendingRestoreQuarantine;
+    private (IReadOnlyList<ProcessTarget> Targets, IReadOnlyList<BackgroundAppGroup> Groups, Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary> Action, Action? OnFinished)? _pendingProcessClose;
+    private (IReadOnlyList<StartupChangeRequest> Changes, StartupEntryState TargetState, Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> Action, Action? OnFinished)? _pendingStartupChange;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -116,6 +120,9 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingSnapshot is not null ? Loc.Get(HasQuarantineWarning ? "Confirm_QuarantineNote" : IsTestRoot ? "Confirm_RealNote" : "Confirm_RealUserNote")
         : _pendingEmptyQuarantine is not null ? Loc.Get("History_QuarantineNote")
         : _pendingRestoreQuarantine is not null ? Loc.Get("History_RestoreConfirmNote")
+        : _pendingProcessClose is not null ? Loc.Get("Boost_ConfirmNote")
+        : _pendingStartupChange is { TargetState: StartupEntryState.Disabled } ? Loc.Get("Startup_ConfirmDisableNote")
+        : _pendingStartupChange is not null ? Loc.Get("Startup_ConfirmEnableNote")
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -297,6 +304,85 @@ public sealed partial class OverlayViewModel : ObservableObject
         PlanId = Loc.Format("Confirm_PlanId", entryId[..Math.Min(8, entryId.Length)]);
         Lines = [new ResultLine(title, Text.Size(bytes))];
         Summary = title;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes gracefully closing the selected user background app groups via a one-time capability.</summary>
+    public void RequestProcessClose(
+        IReadOnlyList<BackgroundAppGroup> selectedGroups,
+        Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int Completed, int Total, string Name)>, ProcessCloseSummary> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || selectedGroups.Count == 0)
+        {
+            return;
+        }
+
+        var targets = selectedGroups
+            .SelectMany(g => g.Instances)
+            .Select(i => new ProcessTarget(i.Pid, i.StartTimeUtc, i.ImageName, i.ExecutablePath))
+            .ToList();
+        ClearPending();
+        if (!_gate.ProposeProcessClose(targets))
+        {
+            return;
+        }
+
+        _pendingProcessClose = (targets, selectedGroups, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", "boost-close");
+        Lines = selectedGroups.Select(g => new ResultLine(g.DisplayName, Text.Size(g.TotalWorkingSetBytes))).ToList();
+        Summary = Loc.Format("Confirm_Summary", selectedGroups.Count, Text.Size(selectedGroups.Sum(g => g.TotalWorkingSetBytes)));
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes disabling or restoring specific current-user startup entries via a one-time capability.</summary>
+    public void RequestStartupChange(
+        IReadOnlyList<StartupEntry> entries, StartupEntryState targetState,
+        Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || entries.Count == 0)
+        {
+            return;
+        }
+
+        var changes = entries.Select(e => new StartupChangeRequest(e.Id, targetState)).ToList();
+        ClearPending();
+        if (!_gate.ProposeStartupChange(changes))
+        {
+            return;
+        }
+
+        _pendingStartupChange = (changes, targetState, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", targetState == StartupEntryState.Disabled ? "startup-disable" : "startup-restore");
+        Lines = entries.Select(e => new ResultLine(e.Name, "")).ToList();
+        Summary = Loc.Format(
+            targetState == StartupEntryState.Disabled ? "Startup_Disable" : "Startup_RestoreSummary",
+            entries.Count);
         NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
@@ -515,6 +601,110 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingProcessClose is { } closeJob)
+        {
+            ClearPending();
+            var approvedClose = _gate.ApproveProcessClose(closeJob.Targets);
+            if (approvedClose is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Format("Boost_Progress", 0, closeJob.Targets.Count);
+            var progress = new Progress<(int Completed, int Total, string Name)>(p =>
+            {
+                ProgressText = Loc.Format("Boost_Progress", p.Completed, p.Total);
+            });
+            try
+            {
+                var run = Task.Run(() => closeJob.Action(approvedClose, closeJob.Groups, cts.Token, progress));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = result.Cancelled;
+                IsFailedResult = result.ClosedGroups == 0 && result.StillRunningGroups > 0;
+                Summary = Loc.Format("Boost_ResultSummary", result.ClosedGroups, result.StillRunningGroups, Text.Size(result.EstimatedFreedBytes));
+                Lines = result.Results
+                    .Select(r => new ResultLine(
+                        $"{r.DisplayName} · {Loc.Get("BoostStatus_" + r.Status)}",
+                        r.FreedBytes > 0 ? Text.Size(r.FreedBytes) : ""))
+                    .ToList();
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                closeJob.OnFinished?.Invoke();
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingStartupChange is { } startupJob)
+        {
+            ClearPending();
+            var approvedStartup = _gate.ApproveStartupChange(startupJob.Changes);
+            if (approvedStartup is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Startup_Applying");
+            try
+            {
+                var run = Task.Run(() => startupJob.Action(approvedStartup, cts.Token));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = cts.IsCancellationRequested;
+                IsFailedResult = result.SucceededCount == 0 && result.FailedCount > 0;
+                Summary = Loc.Format("Startup_ResultSummary", result.SucceededCount, result.SkippedCount, result.FailedCount);
+                Lines = result.Results
+                    .Select(r => new ResultLine($"{r.Name} · {Loc.Get("StartupStatus_" + r.Status)}", ""))
+                    .ToList();
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                startupJob.OnFinished?.Invoke();
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -661,6 +851,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingSnapshot = null;
         _pendingEmptyQuarantine = null;
         _pendingRestoreQuarantine = null;
+        _pendingProcessClose = null;
+        _pendingStartupChange = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

@@ -1,6 +1,15 @@
 # 进度
 
-**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 与虚拟机验证记录已本地提交（未推送）；**alpha 1 低风险真实用户目录清理与 4 项 `pi-review` P2 收口已完成（已本地提交、未推送；便携版 `artifacts\`、交互式 `ui-smoke` 与下一轮独立评审留待累积更多功能后统一执行）**，仅开放 `Risk.Low` 规则，需确认（`Risk.Review`）与受保护（`Risk.Protected`）规则仍保持只读预览/禁止。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-27）：** 阶段 0、1A、1B、2、3（alpha 1 低风险真实目录清理）已完成；**阶段 4 第一批（真实加速页、真实当前用户启动项禁用/恢复、向导真实数据接入）已完成并本地提交（未推送）**；阶段 4 第二批（Helper 服务、Defender PUA 开关、管理员权限提示、安装程序及 `VM 720` 实测、集中 `pi-review` 与交互式 `ui-smoke`）待开始。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## 阶段 4 第一批：加速、启动项与向导真实接入（2026-12-27）
+
+完成：
+
+- **加速（[BoostModels.cs](../src/OpenPCManager.Core/Boost/BoostModels.cs)、[ProcessManager.cs](../src/OpenPCManager.Windows/ProcessManager.cs)）**：仅列出当前用户与当前会话的非保护后台程序（过滤系统、安全软件、桌面壳、自身、祖先进程、`System32/SysWOW64/WinSxS/SystemApps` 及 `ProcessBreakOnTermination` 关键进程）；经 `ApprovalGate` 签发一次性 `ApprovedProcessClose` 能力令牌后，核对 PID + 启动时间 + 可执行文件路径，仅发送 `CloseMainWindow` 正常关闭请求（**绝不 `Process.Kill`**），如实报告已关闭/仍在运行数量及估计释放内存。
+- **启动项（[StartupModels.cs](../src/OpenPCManager.Core/Startup/StartupModels.cs)、[StartupBackupStore.cs](../src/OpenPCManager.Core/Startup/StartupBackupStore.cs)、[StartupEngine.cs](../src/OpenPCManager.Core/Startup/StartupEngine.cs)、[StartupManager.cs](../src/OpenPCManager.Windows/StartupManager.cs)）**：读取当前用户与全机（`HKCU`/`HKLM` `Run`/`RunOnce`、启动文件夹、登录触发计划任务）；**禁用前先落盘备份原状态（备份失败即中止写入）**，仅对当前用户非保护项通过 Windows 官方 `StartupApproved` 二进制值或计划任务 `Enabled = false` 执行可逆禁用（不删除启动项），写入后读回校验，恢复时精确还原原值（原无 `StartupApproved` 时删除新增值）；全机与高权限任务标为只读（待第二批 Helper）；经一次性 `ApprovedStartupChange` 能力令牌执行。`CleanScope.ForRealUser` 扩展独立 `startup-backups` 子目录，且禁止隔离恢复写入该目录。
+- **界面与向导（[ListPages.cs](../src/OpenPCManager.App/ViewModels/ListPages.cs)、[WizardViewModel.cs](../src/OpenPCManager.App/ViewModels/WizardViewModel.cs)、[OverlayViewModel.cs](../src/OpenPCManager.App/ViewModels/OverlayViewModel.cs)、[PagesView.xaml](../src/OpenPCManager.App/Views/PagesView.xaml)）**：真实模式下加速页/启动项页/经典向导全部走真实后端与统一确认框（`--scan-root` 模式保持示例数据以维持测试隔离）；启动项页新增“已禁用（可恢复）”和“受保护或全机启动项（只读）”分组及刷新按钮。
+- **验证**：Debug 构建 0 警告、0 错误；单元测试 **309 / 309 项通过**（新增 [Stage4BoostStartupTests.cs](../tests/OpenPCManager.Tests/Stage4BoostStartupTests.cs)，全程使用内存假后端与临时目录，未改动本机注册表、计划任务或进程）。按负责人约定，独立 `pi-review`、交互式 `ui-smoke` 与便携版重发留待阶段 4 第二批合并后统一执行。
 
 ## 阶段 3 alpha 1 收口：低风险真实目录开放与 4 项 P2 修复（2026-12-27）
 

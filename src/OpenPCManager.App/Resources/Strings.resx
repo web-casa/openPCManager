@@ -835,4 +835,44 @@
   <data name="History_RestoreConfirmNote" xml:space="preserve"><value>Restores the file to its original path without overwriting existing files.</value></data>
   <data name="History_Restoring" xml:space="preserve"><value>Restoring file...</value></data>
   <data name="History_RestoreCancelled" xml:space="preserve"><value>Restore cancelled. The file remains safely in quarantine.</value></data>
+  <data name="Boost_Processes" xml:space="preserve"><value>{0} process(es)</value></data>
+  <data name="Boost_Empty" xml:space="preserve"><value>No high-memory background apps found.</value></data>
+  <data name="Boost_ConfirmNote" xml:space="preserve"><value>Apps are asked to close normally so they can prompt you to save work. Nothing is force-killed.</value></data>
+  <data name="Boost_Progress" xml:space="preserve"><value>Closing {0} of {1} processes…</value></data>
+  <data name="Boost_ResultSummary" xml:space="preserve"><value>Closed {0}, still running {1} ({2})</value></data>
+  <data name="BoostStatus_Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="BoostStatus_StillRunning" xml:space="preserve"><value>Still running</value></data>
+  <data name="BoostStatus_AlreadyExited" xml:space="preserve"><value>Already exited</value></data>
+  <data name="BoostStatus_Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="BoostStatus_Mismatch" xml:space="preserve"><value>Process changed</value></data>
+  <data name="BoostStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="BoostStatus_Failed" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Startup_EnabledUser" xml:space="preserve"><value>Current user startup apps (enabled)</value></data>
+  <data name="Startup_DisabledSection" xml:space="preserve"><value>Disabled (can restore)</value></data>
+  <data name="Startup_ReadOnlySection" xml:space="preserve"><value>Protected or system-wide (read-only)</value></data>
+  <data name="Startup_ProtectedBadge" xml:space="preserve"><value>Protected</value></data>
+  <data name="Startup_AdminBadge" xml:space="preserve"><value>Admin (installer)</value></data>
+  <data name="Startup_On" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Startup_ConfirmDisableNote" xml:space="preserve"><value>Entries are disabled using Windows settings and backed up first. Nothing is deleted and you can restore them anytime.</value></data>
+  <data name="Startup_ConfirmEnableNote" xml:space="preserve"><value>Restores each item to its previous startup state.</value></data>
+  <data name="Startup_RestoreSummary" xml:space="preserve"><value>Restore {0} startup item(s)</value></data>
+  <data name="Startup_Applying" xml:space="preserve"><value>Updating startup items…</value></data>
+  <data name="Startup_ResultSummary" xml:space="preserve"><value>Updated {0}, skipped {1}, failed {2}</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRun" xml:space="preserve"><value>Current user Run registry</value></data>
+  <data name="StartupSourceKind_RegistryCurrentUserRunOnce" xml:space="preserve"><value>Current user RunOnce registry</value></data>
+  <data name="StartupSourceKind_StartupFolderCurrentUser" xml:space="preserve"><value>Current user startup folder</value></data>
+  <data name="StartupSourceKind_ScheduledTaskCurrentUser" xml:space="preserve"><value>Current user scheduled task</value></data>
+  <data name="StartupSourceKind_RegistryMachineRun" xml:space="preserve"><value>System-wide Run registry</value></data>
+  <data name="StartupSourceKind_StartupFolderMachine" xml:space="preserve"><value>All users startup folder</value></data>
+  <data name="StartupSourceKind_ScheduledTaskMachine" xml:space="preserve"><value>System scheduled task</value></data>
+  <data name="StartupStatus_Changed" xml:space="preserve"><value>Updated</value></data>
+  <data name="StartupStatus_Restored" xml:space="preserve"><value>Restored</value></data>
+  <data name="StartupStatus_AlreadyInState" xml:space="preserve"><value>No change needed</value></data>
+  <data name="StartupStatus_Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="StartupStatus_RequiresElevation" xml:space="preserve"><value>Needs administrator</value></data>
+  <data name="StartupStatus_NotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="StartupStatus_BackupFailed" xml:space="preserve"><value>Backup failed</value></data>
+  <data name="StartupStatus_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="StartupStatus_VerifyFailed" xml:space="preserve"><value>Verify failed</value></data>
+  <data name="StartupStatus_Failed" xml:space="preserve"><value>Failed</value></data>
 </root>

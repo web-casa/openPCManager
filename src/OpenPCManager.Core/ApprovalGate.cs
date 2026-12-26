@@ -1,8 +1,11 @@
 using System.Collections.Frozen;
+using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
 
 namespace OpenPCManager.Core;
 
@@ -83,6 +86,54 @@ public sealed class ApprovedQuarantineRestore
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to gracefully close specific user processes.</summary>
+public sealed class ApprovedProcessClose
+{
+    private readonly ReadOnlyCollection<ProcessTarget> _targets;
+    private int _consumed;
+
+    internal ApprovedProcessClose(
+        ReadOnlyCollection<ProcessTarget> targets, string targetsHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        _targets = targets;
+        TargetsHash = targetsHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public IReadOnlyList<ProcessTarget> Targets => _targets;
+    public string TargetsHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to change specific current-user startup entries.</summary>
+public sealed class ApprovedStartupChange
+{
+    private readonly ReadOnlyCollection<StartupChangeRequest> _changes;
+    private int _consumed;
+
+    internal ApprovedStartupChange(
+        ReadOnlyCollection<StartupChangeRequest> changes, string changesHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        _changes = changes;
+        ChangesHash = changesHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public IReadOnlyList<StartupChangeRequest> Changes => _changes;
+    public string ChangesHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -98,6 +149,8 @@ public sealed class ApprovalGate
     private Proposal? _pending;
     private PurgeProposal? _pendingPurge;
     private RestoreProposal? _pendingRestore;
+    private ProcessCloseProposal? _pendingProcessClose;
+    private StartupChangeProposal? _pendingStartupChange;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -246,6 +299,104 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeProcessClose(IReadOnlyList<ProcessTarget> targets)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (targets is null || targets.Count == 0 || targets.Any(t => t.Pid <= 4 || string.IsNullOrWhiteSpace(t.ImageName)))
+            {
+                return false;
+            }
+
+            var frozen = targets
+                .OrderBy(t => t.Pid)
+                .ThenBy(t => t.StartTimeUtc.Ticks)
+                .ToList()
+                .AsReadOnly();
+            var now = _clock.GetUtcNow();
+            _pendingProcessClose = new(frozen, HashProcessTargets(frozen), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedProcessClose? ApproveProcessClose(IReadOnlyList<ProcessTarget> targets)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingProcessClose;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || targets is null || targets.Count == 0)
+            {
+                return null;
+            }
+
+            var frozen = targets
+                .OrderBy(t => t.Pid)
+                .ThenBy(t => t.StartTimeUtc.Ticks)
+                .ToList()
+                .AsReadOnly();
+            var hash = HashProcessTargets(frozen);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.TargetsHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedProcessClose(frozen, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    public bool ProposeStartupChange(IReadOnlyList<StartupChangeRequest> changes)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (changes is null || changes.Count == 0
+                || changes.Any(c => !StartupPolicy.IsValidEntryId(c.EntryId) || !Enum.IsDefined(c.TargetState)))
+            {
+                return false;
+            }
+
+            var frozen = changes
+                .OrderBy(c => c.EntryId, StringComparer.Ordinal)
+                .ThenBy(c => c.TargetState)
+                .ToList()
+                .AsReadOnly();
+            var now = _clock.GetUtcNow();
+            _pendingStartupChange = new(frozen, HashStartupChanges(frozen), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedStartupChange? ApproveStartupChange(IReadOnlyList<StartupChangeRequest> changes)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingStartupChange;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || changes is null || changes.Count == 0
+                || changes.Any(c => !StartupPolicy.IsValidEntryId(c.EntryId) || !Enum.IsDefined(c.TargetState)))
+            {
+                return null;
+            }
+
+            var frozen = changes
+                .OrderBy(c => c.EntryId, StringComparer.Ordinal)
+                .ThenBy(c => c.TargetState)
+                .ToList()
+                .AsReadOnly();
+            var hash = HashStartupChanges(frozen);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.ChangesHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedStartupChange(frozen, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -307,6 +458,8 @@ public sealed class ApprovalGate
         _pending = null;
         _pendingPurge = null;
         _pendingRestore = null;
+        _pendingProcessClose = null;
+        _pendingStartupChange = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -326,6 +479,26 @@ public sealed class ApprovalGate
     internal static string HashEntryId(string id) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id.ToLowerInvariant())));
 
+    internal static string HashProcessTargets(IReadOnlyList<ProcessTarget> targets)
+    {
+        var ordered = targets
+            .OrderBy(t => t.Pid)
+            .ThenBy(t => t.StartTimeUtc.Ticks)
+            .Select(t => new { t.Pid, StartTicks = t.StartTimeUtc.Ticks, Image = t.ImageName.ToLowerInvariant(), Path = t.ExecutablePath.ToLowerInvariant() })
+            .ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(ordered)));
+    }
+
+    internal static string HashStartupChanges(IReadOnlyList<StartupChangeRequest> changes)
+    {
+        var ordered = changes
+            .OrderBy(c => c.EntryId, StringComparer.Ordinal)
+            .ThenBy(c => c.TargetState)
+            .Select(c => new { c.EntryId, State = c.TargetState.ToString() })
+            .ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(ordered)));
+    }
+
     private static bool HasProtected(OperationPlan plan, ScanSnapshot? snapshot) =>
         plan.Entries.Any(e =>
             e.Risk == Risk.Protected
@@ -343,4 +516,6 @@ public sealed class ApprovalGate
     private sealed record Proposal(OperationPlan Plan, string PlanHash, string? SnapshotHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record PurgeProposal(FrozenSet<string> EntryIds, string EntryIdsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record RestoreProposal(string EntryId, string EntryHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record ProcessCloseProposal(ReadOnlyCollection<ProcessTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record StartupChangeProposal(ReadOnlyCollection<StartupChangeRequest> Changes, string ChangesHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

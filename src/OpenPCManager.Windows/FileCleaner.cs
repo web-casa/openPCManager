@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
 
 namespace OpenPCManager.Windows;
 
@@ -48,8 +49,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     /// <summary>Creates the alpha 1 real-user <see cref="CleanScope"/> restricted to low-risk rules only.</summary>
     public static CleanScope CreateRealUserScope(
-        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir, Func<string, string?>? knownFolder = null) =>
-        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath);
+        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir,
+        Func<string, string?>? knownFolder = null, string? startupBackupsDir = null) =>
+        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir);
 
     /// <summary>Applies a protected ACL allowing only the current user, SYSTEM and Administrators.</summary>
     public static void RestrictDirectoryToCurrentUser(string path)
@@ -131,6 +133,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         new(folder, clock, this, RestrictDirectoryToCurrentUser, scope);
 
     public OperationJournal CreateOperationJournal(string folder, CleanScope? scope = null) =>
+        new(folder, this, RestrictDirectoryToCurrentUser, scope);
+
+    public StartupBackupStore CreateStartupBackupStore(string folder, CleanScope? scope = null) =>
         new(folder, this, RestrictDirectoryToCurrentUser, scope);
 
     public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
