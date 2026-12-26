@@ -169,7 +169,7 @@ public sealed record HistoryRow(HistoryRecord Record, string Day, string Time, s
     public override string ToString() => $"{Day} {Time} {Title}";
 }
 
-public sealed record QuarantineRow(string Id, string Title, string Detail, string Status, string AutomationId, string ActionName)
+public sealed record QuarantineRow(string Id, string Title, string Detail, string Status, string AutomationId, string ActionName, long Bytes = 0)
 {
     public override string ToString() => $"{Title} {Detail}";
 }
@@ -308,7 +308,8 @@ public sealed partial class HistoryViewModel : ObservableObject
             Text.Size(entry.Bytes),
             Loc.Format("History_Left", daysLeft),
             $"Quarantine_Restore_{entry.Id}",
-            $"{Loc.Get("History_Restore")}: {title}");
+            $"{Loc.Get("History_Restore")}: {title}",
+            entry.Bytes);
     }
 
     private static HistoryRow ToRow(HistoryRecord record)
@@ -343,22 +344,16 @@ public sealed partial class HistoryViewModel : ObservableObject
             return;
         }
 
-        try
-        {
-            var result = _quarantine.Restore(row.Id);
-            ActionMessage = result.Status switch
+        _overlay.RequestRestoreQuarantine(
+            row.Id,
+            row.Title,
+            row.Bytes,
+            (approved, cancel) => _quarantine.Restore(approved, cancel),
+            message =>
             {
-                RestoreStatus.Restored => Loc.Get("History_RestoreOk"),
-                RestoreStatus.TargetExists => Loc.Get("History_RestoreExists"),
-                _ => Loc.Get("History_RestoreFailed"),
-            };
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            ActionMessage = Loc.Get("History_RestoreFailed");
-        }
-
-        Load();
+                ActionMessage = message;
+                Load();
+            });
     }
 
     [RelayCommand(CanExecute = nameof(CanEmptyQuarantine))]
@@ -370,6 +365,6 @@ public sealed partial class HistoryViewModel : ObservableObject
         }
 
         var ids = QuarantineItems.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _overlay.RequestEmptyQuarantine(ids, _quarantineBytes, (frozenIds, cancel) => _quarantine.Empty(frozenIds, cancel));
+        _overlay.RequestEmptyQuarantine(ids, _quarantineBytes, (approved, cancel) => _quarantine.Empty(approved, cancel));
     }
 }

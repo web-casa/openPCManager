@@ -14,30 +14,44 @@ public sealed record ResultLine(string Name, string SizeText)
 
 /// <summary>
 /// The one confirm-then-execute path shared by every flow. Sample actions only simulate results;
-/// real cleanup runs only when an executor is supplied (strictly scoped to a test root in Stage 3)
-/// and always goes through <see cref="ApprovalGate"/>.
+/// real cleanup always goes through <see cref="ApprovalGate"/> and is capped at
+/// <see cref="MaxExecutableRisk"/>.
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject
 {
-    private readonly ApprovalGate _gate = new();
+    private readonly ApprovalGate _gate;
     private readonly Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
     private readonly Action? _onRealCleanFinished;
     private OperationPlan? _pendingPlan;
     private ScanSnapshot? _pendingSnapshot;
-    private (IReadOnlySet<string> Ids, long Bytes, Func<IReadOnlySet<string>, CancellationToken, PurgeResult> EmptyAction)? _pendingEmptyQuarantine;
+    private (IReadOnlySet<string> Ids, long Bytes, Func<ApprovedQuarantinePurge, CancellationToken, PurgeResult> EmptyAction)? _pendingEmptyQuarantine;
+    private (string EntryId, string Title, long Bytes, Func<ApprovedQuarantineRestore, CancellationToken, RestoreResult> RestoreAction, Action<string>? OnResultMessage)? _pendingRestoreQuarantine;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
+    private bool _alphaLowOnly;
 
     public OverlayViewModel(
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null,
-        Action? onRealCleanFinished = null)
+        Action? onRealCleanFinished = null,
+        Risk maxExecutableRisk = Risk.Review,
+        bool isTestRoot = true)
     {
         _executeClean = executeClean;
         _onRealCleanFinished = onRealCleanFinished;
+        MaxExecutableRisk = maxExecutableRisk;
+        IsTestRoot = isTestRoot;
+        _gate = new ApprovalGate(maxRisk: maxExecutableRisk);
     }
 
     public bool CanExecuteReal => _executeClean is not null;
+    public Risk MaxExecutableRisk { get; }
+    public bool IsTestRoot { get; }
+
+    public bool CanExecutePlan(OperationPlan? plan) =>
+        CanExecuteReal
+        && plan is { Entries.Count: > 0 }
+        && plan.Entries.All(e => e.Kind != ActionKind.Clean || (e.Risk is { } r && r <= MaxExecutableRisk));
 
     [ObservableProperty]
     public partial bool IsOpen { get; private set; }
@@ -97,10 +111,11 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public string Note =>
         IsRunning ? ""
-        : IsPreview ? Loc.Get(_fromFile ? "Preview_FromFile" : "Preview_Note")
+        : IsPreview ? Loc.Get(_alphaLowOnly ? "Preview_AlphaLowOnly" : _fromFile ? "Preview_FromFile" : "Preview_Note")
         : IsResult ? Loc.Get(IsRealResult && HasQuarantineWarning ? "Clean_QuarantineSpaceNote" : "Result_Note")
-        : _pendingSnapshot is not null ? Loc.Get(HasQuarantineWarning ? "Confirm_QuarantineNote" : "Confirm_RealNote")
+        : _pendingSnapshot is not null ? Loc.Get(HasQuarantineWarning ? "Confirm_QuarantineNote" : IsTestRoot ? "Confirm_RealNote" : "Confirm_RealUserNote")
         : _pendingEmptyQuarantine is not null ? Loc.Get("History_QuarantineNote")
+        : _pendingRestoreQuarantine is not null ? Loc.Get("History_RestoreConfirmNote")
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -145,7 +160,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// Shows what a plan from a real scan contains. It never reaches the approval gate, so
     /// preview-only builds cannot clean and never look as if they had.
     /// </summary>
-    public void Preview(OperationPlan plan, bool fromFile = false)
+    public void Preview(OperationPlan plan, bool fromFile = false, bool alphaLowOnly = false)
     {
         if (IsRunning || plan.Entries.Count == 0)
         {
@@ -167,6 +182,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         IsResult = false;
         IsPreview = true;
         _fromFile = fromFile;
+        _alphaLowOnly = alphaLowOnly;
         Warning = ScanWarning(plan.ScanStatus);
         OnPropertyChanged(nameof(Note));
         IsOpen = true;
@@ -174,13 +190,20 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     /// <summary>
     /// Proposes a real cleanup plan bound to its snapshot. Falls back to read-only preview when
-    /// no executor is attached.
+    /// no executor is attached or the plan exceeds <see cref="MaxExecutableRisk"/>.
     /// </summary>
     public void RequestReal(OperationPlan plan, ScanSnapshot snapshot, bool fromFile = false)
     {
-        if (_executeClean is null)
+        if (!CanExecutePlan(plan))
         {
-            Preview(plan, fromFile);
+            Preview(plan, fromFile, alphaLowOnly: CanExecuteReal);
+            return;
+        }
+
+        var chosen = plan.Entries.Where(e => e.Kind == ActionKind.Clean).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        if (snapshot.Candidates.Any(c => chosen.Contains(c.Rule.Id) && c.Rule.Risk > MaxExecutableRisk))
+        {
+            Preview(plan, fromFile, alphaLowOnly: true);
             return;
         }
 
@@ -198,7 +221,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingPlan = plan;
         _pendingSnapshot = snapshot;
         _fromFile = fromFile;
-        var chosen = plan.Entries.Where(e => e.Kind == ActionKind.Clean).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        _alphaLowOnly = false;
         HasQuarantineWarning = snapshot.Candidates.Any(c => chosen.Contains(c.Rule.Id) && c.Rule.Action == CleanAction.Quarantine);
         PlanId = Loc.Format("Confirm_PlanId", plan.Id);
         Lines = Describe(plan);
@@ -216,9 +239,9 @@ public sealed partial class OverlayViewModel : ObservableObject
         IsOpen = true;
     }
 
-    /// <summary>Proposes emptying the exact confirmed quarantine entries through the shared approval gate.</summary>
+    /// <summary>Proposes emptying the exact confirmed quarantine entries via a one-time purge capability.</summary>
     public void RequestEmptyQuarantine(
-        IReadOnlySet<string> ids, long bytes, Func<IReadOnlySet<string>, CancellationToken, PurgeResult> emptyAction)
+        IReadOnlySet<string> ids, long bytes, Func<ApprovedQuarantinePurge, CancellationToken, PurgeResult> emptyAction)
     {
         if (IsRunning || ids.Count == 0)
         {
@@ -226,22 +249,54 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
 
         ClearPending();
-        var entries = ids
-            .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
-            .Select(id => new PlanEntry(id, ActionKind.Clean))
-            .ToList();
-        var plan = new OperationPlan(entries) { ExactBytes = bytes };
-        if (!_gate.Propose(plan))
+        if (!_gate.ProposeQuarantinePurge(ids, bytes))
         {
             return;
         }
 
         _pendingEmptyQuarantine = (ids, bytes, emptyAction);
+        _alphaLowOnly = false;
         HasQuarantineWarning = false;
-        PlanId = Loc.Format("Confirm_PlanId", plan.Id);
+        PlanId = Loc.Format("Confirm_PlanId", "quarantine-purge");
         var text = Loc.Format("History_QuarantineSize", ids.Count, Text.Size(bytes));
         Lines = [new ResultLine(Loc.Get("History_EmptyQuarantine"), Text.Size(bytes))];
         Summary = text;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes restoring one quarantined item via a one-time restore capability, executed off the UI thread.</summary>
+    public void RequestRestoreQuarantine(
+        string entryId, string title, long bytes,
+        Func<ApprovedQuarantineRestore, CancellationToken, RestoreResult> restoreAction,
+        Action<string>? onResultMessage = null)
+    {
+        if (IsRunning || string.IsNullOrWhiteSpace(entryId))
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeQuarantineRestore(entryId, bytes))
+        {
+            return;
+        }
+
+        _pendingRestoreQuarantine = (entryId, title, bytes, restoreAction, onResultMessage);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", entryId[..Math.Min(8, entryId.Length)]);
+        Lines = [new ResultLine(title, Text.Size(bytes))];
+        Summary = title;
         NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
@@ -347,7 +402,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         if (_pendingEmptyQuarantine is { } empty)
         {
             ClearPending();
-            if (_gate.Approve() is null)
+            var approvedPurge = _gate.ApproveQuarantinePurge(empty.Ids);
+            if (approvedPurge is null)
             {
                 ShowExpired();
                 return;
@@ -359,7 +415,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             ProgressText = Loc.Get("History_EmptyQuarantine");
             try
             {
-                var run = Task.Run(() => empty.EmptyAction(empty.Ids, cts.Token));
+                var run = Task.Run(() => empty.EmptyAction(approvedPurge, cts.Token));
                 _activeTask = run;
                 var purged = await run;
                 Loc.Use();
@@ -377,11 +433,77 @@ public sealed partial class OverlayViewModel : ObservableObject
                 IsResult = true;
                 NotifyRealCleanFinished();
             }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Loc.Use();
                 ShowIoFailed("History_EmptyFailed");
                 NotifyRealCleanFinished();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingRestoreQuarantine is { } restore)
+        {
+            ClearPending();
+            var approvedRestore = _gate.ApproveQuarantineRestore(restore.EntryId);
+            if (approvedRestore is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("History_Restoring");
+            try
+            {
+                var run = Task.Run(() => restore.RestoreAction(approvedRestore, cts.Token));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                var message = result.Status switch
+                {
+                    RestoreStatus.Restored => Loc.Get("History_RestoreOk"),
+                    RestoreStatus.TargetExists => Loc.Get("History_RestoreExists"),
+                    RestoreStatus.Cancelled => Loc.Get("History_RestoreCancelled"),
+                    _ => Loc.Get("History_RestoreFailed"),
+                };
+                restore.OnResultMessage?.Invoke(message);
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = result.Status == RestoreStatus.Cancelled;
+                IsFailedResult = result.Status is not RestoreStatus.Restored and not RestoreStatus.TargetExists and not RestoreStatus.Cancelled;
+                Summary = message;
+                Lines = [new ResultLine(restore.Title, Text.Size(restore.Bytes))];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+            }
+            catch (InvalidOperationException)
+            {
+                Loc.Use();
+                ShowExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Loc.Use();
+                var failMsg = Loc.Get("History_RestoreFailed");
+                restore.OnResultMessage?.Invoke(failMsg);
+                ShowIoFailed("History_RestoreFailed");
             }
             finally
             {
@@ -538,6 +660,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingPlan = null;
         _pendingSnapshot = null;
         _pendingEmptyQuarantine = null;
+        _pendingRestoreQuarantine = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

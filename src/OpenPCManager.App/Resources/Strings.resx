@@ -798,7 +798,7 @@
   <data name="CleanReason_HasExtraStreams" xml:space="preserve"><value>Extra NTFS data streams</value></data>
   <data name="CleanReason_QuarantineFailed" xml:space="preserve"><value>Quarantine failed</value></data>
   <data name="CleanReason_InsufficientSpace" xml:space="preserve"><value>Not enough disk space</value></data>
-  <data name="CleanReason_ScopeBlocked" xml:space="preserve"><value>Outside allowed test folder</value></data>
+  <data name="CleanReason_ScopeBlocked" xml:space="preserve"><value>Outside allowed scope</value></data>
   <data name="CleanReason_Unreadable" xml:space="preserve"><value>Unreadable</value></data>
   <data name="CleanReason_Cancelled" xml:space="preserve"><value>Stopped before finishing</value></data>
   <data name="History_Empty" xml:space="preserve"><value>No cleanup operations have been recorded yet.</value></data>
@@ -828,4 +828,11 @@
   <data name="History_LoadFailed" xml:space="preserve"><value>Could not read cleanup history.</value></data>
   <data name="History_QuarantineLoadFailed" xml:space="preserve"><value>Could not read the quarantine folder.</value></data>
   <data name="History_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Confirm_RealUserNote" xml:space="preserve"><value>Alpha 1 low-risk mode: files are verified by handle before deletion. Only low-risk caches, logs and old temp files are eligible.</value></data>
+  <data name="Report_CleanupAlphaSubtitle" xml:space="preserve"><value>From this PC. Alpha 1 allows deleting low-risk items after confirmation; review items stay preview-only.</value></data>
+  <data name="Classic_AlphaCleanNote" xml:space="preserve"><value>Alpha 1: low-risk items can be cleaned after confirmation; review items stay preview-only</value></data>
+  <data name="Preview_AlphaLowOnly" xml:space="preserve"><value>Alpha 1 only allows cleaning low-risk items. This plan includes review items, so it is shown as read-only preview.</value></data>
+  <data name="History_RestoreConfirmNote" xml:space="preserve"><value>Restores the file to its original path without overwriting existing files.</value></data>
+  <data name="History_Restoring" xml:space="preserve"><value>Restoring file...</value></data>
+  <data name="History_RestoreCancelled" xml:space="preserve"><value>Restore cancelled. The file remains safely in quarantine.</value></data>
 </root>

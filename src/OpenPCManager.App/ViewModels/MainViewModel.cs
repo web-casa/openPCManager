@@ -46,14 +46,15 @@ public sealed partial class MainViewModel : ObservableObject
         HealthSnapshot snapshot, AppSettings settings, Action rebuild, Page start, ISecurityReader security, ISystemMeter meter,
         ScanSession session, Func<string, PlanFileResult>? openPlan = null,
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null,
-        OperationJournal? journal = null, QuarantineStore? quarantine = null)
+        OperationJournal? journal = null, QuarantineStore? quarantine = null,
+        Risk maxExecutableRisk = Risk.Review, bool isTestRoot = true)
     {
         Scan = new(session);
         Cockpit = new(security, meter);
         Snapshot = snapshot;
         _settings = settings;
         _rebuild = rebuild;
-        Overlay = new(executeClean, OnRealCleanFinished);
+        Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -190,7 +191,8 @@ public sealed partial class MainViewModel : ObservableObject
     public string WindowTitle => Loc.Get(ShowsThisPc ? "AppTitle" : "AppTitleSample");
     public string FooterNote => Loc.Get(
         !ShowsThisPc ? "Classic_SampleNote"
-        : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History ? "Classic_TestCleanNote"
+        : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History
+            ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;

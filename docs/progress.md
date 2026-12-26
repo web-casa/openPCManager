@@ -1,6 +1,17 @@
 # 进度
 
-**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 已本地提交（未推送），`ui-smoke.ps1 -Stress`（ARM64 与 x64 模拟）以及 `bendi-pve` `VM 720` 原生 x64 Windows 11 虚拟机验证均已通过；**真实用户目录仍保持只读预览模式（必须传 `--scan-root` 才开放删除/隔离）**，等待负责人确认是否解锁 alpha 1 首批低风险类别。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 与虚拟机验证记录已本地提交（未推送）；**alpha 1 低风险真实用户目录清理与 4 项 `pi-review` P2 收口已完成（已本地提交、未推送；便携版 `artifacts\`、交互式 `ui-smoke` 与下一轮独立评审留待累积更多功能后统一执行）**，仅开放 `Risk.Low` 规则，需确认（`Risk.Review`）与受保护（`Risk.Protected`）规则仍保持只读预览/禁止。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## 阶段 3 alpha 1 收口：低风险真实目录开放与 4 项 P2 修复（2026-12-27）
+
+完成：
+
+- **开放 alpha 1 低风险真实用户目录清理**：四层纵深限制（界面 → `ApprovalGate(maxRisk: Risk.Low)` → `CleanupEngine(maxAllowedRisk: Risk.Low)` → `CleanScope.ForRealUser`）。仅允许 `Risk.Low` 规则确认后清理；`Risk.Review` 自动降级只读预览并提示 `Preview_AlphaLowOnly`。若 `%LocalAppData%` 等根目录异常或为重解析点，启动自动失败关闭回退到只读预览。
+- **P2-1（`--scan-root` 收紧）**：`FileCleaner.TryCreateTestScope` 强制要求 `--scan-root` 严格位于 `%LocalAppData%\Temp` 下且携带非链接 `.openpcmanager-test-root` 所有权标记；无效时向 stderr 输出原因并以退出码 `2` 终止，绝不回退到真实用户目录。已同步更新 `tools/ui-smoke.ps1`。
+- **P2-2（隔离恢复异步与确认）**：`HistoryViewModel.RestoreQuarantine` 改为先经统一确认弹窗、再在后台线程执行，并接入 `CancellationToken`（取消时按句柄回滚已写目标文件、返回 `RestoreStatus.Cancelled` 并保留隔离副本）；移除重复 `History.Load()`。
+- **P2-3（清空/恢复专用能力令牌）**：新增 `ApprovedQuarantinePurge`（`FrozenSet<string>` 不可变集合 + JSON 数组 SHA-256 + 恒定时间比对 + GUID-N 校验）与 `ApprovedQuarantineRestore`；`QuarantineStore.Restore` 新增 `CleanScope.AllowsRestoreTarget` 禁止向 `journal`/`quarantine` 目录还原。
+- **P2-4（句柄相对目录删除）**：`NativeFiles.OpenRelative`（`NtOpenFile`）+ `EnumerateDirectoryChildren`（`FILE_FULL_DIR_INFO` `14/15`）替换 `DeleteVerifiedDirectoryHandle` 内的按路径枚举和二次打开，并限制最大递归深度 `64`。
+- **独立评审（`pi-review` 两路，`deepseek-v4.1-flash` `--thinking low`）**：0 P0；2 P1（`ApprovedQuarantinePurge.EntryIds` 可变与缺哈希复核、后台恢复缺取消令牌与回滚）及 P2-2/3/4/双次刷新/文档脱节已全部核实修复并补回归测试（注：`QuarantineStore.Empty()` / `Restore(string)` 裸方法暂保留公开以兼容现有单元测试，App 层已只走能力令牌重载）。
 
 ## 阶段 3：安全清理（B1–B6 自动化验收，2026-12-27，未对真实目录开放）
 
@@ -22,11 +33,12 @@
 | 界面来回切换 50 次，10 次 → 50 次 | ARM64：328 → 522 MB，句柄 701 → 703，1 窗口，最慢 1120 ms；x64（模拟）：416 → 657 MB，句柄 779 → 779，1 窗口，最慢 1934 ms。**私有内存增长仍存在，根因未查** |
 | 对真实用户目录开放删除 | **未开放**（仍强制要求 `--scan-root`） |
 
-留待 alpha 1 前决定的 `pi-review` P2 项：
-- `--scan-root` 在 Release 构建中仍可用（当前 `ui-smoke.ps1` 需要它）；开放真实目录或发版前需收紧为 `#if DEBUG` 或限定 `%TEMP%` + 测试标记。
-- 隔离区单个“恢复”按钮当前在 UI 线程同步执行且未弹二次确认（底层已做 `CreateNew`/Scope/ACL/SHA-256 校验）。
-- 清空隔离区建议与真实清理一致，使用绑定 ID 集合哈希的一次性能力对象。
-- `DeleteVerifiedDirectoryHandle` 子项枚举/打开仍按路径（已有顶层句柄固定、`CleanScope` 与非链接复核兜底）。
+已处理的 4 项 `pi-review` P2（已在上方 alpha 1 收口节记录完成）：
+- `--scan-root` 已收紧为可信临时目录 + `.openpcmanager-test-root` 标记。
+- 隔离区单个“恢复”已改为异步 + 统一确认 + 可取消回滚。
+- 清空与恢复隔离区已改用不可变一次性能力令牌（`ApprovedQuarantinePurge` / `ApprovedQuarantineRestore`）。
+- `DeleteVerifiedDirectoryHandle` 已改为基于 `NtOpenFile` + `FILE_FULL_DIR_INFO` 的相对句柄枚举与删除。
+- 后续可选收紧：`QuarantineStore.Empty()` / `Restore(string)` 裸入口改为 `internal`（需同步调整 `CleanTests` 为能力令牌调用）。
 
 ## 阶段 2 收尾与评审修复（2026-12-26，已确认进入阶段 3）
 

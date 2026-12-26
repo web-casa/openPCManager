@@ -1,3 +1,7 @@
+using System.Collections.Frozen;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using OpenPCManager.Core.Scan;
 
 namespace OpenPCManager.Core;
@@ -33,6 +37,52 @@ public sealed class ApprovedExecution
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to purge specific quarantine IDs.</summary>
+public sealed class ApprovedQuarantinePurge
+{
+    private readonly FrozenSet<string> _entryIds;
+    private int _consumed;
+
+    internal ApprovedQuarantinePurge(
+        FrozenSet<string> entryIds, string entryIdsHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        _entryIds = entryIds;
+        EntryIdsHash = entryIdsHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public IReadOnlySet<string> EntryIds => _entryIds;
+    public string EntryIdsHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to restore one quarantine entry.</summary>
+public sealed class ApprovedQuarantineRestore
+{
+    private int _consumed;
+
+    internal ApprovedQuarantineRestore(string entryId, string entryHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        EntryId = entryId;
+        EntryHash = entryHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public string EntryId { get; }
+    public string EntryHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -44,9 +94,12 @@ public sealed class ApprovalGate
     private readonly Lock _lock = new();
     private readonly TimeProvider _clock;
     private readonly TimeSpan _lifetime;
+    private readonly Risk _maxRisk;
     private Proposal? _pending;
+    private PurgeProposal? _pendingPurge;
+    private RestoreProposal? _pendingRestore;
 
-    public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null)
+    public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
         _clock = clock ?? TimeProvider.System;
         _lifetime = lifetime ?? DefaultLifetime;
@@ -54,6 +107,13 @@ public sealed class ApprovalGate
         {
             throw new ArgumentOutOfRangeException(nameof(lifetime), "Approval lifetime must be positive.");
         }
+
+        if (maxRisk == Risk.Protected)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxRisk), "Protected items can never be approved.");
+        }
+
+        _maxRisk = maxRisk;
     }
 
     public OperationPlan? Pending
@@ -80,13 +140,13 @@ public sealed class ApprovalGate
     {
         lock (_lock)
         {
-            _pending = null;
+            ClearPendingLocked();
             if (HasProtected(plan, snapshot))
             {
                 throw new InvalidOperationException("A protected item cannot be proposed.");
             }
 
-            if (plan.Entries.Count == 0)
+            if (plan.Entries.Count == 0 || ExceedsMaxRisk(plan, snapshot))
             {
                 return false;
             }
@@ -108,11 +168,89 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeQuarantinePurge(IReadOnlySet<string> ids, long bytes)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (ids is null || ids.Count == 0 || bytes < 0 || ids.Any(id => !IsValidQuarantineId(id)))
+            {
+                return false;
+            }
+
+            var frozen = ids.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+            var now = _clock.GetUtcNow();
+            _pendingPurge = new(frozen, HashEntryIds(frozen), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedQuarantinePurge? ApproveQuarantinePurge(IReadOnlySet<string> ids)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingPurge;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || ids is null || ids.Count == 0 || ids.Any(id => !IsValidQuarantineId(id)))
+            {
+                return null;
+            }
+
+            var frozen = ids.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+            var hash = HashEntryIds(frozen);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.EntryIdsHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedQuarantinePurge(frozen, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    public bool ProposeQuarantineRestore(string entryId, long bytes)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!IsValidQuarantineId(entryId) || bytes < 0)
+            {
+                return false;
+            }
+
+            var now = _clock.GetUtcNow();
+            _pendingRestore = new(entryId, HashEntryId(entryId), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedQuarantineRestore? ApproveQuarantineRestore(string entryId)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingRestore;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !IsValidQuarantineId(entryId))
+            {
+                return null;
+            }
+
+            var hash = HashEntryId(entryId);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.EntryHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedQuarantineRestore(entryId, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
         {
-            _pending = null;
+            ClearPendingLocked();
         }
     }
 
@@ -122,7 +260,7 @@ public sealed class ApprovalGate
         lock (_lock)
         {
             var pending = _pending;
-            _pending = null;
+            ClearPendingLocked();
             return pending is not null && _clock.GetUtcNow() <= pending.ExpiresAt ? pending.Plan : null;
         }
     }
@@ -136,14 +274,14 @@ public sealed class ApprovalGate
         lock (_lock)
         {
             var pending = _pending;
-            _pending = null;
+            ClearPendingLocked();
             var now = _clock.GetUtcNow();
             if (pending is null || now > pending.ExpiresAt || pending.SnapshotHash is null)
             {
                 return null;
             }
 
-            if (HasProtected(plan, snapshot))
+            if (HasProtected(plan, snapshot) || ExceedsMaxRisk(plan, snapshot))
             {
                 return null;
             }
@@ -164,6 +302,30 @@ public sealed class ApprovalGate
         }
     }
 
+    private void ClearPendingLocked()
+    {
+        _pending = null;
+        _pendingPurge = null;
+        _pendingRestore = null;
+    }
+
+    private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
+        snapshot is not null && plan.Entries.Any(e =>
+            e.Kind == ActionKind.Clean
+            && ((e.Risk is { } r && r > _maxRisk)
+                || snapshot.Candidates.Any(c => c.Rule.Id == e.Id && c.Rule.Risk > _maxRisk)));
+
+    internal static bool IsValidQuarantineId(string? id) => Guid.TryParseExact(id, "N", out _);
+
+    internal static string HashEntryIds(IReadOnlySet<string> ids)
+    {
+        var ordered = ids.Select(id => id.ToLowerInvariant()).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(ordered)));
+    }
+
+    internal static string HashEntryId(string id) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id.ToLowerInvariant())));
+
     private static bool HasProtected(OperationPlan plan, ScanSnapshot? snapshot) =>
         plan.Entries.Any(e =>
             e.Risk == Risk.Protected
@@ -179,4 +341,6 @@ public sealed class ApprovalGate
     }
 
     private sealed record Proposal(OperationPlan Plan, string PlanHash, string? SnapshotHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record PurgeProposal(FrozenSet<string> EntryIds, string EntryIdsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record RestoreProposal(string EntryId, string EntryHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

@@ -23,6 +23,34 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
     public static CleanScope CreateScope(string constructedRoot) =>
         CleanScope.OnlyUnder(constructedRoot, NativeFiles.CanonicalPath);
 
+    /// <summary>
+    /// Validates a <c>--scan-root</c> test directory: it must live strictly inside the trusted temp
+    /// folder and carry a non-link <c>.openpcmanager-test-root</c> ownership marker.
+    /// </summary>
+    public static bool TryCreateTestScope(string rawRoot, out CleanScope? scope)
+    {
+        scope = null;
+        try
+        {
+            var cleaner = new FileCleaner();
+            scope = CleanScope.ForValidatedTestRoot(
+                rawRoot,
+                NativeFiles.CanonicalPath,
+                (markerPath, validated) => cleaner.ReadVerifiedFile(markerPath, validated, 64));
+            return true;
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            scope = null;
+            return false;
+        }
+    }
+
+    /// <summary>Creates the alpha 1 real-user <see cref="CleanScope"/> restricted to low-risk rules only.</summary>
+    public static CleanScope CreateRealUserScope(
+        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir, Func<string, string?>? knownFolder = null) =>
+        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath);
+
     /// <summary>Applies a protected ACL allowing only the current user, SYSTEM and Administrators.</summary>
     public static void RestrictDirectoryToCurrentUser(string path)
     {
@@ -314,7 +342,8 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     public RestoreResult RestoreVerified(
         string sourcePayloadPath, string destinationPath, string expectedSha256,
-        DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope)
+        DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope,
+        CancellationToken cancel = default)
     {
         if (!Path.IsPathFullyQualified(sourcePayloadPath) || !Path.IsPathFullyQualified(destinationPath))
         {
@@ -443,6 +472,12 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 var buffer = new byte[CopyBufferBytes];
                 while (true)
                 {
+                    if (cancel.IsCancellationRequested)
+                    {
+                        DeleteByHandle(targetHandle);
+                        return new(RestoreStatus.Cancelled);
+                    }
+
                     if (!NativeFiles.ReadFile(sourceHandle, buffer, (uint)buffer.Length, out var bytesRead, IntPtr.Zero))
                     {
                         DeleteByHandle(targetHandle);
@@ -542,7 +577,7 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
                 ? FileShare.Read | FileShare.Write | FileShare.Delete
                 : FileShare.Read | FileShare.Write;
             var desiredAccess = forDelete && i == segments.Length
-                ? NativeFiles.DeleteAccess | NativeFiles.FileReadData | NativeFiles.FileReadAttributes
+                ? NativeFiles.DeleteAccess | NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize
                 : NativeFiles.FileReadData | NativeFiles.FileReadAttributes;
             var handle = NativeFiles.CreateFileW(
                 extended,
@@ -634,7 +669,7 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         var extended = NativeFiles.Extended(dirPath);
         using var dirHandle = NativeFiles.CreateFileW(
             extended,
-            NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes,
+            NativeFiles.DeleteAccess | NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
             FileShare.Read | FileShare.Write,
             IntPtr.Zero,
             NativeFiles.OpenExisting,
@@ -648,114 +683,88 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         return DeleteVerifiedDirectoryHandle(dirPath, dirHandle, scope);
     }
 
-    private static bool DeleteVerifiedDirectoryHandle(string dirPath, SafeFileHandle dirHandle, CleanScope? scope)
+    private static bool DeleteVerifiedDirectoryHandle(string dirPath, SafeFileHandle dirHandle, CleanScope? scope, int depth = 0)
     {
+        const int MaxDirectoryDepth = 64;
+        if (depth > MaxDirectoryDepth)
+        {
+            return false;
+        }
+
         var extended = NativeFiles.Extended(dirPath);
         if (!IsDirectoryWithoutLink(dirHandle, extended))
         {
             return false;
         }
 
-        if (scope is not null)
-        {
-            var finalPath = NativeFiles.FinalPath(dirHandle);
-            if (finalPath is null || !scope.Contains(finalPath))
-            {
-                return false;
-            }
-        }
-
-        List<string> children;
-        try
-        {
-            children = Directory.EnumerateFileSystemEntries(extended, "*", new EnumerationOptions { AttributesToSkip = 0 }).ToList();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        var dirFinalPath = NativeFiles.FinalPath(dirHandle);
+        if (dirFinalPath is null)
         {
             return false;
         }
 
-        // Delete extra children first, then pre-open and verify both payload and meta.json before
-        // removing payload FIRST and meta.json LAST so a locked/unsafe file never hides a live payload.
-        var extras = new List<string>();
-        string? payloadPath = null;
-        string? metaPath = null;
-        foreach (var childExtended in children)
+        dirFinalPath = dirFinalPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (scope is not null && !scope.Contains(dirFinalPath))
         {
-            var name = Path.GetFileName(childExtended);
-            if (name.Equals("payload", StringComparison.OrdinalIgnoreCase))
+            return false;
+        }
+
+        // Enumerate and open every child strictly relative to dirHandle (zero path-based reopen).
+        var children = NativeFiles.EnumerateDirectoryChildren(dirHandle);
+        if (children is null)
+        {
+            return false;
+        }
+
+        var extras = new List<(string Name, FileAttributes Attributes)>();
+        (string Name, FileAttributes Attributes)? payloadEntry = null;
+        (string Name, FileAttributes Attributes)? metaEntry = null;
+        foreach (var child in children)
+        {
+            if (child.Name.Equals("payload", StringComparison.OrdinalIgnoreCase))
             {
-                payloadPath = childExtended;
+                payloadEntry = child;
             }
-            else if (name.Equals("meta.json", StringComparison.OrdinalIgnoreCase))
+            else if (child.Name.Equals("meta.json", StringComparison.OrdinalIgnoreCase))
             {
-                metaPath = childExtended;
+                metaEntry = child;
             }
             else
             {
-                extras.Add(childExtended);
+                extras.Add(child);
             }
         }
 
-        foreach (var childExtended in extras)
+        foreach (var child in extras)
         {
-            bool isDirectory;
-            using (var probe = NativeFiles.CreateFileW(
-                       childExtended,
-                       NativeFiles.FileReadAttributes,
-                       FileShare.Read | FileShare.Write,
-                       IntPtr.Zero,
-                       NativeFiles.OpenExisting,
-                       NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
-                       IntPtr.Zero))
+            if (child.Attributes.HasFlag(FileAttributes.ReparsePoint))
             {
-                if (probe.IsInvalid)
-                {
-                    if (Marshal.GetLastWin32Error() is 2 or 3)
-                    {
-                        continue;
-                    }
-
-                    return false;
-                }
-
-                if (!NativeFiles.GetFileInformationByHandle(probe, out var info))
-                {
-                    return false;
-                }
-
-                var attrs = (FileAttributes)info.Attributes;
-                if (attrs.HasFlag(FileAttributes.ReparsePoint))
-                {
-                    return false;
-                }
-
-                isDirectory = attrs.HasFlag(FileAttributes.Directory);
+                return false;
             }
 
-            if (isDirectory)
+            var isDirectory = child.Attributes.HasFlag(FileAttributes.Directory);
+            if (!TryOpenVerifiedRelativeChild(dirHandle, dirFinalPath, child.Name, isDirectory, scope, out var childHandle, out var childFinal))
             {
-                if (!DeleteVerifiedDirectoryCore(childExtended, scope))
-                {
-                    return false;
-                }
+                return false;
             }
-            else
+
+            if (childHandle is null)
             {
-                if (!TryOpenVerifiedFileForDelete(childExtended, scope, out var fileHandle))
+                continue;
+            }
+
+            using (childHandle)
+            {
+                if (isDirectory)
+                {
+                    if (!DeleteVerifiedDirectoryHandle(childFinal!, childHandle, scope, depth + 1))
+                    {
+                        return false;
+                    }
+                }
+                else if (DeleteByHandle(childHandle).Outcome != CleanOutcome.Deleted)
                 {
                     return false;
-                }
-
-                if (fileHandle is not null)
-                {
-                    using (fileHandle)
-                    {
-                        if (DeleteByHandle(fileHandle).Outcome != CleanOutcome.Deleted)
-                        {
-                            return false;
-                        }
-                    }
                 }
             }
         }
@@ -764,14 +773,30 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         SafeFileHandle? metaHandle = null;
         try
         {
-            if (payloadPath is not null && !TryOpenVerifiedFileForDelete(payloadPath, scope, out payloadHandle))
+            if (payloadEntry is { } pEntry)
             {
-                return false;
+                if (pEntry.Attributes.HasFlag(FileAttributes.ReparsePoint) || pEntry.Attributes.HasFlag(FileAttributes.Directory))
+                {
+                    return false;
+                }
+
+                if (!TryOpenVerifiedRelativeChild(dirHandle, dirFinalPath, pEntry.Name, expectDirectory: false, scope, out payloadHandle, out _))
+                {
+                    return false;
+                }
             }
 
-            if (metaPath is not null && !TryOpenVerifiedFileForDelete(metaPath, scope, out metaHandle))
+            if (metaEntry is { } mEntry)
             {
-                return false;
+                if (mEntry.Attributes.HasFlag(FileAttributes.ReparsePoint) || mEntry.Attributes.HasFlag(FileAttributes.Directory))
+                {
+                    return false;
+                }
+
+                if (!TryOpenVerifiedRelativeChild(dirHandle, dirFinalPath, mEntry.Name, expectDirectory: false, scope, out metaHandle, out _))
+                {
+                    return false;
+                }
             }
 
             if (payloadHandle is not null)
@@ -805,44 +830,68 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
         return DeleteByHandle(dirHandle).Outcome == CleanOutcome.Deleted;
     }
 
-    private static bool TryOpenVerifiedFileForDelete(string childExtended, CleanScope? scope, out SafeFileHandle? handle)
+    private static bool TryOpenVerifiedRelativeChild(
+        SafeFileHandle dirHandle, string dirFinalPath, string childName, bool expectDirectory,
+        CleanScope? scope, out SafeFileHandle? handle, out string? childFinalPath)
     {
         handle = null;
-        var candidate = NativeFiles.CreateFileW(
-            childExtended,
-            NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes,
-            FileShare.Read,
-            IntPtr.Zero,
-            NativeFiles.OpenExisting,
-            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
-            IntPtr.Zero);
-        if (candidate.IsInvalid)
+        childFinalPath = null;
+        var access = expectDirectory
+            ? NativeFiles.DeleteAccess | NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize
+            : NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes;
+        var share = expectDirectory ? FileShare.Read | FileShare.Write : FileShare.Read;
+        var options = expectDirectory
+            ? NativeFiles.FileDirectoryFile | NativeFiles.FileOpenReparsePointNt | NativeFiles.FileOpenForBackupIntent | NativeFiles.FileSynchronousIoNonAlert
+            : NativeFiles.FileNonDirectoryFile | NativeFiles.FileOpenReparsePointNt | NativeFiles.FileOpenNoRecallNt;
+
+        var status = NativeFiles.OpenRelative(dirHandle, childName, access, share, options, out var candidate);
+        if (status is NativeFiles.StatusObjectNameNotFound or NativeFiles.StatusDeletePending)
         {
-            var err = Marshal.GetLastWin32Error();
             candidate.Dispose();
-            return err is 2 or 3;
+            return true;
         }
 
-        if (!NativeFiles.GetFileInformationByHandle(candidate, out var fileInfo)
-            || ((FileAttributes)fileInfo.Attributes).HasFlag(FileAttributes.ReparsePoint)
-            || ((FileAttributes)fileInfo.Attributes).HasFlag(FileAttributes.Directory)
-            || !NativeFiles.IsAt(candidate, childExtended))
+        if (status < 0 || candidate.IsInvalid)
         {
             candidate.Dispose();
             return false;
         }
 
-        if (scope is not null)
+        if (!NativeFiles.GetFileInformationByHandle(candidate, out var fileInfo))
         {
-            var childFinal = NativeFiles.FinalPath(candidate);
-            if (childFinal is null || !scope.Contains(childFinal))
-            {
-                candidate.Dispose();
-                return false;
-            }
+            candidate.Dispose();
+            return false;
+        }
+
+        var attrs = (FileAttributes)fileInfo.Attributes;
+        if (attrs.HasFlag(FileAttributes.ReparsePoint) || attrs.HasFlag(FileAttributes.Directory) != expectDirectory)
+        {
+            candidate.Dispose();
+            return false;
+        }
+
+        var final = NativeFiles.FinalPath(candidate)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (final is null)
+        {
+            candidate.Dispose();
+            return false;
+        }
+
+        var parentOfChild = Path.GetDirectoryName(final)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (!string.Equals(parentOfChild, dirFinalPath, StringComparison.OrdinalIgnoreCase))
+        {
+            candidate.Dispose();
+            return false;
+        }
+
+        if (scope is not null && !scope.Contains(final))
+        {
+            candidate.Dispose();
+            return false;
         }
 
         handle = candidate;
+        childFinalPath = final;
         return true;
     }
 

@@ -66,7 +66,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     public partial string Filter { get; set; } = "";
 
     public string SelectedText => Loc.Format("Work_Selected", Loc.Format("Work_Items", _plan?.Entries.Count ?? 0));
-    public string PreviewText => Loc.Format(_overlay.CanExecuteReal ? "Work_Clean" : "Work_Preview", Text.Size(_plan?.ExactBytes ?? 0));
+    public string PreviewText => Loc.Format(_overlay.CanExecutePlan(_plan) ? "Work_Clean" : "Work_Preview", Text.Size(_plan?.ExactBytes ?? 0));
 
     // Kept from the last change: working it out walks every file of the scan.
     private OperationPlan? _plan;

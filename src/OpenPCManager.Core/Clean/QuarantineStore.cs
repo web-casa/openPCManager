@@ -1,8 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace OpenPCManager.Core.Clean;
 
-public enum RestoreStatus { Restored, NotFound, TargetExists, TargetIsLink, Corrupted, ScopeBlocked, InProgress, Failed }
+public enum RestoreStatus { Restored, NotFound, TargetExists, TargetIsLink, Corrupted, ScopeBlocked, InProgress, Cancelled, Failed }
 
 public sealed record QuarantineEntry(
     string Id, Guid OperationId, string RuleId, string OriginalPath, long Bytes,
@@ -230,7 +232,30 @@ public sealed class QuarantineStore(
         return entries.OrderByDescending(e => e.QuarantinedAt).ToList();
     }
 
-    public RestoreResult Restore(string id)
+    public RestoreResult Restore(ApprovedQuarantineRestore approval, CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(approval);
+        if (approval.IsConsumed
+            || clock.GetUtcNow() > approval.ExpiresAt
+            || !ApprovalGate.IsValidQuarantineId(approval.EntryId))
+        {
+            throw new InvalidOperationException("The quarantine restore approval is no longer valid.");
+        }
+
+        var expectedHash = ApprovalGate.HashEntryId(approval.EntryId);
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(expectedHash), Encoding.ASCII.GetBytes(approval.EntryHash))
+            || !approval.TryConsume())
+        {
+            throw new InvalidOperationException("The quarantine restore approval is no longer valid.");
+        }
+
+        return Restore(approval.EntryId, cancel);
+    }
+
+    public RestoreResult Restore(string id) => Restore(id, CancellationToken.None);
+
+    public RestoreResult Restore(string id, CancellationToken cancel)
     {
         if (!IsValidId(id))
         {
@@ -274,13 +299,13 @@ public sealed class QuarantineStore(
                 return new(RestoreStatus.NotFound);
             }
 
-            if (restoreScope is not null && !restoreScope.Contains(entry.OriginalPath))
+            if (restoreScope is not null && !restoreScope.AllowsRestoreTarget(entry.OriginalPath))
             {
                 return new(RestoreStatus.ScopeBlocked);
             }
 
             var result = restorer.RestoreVerified(
-                payloadPath, entry.OriginalPath, entry.Sha256, entry.OriginalModifiedUtc, entry.OriginalDaclSddl, restoreScope);
+                payloadPath, entry.OriginalPath, entry.Sha256, entry.OriginalModifiedUtc, entry.OriginalDaclSddl, restoreScope, cancel);
             if (result.Status == RestoreStatus.Restored)
             {
                 // Delete through the exact same pinned DeleteAccess handle: zero reopen window.
@@ -358,6 +383,28 @@ public sealed class QuarantineStore(
         }
 
         return new(removed, freed);
+    }
+
+    public PurgeResult Empty(ApprovedQuarantinePurge approval, CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(approval);
+        if (approval.IsConsumed
+            || clock.GetUtcNow() > approval.ExpiresAt
+            || approval.EntryIds.Count == 0
+            || approval.EntryIds.Any(id => !ApprovalGate.IsValidQuarantineId(id)))
+        {
+            throw new InvalidOperationException("The quarantine purge approval is no longer valid.");
+        }
+
+        var recomputedHash = ApprovalGate.HashEntryIds(approval.EntryIds);
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(recomputedHash), Encoding.ASCII.GetBytes(approval.EntryIdsHash))
+            || !approval.TryConsume())
+        {
+            throw new InvalidOperationException("The quarantine purge approval is no longer valid.");
+        }
+
+        return Empty(approval.EntryIds, cancel);
     }
 
     public PurgeResult Empty() => Empty(ids: null, CancellationToken.None);

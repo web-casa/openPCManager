@@ -175,8 +175,8 @@ public sealed partial class PlansViewModel : ObservableObject
         ApproveBalancedCommand.NotifyCanExecuteChanged();
     }
 
-    public string ConservativeButtonText => Loc.Get(_overlay.CanExecuteReal ? "Plans_CleanConservative" : "Plans_ApproveConservative");
-    public string BalancedButtonText => Loc.Get(_overlay.CanExecuteReal ? "Plans_CleanBalanced" : "Plans_ApproveBalanced");
+    public string ConservativeButtonText => Loc.Get(_overlay.CanExecutePlan(_conservative) ? "Plans_CleanConservative" : "Plans_ApproveConservative");
+    public string BalancedButtonText => Loc.Get(_overlay.CanExecutePlan(_balanced) ? "Plans_CleanBalanced" : "Plans_ApproveBalanced");
 
     private bool CanApproveConservative() => !IsTargetInvalid && _conservative.Entries.Count > 0;
 

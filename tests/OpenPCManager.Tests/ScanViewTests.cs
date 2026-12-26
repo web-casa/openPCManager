@@ -687,6 +687,9 @@ public sealed class ScanViewTests : IDisposable
                 var entryA = entries.Single(e => e.OriginalPath.EndsWith("a.dmp", StringComparison.OrdinalIgnoreCase));
                 var rowA = main.History.QuarantineItems.Single(r => r.Id == entryA.Id);
                 main.History.RestoreQuarantineCommand.Execute(rowA);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm);
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+                main.Overlay.CloseCommand.Execute(null);
 
                 Assert.True(File.Exists(dumpA));
                 Assert.Equal(Loc.Get("History_RestoreOk"), main.History.ActionMessage);
@@ -884,7 +887,7 @@ public sealed class ScanViewTests : IDisposable
     }
 
     [Fact]
-    public void History_restore_handles_locks_io_error_without_crashing()
+    public async Task History_restore_handles_locks_io_error_without_crashing()
     {
         var temp = Directory.CreateTempSubdirectory("openpcmanager-b5restfail-");
         var outside = Directory.CreateTempSubdirectory("openpcmanager-b5restout-");
@@ -897,7 +900,8 @@ public sealed class ScanViewTests : IDisposable
             var journal = cleaner.CreateOperationJournal(Path.Combine(temp.FullName, "journal"), scope);
             SeedQuarantineEntry(quarantine, Path.Combine(temp.FullName, @"local\CrashDumps\a.dmp"), [1, 2, 3, 4]);
 
-            var history = new HistoryViewModel(new OverlayViewModel(), journal, quarantine);
+            var overlay = new OverlayViewModel();
+            var history = new HistoryViewModel(overlay, journal, quarantine);
             var row = Assert.Single(history.QuarantineItems);
             Assert.False(history.QuarantineLoadFailed);
 
@@ -919,6 +923,8 @@ public sealed class ScanViewTests : IDisposable
             }
 
             history.RestoreQuarantineCommand.Execute(row);
+            Assert.True(overlay.IsOpen && overlay.IsConfirm);
+            await overlay.ConfirmCommand.ExecuteAsync(null);
 
             Assert.Equal(Loc.Get("History_RestoreFailed"), history.ActionMessage);
             Assert.True(history.QuarantineLoadFailed);
@@ -1000,6 +1006,69 @@ public sealed class ScanViewTests : IDisposable
             Assert.True(history.QuarantineLoadFailed);
             Assert.False(history.IsEmpty);
             Assert.Equal(Loc.Get("History_QuarantineLoadFailed"), history.QuarantineSummary);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Alpha1_low_risk_mode_executes_low_risk_and_previews_review_items()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-alpha1vm-");
+        try
+        {
+            var oldTemp = Path.Combine(temp.FullName, @"local\Temp\old.tmp");
+            var dump = Path.Combine(temp.FullName, @"local\CrashDumps\app.dmp");
+            WriteOld(temp.FullName, @"local\Temp\old.tmp", 16 * 1024);
+            WriteOld(temp.FullName, @"local\CrashDumps\app.dmp", 8 * 1024);
+
+            var folder = FolderFor(temp.FullName);
+            var lowRules = RuleCatalog.All.Where(r => r.Risk == Risk.Low).ToList();
+            var scope = FileCleaner.CreateScope(temp.FullName);
+            var cleaner = new FileCleaner();
+            var journal = cleaner.CreateOperationJournal(Path.Combine(temp.FullName, "journal"), scope);
+            var quarantine = cleaner.CreateQuarantineStore(Path.Combine(temp.FullName, "quarantine"), TimeProvider.System, scope);
+            var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
+            var session = new ScanSession((progress, cancel) =>
+                new Scanner(new FileReader(), folder, TimeProvider.System).Scan(RuleCatalog.All, "tester", ScanRules.Version, cancel, progress));
+            var main = new MainViewModel(
+                HealthSnapshot.Sample, new AppSettings { Shell = ShellMode.Simple }, () => { }, Page.Cleanup,
+                new StubSecurityReader(), new StubSystemMeter(), session,
+                executeClean: (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress),
+                journal: journal, quarantine: quarantine, maxExecutableRisk: Risk.Low, isTestRoot: false);
+            try
+            {
+                await session.StartAsync();
+
+                // Default selection has only low-risk items -> eligible for real confirmation.
+                Assert.Equal(Loc.Format("Work_Clean", Text.Size(16 * 1024)), main.Workbench.PreviewText);
+                Assert.Equal(Loc.Get("Plans_CleanConservative"), main.Plans.ConservativeButtonText);
+                Assert.Equal(Loc.Get("Report_CleanupAlphaSubtitle"), main.Report.Subtitle);
+
+                // Opting into a review item drops back to read-only preview with alpha 1 explanation.
+                main.Workbench.Rows.Single(r => r.Candidate.Id == "windows.crashdumps").IsSelected = true;
+                Assert.Equal(Loc.Format("Work_Preview", Text.Size(24 * 1024)), main.Workbench.PreviewText);
+                main.Workbench.PreviewCommand.Execute(null);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsPreview && !main.Overlay.IsConfirm);
+                Assert.Equal(Loc.Get("Preview_AlphaLowOnly"), main.Overlay.Note);
+                main.Overlay.CloseCommand.Execute(null);
+
+                // Unchecking review item restores alpha 1 real clean for low-risk only.
+                main.Workbench.Rows.Single(r => r.Candidate.Id == "windows.crashdumps").IsSelected = false;
+                main.Workbench.PreviewCommand.Execute(null);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm);
+                Assert.Equal(Loc.Get("Confirm_RealUserNote"), main.Overlay.Note);
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+                Assert.True(main.Overlay.IsResult && main.Overlay.IsRealResult && !main.Overlay.IsFailedResult);
+                Assert.False(File.Exists(oldTemp));
+                Assert.True(File.Exists(dump));
+            }
+            finally
+            {
+                main.Detach();
+            }
         }
         finally
         {

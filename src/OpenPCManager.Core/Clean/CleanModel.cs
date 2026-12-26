@@ -63,7 +63,8 @@ public interface IFileRestorer
 {
     RestoreResult RestoreVerified(
         string sourcePayloadPath, string destinationPath, string expectedSha256,
-        DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope);
+        DateTime originalModifiedUtc, string originalDaclSddl, CleanScope? scope,
+        CancellationToken cancel = default);
 
     /// <summary>
     /// Pins every ancestor segment through <paramref name="directoryPath"/> without FILE_SHARE_DELETE,
@@ -122,13 +123,21 @@ public interface IFileRestorer
 }
 
 /// <summary>
-/// Safety wall restricting destructive operations to an explicitly constructed test directory
-/// while Stage 3 recovery scenarios are being verified.
+/// Safety wall restricting destructive operations either to a validated test directory inside the
+/// trusted temp folder or to an explicit set of low-risk rules in the current user's profile.
 /// </summary>
 public sealed class CleanScope
 {
+    public const string TestRootMarkerFileName = ".openpcmanager-test-root";
+    public static readonly byte[] TestRootMarkerBytes = "openpcmanager-test-root-v1"u8.ToArray();
+
     private readonly string _allowedRoot;
     private readonly Func<string, string?> _canonicalize;
+    private readonly bool _realUserMode;
+    private readonly Func<string, string?>? _canonicalKnownFolder;
+    private readonly IReadOnlyList<ScanRule>? _allowedRules;
+    private readonly string? _journalDir;
+    private readonly string? _quarantineDir;
 
     private CleanScope(string allowedRoot, Func<string, string?> canonicalize)
     {
@@ -136,7 +145,119 @@ public sealed class CleanScope
         _canonicalize = canonicalize;
     }
 
+    private CleanScope(
+        string allowedRoot, Func<string, string?> canonicalize, Func<string, string?> canonicalKnownFolder,
+        IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir)
+    {
+        _allowedRoot = allowedRoot;
+        _canonicalize = canonicalize;
+        _realUserMode = true;
+        _canonicalKnownFolder = canonicalKnownFolder;
+        _allowedRules = allowedRules;
+        _journalDir = journalDir;
+        _quarantineDir = quarantineDir;
+    }
+
     public string AllowedRoot => _allowedRoot;
+    public bool IsRealUserMode => _realUserMode;
+
+    public static CleanScope ForValidatedTestRoot(
+        string constructedRoot, Func<string, string?> canonicalize, Func<string, CleanScope, byte[]?> readVerifiedMarker)
+    {
+        ArgumentNullException.ThrowIfNull(readVerifiedMarker);
+        var scope = OnlyUnder(constructedRoot, canonicalize);
+        var tempRoot = ResolveKnown(TrustedTempRoot(), canonicalize)
+            ?? throw new InvalidOperationException("Could not resolve the trusted temp root.");
+        if (!IsStrictlyUnder(scope.AllowedRoot, tempRoot))
+        {
+            throw new InvalidOperationException("A test root must reside strictly inside the system temp folder.");
+        }
+
+        var markerPath = Path.Combine(scope.AllowedRoot, TestRootMarkerFileName);
+        var markerBytes = readVerifiedMarker(markerPath, scope);
+        if (markerBytes is null || !markerBytes.AsSpan().SequenceEqual(TestRootMarkerBytes))
+        {
+            throw new InvalidOperationException("The test root is missing a valid ownership marker file.");
+        }
+
+        return scope;
+    }
+
+    public static CleanScope ForRealUser(
+        Func<string, string?> knownFolder, IReadOnlyList<ScanRule> allowedRules,
+        string journalDir, string quarantineDir, Func<string, string?> canonicalize)
+    {
+        ArgumentNullException.ThrowIfNull(knownFolder);
+        ArgumentNullException.ThrowIfNull(allowedRules);
+        ArgumentNullException.ThrowIfNull(canonicalize);
+        if (allowedRules.Count == 0)
+        {
+            throw new InvalidOperationException("At least one allowed cleanup rule is required.");
+        }
+
+        if (allowedRules.Any(r => r.Risk != Risk.Low))
+        {
+            throw new InvalidOperationException("Alpha 1 real-user cleanup allows low-risk rules only.");
+        }
+
+        var rawLocal = knownFolder("%LocalAppData%")
+            ?? throw new InvalidOperationException("Could not resolve %LocalAppData%.");
+        var localAppData = Canonicalize(rawLocal, canonicalize)
+            ?? throw new InvalidOperationException("Could not canonicalize %LocalAppData%.");
+        var driveRoot = Path.GetPathRoot(localAppData)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (string.Equals(localAppData, driveRoot, StringComparison.OrdinalIgnoreCase)
+            || !Directory.Exists(Extended(localAppData))
+            || HasReparsePointOnPath(Extended(localAppData)))
+        {
+            throw new InvalidOperationException("%LocalAppData% is unsafe for real-user cleanup.");
+        }
+
+        var appDataRoot = Canonicalize(Path.Combine(localAppData, "openPCManager"), canonicalize)
+            ?? throw new InvalidOperationException("Could not canonicalize the openPCManager data directory.");
+        var canonicalJournal = Canonicalize(journalDir, canonicalize)
+            ?? throw new InvalidOperationException("Could not canonicalize the journal directory.");
+        var canonicalQuarantine = Canonicalize(quarantineDir, canonicalize)
+            ?? throw new InvalidOperationException("Could not canonicalize the quarantine directory.");
+
+        if (!IsStrictlyUnder(canonicalJournal, appDataRoot)
+            || !IsStrictlyUnder(canonicalQuarantine, appDataRoot)
+            || string.Equals(canonicalJournal, canonicalQuarantine, StringComparison.OrdinalIgnoreCase)
+            || IsStrictlyUnder(canonicalJournal, canonicalQuarantine)
+            || IsStrictlyUnder(canonicalQuarantine, canonicalJournal)
+            || HasReparsePointOnExistingAncestors(canonicalJournal)
+            || HasReparsePointOnExistingAncestors(canonicalQuarantine))
+        {
+            throw new InvalidOperationException("Journal and quarantine directories must be distinct, non-linked subdirectories under %LocalAppData%\\openPCManager.");
+        }
+
+        var canonicalTokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var token in new[] { "%LOCALAPPDATA%", "%APPDATA%", "%USERPROFILE%" })
+        {
+            if (knownFolder(token) is not { } raw || Canonicalize(raw, canonicalize) is not { } resolved)
+            {
+                continue;
+            }
+
+            var tokenDrive = Path.GetPathRoot(resolved)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.Equals(resolved, tokenDrive, StringComparison.OrdinalIgnoreCase)
+                || HasReparsePointOnExistingAncestors(resolved))
+            {
+                continue;
+            }
+
+            canonicalTokens[token] = resolved;
+        }
+
+        if (!canonicalTokens.ContainsKey("%LOCALAPPDATA%"))
+        {
+            throw new InvalidOperationException("Could not resolve %LocalAppData% token.");
+        }
+
+        string? CanonicalLookup(string token) =>
+            canonicalTokens.TryGetValue(token, out var value) ? value : null;
+
+        return new CleanScope(localAppData, canonicalize, CanonicalLookup, [.. allowedRules], canonicalJournal, canonicalQuarantine);
+    }
 
     public static CleanScope OnlyUnder(string constructedRoot, Func<string, string?> canonicalize)
     {
@@ -194,6 +315,37 @@ public sealed class CleanScope
         return new CleanScope(full, canonicalize);
     }
 
+    /// <summary>
+    /// Checks whether <paramref name="path"/> is a valid target for restoring a quarantined file.
+    /// In real-user mode, never permits restoring into openPCManager's journal or quarantine folders.
+    /// </summary>
+    public bool AllowsRestoreTarget(string path)
+    {
+        if (!Contains(path))
+        {
+            return false;
+        }
+
+        if (!_realUserMode)
+        {
+            return true;
+        }
+
+        var candidate = Canonicalize(StripExtended(path), _canonicalize);
+        if (candidate is null)
+        {
+            return false;
+        }
+
+        if ((_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
+            || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir)))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     public bool Contains(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
@@ -222,6 +374,24 @@ public sealed class CleanScope
             }
 
             candidate = resolved;
+        }
+
+        if (_realUserMode)
+        {
+            if (AlwaysForbiddenSystemAndPersonalSubtrees(_canonicalize).Any(f => IsEqualOrUnder(candidate, f)))
+            {
+                return false;
+            }
+
+            if ((_journalDir is not null && IsEqualOrUnder(candidate, _journalDir))
+                || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir)))
+            {
+                return true;
+            }
+
+            return _allowedRules is not null
+                && _canonicalKnownFolder is not null
+                && _allowedRules.Any(r => Scanner.Reaches(r, _canonicalKnownFolder, candidate));
         }
 
         if (!candidate.StartsWith(_allowedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
@@ -322,7 +492,32 @@ public sealed class CleanScope
         return false;
     }
 
-    private static IEnumerable<string> AlwaysForbiddenSubtrees(Func<string, string?>? canonicalize)
+    private static bool HasReparsePointOnExistingAncestors(string path)
+    {
+        var current = Extended(path);
+        while (!string.IsNullOrEmpty(current))
+        {
+            if (Directory.Exists(current) || File.Exists(current))
+            {
+                if (File.GetAttributes(current).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return true;
+                }
+            }
+
+            var parent = Path.GetDirectoryName(current);
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            current = parent;
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<string> AlwaysForbiddenSystemAndPersonalSubtrees(Func<string, string?>? canonicalize)
     {
         Environment.SpecialFolder[] folders =
         [
@@ -332,7 +527,6 @@ public sealed class CleanScope
             Environment.SpecialFolder.ProgramFilesX86,
             Environment.SpecialFolder.CommonProgramFiles,
             Environment.SpecialFolder.CommonProgramFilesX86,
-            Environment.SpecialFolder.ApplicationData,
             Environment.SpecialFolder.MyDocuments,
             Environment.SpecialFolder.DesktopDirectory,
             Environment.SpecialFolder.MyPictures,
@@ -349,6 +543,19 @@ public sealed class CleanScope
             {
                 yield return path;
             }
+        }
+    }
+
+    private static IEnumerable<string> AlwaysForbiddenSubtrees(Func<string, string?>? canonicalize)
+    {
+        foreach (var path in AlwaysForbiddenSystemAndPersonalSubtrees(canonicalize))
+        {
+            yield return path;
+        }
+
+        if (ResolveKnown(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), canonicalize) is { } roaming)
+        {
+            yield return roaming;
         }
     }
 

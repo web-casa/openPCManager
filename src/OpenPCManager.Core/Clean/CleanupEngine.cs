@@ -8,7 +8,7 @@ namespace OpenPCManager.Core.Clean;
 /// </summary>
 public sealed class CleanupEngine(
     IFileCleaner cleaner, Func<string, string?> knownFolder, OperationJournal journal,
-    QuarantineStore quarantine, CleanScope scope, TimeProvider clock)
+    QuarantineStore quarantine, CleanScope scope, TimeProvider clock, Risk maxAllowedRisk = Risk.Review)
 {
     public CleanSummary Execute(
         ApprovedExecution approval, IReadOnlyList<ScanRule> currentRules,
@@ -39,6 +39,7 @@ public sealed class CleanupEngine(
         foreach (var candidate in approval.Snapshot.Candidates.Where(c => chosenIds.Contains(c.Rule.Id)))
         {
             if (candidate.Rule.Risk == Risk.Protected
+                || candidate.Rule.Risk > maxAllowedRisk
                 || !byId.TryGetValue(candidate.Rule.Id, out var currentRule)
                 || !candidate.Rule.Equals(currentRule))
             {

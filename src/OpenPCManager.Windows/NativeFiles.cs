@@ -14,6 +14,7 @@ internal static class NativeFiles
     public const uint DeleteAccess = 0x00010000;
     public const uint ReadControl = 0x00020000;
     public const uint WriteDac = 0x00040000;
+    public const uint Synchronize = 0x00100000;
     public const uint GenericWrite = 0x40000000;
     public const uint CreateNew = 1;
     public const uint OpenExisting = 3;
@@ -21,6 +22,17 @@ internal static class NativeFiles
     public const uint OpenReparsePoint = 0x00200000;
     public const uint OpenNoRecall = 0x00100000;
     public const uint BackupSemantics = 0x02000000;
+
+    public const uint ObjCaseInsensitive = 0x00000040;
+    public const uint FileDirectoryFile = 0x00000001;
+    public const uint FileSynchronousIoNonAlert = 0x00000020;
+    public const uint FileNonDirectoryFile = 0x00000040;
+    public const uint FileOpenForBackupIntent = 0x00004000;
+    public const uint FileOpenReparsePointNt = 0x00200000;
+    public const uint FileOpenNoRecallNt = 0x00400000;
+
+    public const int StatusObjectNameNotFound = unchecked((int)0xC0000034);
+    public const int StatusDeletePending = unchecked((int)0xC0000056);
 
     public const uint DaclSecurityInformation = 0x00000004;
     public const uint ProtectedDaclSecurityInformation = 0x80000000;
@@ -31,6 +43,8 @@ internal static class NativeFiles
 
     public const int FileDispositionInfoClass = 4;
     public const int FileStreamInfoClass = 7;
+    public const int FileFullDirectoryInfoClass = 14;
+    public const int FileFullDirectoryRestartInfoClass = 15;
     public const int FileIdInfoClass = 18;
     public const int FileDispositionInfoExClass = 21;
 
@@ -70,6 +84,157 @@ internal static class NativeFiles
         public uint Length;
         public IntPtr SecurityDescriptor;
         public int InheritHandle;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct UnicodeString
+    {
+        public ushort Length;
+        public ushort MaximumLength;
+        public IntPtr Buffer;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ObjectAttributes
+    {
+        public int Length;
+        public IntPtr RootDirectory;
+        public IntPtr ObjectName;
+        public uint Attributes;
+        public IntPtr SecurityDescriptor;
+        public IntPtr SecurityQualityOfService;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IoStatusBlock
+    {
+        public IntPtr StatusOrPointer;
+        public IntPtr Information;
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtOpenFile(
+        out SafeFileHandle fileHandle, uint desiredAccess, ref ObjectAttributes objectAttributes,
+        out IoStatusBlock ioStatusBlock, uint shareAccess, uint openOptions);
+
+    /// <summary>
+    /// Opens a direct child relative to an already-pinned directory handle via <c>NtOpenFile</c>
+    /// without resolving the parent path again. Rejects separators, colons and dot entries.
+    /// </summary>
+    public static int OpenRelative(
+        SafeFileHandle rootDir, string childName, uint desiredAccess, FileShare share, uint openOptions,
+        out SafeFileHandle handle)
+    {
+        handle = new SafeFileHandle(IntPtr.Zero, ownsHandle: true);
+        if (string.IsNullOrEmpty(childName)
+            || childName is "." or ".."
+            || childName.IndexOfAny(['\\', '/', ':']) >= 0
+            || childName.Length * 2 > ushort.MaxValue - 2)
+        {
+            return unchecked((int)0xC0000033); // STATUS_OBJECT_NAME_INVALID
+        }
+
+        var nameBuffer = IntPtr.Zero;
+        var unicodePtr = IntPtr.Zero;
+        try
+        {
+            nameBuffer = Marshal.StringToHGlobalUni(childName);
+            var byteLen = checked((ushort)(childName.Length * 2));
+            var unicode = new UnicodeString
+            {
+                Length = byteLen,
+                MaximumLength = checked((ushort)(byteLen + 2)),
+                Buffer = nameBuffer,
+            };
+            unicodePtr = Marshal.AllocHGlobal(Marshal.SizeOf<UnicodeString>());
+            Marshal.StructureToPtr(unicode, unicodePtr, fDeleteOld: false);
+
+            var attrs = new ObjectAttributes
+            {
+                Length = Marshal.SizeOf<ObjectAttributes>(),
+                RootDirectory = rootDir.DangerousGetHandle(),
+                ObjectName = unicodePtr,
+                Attributes = ObjCaseInsensitive,
+            };
+            return NtOpenFile(out handle, desiredAccess, ref attrs, out _, (uint)share, openOptions);
+        }
+        finally
+        {
+            if (unicodePtr != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(unicodePtr);
+            }
+
+            if (nameBuffer != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(nameBuffer);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Enumerates direct child entries strictly from an open directory handle using
+    /// <c>FILE_FULL_DIR_INFO</c>. Returns null on any unexpected error.
+    /// </summary>
+    public static List<(string Name, FileAttributes Attributes)>? EnumerateDirectoryChildren(SafeFileHandle dirHandle)
+    {
+        var results = new List<(string Name, FileAttributes Attributes)>();
+        var bufferSize = 16 * 1024;
+        var buffer = new byte[bufferSize];
+        var first = true;
+
+        while (true)
+        {
+            var infoClass = first ? FileFullDirectoryRestartInfoClass : FileFullDirectoryInfoClass;
+            if (!GetFileInformationByHandleEx(dirHandle, infoClass, buffer, (uint)buffer.Length))
+            {
+                var err = Marshal.GetLastWin32Error();
+                if (err is 18 or 2) // ERROR_NO_MORE_FILES, ERROR_FILE_NOT_FOUND
+                {
+                    return results;
+                }
+
+                if (err is 234 or 122 && bufferSize < 256 * 1024) // ERROR_MORE_DATA, ERROR_INSUFFICIENT_BUFFER
+                {
+                    bufferSize *= 2;
+                    buffer = new byte[bufferSize];
+                    continue;
+                }
+
+                return null;
+            }
+
+            first = false;
+            var offset = 0;
+            while (offset + 68 <= buffer.Length)
+            {
+                var nextOffset = BitConverter.ToUInt32(buffer, offset);
+                var attributes = (FileAttributes)BitConverter.ToUInt32(buffer, offset + 56);
+                var nameLenBytes = BitConverter.ToInt32(buffer, offset + 60);
+                if (nameLenBytes < 0 || offset + 68 + nameLenBytes > buffer.Length)
+                {
+                    return null;
+                }
+
+                var name = System.Text.Encoding.Unicode.GetString(buffer, offset + 68, nameLenBytes);
+                if (name is not "." and not "..")
+                {
+                    results.Add((name, attributes));
+                }
+
+                if (nextOffset == 0)
+                {
+                    break;
+                }
+
+                if (nextOffset > buffer.Length - offset)
+                {
+                    return null;
+                }
+
+                offset += (int)nextOffset;
+            }
+        }
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

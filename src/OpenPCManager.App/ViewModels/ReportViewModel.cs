@@ -65,9 +65,13 @@ public sealed partial class ReportViewModel : ObservableObject
 
     public string Heading => CleanupOnly ? Loc.Get("Report_CleanupHeading") : Loc.Format("Report_Heading", Rows.Count);
 
-    public string Subtitle => Loc.Get(!CleanupOnly ? "Report_Subtitle" : _overlay.CanExecuteReal ? "Report_CleanupTestSubtitle" : "Report_CleanupSubtitle");
+    public string Subtitle => Loc.Get(
+        !CleanupOnly ? "Report_Subtitle"
+        : !_overlay.CanExecuteReal ? "Report_CleanupSubtitle"
+        : _overlay.IsTestRoot ? "Report_CleanupTestSubtitle"
+        : "Report_CleanupAlphaSubtitle");
 
-    public string ProcessText => Loc.Get(!CleanupOnly ? "Report_Process" : _overlay.CanExecuteReal ? "Report_Clean" : "Report_Preview");
+    public string ProcessText => Loc.Get(!CleanupOnly ? "Report_Process" : _overlay.CanExecutePlan(Plan) ? "Report_Clean" : "Report_Preview");
 
     public string TotalText => Loc.Format("Report_Total", CleanupOnly ? Text.Size(Plan.ExactBytes ?? 0) : Text.Gb(Plan.TotalGb));
 

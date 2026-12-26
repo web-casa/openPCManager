@@ -429,7 +429,7 @@ public sealed class CleanTests : IDisposable
         Assert.Equal(item.Bytes, quarantine.TotalBytes());
 
         var entry = Assert.Single(quarantine.List());
-        var restored = quarantine.Restore(entry.Id);
+        var restored = quarantine.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.True(File.Exists(dump));
         Assert.Equal(originalHash, Sha256Of(dump));
@@ -450,7 +450,7 @@ public sealed class CleanTests : IDisposable
         File.WriteAllText(dump, "new-user-file");
         var newHash = Sha256Of(dump);
 
-        var result = quarantine.Restore(entry.Id);
+        var result = quarantine.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.TargetExists, result.Status);
         Assert.Equal(newHash, Sha256Of(dump));
         Assert.Single(quarantine.List());
@@ -622,7 +622,7 @@ public sealed class CleanTests : IDisposable
         Assert.Equal(RestoreStatus.InProgress, otherRestoreDuring!.Status);
 
         var entry = Assert.Single(otherStoreRef.List());
-        var restored = otherStoreRef.Restore(entry.Id);
+        var restored = otherStoreRef.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.Equal(originalHash, Sha256Of(dump));
     }
@@ -645,7 +645,7 @@ public sealed class CleanTests : IDisposable
         Mklink("/J", sub, elsewhere);
         _junctions.Add(sub);
 
-        var blocked = quarantine.Restore(entry.Id);
+        var blocked = quarantine.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.TargetIsLink, blocked.Status);
         Assert.False(File.Exists(Path.Combine(elsewhere, "app.dmp")));
         Assert.Single(quarantine.List());
@@ -653,7 +653,7 @@ public sealed class CleanTests : IDisposable
         // Corrupted expected hash during RestoreVerified rolls back via the exclusive handle.
         var payload = Path.Combine(quarantineDir, entry.Id, "payload");
         var badTarget = Path.Combine(Home, "bad-restore.dmp");
-        var bad = new FileCleaner().RestoreVerified(payload, badTarget, new string('0', 64), entry.OriginalModifiedUtc, entry.OriginalDaclSddl, scope);
+        var bad = new FileCleaner().RestoreVerified(payload, badTarget, new string('0', 64), entry.OriginalModifiedUtc, entry.OriginalDaclSddl, scope, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Corrupted, bad.Status);
         Assert.False(File.Exists(badTarget));
     }
@@ -684,7 +684,7 @@ public sealed class CleanTests : IDisposable
         var emptyResult = summary.Files.Single(f => f.Path == emptyDump);
         Assert.Equal(CleanOutcome.Quarantined, emptyResult.Outcome);
         Assert.False(File.Exists(emptyDump));
-        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id);
+        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.Equal(emptyHash, Sha256Of(emptyDump));
     }
@@ -730,7 +730,7 @@ public sealed class CleanTests : IDisposable
         Assert.True(writeBlocked);
         Assert.True(deleteBlocked);
 
-        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id);
+        var restored = quarantine.Restore(Assert.Single(quarantine.List()).Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.Equal(originalHash, Sha256Of(dump));
     }
@@ -802,7 +802,7 @@ public sealed class CleanTests : IDisposable
         var entry = Assert.Single(quarantine.List());
         Assert.StartsWith("D:P", entry.OriginalDaclSddl, StringComparison.Ordinal);
 
-        var restored = quarantine.Restore(entry.Id);
+        var restored = quarantine.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.Equal(originalHash, Sha256Of(dump));
         var restoredAcl = new FileInfo(dump).GetAccessControl();
@@ -884,7 +884,7 @@ public sealed class CleanTests : IDisposable
 
         var listed = quarantine.List();
         Assert.Equal(idB, Assert.Single(listed).Id);
-        Assert.Equal(RestoreStatus.NotFound, quarantine.Restore(idA).Status);
+        Assert.Equal(RestoreStatus.NotFound, quarantine.Restore(idA, TestContext.Current.CancellationToken).Status);
 
         var purged = quarantine.Empty(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { idA }, TestContext.Current.CancellationToken);
         Assert.Equal(0, purged.RemovedEntries);
@@ -991,7 +991,7 @@ public sealed class CleanTests : IDisposable
             Assert.True(File.Exists(metaPath));
         }
 
-        var restored = quarantine.Restore(entry.Id);
+        var restored = quarantine.Restore(entry.Id, TestContext.Current.CancellationToken);
         Assert.Equal(RestoreStatus.Restored, restored.Status);
         Assert.Equal(originalHash, Sha256Of(dump));
     }
@@ -1107,7 +1107,7 @@ public sealed class CleanTests : IDisposable
             _junctions.Add(entryLink);
 
             Assert.Empty(quarantine.List());
-            Assert.Equal(RestoreStatus.ScopeBlocked, quarantine.Restore(id).Status);
+            Assert.Equal(RestoreStatus.ScopeBlocked, quarantine.Restore(id, TestContext.Current.CancellationToken).Status);
             Assert.False(File.Exists(restoredTarget));
             Assert.True(File.Exists(Path.Combine(outside.FullName, "payload")));
             Assert.True(File.Exists(Path.Combine(outside.FullName, "meta.json")));
@@ -1251,5 +1251,281 @@ public sealed class CleanTests : IDisposable
             inner.QuarantineVerified(path, expected, maxModifiedUtc, destinationPayloadPath, (_, _) => throw new IOException("simulated metadata failure"));
 
         public long? AvailableFreeBytes(string path) => inner.AvailableFreeBytes(path);
+    }
+
+    [Fact]
+    public void TryCreateTestScope_requires_temp_subtree_and_non_link_marker()
+    {
+        var goodRoot = Directory.CreateTempSubdirectory("openpcmanager-marker-ok-");
+        var badNoMarker = Directory.CreateTempSubdirectory("openpcmanager-marker-miss-");
+        var badWrongMarker = Directory.CreateTempSubdirectory("openpcmanager-marker-bad-");
+        var markerSource = Directory.CreateTempSubdirectory("openpcmanager-marker-src-");
+        var symlinkRoot = Directory.CreateTempSubdirectory("openpcmanager-marker-sym-");
+        try
+        {
+            // Missing marker -> rejected.
+            Assert.False(FileCleaner.TryCreateTestScope(badNoMarker.FullName, out _));
+
+            // Wrong marker content -> rejected.
+            File.WriteAllText(Path.Combine(badWrongMarker.FullName, CleanScope.TestRootMarkerFileName), "wrong-marker");
+            Assert.False(FileCleaner.TryCreateTestScope(badWrongMarker.FullName, out _));
+
+            // Outside trusted temp (e.g. %SystemDrive%\Windows) -> rejected.
+            Assert.False(FileCleaner.TryCreateTestScope(Environment.GetFolderPath(Environment.SpecialFolder.Windows), out _));
+
+            // Symlinked marker -> rejected (if OS allows symlink creation without elevation).
+            var realMarker = Path.Combine(markerSource.FullName, "real-marker");
+            File.WriteAllBytes(realMarker, CleanScope.TestRootMarkerBytes);
+            var symMarker = Path.Combine(symlinkRoot.FullName, CleanScope.TestRootMarkerFileName);
+            try
+            {
+                File.CreateSymbolicLink(symMarker, realMarker);
+                Assert.False(FileCleaner.TryCreateTestScope(symlinkRoot.FullName, out _));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Non-admin without Developer Mode cannot create file symlinks.
+            }
+
+            // Valid temp dir with exact marker -> accepted.
+            File.WriteAllBytes(Path.Combine(goodRoot.FullName, CleanScope.TestRootMarkerFileName), CleanScope.TestRootMarkerBytes);
+            Assert.True(FileCleaner.TryCreateTestScope(goodRoot.FullName, out var scope));
+            Assert.NotNull(scope);
+        }
+        finally
+        {
+            goodRoot.Delete(recursive: true);
+            badNoMarker.Delete(recursive: true);
+            badWrongMarker.Delete(recursive: true);
+            markerSource.Delete(recursive: true);
+            symlinkRoot.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Quarantine_capability_tokens_enforce_single_use_expiry_and_id_binding()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        var (_, _, quarantine, _, _, _) = BuildEnv(clock: clock);
+        var id = Guid.NewGuid().ToString("N");
+        var otherId = Guid.NewGuid().ToString("N");
+        byte[] data = [1, 2, 3, 4];
+        var hash = Convert.ToHexStringLower(SHA256.HashData(data));
+        var original = Path.Combine(Home, "cap.dmp");
+        var dacl = $"D:(A;;FA;;;{System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value})";
+        using (var lease = quarantine.BeginEntry(id))
+        {
+            File.WriteAllBytes(lease.PayloadPath, data);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id, Guid.NewGuid(), "windows.crashdumps", original, data.Length,
+                clock.Now.UtcDateTime.AddDays(-2), hash, clock.Now, clock.Now.AddDays(30), dacl));
+        }
+
+        var gate = new ApprovalGate(clock, TimeSpan.FromMinutes(5));
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
+
+        // Mismatched ID set cannot mint purge capability.
+        Assert.True(gate.ProposeQuarantinePurge(ids, data.Length));
+        Assert.Null(gate.ApproveQuarantinePurge(new HashSet<string> { otherId }));
+
+        // Expired purge capability cannot be minted.
+        Assert.True(gate.ProposeQuarantinePurge(ids, data.Length));
+        clock.Now = clock.Now.AddMinutes(6);
+        Assert.Null(gate.ApproveQuarantinePurge(ids));
+
+        // Valid purge capability cannot be re-used.
+        Assert.True(gate.ProposeQuarantinePurge(ids, data.Length));
+        var purgeCap = gate.ApproveQuarantinePurge(ids)!;
+        var purged = quarantine.Empty(purgeCap, TestContext.Current.CancellationToken);
+        Assert.Equal(1, purged.RemovedEntries);
+        Assert.Throws<InvalidOperationException>(() => quarantine.Empty(purgeCap, TestContext.Current.CancellationToken));
+
+        // Restore capability binding and single-use check.
+        var id2 = Guid.NewGuid().ToString("N");
+        using (var lease = quarantine.BeginEntry(id2))
+        {
+            File.WriteAllBytes(lease.PayloadPath, data);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id2, Guid.NewGuid(), "windows.crashdumps", original, data.Length,
+                clock.Now.UtcDateTime.AddDays(-2), hash, clock.Now, clock.Now.AddDays(30), dacl));
+        }
+
+        Assert.True(gate.ProposeQuarantineRestore(id2, data.Length));
+        Assert.Null(gate.ApproveQuarantineRestore(otherId));
+        Assert.True(gate.ProposeQuarantineRestore(id2, data.Length));
+        var restoreCap = gate.ApproveQuarantineRestore(id2)!;
+        Assert.Equal(RestoreStatus.Restored, quarantine.Restore(restoreCap, TestContext.Current.CancellationToken).Status);
+        Assert.Throws<InvalidOperationException>(() => quarantine.Restore(restoreCap, TestContext.Current.CancellationToken));
+
+        // Non-GUID IDs (including delimiter collision strings) are rejected, and EntryIds cannot be mutated.
+        Assert.False(gate.ProposeQuarantinePurge(new HashSet<string> { "a\nb" }, data.Length));
+        Assert.False(gate.ProposeQuarantineRestore("not-a-guid", data.Length));
+        Assert.True(gate.ProposeQuarantinePurge(ids, data.Length));
+        var immutableCap = gate.ApproveQuarantinePurge(ids)!;
+        Assert.IsNotType<HashSet<string>>(immutableCap.EntryIds);
+        Assert.Throws<NotSupportedException>(() => ((ICollection<string>)immutableCap.EntryIds).Add(otherId));
+
+        // Cancelled restore rolls back without leaving a partial target and keeps the quarantine copy.
+        var id3 = Guid.NewGuid().ToString("N");
+        var cancelTarget = Path.Combine(Home, "cancel-restore.dmp");
+        using (var lease = quarantine.BeginEntry(id3))
+        {
+            File.WriteAllBytes(lease.PayloadPath, data);
+            quarantine.CommitMetadata(new QuarantineEntry(
+                id3, Guid.NewGuid(), "windows.crashdumps", cancelTarget, data.Length,
+                clock.Now.UtcDateTime.AddDays(-2), hash, clock.Now, clock.Now.AddDays(30), dacl));
+        }
+
+        Assert.True(gate.ProposeQuarantineRestore(id3, data.Length));
+        var cancelCap = gate.ApproveQuarantineRestore(id3)!;
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Assert.Equal(RestoreStatus.Cancelled, quarantine.Restore(cancelCap, cancelled.Token).Status);
+        Assert.False(File.Exists(cancelTarget));
+        Assert.Contains(quarantine.List(), e => e.Id == id3);
+    }
+
+    [Fact]
+    public void DeleteVerifiedEntryDirectory_deletes_nested_children_by_handle_and_rejects_junction_child()
+    {
+        var cleaner = new FileCleaner();
+        var scope = FileCleaner.CreateScope(_root.FullName);
+
+        // Nested directory + extra file + payload + meta.json -> all removed cleanly.
+        var baseDir = Directory.CreateDirectory(Path.Combine(_root.FullName, "quarantine")).FullName;
+        var entry1 = Directory.CreateDirectory(Path.Combine(baseDir, "entry-nested")).FullName;
+        var subDir = Directory.CreateDirectory(Path.Combine(entry1, "sub", "deep")).FullName;
+        File.WriteAllBytes(Path.Combine(subDir, "extra.bin"), [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(entry1, "payload"), [4, 5, 6]);
+        File.WriteAllBytes(Path.Combine(entry1, "meta.json"), [7, 8, 9]);
+        Assert.True(cleaner.DeleteVerifiedEntryDirectory(entry1, scope));
+        Assert.False(Directory.Exists(entry1));
+
+        // Junction child inside entry -> rejected and external target untouched.
+        var outside = Directory.CreateTempSubdirectory("openpcmanager-reljunc-");
+        var secret = Path.Combine(outside.FullName, "secret.txt");
+        File.WriteAllText(secret, "keep-me");
+        var entry2 = Directory.CreateDirectory(Path.Combine(baseDir, "entry-junction")).FullName;
+        var link = Path.Combine(entry2, "trap");
+        try
+        {
+            Mklink("/J", link, outside.FullName);
+            _junctions.Add(link);
+            File.WriteAllBytes(Path.Combine(entry2, "payload"), [4, 5, 6]);
+            File.WriteAllBytes(Path.Combine(entry2, "meta.json"), [7, 8, 9]);
+
+            Assert.False(cleaner.DeleteVerifiedEntryDirectory(entry2, scope));
+            Assert.True(File.Exists(secret));
+            Assert.True(File.Exists(Path.Combine(entry2, "payload")));
+            Assert.True(File.Exists(Path.Combine(entry2, "meta.json")));
+        }
+        finally
+        {
+            if (Directory.Exists(link))
+            {
+                Directory.Delete(link);
+            }
+
+            outside.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RealUserScope_allows_only_low_risk_rules_and_blocks_review_and_protected_paths()
+    {
+        var lowRules = RuleCatalog.All.Where(r => r.Risk == Risk.Low).ToList();
+        var reviewRules = RuleCatalog.All.Where(r => r.Risk == Risk.Review).ToList();
+        var local = FileReader.KnownFolder("%LocalAppData%")!;
+        var roaming = FileReader.KnownFolder("%AppData%")!;
+        var profile = FileReader.KnownFolder("%UserProfile%")!;
+        var appData = Path.Combine(local, "openPCManager");
+        var journalDir = Path.Combine(appData, "journal");
+        var quarantineDir = Path.Combine(appData, "quarantine");
+
+        // Must refuse any Review rule in real-user scope.
+        Assert.Throws<InvalidOperationException>(() => FileCleaner.CreateRealUserScope(reviewRules, journalDir, quarantineDir));
+
+        // Read-only path checks against real KnownFolder (never touches disk).
+        var scope = FileCleaner.CreateRealUserScope(lowRules, journalDir, quarantineDir);
+        Assert.True(scope.IsRealUserMode);
+        Assert.True(scope.Contains(Path.Combine(local, @"Temp\old.tmp")));
+        Assert.True(scope.Contains(Path.Combine(local, @"Microsoft\Edge\User Data\Default\Cache\f_0001")));
+        Assert.True(scope.Contains(Path.Combine(roaming, @"Tencent\WeChat\Log\a.log")));
+        Assert.True(scope.Contains(Path.Combine(journalDir, "op.jsonl")));
+        Assert.True(scope.Contains(Path.Combine(quarantineDir, "abc", "payload")));
+        Assert.False(scope.AllowsRestoreTarget(Path.Combine(journalDir, "op.jsonl")));
+        Assert.False(scope.AllowsRestoreTarget(Path.Combine(quarantineDir, "abc", "payload")));
+        Assert.True(scope.AllowsRestoreTarget(Path.Combine(local, @"Temp\old.tmp")));
+
+        Assert.False(scope.Contains(Path.Combine(local, @"CrashDumps\app.dmp")));
+        Assert.False(scope.Contains(Path.Combine(local, @"npm-cache\_cacache\pkg.tgz")));
+        Assert.False(scope.Contains(Path.Combine(local, @"Microsoft\Edge\User Data\Default\Bookmarks")));
+        Assert.False(scope.Contains(Path.Combine(appData, @"scans\s.json")));
+        Assert.False(scope.Contains(Path.Combine(appData, "settings.json")));
+        Assert.False(scope.Contains(Path.Combine(profile, @"Documents\notes.txt")));
+        Assert.False(scope.Contains(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Temp\a.tmp")));
+    }
+
+    [Fact]
+    public void RealUserScope_engine_and_gate_delete_low_risk_and_refuse_review_rules_in_temp()
+    {
+        var temp = Directory.CreateTempSubdirectory("openpcmanager-realmode-");
+        try
+        {
+            var local = Directory.CreateDirectory(Path.Combine(temp.FullName, "local")).FullName;
+            var roaming = Directory.CreateDirectory(Path.Combine(temp.FullName, "roaming")).FullName;
+            var profile = Directory.CreateDirectory(Path.Combine(temp.FullName, "profile")).FullName;
+            Func<string, string?> folder = token => token.ToUpperInvariant() switch
+            {
+                "%LOCALAPPDATA%" => local,
+                "%APPDATA%" => roaming,
+                "%USERPROFILE%" => profile,
+                _ => null,
+            };
+            var lowTemp = Path.Combine(local, @"Temp\old.tmp");
+            var reviewDump = Path.Combine(local, @"CrashDumps\app.dmp");
+            Directory.CreateDirectory(Path.GetDirectoryName(lowTemp)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(reviewDump)!);
+            File.WriteAllBytes(lowTemp, [1, 2, 3, 4]);
+            File.WriteAllBytes(reviewDump, [5, 6, 7, 8]);
+            File.SetLastWriteTimeUtc(lowTemp, DateTime.UtcNow.AddDays(-3));
+            File.SetLastWriteTimeUtc(reviewDump, DateTime.UtcNow.AddDays(-3));
+
+            var appData = Path.Combine(local, "openPCManager");
+            var journalDir = Path.Combine(appData, "journal");
+            var quarantineDir = Path.Combine(appData, "quarantine");
+            var lowRules = RuleCatalog.All.Where(r => r.Risk == Risk.Low).ToList();
+            var scope = FileCleaner.CreateRealUserScope(lowRules, journalDir, quarantineDir, folder);
+            var cleaner = new FileCleaner();
+            var journal = cleaner.CreateOperationJournal(journalDir, scope);
+            var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
+            var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
+            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System).Scan(RuleCatalog.All, "tester", ScanRules.Version, TestContext.Current.CancellationToken);
+
+            // ApprovalGate capped at Risk.Low rejects Review plan.
+            var lowGate = new ApprovalGate(TimeProvider.System, maxRisk: Risk.Low);
+            var reviewPlan = ScanPlans.Plan(snapshot, new HashSet<string> { "windows.crashdumps" });
+            Assert.False(lowGate.Propose(reviewPlan, snapshot));
+
+            // Even a Review-capped engine guard rejects a Review approval minted by a wider gate.
+            var widerGate = new ApprovalGate(TimeProvider.System, maxRisk: Risk.Review);
+            Assert.True(widerGate.Propose(reviewPlan, snapshot));
+            var reviewApproval = widerGate.Approve(reviewPlan, snapshot)!;
+            Assert.Throws<InvalidOperationException>(() => engine.Execute(reviewApproval, RuleCatalog.All, TestContext.Current.CancellationToken));
+            Assert.True(File.Exists(reviewDump));
+
+            // Low-risk plan executes cleanly and leaves Review file untouched.
+            var lowPlan = ScanPlans.Plan(snapshot, new HashSet<string> { "windows.temp" });
+            Assert.True(lowGate.Propose(lowPlan, snapshot));
+            var lowApproval = lowGate.Approve(lowPlan, snapshot)!;
+            var summary = engine.Execute(lowApproval, RuleCatalog.All, TestContext.Current.CancellationToken);
+            Assert.Equal(CleanOutcome.Deleted, Assert.Single(summary.Files).Outcome);
+            Assert.False(File.Exists(lowTemp));
+            Assert.True(File.Exists(reviewDump));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
     }
 }

@@ -27,6 +27,8 @@ public partial class App : Application
     private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
     private OperationJournal? _journal;
     private QuarantineStore? _quarantine;
+    private Risk _maxExecutableRisk = Risk.Review;
+    private bool _isTestRoot;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -54,7 +56,22 @@ public partial class App : Application
         _settings.Sanitize();
         _switched = (_settings.Shell, _settings.Theme, _settings.Language);
 
-        (_scan, _openPlan, _executeClean, _journal, _quarantine) = CreateScanSession(_args.GetValueOrDefault("scan-root"));
+        if (_args.TryGetValue("scan-root", out var rawRoot))
+        {
+            if (!FileCleaner.TryCreateTestScope(rawRoot, out var testScope) || testScope is null)
+            {
+                // Fail closed: an invalid --scan-root must never fall back to real user directories.
+                Console.Error.WriteLine($"Invalid --scan-root: must sit strictly inside %LOCALAPPDATA%\\Temp and contain {CleanScope.TestRootMarkerFileName}.");
+                Shutdown(2);
+                return;
+            }
+
+            (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateTestScanSession(testScope);
+        }
+        else
+        {
+            (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
+        }
         // For screenshots of a finished scan.
         if (_args.GetValueOrDefault("open") is "scan" or "preview")
         {
@@ -72,81 +89,116 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// The scanner behind both interfaces. --scan-root points it at folders made for a test, so
-    /// development and UI checks never read the real user folders or the real scan store.
-    /// Real deletion and quarantine are constructed ONLY when --scan-root is passed.
+    /// Creates a test session pinned strictly to a validated <c>--scan-root</c> directory inside
+    /// the trusted temp folder carrying <c>.openpcmanager-test-root</c>.
     /// </summary>
     private static (ScanSession, Func<string, PlanFileResult>,
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>?,
-        OperationJournal?, QuarantineStore?) CreateScanSession(string? root)
+        OperationJournal?, QuarantineStore?, Risk, bool) CreateTestScanSession(CleanScope scope)
     {
-        CleanScope? scope = null;
-        if (root is not null)
-        {
-            root = Path.GetFullPath(root);
-            scope = FileCleaner.CreateScope(root);
-        }
-
-        Func<string, string?> folder = root is null ? FileReader.KnownFolder : token => token.ToUpperInvariant() switch
+        var root = scope.AllowedRoot;
+        Func<string, string?> folder = token => token.ToUpperInvariant() switch
         {
             "%LOCALAPPDATA%" => Path.Combine(root, "local"),
             "%APPDATA%" => Path.Combine(root, "roaming"),
             "%USERPROFILE%" => Path.Combine(root, "profile"),
             _ => null,
         };
-        var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System, folder);
+        var store = new SnapshotStore(Path.Combine(root, "scans"), TimeProvider.System, folder);
         try
         {
-            // Old results go when the app starts, not only when something is scanned again.
             store.Prune();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // The next scan tries again.
         }
 
         var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
-        var session = new ScanSession((progress, cancel) =>
+        var session = BuildScanSession(folder, store, user);
+        var cleaner = new FileCleaner();
+        var journal = cleaner.CreateOperationJournal(Path.Combine(root, "journal"), scope);
+        var quarantine = cleaner.CreateQuarantineStore(Path.Combine(root, "quarantine"), TimeProvider.System, scope);
+        try
         {
-            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
-                .Scan(RuleCatalog.All, user, ScanRules.Version, cancel, progress);
-            try
-            {
-                // So that pcctl can look at the same scan.
-                store.Save(snapshot);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // The window still shows the result; only pcctl cannot, and the window says so.
-                return snapshot with { Unsaved = true };
-            }
-
-            return snapshot;
-        });
-
-        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? executeClean = null;
-        OperationJournal? journal = null;
-        QuarantineStore? quarantine = null;
-        if (root is not null && scope is not null)
+            quarantine.PurgeExpired();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+        }
+
+        var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System, Risk.Review);
+        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary> executeClean =
+            (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
+
+        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine, Risk.Review, true);
+    }
+
+    /// <summary>
+    /// Creates the alpha 1 real-user session. Real deletion is restricted to <see cref="Risk.Low"/>
+    /// rules only; fails closed to read-only preview if the user profile paths are unsafe.
+    /// </summary>
+    private static (ScanSession, Func<string, PlanFileResult>,
+        Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>?,
+        OperationJournal?, QuarantineStore?, Risk, bool) CreateRealScanSession()
+    {
+        var store = new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System, FileReader.KnownFolder);
+        try
+        {
+            store.Prune();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
+        var session = BuildScanSession(FileReader.KnownFolder, store, user);
+
+        try
+        {
+            var lowRiskRules = RuleCatalog.All.Where(r => r.Risk == Risk.Low).ToList();
+            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "openPCManager");
+            var journalDir = Path.Combine(appData, "journal");
+            var quarantineDir = Path.Combine(appData, "quarantine");
+            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir);
             var cleaner = new FileCleaner();
-            journal = cleaner.CreateOperationJournal(Path.Combine(root, "journal"), scope);
-            quarantine = cleaner.CreateQuarantineStore(Path.Combine(root, "quarantine"), TimeProvider.System, scope);
+            var journal = cleaner.CreateOperationJournal(journalDir, scope);
+            var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
             try
             {
                 quarantine.PurgeExpired();
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // Purge retries on next startup.
             }
 
-            var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System);
-            executeClean = (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
-        }
+            var engine = new CleanupEngine(cleaner, FileReader.KnownFolder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
+            Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary> executeClean =
+                (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
 
-        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine);
+            return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine, Risk.Low, false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
+        }
     }
+
+    private static ScanSession BuildScanSession(Func<string, string?> folder, SnapshotStore store, string user) =>
+        new((progress, cancel) =>
+        {
+            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
+                .Scan(RuleCatalog.All, user, ScanRules.Version, cancel, progress);
+            try
+            {
+                store.Save(snapshot);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return snapshot with { Unsaved = true };
+            }
+
+            return snapshot;
+        });
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>
     private void ShowCurrent()
@@ -283,7 +335,7 @@ public partial class App : Application
     }
 
     private MainViewModel NewMain(AppSettings settings, Page page) =>
-        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine);
+        new(HealthSnapshot.Sample, settings, Rebuild, page, new SecurityReader(), new SystemMeter(), _scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot);
 
     private void ApplyEffects(bool dark)
     {

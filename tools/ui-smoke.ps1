@@ -16,13 +16,16 @@ public static class Foreground {
 }
 '@
 
-$work = Join-Path $env:TEMP ('openpcmanager-smoke-' + [guid]::NewGuid().ToString('N'))
+$trustedTemp = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
+$work = Join-Path $trustedTemp ('openpcmanager-smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 $settings = Join-Path $work 'settings.json'
 $skipped = @()
 
 # Files for the scanner to find, a few days old.
 $scanRoot = Join-Path $work 'scan'
+New-Item -ItemType Directory -Force $scanRoot | Out-Null
+[IO.File]::WriteAllBytes((Join-Path $scanRoot '.openpcmanager-test-root'), [Text.Encoding]::ASCII.GetBytes('openpcmanager-test-root-v1'))
 foreach ($file in 'local\Temp\setup.tmp', 'local\Microsoft\Edge\User Data\Default\Cache\data_0',
     'local\Google\Chrome\User Data\Default\Cache\data_0', 'local\Microsoft\Windows\Explorer\thumbcache_32.db',
     'local\CrashDumps\app.dmp', 'local\npm-cache\_cacache\content.tgz') {

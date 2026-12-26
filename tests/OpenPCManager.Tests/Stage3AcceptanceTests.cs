@@ -193,9 +193,13 @@ public sealed class Stage3AcceptanceTests
                 var afterClean = DirectoryState.Capture(temp.FullName);
                 DirectoryState.AssertExactDelta(before, afterClean, [oldTemp, edgeCache, thumbs, dump], journalDir, quarantineDir);
 
-                // Restore quarantined dump through HistoryViewModel and verify hash & ModifiedUtc.
+                // Restore quarantined dump through HistoryViewModel confirm flow and verify hash & ModifiedUtc.
                 var qRow = Assert.Single(main.History.QuarantineItems);
                 main.History.RestoreQuarantineCommand.Execute(qRow);
+                Assert.True(main.Overlay.IsOpen && main.Overlay.IsConfirm);
+                await main.Overlay.ConfirmCommand.ExecuteAsync(null);
+                Assert.True(main.Overlay.IsResult && main.Overlay.IsRealResult && !main.Overlay.IsFailedResult);
+                main.Overlay.CloseCommand.Execute(null);
                 Assert.Equal(OpenPCManager.App.Loc.Get("History_RestoreOk"), main.History.ActionMessage);
                 Assert.Empty(quarantine.List(out var qUnreadable));
                 Assert.False(qUnreadable);
@@ -458,7 +462,7 @@ public sealed class Stage3AcceptanceTests
             // Quarantined file d1.dmp must be recoverable with identical hash.
             var quarantined = Assert.Single(quarantine.List(out var qUnreadable));
             Assert.False(qUnreadable);
-            var restored = quarantine.Restore(quarantined.Id);
+            var restored = quarantine.Restore(quarantined.Id, TestContext.Current.CancellationToken);
             Assert.Equal(RestoreStatus.Restored, restored.Status);
             Assert.Equal(before[d1].Sha256, Sha256Of(d1));
 
