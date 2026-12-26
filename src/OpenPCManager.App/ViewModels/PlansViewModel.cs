@@ -51,10 +51,17 @@ public sealed partial class PlansViewModel : ObservableObject
             var result = await Task.Run(() => _open(path));
             FileMessage = result.Plan is null ? Loc.Get("Plan_" + result.Problem) : "";
 
-            // A dialog opened in the meantime stays: the file can be opened again.
-            if (result.Plan is { } plan && !_overlay.IsOpen)
+            // A dialog opened in the meantime stays, and the page says the plan was not shown.
+            if (result.Plan is { } plan)
             {
-                _overlay.Preview(plan, fromFile: true);
+                if (_overlay.IsOpen)
+                {
+                    FileMessage = Loc.Get("Plan_Busy");
+                }
+                else
+                {
+                    _overlay.Preview(plan, fromFile: true);
+                }
             }
         }
         finally

@@ -178,6 +178,18 @@ public sealed class PlanFileTests : IDisposable
     }
 
     [Fact]
+    public void Old_scans_go_without_another_scan_being_made()
+    {
+        var scanFile = Directory.GetFiles(Path.Combine(_root.FullName, "scans"), "*.json").Single();
+        File.SetLastWriteTimeUtc(scanFile, DateTime.UtcNow - SnapshotStore.Keep - TimeSpan.FromHours(1));
+
+        _store.Prune();
+        new SnapshotStore(Path.Combine(_root.FullName, "never made"), TimeProvider.System).Prune();
+
+        Assert.False(File.Exists(scanFile));
+    }
+
+    [Fact]
     public async Task Opening_a_plan_only_previews_it()
     {
         var overlay = new OverlayViewModel();
@@ -224,6 +236,7 @@ public sealed class PlanFileTests : IDisposable
 
         Assert.True(overlay.IsConfirm);
         Assert.False(overlay.IsPreview);
+        Assert.NotEqual("", plans.FileMessage);
         Assert.False(plans.IsReading);
     }
 }

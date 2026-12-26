@@ -675,7 +675,7 @@
     <value>{1} 项检查中 {0} 项正常</value>
   </data>
   <data name="Scan_Title" xml:space="preserve"><value>扫描这台电脑</value></data>
-  <data name="Scan_Note" xml:space="preserve"><value>查找当前用户的临时文件、浏览器缓存、开发工具缓存和崩溃转储。&#10;只读取，不删除、不改动扫到的文件；结果在本机保存 7 天。</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>查找当前用户的临时文件、浏览器缓存、开发工具缓存和崩溃转储。&#10;只读取，不删除、不改动扫到的文件；结果只存在本机，满 7 天后下次打开或扫描时删除。</value></data>
   <data name="Scan_Running" xml:space="preserve"><value>正在扫描</value></data>
   <data name="Scan_Looking" xml:space="preserve"><value>正在查看{0} · 已发现 {1} 个文件</value></data>
   <data name="Scan_Nothing" xml:space="preserve"><value>没有可以清理的内容</value></data>
@@ -725,4 +725,5 @@
   <data name="Preview_FromFile" xml:space="preserve"><value>来自计划文件。项目和大小按本机的扫描结果重新核对过。当前版本不删除任何文件。</value></data>
   <data name="Scan_Incomplete" xml:space="preserve"><value>扫描不完整</value></data>
   <data name="Work_NotSaved" xml:space="preserve"><value>扫描结果没能保存到本机，命令行无法查看。</value></data>
+  <data name="Plan_Busy" xml:space="preserve"><value>读计划时另一个对话框打开了，所以没有显示。关掉它后请再打开一次。</value></data>
 </root>

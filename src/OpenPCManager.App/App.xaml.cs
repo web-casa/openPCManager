@@ -78,6 +78,16 @@ public partial class App : Application
             _ => null,
         };
         var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System);
+        try
+        {
+            // Old results go when the app starts, not only when something is scanned again.
+            store.Prune();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The next scan tries again.
+        }
+
         var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
         var session = new ScanSession((progress, cancel) =>
         {

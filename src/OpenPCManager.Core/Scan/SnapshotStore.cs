@@ -56,10 +56,19 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
                 && f.Path.StartsWith(c.Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
         && snapshot.Candidates.Select(c => c.Rule.Id).Distinct().Count() == snapshot.Candidates.Count;
 
-    // Only files this class wrote: a scan id as the name, including one left half written.
-    private void Prune()
+    /// <summary>
+    /// Deletes scans past their week. Only files this class wrote: a scan id as the name,
+    /// including one left half written.
+    /// </summary>
+    public void Prune()
     {
-        foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
+        var directory = new DirectoryInfo(folder);
+        if (!directory.Exists)
+        {
+            return;
+        }
+
+        foreach (var file in directory.EnumerateFiles())
         {
             var name = file.Name;
             var stem = name.EndsWith(".json.tmp", StringComparison.OrdinalIgnoreCase) ? name[..^9]

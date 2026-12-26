@@ -675,7 +675,7 @@
     <value>{0} of {1} checks are fine</value>
   </data>
   <data name="Scan_Title" xml:space="preserve"><value>Scan this PC</value></data>
-  <data name="Scan_Note" xml:space="preserve"><value>Looks for temporary files, browser caches, developer caches and crash dumps of this user. It only reads: the files found are not deleted or changed. The result is kept on this PC for 7 days.</value></data>
+  <data name="Scan_Note" xml:space="preserve"><value>Looks for temporary files, browser caches, developer caches and crash dumps of this user. It only reads: the files found are not deleted or changed. The result stays on this PC and is removed the next time you open the app or scan after 7 days.</value></data>
   <data name="Scan_Running" xml:space="preserve"><value>Scanning</value></data>
   <data name="Scan_Looking" xml:space="preserve"><value>Looking at {0} · {1} files so far</value></data>
   <data name="Scan_Nothing" xml:space="preserve"><value>Nothing to clean up</value></data>
@@ -725,4 +725,5 @@
   <data name="Preview_FromFile" xml:space="preserve"><value>From a plan file. Items and sizes were taken again from the scan on this PC. This build deletes nothing.</value></data>
   <data name="Scan_Incomplete" xml:space="preserve"><value>Not everything was scanned</value></data>
   <data name="Work_NotSaved" xml:space="preserve"><value>This scan could not be saved, so the command line cannot look at it.</value></data>
+  <data name="Plan_Busy" xml:space="preserve"><value>Another dialog opened while the plan was being read, so it was not shown. Close it and open the file again.</value></data>
 </root>
