@@ -27,6 +27,21 @@
 
 只用解析、检测和路径展开。不用它的默认勾选、`AnalyzeAsync` 和 `CleanAsync`。它的解析器忽略不认识的字段，需要在外层检查并停用整条规则。
 
+**2026-12-26 复读源码（提交 `b222001`，只读未运行），接入方式待定：**
+
+- 要用的部分很小：`Winapp2Parser.cs` 约 100 行，`DetectionService.cs` 约 110 行，`PathExpander.cs` 约 150 行，外加几个数据类。
+- `PathExpander` 会展开任意环境变量，通配符可以从盘符根开始匹配，比本项目“只读已知目录下的子目录”宽。
+- `FluentCleaner.Core` 目标是 netstandard2.0，带 System.Text.Json 8.0.5、IndexRange、Microsoft.Win32.Registry 依赖；没有发现单独发布的包，引用需要子模块或复制源码。
+- `Winapp2.ini` 头部写明 4,126 条、CC-BY-SA-4.0。一条浏览器缓存规则常含十几个带通配符的 `FileKey`，本项目扫描器目前不支持通配目录和多模式。
+
+| 做法 | 说明 |
+|---|---|
+| 自己写严格解析器（建议） | 不认识的键或变量直接停用整条规则，沿用现有扫描边界。代码量和“外层检查 + 引用”差不多，少一个外部依赖 |
+| 复制解析器和数据类 | 保留 MIT 声明，仍要在外层做严格检查 |
+| 子模块引用整个 Core | 跟进上游方便，但带入删除代码和旧依赖 |
+
+无论哪种，工作量主要在扫描器支持通配目录、`ExcludeKey`，以及逐条审核规则。
+
 ## 安全能力参考（2026-12-26，读过部分源码，未运行）
 
 ### [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security)（MIT）
