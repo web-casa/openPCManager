@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- pcctl looks and proposes. It has no command that changes or approves anything. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <AssemblyName>pcctl</AssemblyName>
+    <RootNamespace>OpenPCManager.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
+    <ProjectReference Include="..\OpenPCManager.Windows\OpenPCManager.Windows.csproj" />
+  </ItemGroup>
+</Project>

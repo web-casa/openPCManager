@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pcctl output, schema version 1",
+  "description": "What pcctl writes to standard output. Diagnostics go to standard error. Exit codes: 0 done, 1 done but the scan is incomplete, 2 bad arguments, 3 failed.",
+  "oneOf": [
+    { "$ref": "#/$defs/scan" },
+    { "$ref": "#/$defs/candidate" },
+    { "$ref": "#/$defs/plan" }
+  ],
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ruleId", "risk", "needsNetwork", "location", "files", "bytes", "reclaimableBytes"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^c-[0-9a-f]{10}$" },
+        "ruleId": { "type": "string" },
+        "risk": { "enum": ["low", "review", "protected"] },
+        "needsNetwork": { "type": "boolean" },
+        "location": { "type": "string", "description": "A folder token such as %LocalAppData% followed by folder names. Never a full path." },
+        "files": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "reclaimableBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "kind", "scanId", "startedAt", "status", "rulesVersion", "bytes", "reclaimableBytes", "candidates", "skipped"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "kind": { "const": "scan" },
+        "scanId": { "type": "string", "format": "uuid" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "status": { "enum": ["complete", "partial", "cancelled"] },
+        "rulesVersion": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "reclaimableBytes": { "type": "integer", "minimum": 0 },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/summary" } },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason", "count"],
+            "properties": {
+              "reason": { "enum": ["link", "cloudOnly", "accessDenied", "vanished", "unreadable"] },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "kind", "scanId", "candidate", "files"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "kind": { "const": "candidate" },
+        "scanId": { "type": "string", "format": "uuid" },
+        "candidate": { "$ref": "#/$defs/summary" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "bytes", "modifiedUtc", "freesSpace"],
+            "properties": {
+              "path": { "type": ["string", "null"], "description": "Null unless --paths was given. Starts with a folder token; the user name is replaced." },
+              "bytes": { "type": "integer", "minimum": 0 },
+              "modifiedUtc": { "type": "string", "format": "date-time" },
+              "freesSpace": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A proposal. It carries no paths and approves nothing; the app checks it again against this PC.",
+      "required": ["schemaVersion", "kind", "scanId", "rulesVersion", "candidateIds", "expectedBytes", "goalBytes", "shortfallBytes", "couldAlsoInclude", "approval"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "kind": { "const": "plan" },
+        "scanId": { "type": "string", "format": "uuid" },
+        "rulesVersion": { "type": "string" },
+        "candidateIds": { "type": "array", "items": { "type": "string" } },
+        "expectedBytes": { "type": "integer", "minimum": 0 },
+        "goalBytes": { "type": ["integer", "null"] },
+        "shortfallBytes": { "type": ["integer", "null"] },
+        "couldAlsoInclude": { "type": "array", "items": { "$ref": "#/$defs/summary" } },
+        "approval": { "type": "string" }
+      }
+    }
+  }
+}

@@ -12,9 +12,11 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="..\..\src\OpenPCManager.Core\OpenPCManager.Core.csproj" />
     <ProjectReference Include="..\..\src\OpenPCManager.App\OpenPCManager.App.csproj" />
+    <ProjectReference Include="..\..\src\OpenPCManager.Cli\OpenPCManager.Cli.csproj" />
     <Using Include="System.IO" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\src\OpenPCManager.App\Resources\*.resx" LinkBase="resx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\schema\pcctl.schema.json" Link="pcctl.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
