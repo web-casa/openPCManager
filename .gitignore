@@ -4,3 +4,5 @@ artifacts/
 .vs/
 *.user
 TestResults/
+# Notes about this machine: tool paths, review scripts, where a key is kept.
+docs/local/

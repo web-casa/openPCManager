@@ -2,7 +2,9 @@
 
 版本：草案 6，2026-12-26。加入安全驾驶舱和流氓软件拦截，记录 1B 已认可、阶段 2 开始。产品名为 openPCManager，命令行暂用 `pcctl`。
 
-相关文档：[背景与决策](background.md)、[调研记录](research.md)、[开发规范](conventions.md)、[测试策略](testing.md)、[进度](progress.md)。
+当前到阶段 2 末尾；接下来两步的拆解见[下一步开发计划](next-steps.md)。
+
+相关文档：[交接说明](handoff.md)、[背景与决策](background.md)、[调研记录](research.md)、[开发规范](conventions.md)、[测试策略](testing.md)、[进度](progress.md)。
 
 ## 1. 目标
 

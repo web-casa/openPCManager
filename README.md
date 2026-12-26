@@ -54,6 +54,8 @@ pcctl plan --scan-id <扫描编号> --free-gb 20
 
 ## 文档
 
+- [交接说明](docs/handoff.md)：接手开发从这里开始
+- [下一步开发计划](docs/next-steps.md)
 - [背景与需求决策](docs/background.md)
 - [调研记录](docs/research.md)
 - [技术栈](docs/tech-stack.md)
