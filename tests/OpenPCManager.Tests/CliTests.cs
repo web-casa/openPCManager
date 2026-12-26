@@ -217,4 +217,45 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(CliRunner.BadArguments, Runner("S-1-other").Run(["plan", "--scan-id", id], TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public void Error_messages_never_contain_the_user_name_or_full_path()
+    {
+        var home = Path.Combine(_root.FullName, "Mallory-home");
+        var scans = Path.Combine(_root.FullName, "Mallory-scans");
+        Write(@"..\Mallory-home\low\file.tmp", 12);
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        CliRunner Make(string storePath) => new(
+            new Scanner(new FileReader(), t => t == "%Home%" ? home : null, TimeProvider.System),
+            new SnapshotStore(storePath, TimeProvider.System, t => t == "%Home%" ? home : null),
+            Rules, "S-1-test", "Mallory", stdout, stderr);
+
+        var runner = Make(scans);
+        Assert.Equal(CliRunner.Ok, runner.Run(["scan"], TestContext.Current.CancellationToken));
+        var scanId = JsonDocument.Parse(stdout.ToString()).RootElement.GetProperty("scanId").GetString()!;
+
+        void AssertCleanError(CliRunner target, int expectedCode, params string[] args)
+        {
+            stdout.GetStringBuilder().Clear();
+            stderr.GetStringBuilder().Clear();
+            var code = target.Run(args, TestContext.Current.CancellationToken);
+            Assert.Equal(expectedCode, code);
+            Assert.Equal("", stdout.ToString());
+            var message = stderr.ToString();
+            Assert.False(string.IsNullOrWhiteSpace(message));
+            Assert.DoesNotContain("Mallory", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(_root.Name, message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(_root.FullName, message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        AssertCleanError(runner, CliRunner.BadArguments);
+        AssertCleanError(runner, CliRunner.BadArguments, "scan", "--bad");
+        AssertCleanError(runner, CliRunner.BadArguments, "plan", "--scan-id", Guid.NewGuid().ToString());
+        AssertCleanError(runner, CliRunner.BadArguments, "clean", "inspect", "--scan-id", scanId, "--candidate-id", "c-0000000000");
+
+        var blocked = Path.Combine(_root.FullName, "Mallory-blocked");
+        File.WriteAllText(blocked, "x");
+        AssertCleanError(Make(blocked), CliRunner.Failed, "scan");
+    }
 }

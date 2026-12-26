@@ -29,6 +29,8 @@ public partial class App : Application
     private readonly Dictionary<string, string> _args = [];
     private (ShellMode? Shell, AppTheme Theme, string? Language) _saved;
     private (ShellMode? Shell, AppTheme Theme, string? Language) _switched;
+    private bool? _appliedDark;
+    private bool? _appliedHighContrast;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -116,10 +118,20 @@ public partial class App : Application
         var dark = _settings.Theme == AppTheme.Dark
             || (_settings.Theme == AppTheme.System
                 && ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.CapturedMotion or SystemTheme.Glow);
-        ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
+        var highContrast = SystemParameters.HighContrast;
+        if (_appliedDark != dark || _appliedHighContrast != highContrast)
+        {
+            ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
 
-        ApplicationAccentColorManager.Apply(Palette.Brand(dark), dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
-        Palette.Apply(Resources, dark);
+            ApplicationAccentColorManager.Apply(Palette.Brand(dark), dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
+            Palette.Apply(Resources, dark, highContrast);
+            _appliedDark = dark;
+            _appliedHighContrast = highContrast;
+        }
+        else if (highContrast)
+        {
+            Palette.Apply(Resources, dark, highContrast: true);
+        }
         ApplyEffects(dark);
 
         Window next;
@@ -246,7 +258,9 @@ public partial class App : Application
             @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
         Glass.Enabled = _settings.Effects && !SystemParameters.HighContrast && transparency is not 0;
         Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.9 : 0.92) : 1.0;
-        Resources["ScrimBrush"] = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
+        var scrim = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
+        scrim.Freeze();
+        Resources["ScrimBrush"] = scrim;
     }
 
     private void Rebuild()

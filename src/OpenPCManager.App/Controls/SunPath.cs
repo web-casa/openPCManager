@@ -68,6 +68,7 @@ public sealed class SunPath : FrameworkElement
             new GradientStop(Color.FromArgb(0x24, tint.R, tint.G, tint.B), 0.76),
             new GradientStop(Color.FromArgb(0, tint.R, tint.G, tint.B), 1),
         ]);
+        shadow.Freeze();
         dc.DrawEllipse(shadow, null, new Point(centre.X, centre.Y - radiusY * 0.22), radiusX * 1.15, radiusY * 1.05);
 
         // The whole day, then the part already climbed.
@@ -77,9 +78,11 @@ public sealed class SunPath : FrameworkElement
             dc.DrawGeometry(null, Stroke(0xE6, 2.5), Arc(At(0), sun, radiusX, radiusY));
         }
 
+        var markBrush = new SolidColorBrush(Color.FromArgb(0xB0, 255, 255, 255));
+        markBrush.Freeze();
         for (var mark = 0; mark <= 100; mark += 25)
         {
-            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xB0, 255, 255, 255)), null, At(mark), 2, 2);
+            dc.DrawEllipse(markBrush, null, At(mark), 2, 2);
         }
 
         var colour = Palette.IsDark ? Moon : DaySun;
@@ -89,16 +92,27 @@ public sealed class SunPath : FrameworkElement
             new GradientStop(Color.FromArgb(0x3C, colour.R, colour.G, colour.B), 0.45),
             new GradientStop(Color.FromArgb(0, colour.R, colour.G, colour.B), 1),
         ]);
+        halo.Freeze();
+        var sunBrush = new SolidColorBrush(colour);
+        sunBrush.Freeze();
+        var sunPen = new Pen(Brushes.White, 1.5);
+        sunPen.Freeze();
         dc.DrawEllipse(halo, null, sun, glow, glow);
-        dc.DrawEllipse(new SolidColorBrush(colour), new Pen(Brushes.White, 1.5), sun, 11, 11);
+        dc.DrawEllipse(sunBrush, sunPen, sun, 11, 11);
     }
 
-    private static Pen Stroke(byte alpha, double thickness) =>
-        new(new SolidColorBrush(Color.FromArgb(alpha, 255, 255, 255)), thickness)
+    private static Pen Stroke(byte alpha, double thickness)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, 255, 255, 255));
+        brush.Freeze();
+        var pen = new Pen(brush, thickness)
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round,
         };
+        pen.Freeze();
+        return pen;
+    }
 
     private static StreamGeometry Arc(Point from, Point to, double radiusX, double radiusY)
     {

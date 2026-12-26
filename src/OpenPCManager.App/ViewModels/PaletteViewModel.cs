@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -23,14 +24,14 @@ public sealed partial class PaletteViewModel : ObservableObject
     private readonly Action<Page> _navigate;
     private readonly Action<double> _plan;
 
-    private readonly Func<IReadOnlyList<CleanupCandidate>> _found;
+    private readonly Func<ScanSnapshot?> _snapshot;
 
-    /// <param name="found">What the last scan found; empty before the first one.</param>
-    public PaletteViewModel(Action<Page> navigate, Action<double> plan, Func<IReadOnlyList<CleanupCandidate>>? found = null)
+    /// <param name="snapshot">The last scan snapshot; null before the first one.</param>
+    public PaletteViewModel(Action<Page> navigate, Action<double> plan, Func<ScanSnapshot?>? snapshot = null)
     {
         _navigate = navigate;
         _plan = plan;
-        _found = found ?? (() => []);
+        _snapshot = snapshot ?? (() => null);
         Refresh();
     }
 
@@ -65,12 +66,12 @@ public sealed partial class PaletteViewModel : ObservableObject
     {
         if (CommandParser.TryParseSpaceTarget(Query, out var target))
         {
-            var found = _found();
+            var found = _snapshot();
             var note = Loc.Get("Palette_PlansNeedScan");
-            if (found.Count > 0)
+            if (found is { Candidates.Count: > 0 })
             {
-                var low = found.Where(c => c.Risk == Risk.Low).Sum(c => c.Bytes);
-                var upTo = found.Where(c => c.Risk != Risk.Protected).Sum(c => c.Bytes);
+                var low = ScanCandidate.Reclaimable(found.Candidates.Where(c => c.Rule.Risk == Risk.Low));
+                var upTo = ScanCandidate.Reclaimable(found.Candidates.Where(c => c.Rule.Risk != Risk.Protected));
                 note = Loc.Format("Palette_PlansNote", Text.Size(low), Text.Size(upTo));
             }
 

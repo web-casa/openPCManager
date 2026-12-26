@@ -51,6 +51,7 @@ public sealed partial class ReportViewModel : ObservableObject
             }),
         ];
         OnPropertyChanged(string.Empty);
+        ProcessCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>True on the classic "cleanup" tab, which shows only the files the scan found.</summary>
@@ -74,7 +75,11 @@ public sealed partial class ReportViewModel : ObservableObject
         ? _session?.Snapshot is { } snapshot ? ScanPlans.Plan(snapshot, _session.Chosen) : new([])
         : new(Rows.Where(r => r.IsChecked).SelectMany(r => r.Entries).ToList());
 
-    partial void OnCleanupOnlyChanged(bool value) => OnPropertyChanged(string.Empty);
+    partial void OnCleanupOnlyChanged(bool value)
+    {
+        OnPropertyChanged(string.Empty);
+        ProcessCommand.NotifyCanExecuteChanged();
+    }
 
     private void Tick()
     {
@@ -101,9 +106,17 @@ public sealed partial class ReportViewModel : ObservableObject
         return new CheckRow(Loc.Get(titleKey), Loc.Get(noteKey), Text.Gb(items.Sum(c => c.SizeGb)), entries, true, Update, picture, details);
     }
 
-    private void Update() => OnPropertyChanged(nameof(TotalText));
+    private void Update()
+    {
+        OnPropertyChanged(nameof(TotalText));
+        ProcessCommand.NotifyCanExecuteChanged();
+    }
 
-    [RelayCommand]
+    private bool CanProcess() => CleanupOnly
+        ? _session?.Snapshot is { } s && s.Candidates.Any(c => c.Rule.Risk != Risk.Protected && _session.Chosen.Contains(c.Rule.Id))
+        : Rows.Any(r => r.IsChecked);
+
+    [RelayCommand(CanExecute = nameof(CanProcess))]
     private void Process()
     {
         // Files from a real scan can only be looked at: this build cannot clean them.

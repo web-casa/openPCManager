@@ -221,7 +221,8 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
                         case EntryKind.File when patterns.Any(p => FileSystemName.MatchesSimpleExpression(p, entry.Name))
                             && (rule.MinAgeDays == 0 || entry.ModifiedUtc <= oldEnough)
                             && !_paths.Contains(path):
-                            if (Try(path, () => reader.Identify(path)) is { } facts)
+                            if (Try(path, () => reader.Identify(path)) is { } facts
+                                && (rule.MinAgeDays == 0 || facts.ModifiedUtc <= oldEnough))
                             {
                                 _paths.Add(path);
                                 files.Add((path, facts));

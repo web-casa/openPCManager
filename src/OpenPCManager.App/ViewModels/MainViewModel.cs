@@ -75,8 +75,7 @@ public sealed partial class MainViewModel : ObservableObject
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
-        Palette = new(NavigateFromPalette, PlanFor,
-            () => session.Snapshot is { } found ? ScanPlans.Candidates(found) : []);
+        Palette = new(NavigateFromPalette, PlanFor, () => session.Snapshot);
         if (session.Snapshot is { } earlier)
         {
             Plans.Load(earlier);

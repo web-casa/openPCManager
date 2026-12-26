@@ -59,18 +59,45 @@ public sealed class ScanTests : IDisposable
     private static ScanRule Rule(string folder = @"%Home%\cache", string id = "cache", string pattern = "*", int age = 0) =>
         new(id, Risk.Low, false, folder, pattern, age);
 
-    private string[] Listing() =>
-        [.. Directory.EnumerateFileSystemEntries(_root.FullName, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
-            .Order()
-            .Select(p => File.Exists(p)
-                ? $"{p}|{File.GetAttributes(p)}|{File.GetLastWriteTimeUtc(p):O}|{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)))}"
-                : $"{p}|{File.GetAttributes(p)}|{Directory.GetLastWriteTimeUtc(p):O}")];
+    private string[] Listing()
+    {
+        var entries = new List<string>();
+        var pending = new Stack<string>();
+        pending.Push(_root.FullName);
+        while (pending.TryPop(out var directory))
+        {
+            foreach (var path in Directory.EnumerateFileSystemEntries(directory, "*", new EnumerationOptions { AttributesToSkip = 0 }))
+            {
+                var attributes = File.GetAttributes(path);
+                if (attributes.HasFlag(FileAttributes.Directory))
+                {
+                    var info = new DirectoryInfo(path);
+                    entries.Add($"{path}|{info.Attributes}|{info.LastWriteTimeUtc:O}|{info.LinkTarget ?? ""}");
+                    if (!attributes.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        pending.Push(path);
+                    }
+                }
+                else
+                {
+                    var info = new FileInfo(path);
+                    entries.Add($"{path}|{info.Length}|{info.Attributes}|{info.LastWriteTimeUtc:O}|{info.LinkTarget ?? ""}|{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))}");
+                }
+            }
+        }
+
+        return [.. entries.Order()];
+    }
 
     [Fact]
     public void A_scan_lists_files_and_changes_nothing()
     {
         Write(@"home\cache\a.bin", 100);
         Write(@"home\cache\deep\er\b.bin", 23);
+        Write(@"elsewhere\private.bin", 999);
+        var junction = Path.Combine(Home, "cache", "way-out");
+        Mklink("/J", junction, Path.Combine(_root.FullName, "elsewhere"));
+        _junctions.Add(junction);
         var before = Listing();
 
         var snapshot = Scan(Rule());
@@ -313,6 +340,57 @@ public sealed class ScanTests : IDisposable
         Assert.NotEqual(first.ContentHash(), second.ContentHash());
     }
 
+    [Fact]
+    public void A_folder_ending_in_a_dot_does_not_open_a_neighbouring_junction()
+    {
+        Write(@"elsewhere\private.bin", 999);
+        var cache = Directory.CreateDirectory(Path.Combine(Home, "cache")).FullName;
+        var junction = Path.Combine(cache, "sub");
+        Mklink("/J", junction, Path.Combine(_root.FullName, "elsewhere"));
+        _junctions.Add(junction);
+        var dottedDir = @"\\?\" + junction + ".";
+        var dottedFile = dottedDir + @"\a.bin";
+        Directory.CreateDirectory(dottedDir);
+        try
+        {
+            File.WriteAllBytes(dottedFile, new byte[5]);
+            File.SetLastWriteTimeUtc(dottedFile, DateTime.UtcNow.AddDays(-3));
+
+            var snapshot = Scan(Rule());
+
+            Assert.Equal(ScanStatus.Complete, snapshot.Status);
+            Assert.Equal(5, snapshot.Bytes);
+            var file = Assert.Single(Assert.Single(snapshot.Candidates).Files);
+            Assert.EndsWith(@"sub.\a.bin", file.Path, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(new Skipped(junction, SkipReason.Link), Assert.Single(snapshot.Skipped));
+        }
+        finally
+        {
+            if (File.Exists(dottedFile))
+            {
+                File.Delete(dottedFile);
+            }
+
+            if (Directory.Exists(dottedDir))
+            {
+                Directory.Delete(dottedDir);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_file_rewritten_after_listing_is_not_kept_when_too_new()
+    {
+        var reader = new StaleEntryReader(
+            new DirectoryEntry("rewritten.tmp", EntryKind.File, DateTime.UtcNow.AddDays(-5)),
+            new FileFacts(new FileIdentity(1, 0, 1), 10, DateTime.UtcNow, 1));
+
+        var snapshot = Scan(reader, TestContext.Current.CancellationToken, Rule(age: 1));
+
+        Assert.Equal(ScanStatus.Complete, snapshot.Status);
+        Assert.Empty(snapshot.Candidates);
+    }
+
     /// <summary>The real reader, except that something happens right after one folder has been listed.</summary>
     private sealed class SwappingReader(string folder, Action swap) : IFileReader
     {
@@ -332,6 +410,15 @@ public sealed class ScanTests : IDisposable
         }
 
         public FileFacts Identify(string file) => _real.Identify(file);
+    }
+
+    private sealed class StaleEntryReader(DirectoryEntry entry, FileFacts facts) : IFileReader
+    {
+        public RootState Probe(string directory) => RootState.Directory;
+
+        public IReadOnlyList<DirectoryEntry> List(string directory) => [entry];
+
+        public FileFacts Identify(string file) => facts;
     }
 
     private sealed class FakeReader(params DirectoryEntry[] entries) : IFileReader

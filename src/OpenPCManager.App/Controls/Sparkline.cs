@@ -37,7 +37,9 @@ public sealed class Sparkline : FrameworkElement
             return;
         }
 
-        dc.DrawLine(new Pen((Brush)FindResource("LineBrush"), 1), new Point(0, height + 5.5), new Point(ActualWidth, height + 5.5));
+        var baselinePen = new Pen((Brush)FindResource("LineBrush"), 1);
+        baselinePen.Freeze();
+        dc.DrawLine(baselinePen, new Point(0, height + 5.5), new Point(ActualWidth, height + 5.5));
         if (Values is not { Count: > 0 } values)
         {
             return;
@@ -49,6 +51,8 @@ public sealed class Sparkline : FrameworkElement
             4 + height - Math.Clamp(values[i] / top, 0, 1) * height);
 
         var brand = ((SolidColorBrush)FindResource("CleanBrush")).Color;
+        var dotBrush = new SolidColorBrush(brand);
+        dotBrush.Freeze();
         if (values.Count > 1)
         {
             var line = new StreamGeometry();
@@ -68,10 +72,18 @@ public sealed class Sparkline : FrameworkElement
                 a.LineTo(new Point(At(values.Count - 1).X, height + 5), false, false);
             }
 
-            dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x24, brand.R, brand.G, brand.B)), null, area);
-            dc.DrawGeometry(null, new Pen(new SolidColorBrush(brand), 1.75) { LineJoin = PenLineJoin.Round }, line);
+            line.Freeze();
+            area.Freeze();
+            var areaBrush = new SolidColorBrush(Color.FromArgb(0x24, brand.R, brand.G, brand.B));
+            areaBrush.Freeze();
+            var strokePen = new Pen(dotBrush, 1.75) { LineJoin = PenLineJoin.Round };
+            strokePen.Freeze();
+            dc.DrawGeometry(areaBrush, null, area);
+            dc.DrawGeometry(null, strokePen, line);
         }
 
-        dc.DrawEllipse(new SolidColorBrush(brand), new Pen((Brush)FindResource("SurfaceBrush"), 1.5), At(values.Count - 1), 3.5, 3.5);
+        var dotPen = new Pen((Brush)FindResource("SurfaceBrush"), 1.5);
+        dotPen.Freeze();
+        dc.DrawEllipse(dotBrush, dotPen, At(values.Count - 1), 3.5, 3.5);
     }
 }

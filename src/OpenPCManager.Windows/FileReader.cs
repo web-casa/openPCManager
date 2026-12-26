@@ -58,13 +58,20 @@ public sealed class FileReader : IFileReader
         _ => null,
     };
 
+    private static string Extended(string path) =>
+        path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path
+        : path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..]
+        : @"\\?\" + path;
+
     public RootState Probe(string directory)
     {
         try
         {
             // A junction anywhere on the way would lead the scan somewhere the rule did not name.
+            // Extended paths keep trailing dots and spaces intact instead of normalising to a neighbour.
+            var target = Path.IsPathFullyQualified(directory) ? Extended(directory) : directory;
             var attributes = FileAttributes.None;
-            for (var at = new DirectoryInfo(directory); at.Parent is not null; at = at.Parent)
+            for (var at = new DirectoryInfo(target); at.Parent is not null; at = at.Parent)
             {
                 var found = File.GetAttributes(at.FullName);
                 if (found.HasFlag(FileAttributes.ReparsePoint))
@@ -96,8 +103,9 @@ public sealed class FileReader : IFileReader
 
     public IReadOnlyList<DirectoryEntry> List(string directory)
     {
+        var target = Path.IsPathFullyQualified(directory) ? Extended(directory) : directory;
         var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
-        return new DirectoryInfo(directory).EnumerateFileSystemInfos("*", options)
+        return new DirectoryInfo(target).EnumerateFileSystemInfos("*", options)
             .Select(e => new DirectoryEntry(e.Name, KindOf(e.Attributes), e.LastWriteTimeUtc))
             .ToList();
     }
@@ -110,9 +118,7 @@ public sealed class FileReader : IFileReader
         }
 
         // Taken as written: normalising would drop a trailing dot or space and open another file.
-        var extended = file.StartsWith(@"\\?\", StringComparison.Ordinal) ? file
-            : file.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + file[2..]
-            : @"\\?\" + file;
+        var extended = Extended(file);
         using var handle = CreateFileW(extended, ReadAttributes, FileShare.ReadWrite | FileShare.Delete,
             IntPtr.Zero, OpenExisting, OpenReparsePoint | OpenNoRecall, IntPtr.Zero);
         if (handle.IsInvalid)

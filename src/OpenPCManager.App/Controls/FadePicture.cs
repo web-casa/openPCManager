@@ -12,6 +12,7 @@ public sealed class FadePicture : Border
         nameof(Source), typeof(string), typeof(FadePicture),
         new PropertyMetadata(null, (d, _) => ((FadePicture)d).Show()));
 
+    private static readonly Dictionary<string, BitmapImage> Cache = [];
     private readonly Border _front = new();
 
     public FadePicture()
@@ -34,16 +35,23 @@ public sealed class FadePicture : Border
             return;
         }
 
-        var image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/Assets/Steps/{Source}.jpg"));
-        image.Freeze();
+        if (!Cache.TryGetValue(Source, out var image))
+        {
+            image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/Assets/Steps/{Source}.jpg"));
+            image.Freeze();
+            Cache[Source] = image;
+        }
+
         Background = _front.Background;
         // The bright day pictures are turned down a little so they do not glare in the dark theme.
-        _front.Background = new ImageBrush(image)
+        var brush = new ImageBrush(image)
         {
             Stretch = Stretch.UniformToFill,
             AlignmentY = AlignmentY.Bottom,
             Opacity = Palette.IsDark ? 0.78 : 1,
         };
+        brush.Freeze();
+        _front.Background = brush;
         _front.CornerRadius = CornerRadius;
         if (Background is not null)
         {

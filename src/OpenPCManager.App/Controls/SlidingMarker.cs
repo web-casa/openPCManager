@@ -32,10 +32,24 @@ public sealed class SlidingMarker : Border
         RenderTransform = _move;
         Loaded += (_, _) =>
         {
-            Items.SizeChanged += (_, _) => Schedule(animate: false);
+            if (Items is not null)
+            {
+                Items.SizeChanged -= OnItemsSizeChanged;
+                Items.SizeChanged += OnItemsSizeChanged;
+            }
+
             Schedule(animate: false);
         };
+        Unloaded += (_, _) =>
+        {
+            if (Items is not null)
+            {
+                Items.SizeChanged -= OnItemsSizeChanged;
+            }
+        };
     }
+
+    private void OnItemsSizeChanged(object sender, SizeChangedEventArgs e) => Schedule(animate: false);
 
     public FrameworkElement Items
     {

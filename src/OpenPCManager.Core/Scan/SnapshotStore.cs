@@ -8,6 +8,7 @@ namespace OpenPCManager.Core.Scan;
 public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string, string?> knownFolder)
 {
     public static readonly TimeSpan Keep = TimeSpan.FromDays(7);
+    private static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
 
     private static readonly JsonSerializerOptions Options = new() { Converters = { new JsonStringEnumConverter() } };
 
@@ -29,7 +30,8 @@ public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string
         try
         {
             var snapshot = JsonSerializer.Deserialize<ScanSnapshot>(File.ReadAllText(PathOf(scanId)), Options);
-            return snapshot is not null && snapshot.ScanId == scanId && IsWellFormed(snapshot) && clock.GetUtcNow() - snapshot.StartedAt <= Keep
+            return snapshot is not null && snapshot.ScanId == scanId && IsWellFormed(snapshot)
+                && clock.GetUtcNow() - snapshot.StartedAt is var age && age <= Keep && age >= -MaxClockSkew
                 ? snapshot
                 : null;
         }
@@ -52,16 +54,26 @@ public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string
             ? snapshot
             : null;
 
-    // Valid JSON can still be an incomplete or edited scan: nothing may be missing, a rule appears
-    // once and every file is below its candidate's folder.
+    // Valid JSON can still be an incomplete or edited scan: nothing may be missing, enums must be
+    // known, a rule or path appears once, link counts are non-negative and every file is below its candidate's folder.
     private static bool IsWellFormed(ScanSnapshot snapshot) =>
         snapshot is { User: not null, RulesVersion: not null, Candidates: not null, Skipped: not null }
+        && Enum.IsDefined(snapshot.Status)
+        && snapshot.Skipped.All(s => s is { Path: not null } && Enum.IsDefined(s.Reason))
         && snapshot.Candidates.All(c => c is { Rule: { Id: not null, Targets.Count: > 0 }, Bases: not null, Files: not null }
+            && Enum.IsDefined(c.Rule.Risk)
             && c.Rule.Targets.All(t => t is { Root: not null, Pattern: not null })
             && c.Bases.All(b => b is { Token: not null, Path: not null }
                 && c.Rule.Targets.Any(t => t.Root.StartsWith(b.Token + "\\", StringComparison.OrdinalIgnoreCase)))
-            && c.Files.All(f => f is { Path: not null, Facts: { Bytes: >= 0 } } && c.BaseOf(f.Path) is not null))
-        && snapshot.Candidates.Select(c => c.Rule.Id).Distinct().Count() == snapshot.Candidates.Count;
+            && c.Files.All(f => f is { Path: not null, Facts: { Bytes: >= 0, Links: >= 0 } } && c.BaseOf(f.Path) is not null))
+        && snapshot.Candidates.Select(c => c.Rule.Id).Distinct().Count() == snapshot.Candidates.Count
+        && UniquePaths(snapshot.Candidates);
+
+    private static bool UniquePaths(IReadOnlyList<ScanCandidate> candidates)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return candidates.All(c => c.Files.All(f => seen.Add(f.Path)));
+    }
 
     /// <summary>
     /// Deletes scans past their week. Only files this class wrote: a scan id as the name,

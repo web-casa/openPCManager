@@ -36,6 +36,7 @@ public partial class MainWindow
         };
         // Screenshot switches can open a dialog before the handlers above see it.
         Loaded += (_, _) => FrostBackground((MainViewModel)DataContext);
+        Closed += (_, _) => _focusedBefore = null;
     }
 
     private IInputElement? _focusedBefore;

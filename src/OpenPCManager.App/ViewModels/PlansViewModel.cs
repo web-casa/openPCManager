@@ -150,7 +150,7 @@ public sealed partial class PlansViewModel : ObservableObject
 
     partial void OnRequireOfflineChanged(bool value) => Update();
 
-    private static string Size(long bytes, double gb) => bytes > 0 ? Text.Size(bytes) : Text.Gb(gb);
+    private string Size(long bytes, double gb) => _snapshot is not null ? Text.Size(bytes) : Text.Gb(gb);
 
     private static string Total(OperationPlan plan) => plan.ExactBytes is { } bytes ? Text.Size(bytes) : Text.Gb(plan.TotalGb);
 

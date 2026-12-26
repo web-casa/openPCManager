@@ -198,6 +198,46 @@ public sealed class RuleTests : IDisposable
     }
 
     [Fact]
+    public void A_stored_scan_with_duplicate_paths_bad_fields_or_future_time_is_not_used()
+    {
+        Write(@"local\App\a");
+        var rule = Rule(@"%LocalAppData%\App");
+        var store = Store();
+        var snapshot = Scan(rule);
+        var candidate = snapshot.Candidates[0];
+        var file = candidate.Files[0];
+        var scanFile = Path.Combine(_root.FullName, "scans", snapshot.ScanId.ToString("N") + ".json");
+        ScanSnapshot? Stored(ScanSnapshot edited)
+        {
+            store.Save(edited);
+            return store.LoadFor(edited.ScanId, "tester", [rule]);
+        }
+
+        Assert.NotNull(Stored(snapshot));
+
+        // Same path listed twice with Links=2 would double-count and fake reclaimable space.
+        var linked = file with { Facts = file.Facts with { Links = 2 } };
+        Assert.Null(Stored(snapshot with { Candidates = [candidate with { Files = [linked, linked] }] }));
+
+        // Negative link counts are invalid.
+        Assert.Null(Stored(snapshot with { Candidates = [candidate with { Files = [file with { Facts = file.Facts with { Links = -1 } }] }] }));
+
+        // Undefined status or skipped entries/reasons are rejected.
+        store.Save(snapshot);
+        var validJson = File.ReadAllText(scanFile);
+        File.WriteAllText(scanFile, validJson.Replace("\"Status\":\"Complete\"", "\"Status\":99"));
+        Assert.Null(store.Load(snapshot.ScanId));
+        File.WriteAllText(scanFile, validJson.Replace("\"Skipped\":[]", "\"Skipped\":[null]"));
+        Assert.Null(store.Load(snapshot.ScanId));
+        File.WriteAllText(scanFile, validJson.Replace("\"Skipped\":[]", "\"Skipped\":[{\"Path\":\"x\",\"Reason\":99}]"));
+        Assert.Null(store.Load(snapshot.ScanId));
+
+        // Future timestamps beyond clock skew are rejected; small skew is tolerated.
+        Assert.Null(Stored(snapshot with { StartedAt = DateTimeOffset.UtcNow.AddDays(1) }));
+        Assert.NotNull(Stored(snapshot with { StartedAt = DateTimeOffset.UtcNow.AddMinutes(2) }));
+    }
+
+    [Fact]
     public void A_stored_scan_with_several_places_still_belongs_to_its_rules()
     {
         Write(@"local\App\a");
