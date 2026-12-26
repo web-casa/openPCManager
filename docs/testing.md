@@ -24,7 +24,7 @@
 | 时间 | 增加内容 |
 |---|---|
 | 阶段 2 | 场景见[开发方案](development-plan.md)第 7 节；对路径规则、数字和 JSON 解析做属性测试（FsCheck.Xunit.v3）；扫描前后做目录状态比较 |
-| 阶段 3 | 已完成（自动化部分）：`Stage3AcceptanceTests` 含独立 `DirectoryState` 前后对比（路径、文件身份、大小、哈希、修改时间、属性、链接目标）、受保护同名文件保护、故障注入（联接点替换、占用、只读、权限不足、空间不足、元数据失败、真实 `Process.Kill` 杀进程中断恢复）、`pcctl` 只读边界；B5/B6 后的 `tools/ui-smoke.ps1 -Stress`（ARM64 与 x64 发布版）均已 `PASS`。**待完成**：Windows 沙盒/虚拟机真实软件环境验证 |
+| 阶段 3 | 已完成（含自动化与原生 x64 虚拟机验证）：`Stage3AcceptanceTests` 含独立 `DirectoryState` 前后对比（路径、文件身份、大小、哈希、修改时间、属性、链接目标）、受保护同名文件保护、故障注入（联接点替换、占用、只读、权限不足、空间不足、元数据失败、真实 `Process.Kill` 杀进程中断恢复）、`pcctl` 只读边界；B5/B6 后的 `tools/ui-smoke.ps1 -Stress`（ARM64 与 x64 发布版）均已 `PASS`；`bendi-pve` `VM 720`（Windows 11 Build 26100 原生 x64、Defender 开启）非管理员 298/298 测试、真实 Edge/用户目录只读 `pcctl`、真实软件镜像清理+隔离+ACL+逐位恢复+Edge 重启及会话 1 交互式 `ui-smoke.ps1` 均已通过。**待完成**：多软件（Chrome/Firefox/VS Code/微信等）实装目录逐一核对、x64 实机与高对比度/读屏验证 |
 | 阶段 4 | 状态比较扩展到注册表、计划任务、服务；标准用户、管理员、已提升终端三种身份；Helper 拒绝未定义操作 |
 | 阶段 5 | 误判样本库：正常软件不得被列为残留 |
 | 公开发布前 | 安装、升级、卸载；Accessibility Insights 检查；对批准和风险判断代码做一次变异测试（Stryker.NET，支持本项目测试运行器的方式仍是预览，届时再确认） |

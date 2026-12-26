@@ -1,6 +1,6 @@
 # 进度
 
-**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 已本地提交（未推送），`ui-smoke.ps1 -Stress`（ARM64 与 x64）已通过；**真实用户目录仍保持只读预览模式（必须传 `--scan-root` 才开放删除/隔离）**，等待 `bendi-pve` Windows 虚拟机真实软件环境验证与负责人确认解锁范围。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-27）：** 阶段 0、1A、1B、2 已完成；阶段 3 的 B1–B6 已本地提交（未推送），`ui-smoke.ps1 -Stress`（ARM64 与 x64 模拟）以及 `bendi-pve` `VM 720` 原生 x64 Windows 11 虚拟机验证均已通过；**真实用户目录仍保持只读预览模式（必须传 `--scan-root` 才开放删除/隔离）**，等待负责人确认是否解锁 alpha 1 首批低风险类别。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
 
 ## 阶段 3：安全清理（B1–B6 自动化验收，2026-12-27，未对真实目录开放）
 
@@ -17,7 +17,7 @@
 | 便携版发布（`tools/publish.ps1`） | `win-arm64` 157.5 MB（280 文件）、`win-x64` 147.0 MB（281 文件） |
 | Codex 安全评审（B1–B4 5 轮，B5 11 轮完成 + 第 12 轮网络断连） | 所有已核实 P0/P1 已修复并补回归测试 |
 | `pi-review`（`deepseek-v4.1-flash`，`--thinking low` 分两路） | 0 P0；3 项 P1（关闭窗口拦截与退出等待、标记校验下沉全入口、命中标记后重申受保护 ACL）已修复并纳入 `7435bf8`；4 项 P2 留待 alpha 1 决策记录 |
-| Windows 沙盒 / 虚拟机真实软件环境验证 | **未做**（本机非管理员 ARM64 LTSC 无 `WindowsSandbox.exe`；计划改用 `bendi-pve` Windows 虚拟机验证，待配置连接信息） |
+| 原生 x64 Windows 11 虚拟机验证（`bendi-pve` `VM 720`，基于 `360@base-20261028` 克隆） | **通过**：Windows 11 企业版 LTSC Build 26100 x64（`x86-64-v2-AES`），Defender 实时防护开启（`1.467.186.0`）；非管理员标准用户 `opcmuser` 跑完 298/298 原生 x64 测试（10.1–10.2s，0 失败/0 跳过）；真实 Edge `159.0.4402.78`（240+ 文件，含 `Bookmarks`/`Login Data`/`Network\Cookies`/`Preferences`）下 `pcctl` 只读扫描 `complete`、0 路径/用户名泄漏、0 受保护文件命中、`execute`/`approve` 均退出码 2；独立 `VmB6Verifier` 对真实 Edge 镜像执行清理+隔离+恢复（删除 31、隔离 1、跳过 2［占用 `InUse` + 只读 `ReadOnly`］、失败 0、DACL 受保护 `D:P`、逐位恢复 `app.dmp` SHA-256 与修改时间一致、重复批准被拒绝），清理后真实 Edge 重启退出码 0 且 `Bookmarks`/`Preferences` 仍为合法 JSON；`winlab` 桌面会话 1 内原生 x64 截图与 `tools/ui-smoke.ps1` 均 `PASS`（退出码 0，按键与焦点恢复未跳过）。注：真实用户目录直读对照测试一次因后台 Edge 子进程尚未完全退出导致文件计数 `281→279`，前一次已退出状态对照测试为完全一致（`Check 3 PASS`） |
 | 交互式 `tools/ui-smoke.ps1 -Stress`（ARM64 与 x64 发布版） | 均 `PASS`（退出码 0，按键与焦点恢复未跳过） |
 | 界面来回切换 50 次，10 次 → 50 次 | ARM64：328 → 522 MB，句柄 701 → 703，1 窗口，最慢 1120 ms；x64（模拟）：416 → 657 MB，句柄 779 → 779，1 窗口，最慢 1934 ms。**私有内存增长仍存在，根因未查** |
 | 对真实用户目录开放删除 | **未开放**（仍强制要求 `--scan-root`） |
