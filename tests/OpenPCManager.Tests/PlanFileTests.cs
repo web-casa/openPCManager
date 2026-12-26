@@ -26,7 +26,7 @@ public sealed class PlanFileTests : IDisposable
     {
         Write(@"temp\a.tmp", 3 << 20);
         Write(@"npm\b.tgz", 5 << 20);
-        _store = new(Path.Combine(_root.FullName, "scans"), TimeProvider.System);
+        _store = new(Path.Combine(_root.FullName, "scans"), TimeProvider.System, t => t == "%Home%" ? _root.FullName : null);
         var scanner = new Scanner(new FileReader(), t => t == "%Home%" ? _root.FullName : null, TimeProvider.System);
         _snapshot = scanner.Scan(Rules, "tester", ScanRules.Version, TestContext.Current.CancellationToken);
         _store.Save(_snapshot);
@@ -184,7 +184,7 @@ public sealed class PlanFileTests : IDisposable
         File.SetLastWriteTimeUtc(scanFile, DateTime.UtcNow - SnapshotStore.Keep - TimeSpan.FromHours(1));
 
         _store.Prune();
-        new SnapshotStore(Path.Combine(_root.FullName, "never made"), TimeProvider.System).Prune();
+        new SnapshotStore(Path.Combine(_root.FullName, "never made"), TimeProvider.System, _ => null).Prune();
 
         Assert.False(File.Exists(scanFile));
     }

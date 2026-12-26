@@ -689,6 +689,7 @@
   <data name="Scan_Partial" xml:space="preserve"><value>Some places could not be read, so this is not everything.</value></data>
   <data name="Scan_Status" xml:space="preserve"><value>Scanned at {0} · {1} files</value></data>
   <data name="Scan_Skipped" xml:space="preserve"><value>{0} places left alone</value></data>
+  <data name="Report_Files" xml:space="preserve"><value>{0} files</value></data>
   <data name="Report_Location" xml:space="preserve"><value>{0}  ·  {1} files</value></data>
   <data name="Report_CleanupSubtitle" xml:space="preserve"><value>Found on this PC. This build can show what a cleanup would include, but cannot delete yet.</value></data>
   <data name="Report_Preview" xml:space="preserve"><value>Preview</value></data>

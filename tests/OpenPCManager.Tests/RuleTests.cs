@@ -42,8 +42,24 @@ public sealed class RuleTests : IDisposable
         return path;
     }
 
-    private Scanner Scanner(Func<ScanRule, bool>? applies = null) =>
-        new(new FileReader(), Folder, TimeProvider.System, applies);
+    private Scanner Scanner() => new(new FileReader(), Folder, TimeProvider.System);
+
+    private SnapshotStore Store() => new(Path.Combine(_root.FullName, "scans"), TimeProvider.System, Folder);
+
+    // A junction to the "elsewhere" folder, removed before the rest so nothing is followed.
+    private void Junction(string link)
+    {
+        var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
+        foreach (var argument in new[] { "/c", "mklink", "/J", link, Path.Combine(_root.FullName, "elsewhere") })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+        _junctions.Add(link);
+    }
 
     private ScanSnapshot Scan(params ScanRule[] rules) =>
         Scanner().Scan(rules, "tester", "test", TestContext.Current.CancellationToken);
@@ -82,20 +98,7 @@ public sealed class RuleTests : IDisposable
     {
         Write(@"local\App\real\Cache\a");
         Write(@"elsewhere\Cache\keep");
-        var link = Path.Combine(_root.FullName, "local", "App", "linked");
-        var start = new ProcessStartInfo("cmd.exe") { CreateNoWindow = true, RedirectStandardOutput = true };
-        foreach (var argument in new[] { "/c", "mklink", "/J", link, Path.Combine(_root.FullName, "elsewhere") })
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using (var process = Process.Start(start)!)
-        {
-            process.WaitForExit();
-            Assert.Equal(0, process.ExitCode);
-        }
-
-        _junctions.Add(link);
+        Junction(Path.Combine(_root.FullName, "local", "App", "linked"));
 
         var snapshot = Scan(Rule(@"%LocalAppData%\App\*\Cache"));
 
@@ -123,13 +126,65 @@ public sealed class RuleTests : IDisposable
     }
 
     [Fact]
-    public void A_rule_that_does_not_apply_is_not_scanned()
+    public void Names_that_start_with_a_dot_are_matched_like_any_other()
+    {
+        Write(@"local\App\.one\Cache\.hidden");
+
+        Assert.Equal([@"local\App\.one\Cache\.hidden"], Found(Scan(Rule(@"%LocalAppData%\App\*\Cache"))));
+    }
+
+    [Fact]
+    public void A_link_met_by_several_places_is_listed_once()
+    {
+        Write(@"elsewhere\keep");
+        Directory.CreateDirectory(Path.Combine(_root.FullName, "local", "App"));
+        Junction(Path.Combine(_root.FullName, "local", "App", "Data"));
+        var rule = new ScanRule("two", Risk.Low, false,
+            [new(@"%LocalAppData%\App\Data\*\Cache"), new(@"%LocalAppData%\App\Data\*\Logs")], 0);
+
+        Assert.Single(Scan(rule).Skipped);
+    }
+
+    [Theory]
+    [InlineData(@"local\App\One\Cache\a.log", true)]
+    [InlineData(@"local\app\ONE\cache\sub\a.LOG", true)]
+    [InlineData(@"local\App\One\Cache\a.db", false)]
+    [InlineData(@"local\App\One\Data\a.log", false)]
+    [InlineData(@"local\App\One\Cache", false)]
+    [InlineData(@"local\Other\One\Cache\a.log", false)]
+    [InlineData(@"roaming\App\One\Cache\a.log", false)]
+    [InlineData(@"local\App\..\Cache\a.log", false)]
+    [InlineData(@"local\App\One\Cache\..\..\a.log", false)]
+    [InlineData(@"local\App\One\Cache\.. \a.log", false)]
+    [InlineData(@"local\App\One\Cache/../a.log", false)]
+    [InlineData(@"local\App\One\Cache\a.db:x.log", false)]
+    public void A_rule_reaches_only_what_a_scan_would_list(string relative, bool reached) =>
+        Assert.Equal(reached, OpenPCManager.Core.Scan.Scanner.Reaches(
+            Rule(@"%LocalAppData%\App\*\Cache", "*.log"), Folder, _root.FullName + @"\" + relative));
+
+    [Fact]
+    public void A_stored_scan_that_points_outside_its_rule_is_not_used()
     {
         Write(@"local\App\a");
+        var rule = Rule(@"%LocalAppData%\App");
+        var store = Store();
+        var snapshot = Scan(rule);
+        var candidate = snapshot.Candidates[0];
+        ScanSnapshot With(ScanCandidate changed) => snapshot with { Candidates = [changed] };
+        ScanSnapshot? Stored(ScanSnapshot edited)
+        {
+            store.Save(edited);
+            return store.LoadFor(edited.ScanId, "tester", [rule]);
+        }
 
-        var snapshot = Scanner(_ => false).Scan([Rule(@"%LocalAppData%\App")], "tester", "test", TestContext.Current.CancellationToken);
+        Assert.NotNull(Stored(snapshot));
 
-        Assert.Empty(snapshot.Candidates);
+        // Another file under the same known folder.
+        var elsewhere = Write(@"local\Documents\work.docx");
+        Assert.Null(Stored(With(candidate with { Files = [.. candidate.Files, candidate.Files[0] with { Path = elsewhere }] })));
+
+        // A made-up known folder that would hold the same file.
+        Assert.Null(Stored(With(candidate with { Bases = [new("%LocalAppData%", _root.FullName)] })));
     }
 
     [Fact]
@@ -138,7 +193,7 @@ public sealed class RuleTests : IDisposable
         Write(@"local\App\a");
         Write(@"roaming\App\b");
         var rule = new ScanRule("two", Risk.Low, false, [new(@"%LocalAppData%\App"), new(@"%AppData%\App")], 0);
-        var store = new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System);
+        var store = Store();
         var snapshot = Scan(rule);
         store.Save(snapshot);
 
@@ -225,7 +280,7 @@ public sealed class RuleTests : IDisposable
         var choice = new Winapp2Choice("App", "app", Risk.Low, false);
 
         Assert.Empty(Winapp2Rules.Read(Entry + Entry, [choice]));
-        Assert.Equal(new ScanTarget(@"%LocalAppData%\App", "*", false), Assert.Single(Winapp2Rules.Read(Entry, [choice])).Rule.Targets[0]);
+        Assert.Equal(new ScanTarget(@"%LocalAppData%\App", "*", false), Assert.Single(Winapp2Rules.Read(Entry, [choice])).Targets[0]);
     }
 
     // What people would miss. No shipped rule may ever list any of it.

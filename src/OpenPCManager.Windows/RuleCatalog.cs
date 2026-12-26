@@ -1,4 +1,3 @@
-using FluentCleaner.Services;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Scan;
 
@@ -43,22 +42,12 @@ public static class RuleCatalog
         return reader.ReadToEnd();
     }
 
-    private static readonly Lazy<IReadOnlyList<Winapp2Rule>> Imported = new(() => Winapp2Rules.Read(ReviewedText(), Choices));
-
     private static readonly Lazy<IReadOnlyList<ScanRule>> Everything =
-        new(() => [.. ScanRules.Default, .. Imported.Value.Select(r => r.Rule)]);
-
-    /// <summary>All rules, installed or not: what a stored scan is checked against.</summary>
-    public static IReadOnlyList<ScanRule> All => Everything.Value;
+        new(() => [.. ScanRules.Default, .. Winapp2Rules.Read(ReviewedText(), Choices)]);
 
     /// <summary>
-    /// For one scan of this PC: leaves out entries whose program is not found. It reads the
-    /// registry and looks for files. Make a new one for each scan, as it remembers what it saw.
+    /// Every rule, all of them scanned on every PC: a folder that is not there gives nothing. The
+    /// entries' own installed-program checks are not used, as they could only hide files.
     /// </summary>
-    public static Func<ScanRule, bool> InstalledOnThisPc()
-    {
-        var detection = new DetectionService();
-        var entries = Imported.Value.ToDictionary(r => r.Rule.Id, r => r.Entry);
-        return rule => !entries.TryGetValue(rule.Id, out var entry) || detection.IsInstalled(entry);
-    }
+    public static IReadOnlyList<ScanRule> All => Everything.Value;
 }

@@ -25,7 +25,7 @@ openPCManager.slnx
 ├─ src/OpenPCManager.App    net11.0-windows  界面；输出 openPCManager.exe
 ├─ src/OpenPCManager.Cli    net11.0-windows  只读命令行；输出 pcctl.exe
 ├─ tests/OpenPCManager.Tests net11.0-windows  引用 Core、Windows、App 和 Cli
-├─ third_party/FluentCleaner                 git 子模块，固定提交；只编译其中 8 个源文件
+├─ third_party/FluentCleaner                 git 子模块，固定提交；只编译其中 5 个源文件
 ├─ tools/                                    界面测试、截图和素材脚本（PowerShell 5.1，生成图片用 Node）
 └─ docs/、design/                            文档与界面稿
 ```
@@ -53,7 +53,7 @@ openPCManager.slnx
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | 属性通知与命令的源码生成 |
 | System.Management | 11.0.1 | MIT | 读取 Defender 的 WMI 接口 |
 | Fluent UI System Icons | 随 WPF-UI | MIT | 功能图标 |
-| FluentCleaner.Core（部分源文件） | 提交 `b222001` | MIT | 读取 Winapp2 格式、检测软件是否安装 |
+| FluentCleaner.Core（部分源文件） | 提交 `b222001` | MIT | 读取 Winapp2 格式 |
 | Winapp2（审核过的条目） | 同上提交附带的副本 | CC-BY-SA-4.0 | 清理规则数据 |
 
 ### 仅测试

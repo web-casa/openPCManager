@@ -4,8 +4,7 @@ namespace OpenPCManager.Core.Scan;
 
 /// <summary>Walks the folders the rules name and records what is there. It reads and nothing else.</summary>
 /// <param name="folder">Turns a token such as %LocalAppData% into the current user's folder.</param>
-/// <param name="applies">Says whether a rule is for this PC, for example whether its program is installed.</param>
-public sealed class Scanner(IFileReader reader, Func<string, string?> folder, TimeProvider clock, Func<ScanRule, bool>? applies = null)
+public sealed class Scanner(IFileReader reader, Func<string, string?> folder, TimeProvider clock)
 {
     public ScanSnapshot Scan(
         IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default,
@@ -17,11 +16,6 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
             if (cancel.IsCancellationRequested)
             {
                 break;
-            }
-
-            if (applies?.Invoke(rule) == false)
-            {
-                continue;
             }
 
             var places = new List<Place>();
@@ -48,7 +42,9 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
     /// Null unless the root is a known folder followed by a folder name that says enough (see
     /// <see cref="ScanRules.NamesEnough"/>), so a rule can never cover everything in a known folder.
     /// </summary>
-    public string? Expand(string root)
+    public string? Expand(string root) => Expand(root, folder);
+
+    private static string? Expand(string root, Func<string, string?> folder)
     {
         var parts = root.Split('\\');
         if (parts.Length < 2 || parts[0] is not ['%', .., '%'] || folder(parts[0]) is not { Length: > 0 } start
@@ -62,7 +58,31 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
         return Path.Join([start, .. parts.Skip(1)]);
     }
 
+    /// <summary>
+    /// True when a scan could have listed this file for this rule: it is where one of the rule's
+    /// places reaches and has a name that place asks for. Stored scans are checked with this.
+    /// </summary>
+    public static bool Reaches(ScanRule rule, Func<string, string?> folder, string file)
+    {
+        var names = file.Split('\\');
+        // A name made of dots and spaces only would lead somewhere else than it reads.
+        if (names.Skip(1).Any(n => n.TrimEnd(' ', '.').Length == 0 || n.IndexOfAny(['/', ':']) >= 0))
+        {
+            return false;
+        }
+
+        return rule.Targets.Any(target => Expand(target.Root, folder)?.Split('\\') is { } place
+            && (target.Recurse ? names.Length > place.Length : names.Length == place.Length + 1)
+            && place.Zip(names).All(p => p.First.IndexOfAny(Wildcards) < 0
+                ? p.First.Equals(p.Second, StringComparison.OrdinalIgnoreCase)
+                : FileSystemName.MatchesSimpleExpression(p.First, p.Second))
+            && Patterns(target).Any(p => FileSystemName.MatchesSimpleExpression(p, names[^1])));
+    }
+
     private static readonly char[] Wildcards = ['*', '?'];
+
+    private static string[] Patterns(ScanTarget target) =>
+        target.Pattern.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>One target of a rule, with its path still possibly holding wildcards.</summary>
     private sealed record Place(ScanTarget Target, ScanBase Base, string Path);
@@ -167,7 +187,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
 
         private void Folder(ScanRule rule, ScanTarget target, string root, List<(string, FileFacts)> files)
         {
-            var patterns = target.Pattern.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var patterns = Patterns(target);
             var oldEnough = now.UtcDateTime.AddDays(-rule.MinAgeDays);
             var pending = new Stack<string>();
             pending.Push(root);
@@ -242,10 +262,12 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
                 }
             }
 
+            // Places that share a folder meet the same obstacle more than once.
+            var skipped = Skipped.Distinct().ToList();
             var status = cancelled ? ScanStatus.Cancelled
-                : Skipped.Any(s => s.Reason is SkipReason.AccessDenied or SkipReason.Vanished or SkipReason.Unreadable) ? ScanStatus.Partial
+                : skipped.Any(s => s.Reason is SkipReason.AccessDenied or SkipReason.Vanished or SkipReason.Unreadable) ? ScanStatus.Partial
                 : ScanStatus.Complete;
-            return new(Guid.NewGuid(), now, user, rulesVersion, status, candidates, Skipped);
+            return new(Guid.NewGuid(), now, user, rulesVersion, status, candidates, skipped);
         }
 
         private T? Try<T>(string path, Func<T> read)

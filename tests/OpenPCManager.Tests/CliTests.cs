@@ -36,7 +36,7 @@ public sealed class CliTests : IDisposable
 
     private CliRunner Runner(string user = "S-1-test") => new(
         new Scanner(new FileReader(), t => t == "%Home%" ? Path.Combine(_root.FullName, "home") : null, TimeProvider.System),
-        new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System),
+        new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System, t => t == "%Home%" ? Path.Combine(_root.FullName, "home") : null),
         Rules, user, "Mallory", _out, _error);
 
     private (int Code, JsonElement Json, string Text) Run(params string[] args)
@@ -175,7 +175,7 @@ public sealed class CliTests : IDisposable
     {
         var runner = new CliRunner(
             new Scanner(new FileReader(), t => t == "%Home%" ? Path.Combine(_root.FullName, "home") : null, TimeProvider.System),
-            new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System),
+            new SnapshotStore(Path.Combine(_root.FullName, "scans"), TimeProvider.System, t => t == "%Home%" ? Path.Combine(_root.FullName, "home") : null),
             Rules, "S-1-test", "o", _out, _error);
         var scan = Run("scan").Json;
         _out.GetStringBuilder().Clear();

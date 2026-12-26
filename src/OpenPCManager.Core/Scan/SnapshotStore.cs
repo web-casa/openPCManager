@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 namespace OpenPCManager.Core.Scan;
 
 /// <summary>Keeps recent scans in a folder of the app's own, for a week.</summary>
-public sealed class SnapshotStore(string folder, TimeProvider clock)
+/// <param name="knownFolder">The same lookup the scanner uses, to check what a stored scan claims.</param>
+public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string, string?> knownFolder)
 {
     public static readonly TimeSpan Keep = TimeSpan.FromDays(7);
 
@@ -40,10 +41,14 @@ public sealed class SnapshotStore(string folder, TimeProvider clock)
 
     /// <summary>
     /// A stored scan is only used by the user who made it and only while its rules are still ours,
-    /// so an edited file cannot turn a review item into a low-risk one.
+    /// so an edited file cannot turn a review item into a low-risk one. Its folders must be this
+    /// user's and every file one its rule reaches, so it cannot add files to a finding either.
     /// </summary>
     public ScanSnapshot? LoadFor(Guid scanId, string userId, IReadOnlyList<ScanRule> rules) =>
-        Load(scanId) is { } snapshot && snapshot.User == userId && snapshot.Candidates.All(c => rules.Contains(c.Rule))
+        Load(scanId) is { } snapshot && snapshot.User == userId
+            && snapshot.Candidates.All(c => rules.Contains(c.Rule)
+                && c.Bases.All(b => string.Equals(b.Path, knownFolder(b.Token), StringComparison.OrdinalIgnoreCase))
+                && c.Files.All(f => Scanner.Reaches(c.Rule, knownFolder, f.Path)))
             ? snapshot
             : null;
 

@@ -9,9 +9,6 @@ namespace OpenPCManager.Windows;
 /// <summary>One entry of the reviewed file that this build offers, and how it is treated.</summary>
 public sealed record Winapp2Choice(string Entry, string Id, Risk Risk, bool NeedsNetwork);
 
-/// <summary>An entry ready to scan, with what tells whether its program is installed.</summary>
-public sealed record Winapp2Rule(ScanRule Rule, CleanerEntry Entry);
-
 /// <summary>
 /// Turns Winapp2 entries into scan rules. FluentCleaner reads the format; it skips whatever it
 /// does not know, which could widen a rule, so an entry is taken only if every line of it is
@@ -21,17 +18,17 @@ public static partial class Winapp2Rules
 {
     private static readonly string[] Tokens = ["%LocalAppData%", "%AppData%", "%UserProfile%"];
 
-    public static IReadOnlyList<Winapp2Rule> Read(string text, IReadOnlyList<Winapp2Choice> choices)
+    public static IReadOnlyList<ScanRule> Read(string text, IReadOnlyList<Winapp2Choice> choices)
     {
         var entries = new Winapp2Parser().Parse(text).ToLookup(e => e.Name, StringComparer.OrdinalIgnoreCase);
-        var rules = new List<Winapp2Rule>();
+        var rules = new List<ScanRule>();
         foreach (var choice in choices)
         {
             // An entry given twice is ambiguous, so it is as good as missing.
             if (entries[choice.Entry].ToList() is [var entry] && Unsupported(entry) is null)
             {
                 var targets = entry.FileKeys.Select(Target).ToList();
-                rules.Add(new(new ScanRule(choice.Id, choice.Risk, choice.NeedsNetwork, targets, 0), entry));
+                rules.Add(new(choice.Id, choice.Risk, choice.NeedsNetwork, targets, 0));
             }
         }
 

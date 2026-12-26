@@ -77,7 +77,7 @@ public partial class App : Application
             "%USERPROFILE%" => Path.Combine(root, "profile"),
             _ => null,
         };
-        var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System);
+        var store = new SnapshotStore(root is null ? SnapshotStore.DefaultFolder : Path.Combine(root, "scans"), TimeProvider.System, folder);
         try
         {
             // Old results go when the app starts, not only when something is scanned again.
@@ -91,8 +91,7 @@ public partial class App : Application
         var user = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
         var session = new ScanSession((progress, cancel) =>
         {
-            // With --scan-root nothing outside that folder is looked at, not even to find programs.
-            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System, root is null ? RuleCatalog.InstalledOnThisPc() : null)
+            var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
                 .Scan(RuleCatalog.All, user, ScanRules.Version, cancel, progress);
             try
             {

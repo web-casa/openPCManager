@@ -44,7 +44,10 @@ public sealed partial class ReportViewModel : ObservableObject
                 return new CheckRow(
                     Loc.Get("Item_" + c.Id), Loc.Get("Impact_" + c.Id), Text.Size(c.Bytes), [entry],
                     _session.Chosen.Contains(c.Id), Tick, c.Id.StartsWith("browser.", StringComparison.Ordinal) ? Art.Web : Art.Files,
-                    Loc.Format("Report_Location", c.Path, c.Files));
+                    // With several places the count gets its own line, or it reads as the last one's.
+                    c.Path.Contains('\n')
+                        ? c.Path + Environment.NewLine + Loc.Format("Report_Files", c.Files)
+                        : Loc.Format("Report_Location", c.Path, c.Files));
             }),
         ];
         OnPropertyChanged(string.Empty);

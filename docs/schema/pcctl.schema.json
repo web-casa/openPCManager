@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "pcctl output, schema version 1",
-  "description": "What pcctl writes to standard output. Diagnostics go to standard error. Exit codes: 0 done, 1 done but the scan is incomplete, 2 bad arguments, 3 failed.",
+  "description": "What pcctl writes to standard output. Diagnostics go to standard error. Exit codes: 0 done, 1 done but the scan is incomplete, 2 bad arguments, 3 failed. Version 1 may still change until the first release.",
   "oneOf": [
     { "$ref": "#/$defs/scan" },
     { "$ref": "#/$defs/candidate" },
