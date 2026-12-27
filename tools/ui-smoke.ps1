@@ -264,7 +264,8 @@ try {
             Send-Key '{ESC}'
             Assert-Gone 'Palette_Query'
             Send-Key '^k'
-            # Home, Security, then Cleanup.
+            # Home, Security, Popups, then Cleanup.
+            Send-Key '{DOWN}'
             Send-Key '{DOWN}'
             Send-Key '{DOWN}'
             Send-Key '{ENTER}'
