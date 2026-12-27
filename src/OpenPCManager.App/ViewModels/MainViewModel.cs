@@ -100,7 +100,10 @@ public sealed partial class MainViewModel : ObservableObject
         Func<string, bool>? hasMachineContextMenuBackup = null,
         UninstallDiffEngine? uninstallDiffEngine = null,
         Func<HashSet<string>>? listUserContextMenuBackups = null,
-        Func<HashSet<string>>? listMachineContextMenuBackups = null)
+        Func<HashSet<string>>? listMachineContextMenuBackups = null,
+        LargeFileSession? largeFileSession = null,
+        Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary>? executeUserFileRecycle = null,
+        Action<string>? revealFile = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -165,12 +168,27 @@ public sealed partial class MainViewModel : ObservableObject
             () => { ContextMenu.Load(); Navigate(Page.ContextMenu); },
             () => { Startup.Load(); Navigate(Page.Startup); },
             () => { Leftovers.Load(); if (IsRealHome) RefreshHealth(); });
-        Space = new(
+        SpaceViewModel? spaceVm = null;
+        LargeFilesViewModel? largeFilesVm = null;
+        if (largeFileSession is not null)
+        {
+            largeFilesVm = new LargeFilesViewModel(
+                largeFileSession,
+                Overlay,
+                () => spaceVm?.SelectedRoot?.Path,
+                executeUserFileRecycle,
+                revealFile,
+                OnRealCleanFinished);
+        }
+
+        spaceVm = new(
             spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
             spaceRoots ?? [],
             () => Navigate(Page.Cleanup),
             pickSpaceFolder,
-            revealFolder);
+            revealFolder,
+            largeFilesVm);
+        Space = spaceVm;
         Popups = new(
             Overlay,
             popupEngine,
@@ -202,6 +220,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         session.Changed += OnScanChanged;
         Space.Session.Changed += OnSpaceChanged;
+        if (Space.LargeFiles is not null)
+        {
+            Space.LargeFiles.Session.Changed += OnLargeFilesChanged;
+        }
         if (_popupEngine is not null)
         {
             _popupEngine.Changed += OnPopupsChanged;
@@ -232,6 +254,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Scan.Session.Changed -= OnScanChanged;
         Space.Session.Changed -= OnSpaceChanged;
+        if (Space.LargeFiles is not null)
+        {
+            Space.LargeFiles.Session.Changed -= OnLargeFilesChanged;
+        }
         if (_popupEngine is not null)
         {
             _popupEngine.Changed -= OnPopupsChanged;
@@ -263,6 +289,23 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(snap.Root.Bytes));
         }
+    }
+
+    private void OnLargeFilesChanged()
+    {
+        if (Space.LargeFiles is null)
+        {
+            return;
+        }
+
+        if (Space.LargeFiles.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        {
+            return;
+        }
+
+        Loc.Use();
+        Space.LargeFiles.Refresh();
+        Space.Refresh();
     }
 
     private void OnScanChanged()

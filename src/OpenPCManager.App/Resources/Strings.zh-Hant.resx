@@ -1036,9 +1036,9 @@
   <data name="Impact_app.vlc.logs" xml:space="preserve"><value>以往的當機傾印將無法再供檢視。</value></data>
   <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom 記錄檔與報告</value></data>
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>僅記錄檔與當機報告，不含聊天記錄與錄製檔案。</value></data>
-  <data name="Nav_Space" xml:space="preserve"><value>空間地圖</value></data>
-  <data name="Title_Space" xml:space="preserve"><value>空間地圖</value></data>
-  <data name="Sub_Space" xml:space="preserve"><value>直觀檢視磁碟空間分佈。嚴格唯讀：不跟隨連結，不開啟雲端預留位置檔案。</value></data>
+  <data name="Nav_Space" xml:space="preserve"><value>空間分析</value></data>
+  <data name="Title_Space" xml:space="preserve"><value>空間分析</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>檢視磁碟空間分佈與大檔案。略過連結，不開啟雲端預留位置檔案。</value></data>
   <data name="Status_SpaceIdle" xml:space="preserve"><value>分析大目錄（唯讀）</value></data>
   <data name="Status_SpaceScanned" xml:space="preserve"><value>已分析 {0}</value></data>
   <data name="Space_RootUser" xml:space="preserve"><value>使用者目錄</value></data>
@@ -1258,4 +1258,52 @@
   <data name="Uninstall_DiffRelatedSection" xml:space="preserve"><value>仍指向該目錄的關聯項目</value></data>
   <data name="Uninstall_DiffOpenContextMenu" xml:space="preserve"><value>前往右鍵選單</value></data>
   <data name="Uninstall_DiffOpenStartup" xml:space="preserve"><value>前往啟動項目</value></data>
+  <data name="Space_TabMap" xml:space="preserve"><value>空間地圖</value></data>
+  <data name="Space_TabLargeFiles" xml:space="preserve"><value>大檔案</value></data>
+  <data name="LargeFiles_Search" xml:space="preserve"><value>搜尋檔名或資料夾</value></data>
+  <data name="LargeFiles_Start" xml:space="preserve"><value>掃描大檔案</value></data>
+  <data name="LargeFiles_Again" xml:space="preserve"><value>重新掃描</value></data>
+  <data name="LargeFiles_IdleTitle" xml:space="preserve"><value>尋找大檔案</value></data>
+  <data name="LargeFiles_IdleMessage" xml:space="preserve"><value>選擇資料夾與大小門檻，快速找出佔用空間較大的檔案；預設不會勾選任何項目。</value></data>
+  <data name="LargeFiles_RunningTitle" xml:space="preserve"><value>正在掃描大檔案…</value></data>
+  <data name="LargeFiles_FailedTitle" xml:space="preserve"><value>掃描失敗</value></data>
+  <data name="LargeFiles_EmptyTitle" xml:space="preserve"><value>未發現大檔案</value></data>
+  <data name="LargeFiles_EmptyMessage" xml:space="preserve"><value>此位置未發現大於或等於 {0} 的可讀取檔案。</value></data>
+  <data name="LargeFiles_Progress" xml:space="preserve"><value>{0} 個資料夾 · {1} 個檔案 · 符合 {2} 個（{3}）</value></data>
+  <data name="LargeFiles_SummaryMeta" xml:space="preserve"><value>共 {0} 個檔案 ≥ {1}</value></data>
+  <data name="LargeFiles_ListCount" xml:space="preserve"><value>列出 {0} 個檔案</value></data>
+  <data name="LargeFiles_FilteredCount" xml:space="preserve"><value>顯示 {0} / {1} 個</value></data>
+  <data name="LargeFiles_SkippedProtected" xml:space="preserve"><value>略過 {0} 個受保護資料夾</value></data>
+  <data name="LargeFiles_TruncatedNote" xml:space="preserve"><value>僅顯示前 {0} 個（共符合 {1} 個）</value></data>
+  <data name="LargeFiles_SafetyNote" xml:space="preserve"><value>自動略過系統、程式、瀏覽器設定檔、聊天記錄與備份資料夾。選取檔案僅移至 Windows 資源回收筒，絕不靜默永久刪除。</value></data>
+  <data name="LargeFiles_ClearSelection" xml:space="preserve"><value>清除勾選</value></data>
+  <data name="LargeFiles_HardLinkBadge" xml:space="preserve"><value>硬連結</value></data>
+  <data name="LargeFiles_RecycleAction" xml:space="preserve"><value>移至資源回收筒（{0} · {1}）</value></data>
+  <data name="LargeFiles_ConfirmSummary" xml:space="preserve"><value>將 {0} 個檔案（{1}）移至資源回收筒</value></data>
+  <data name="LargeFiles_ConfirmRecycleNote" xml:space="preserve"><value>移動前會逐項覆核檔案身分、大小與修改時間。僅移至 Windows 資源回收筒；若某檔案不支援資源回收筒，將直接略過。</value></data>
+  <data name="LargeFiles_ResultRecycleNote" xml:space="preserve"><value>檔案已移至 Windows 資源回收筒，可在資源回收筒還原；清空資源回收筒後才會釋放磁碟空間。</value></data>
+  <data name="LargeFiles_MoreFiles" xml:space="preserve"><value>…以及另外 {0} 個檔案</value></data>
+  <data name="LargeFiles_RecycleProgress" xml:space="preserve"><value>正在將 {0} / {1} 個檔案移至資源回收筒…</value></data>
+  <data name="LargeFiles_RecycledLine" xml:space="preserve"><value>已將 {0} 個檔案移至資源回收筒</value></data>
+  <data name="LargeFiles_RecycleResultSummary" xml:space="preserve"><value>已將 {0} 個檔案（{1}）移至資源回收筒</value></data>
+  <data name="LargeFileCategory_All" xml:space="preserve"><value>全部類型</value></data>
+  <data name="LargeFileCategory_Video" xml:space="preserve"><value>影片</value></data>
+  <data name="LargeFileCategory_Archive" xml:space="preserve"><value>壓縮檔</value></data>
+  <data name="LargeFileCategory_InstallerImage" xml:space="preserve"><value>安裝程式 / 映像檔</value></data>
+  <data name="LargeFileCategory_Document" xml:space="preserve"><value>文件</value></data>
+  <data name="LargeFileCategory_Other" xml:space="preserve"><value>其他</value></data>
+  <data name="RecycleReason_None" xml:space="preserve"><value>無</value></data>
+  <data name="RecycleReason_Missing" xml:space="preserve"><value>檔案已不存在</value></data>
+  <data name="RecycleReason_ProtectedPath" xml:space="preserve"><value>受保護路徑</value></data>
+  <data name="RecycleReason_ReparsePoint" xml:space="preserve"><value>符號連結或連接點</value></data>
+  <data name="RecycleReason_CloudOnly" xml:space="preserve"><value>雲端預留位置檔案</value></data>
+  <data name="RecycleReason_IdentityMismatch" xml:space="preserve"><value>檔案身分已變化</value></data>
+  <data name="RecycleReason_Modified" xml:space="preserve"><value>掃描後已修改</value></data>
+  <data name="RecycleReason_InUse" xml:space="preserve"><value>正在使用中</value></data>
+  <data name="RecycleReason_AccessDenied" xml:space="preserve"><value>權限不足</value></data>
+  <data name="RecycleReason_RecycleBinUnsupported" xml:space="preserve"><value>此檔案不支援移至資源回收筒</value></data>
+  <data name="RecycleReason_Cancelled" xml:space="preserve"><value>已取消</value></data>
+  <data name="RecycleReason_Unreadable" xml:space="preserve"><value>無法讀取</value></data>
+  <data name="History_RecycledLargeFiles" xml:space="preserve"><value>大檔案移至資源回收筒</value></data>
+  <data name="History_RecycledDuplicates" xml:space="preserve"><value>重複檔案移至資源回收筒</value></data>
 </root>

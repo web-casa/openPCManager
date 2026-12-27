@@ -1036,9 +1036,9 @@
   <data name="Impact_app.vlc.logs" xml:space="preserve"><value>Frühere Absturzabbilder können nicht mehr untersucht werden.</value></data>
   <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom-Protokolle und -Berichte</value></data>
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Nur Protokolle und Absturzberichte. Chats und Aufzeichnungen bleiben erhalten.</value></data>
-  <data name="Nav_Space" xml:space="preserve"><value>Speicherkarte</value></data>
-  <data name="Title_Space" xml:space="preserve"><value>Speicherkarte</value></data>
-  <data name="Sub_Space" xml:space="preserve"><value>Speicherbelegung sichtbar machen. Strikt schreibgeschützt: Links werden übersprungen und Cloud-Dateien nie geöffnet.</value></data>
+  <data name="Nav_Space" xml:space="preserve"><value>Speicheranalyse</value></data>
+  <data name="Title_Space" xml:space="preserve"><value>Speicheranalyse</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>Speicherbelegung und große Dateien prüfen. Links werden übersprungen und Cloud-Dateien nie geöffnet.</value></data>
   <data name="Status_SpaceIdle" xml:space="preserve"><value>Große Ordner finden (nur lesen)</value></data>
   <data name="Status_SpaceScanned" xml:space="preserve"><value>{0} analysiert</value></data>
   <data name="Space_RootUser" xml:space="preserve"><value>Benutzerordner</value></data>
@@ -1258,4 +1258,52 @@
   <data name="Uninstall_DiffRelatedSection" xml:space="preserve"><value>Verknüpfte Einträge für diesen Ordner</value></data>
   <data name="Uninstall_DiffOpenContextMenu" xml:space="preserve"><value>Kontextmenü öffnen</value></data>
   <data name="Uninstall_DiffOpenStartup" xml:space="preserve"><value>Autostart öffnen</value></data>
+  <data name="Space_TabMap" xml:space="preserve"><value>Speicherkarte</value></data>
+  <data name="Space_TabLargeFiles" xml:space="preserve"><value>Große Dateien</value></data>
+  <data name="LargeFiles_Search" xml:space="preserve"><value>Dateien oder Ordner suchen</value></data>
+  <data name="LargeFiles_Start" xml:space="preserve"><value>Große Dateien suchen</value></data>
+  <data name="LargeFiles_Again" xml:space="preserve"><value>Erneut suchen</value></data>
+  <data name="LargeFiles_IdleTitle" xml:space="preserve"><value>Große Dateien finden</value></data>
+  <data name="LargeFiles_IdleMessage" xml:space="preserve"><value>Wählen Sie einen Ordner und eine Mindestgröße, um speicherintensive Dateien zu finden. Nichts wird automatisch ausgewählt.</value></data>
+  <data name="LargeFiles_RunningTitle" xml:space="preserve"><value>Suche nach großen Dateien…</value></data>
+  <data name="LargeFiles_FailedTitle" xml:space="preserve"><value>Suche fehlgeschlagen</value></data>
+  <data name="LargeFiles_EmptyTitle" xml:space="preserve"><value>Keine großen Dateien gefunden</value></data>
+  <data name="LargeFiles_EmptyMessage" xml:space="preserve"><value>An diesem Ort wurden keine lesbaren Dateien ab {0} gefunden.</value></data>
+  <data name="LargeFiles_Progress" xml:space="preserve"><value>{0} Ordner · {1} Dateien · {2} Treffer ({3})</value></data>
+  <data name="LargeFiles_SummaryMeta" xml:space="preserve"><value>{0} Dateien ≥ {1}</value></data>
+  <data name="LargeFiles_ListCount" xml:space="preserve"><value>{0} Dateien gelistet</value></data>
+  <data name="LargeFiles_FilteredCount" xml:space="preserve"><value>{0} von {1} angezeigt</value></data>
+  <data name="LargeFiles_SkippedProtected" xml:space="preserve"><value>{0} geschützte Ordner übersprungen</value></data>
+  <data name="LargeFiles_TruncatedNote" xml:space="preserve"><value>Zeige Top {0} von {1} Treffern</value></data>
+  <data name="LargeFiles_SafetyNote" xml:space="preserve"><value>System-, Programm-, Browserprofil-, Chat- und Sicherungsordner werden übersprungen. Ausgewählte Dateien landen nur im Windows-Papierkorb – niemals dauerhaft gelöscht.</value></data>
+  <data name="LargeFiles_ClearSelection" xml:space="preserve"><value>Auswahl aufheben</value></data>
+  <data name="LargeFiles_HardLinkBadge" xml:space="preserve"><value>Hardlink</value></data>
+  <data name="LargeFiles_RecycleAction" xml:space="preserve"><value>In Papierkorb ({0} · {1})</value></data>
+  <data name="LargeFiles_ConfirmSummary" xml:space="preserve"><value>{0} Dateien ({1}) in den Papierkorb verschieben</value></data>
+  <data name="LargeFiles_ConfirmRecycleNote" xml:space="preserve"><value>Identität, Größe und Änderungszeit jeder Datei werden vorab erneut geprüft. Ist der Papierkorb nicht verfügbar, wird die Datei übersprungen.</value></data>
+  <data name="LargeFiles_ResultRecycleNote" xml:space="preserve"><value>Die Dateien wurden in den Windows-Papierkorb verschoben und können dort wiederhergestellt werden. Speicher wird erst beim Leeren frei.</value></data>
+  <data name="LargeFiles_MoreFiles" xml:space="preserve"><value>…und {0} weitere Dateien</value></data>
+  <data name="LargeFiles_RecycleProgress" xml:space="preserve"><value>Verschiebe {0} von {1} Dateien in den Papierkorb…</value></data>
+  <data name="LargeFiles_RecycledLine" xml:space="preserve"><value>{0} Datei(en) in den Papierkorb verschoben</value></data>
+  <data name="LargeFiles_RecycleResultSummary" xml:space="preserve"><value>{0} Datei(en) ({1}) in den Papierkorb verschoben</value></data>
+  <data name="LargeFileCategory_All" xml:space="preserve"><value>Alle Typen</value></data>
+  <data name="LargeFileCategory_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="LargeFileCategory_Archive" xml:space="preserve"><value>Archiv</value></data>
+  <data name="LargeFileCategory_InstallerImage" xml:space="preserve"><value>Installer / Image</value></data>
+  <data name="LargeFileCategory_Document" xml:space="preserve"><value>Dokument</value></data>
+  <data name="LargeFileCategory_Other" xml:space="preserve"><value>Sonstige</value></data>
+  <data name="RecycleReason_None" xml:space="preserve"><value>Keine</value></data>
+  <data name="RecycleReason_Missing" xml:space="preserve"><value>Bereits nicht mehr vorhanden</value></data>
+  <data name="RecycleReason_ProtectedPath" xml:space="preserve"><value>Geschützter Pfad</value></data>
+  <data name="RecycleReason_ReparsePoint" xml:space="preserve"><value>Link oder Verzweigung</value></data>
+  <data name="RecycleReason_CloudOnly" xml:space="preserve"><value>Cloud-Platzhalterdatei</value></data>
+  <data name="RecycleReason_IdentityMismatch" xml:space="preserve"><value>Dateiidentität geändert</value></data>
+  <data name="RecycleReason_Modified" xml:space="preserve"><value>Seit der Suche geändert</value></data>
+  <data name="RecycleReason_InUse" xml:space="preserve"><value>In Verwendung</value></data>
+  <data name="RecycleReason_AccessDenied" xml:space="preserve"><value>Zugriff verweigert</value></data>
+  <data name="RecycleReason_RecycleBinUnsupported" xml:space="preserve"><value>Papierkorb für diese Datei nicht verfügbar</value></data>
+  <data name="RecycleReason_Cancelled" xml:space="preserve"><value>Abgebrochen</value></data>
+  <data name="RecycleReason_Unreadable" xml:space="preserve"><value>Nicht lesbar</value></data>
+  <data name="History_RecycledLargeFiles" xml:space="preserve"><value>Große Dateien in Papierkorb verschoben</value></data>
+  <data name="History_RecycledDuplicates" xml:space="preserve"><value>Doppelte Dateien in Papierkorb verschoben</value></data>
 </root>

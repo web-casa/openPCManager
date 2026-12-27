@@ -11,6 +11,7 @@ using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
 
@@ -43,6 +44,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (PopupRuleChangeRequest Request, string DisplayName, Func<ApprovedPopupRuleChange, PopupRuleChangeResult> Action, Action? OnFinished)? _pendingPopupRule;
     private (HardeningChangeRequest Request, string DisplayName, Func<ApprovedHardeningChange, HardeningChangeResult> Action, Action? OnFinished)? _pendingHardening;
     private (ContextMenuChangeRequest Request, string DisplayName, Func<ApprovedContextMenuChange, ContextMenuChangeResult> Action, Action? OnFinished)? _pendingContextMenu;
+    private (UserFileRecycleSource Source, IReadOnlyList<UserFileRecycleTarget> Targets, Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> Action, Action<UserFileRecycleSummary>? OnFinished)? _pendingUserFileRecycle;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -146,7 +148,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingHardening is not null ? Loc.Get("Hardening_ConfirmApplyNote")
         : _pendingContextMenu is { Request.Disable: true } ? Loc.Get("ContextMenu_ConfirmDisableNote")
         : _pendingContextMenu is not null ? Loc.Get("ContextMenu_ConfirmEnableNote")
+        : _pendingUserFileRecycle is not null ? Loc.Get("LargeFiles_ConfirmRecycleNote")
+        : IsRealResult && _lastWasRecycle ? Loc.Get("LargeFiles_ResultRecycleNote")
         : Loc.Get("Result_Note");
+
+    private bool _lastWasRecycle;
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
     public Weather Weather => IsResult && !IsFailedResult ? Weather.Clear : HealthSnapshot.Sample.Weather;
@@ -705,6 +711,54 @@ public sealed partial class OverlayViewModel : ObservableObject
         Lines = Describe(plan);
         Summary = Describe("Confirm_Summary", plan);
         NeedsNetwork = plan.NeedsNetwork;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes moving specific large or duplicate files strictly to the Windows Recycle Bin.</summary>
+    public void RequestUserFileRecycle(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget> targets,
+        Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> action,
+        Action<UserFileRecycleSummary>? onFinished = null,
+        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null)
+    {
+        if (IsRunning || targets.Count == 0)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeUserFileRecycle(source, targets, duplicateGroupTotalCounts))
+        {
+            return;
+        }
+
+        _pendingUserFileRecycle = (source, targets.ToList(), action, onFinished);
+        _lastWasRecycle = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", source == UserFileRecycleSource.LargeFile ? "recycle-largefile" : "recycle-duplicatefile");
+        var totalBytes = targets.Sum(t => t.ExpectedBytes);
+        Summary = Loc.Format("LargeFiles_ConfirmSummary", targets.Count, Text.Size(totalBytes));
+        var previewLines = targets
+            .Take(50)
+            .Select(t => new ResultLine(Path.GetFileName(t.FullPath), Text.Size(t.ExpectedBytes)))
+            .ToList();
+        if (targets.Count > 50)
+        {
+            previewLines.Add(new ResultLine(Loc.Format("LargeFiles_MoreFiles", targets.Count - 50), ""));
+        }
+
+        Lines = previewLines;
+        NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
         IsRealResult = false;
@@ -1282,6 +1336,81 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingUserFileRecycle is { } recycleJob)
+        {
+            ClearPending();
+            var approvedRecycle = _gate.ApproveUserFileRecycle(recycleJob.Source, recycleJob.Targets);
+            if (approvedRecycle is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Format("LargeFiles_RecycleProgress", 0, recycleJob.Targets.Count);
+            var progress = new Progress<(int Done, int Total, string Name)>(p =>
+            {
+                ProgressText = Loc.Format("LargeFiles_RecycleProgress", p.Done, p.Total);
+            });
+            try
+            {
+                var run = Task.Run(() => recycleJob.Action(approvedRecycle, cts.Token, progress));
+                _activeTask = run;
+                var summary = await run;
+                Loc.Use();
+                var recycledCount = summary.Files.Count(f => f.Outcome == RecycleFileOutcome.Recycled);
+                var lines = new List<ResultLine>();
+                if (recycledCount > 0)
+                {
+                    lines.Add(new ResultLine(
+                        Loc.Format("LargeFiles_RecycledLine", recycledCount), Text.Size(summary.RecycledBytes)));
+                }
+
+                foreach (var group in summary.Files.Where(f => f.Outcome == RecycleFileOutcome.Skipped).GroupBy(f => f.Reason))
+                {
+                    lines.Add(new ResultLine(
+                        Loc.Format("Clean_SkippedCount", group.Count(), Loc.Get("RecycleReason_" + group.Key)), ""));
+                }
+
+                foreach (var group in summary.Files.Where(f => f.Outcome == RecycleFileOutcome.Failed).GroupBy(f => f.Reason))
+                {
+                    lines.Add(new ResultLine(
+                        Loc.Format("Clean_FailedCount", group.Count(), Loc.Get("RecycleReason_" + group.Key)), ""));
+                }
+
+                _lastWasRecycle = true;
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = summary.Cancelled;
+                IsFailedResult = recycledCount == 0 && summary.Files.Any(f => f.Outcome == RecycleFileOutcome.Failed);
+                Summary = Loc.Format("LargeFiles_RecycleResultSummary", recycledCount, Text.Size(summary.RecycledBytes));
+                Lines = lines;
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                recycleJob.OnFinished?.Invoke(summary);
+                NotifyRealCleanFinished();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                _lastWasRecycle = false;
+                ShowIoFailed("Clean_IoFailed");
+                NotifyRealCleanFinished();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -1436,6 +1565,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingPopupRule = null;
         _pendingHardening = null;
         _pendingContextMenu = null;
+        _pendingUserFileRecycle = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

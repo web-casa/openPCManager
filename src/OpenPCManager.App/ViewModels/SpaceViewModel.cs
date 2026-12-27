@@ -2,10 +2,13 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OpenPCManager.Core;
 using OpenPCManager.Core.Space;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
+
+public enum SpaceTab { Map, LargeFiles }
 
 public sealed record SpaceRootOption(string Label, string Path)
 {
@@ -48,12 +51,14 @@ public sealed partial class SpaceViewModel : ObservableObject
         IReadOnlyList<SpaceRootOption> roots,
         Action openCleanup,
         Func<string?>? pickFolder = null,
-        Action<string>? revealInExplorer = null)
+        Action<string>? revealInExplorer = null,
+        LargeFilesViewModel? largeFiles = null)
     {
         Session = session;
         _openCleanup = openCleanup;
         _pickFolder = pickFolder;
         _revealInExplorer = revealInExplorer;
+        LargeFiles = largeFiles;
 
         foreach (var root in roots)
         {
@@ -85,11 +90,25 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public SpaceSession Session { get; }
 
+    public LargeFilesViewModel? LargeFiles { get; }
+
+    public bool HasLargeFilesTab => LargeFiles is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMapTab))]
+    [NotifyPropertyChangedFor(nameof(IsLargeFilesTab))]
+    public partial SpaceTab ActiveTab { get; set; } = SpaceTab.Map;
+
+    public bool IsMapTab => ActiveTab == SpaceTab.Map;
+    public bool IsLargeFilesTab => ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null;
+
     public ObservableCollection<SpaceRootOption> Roots { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     public partial SpaceRootOption? SelectedRoot { get; set; }
+
+    partial void OnSelectedRootChanged(SpaceRootOption? value) => LargeFiles?.Refresh();
 
     [ObservableProperty]
     public partial SpaceNode? CurrentNode { get; private set; }
@@ -116,7 +135,8 @@ public sealed partial class SpaceViewModel : ObservableObject
     public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: 0 };
     public bool ShowState => !HasResult;
     public bool CanStart => !IsScanning && SelectedRoot is not null;
-    public bool CanPickFolder => _pickFolder is not null && !IsScanning;
+    public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false);
+    public bool CanPickFolder => _pickFolder is not null && CanChangeRoot;
     public bool CanReveal => _revealInExplorer is not null && CurrentNode is not null;
     public bool CanGoUp => Breadcrumbs.Count > 1;
     public bool HasTopFolders => TopFolders.Count > 0;
@@ -200,6 +220,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(ShowState));
         OnPropertyChanged(nameof(CanStart));
+        OnPropertyChanged(nameof(CanChangeRoot));
         OnPropertyChanged(nameof(CanPickFolder));
         OnPropertyChanged(nameof(CanReveal));
         OnPropertyChanged(nameof(CanGoUp));
@@ -325,7 +346,33 @@ public sealed partial class SpaceViewModel : ObservableObject
         }
 
         SelectedRoot = existing;
-        await Session.StartAsync(existing.Path);
+        if (ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null)
+        {
+            await LargeFiles.StartAt(existing.Path);
+        }
+        else
+        {
+            await Session.StartAsync(existing.Path);
+        }
+    }
+
+    [RelayCommand]
+    private void SelectTab(SpaceTab tab)
+    {
+        if (tab == SpaceTab.LargeFiles && LargeFiles is null)
+        {
+            return;
+        }
+
+        ActiveTab = tab;
+        if (tab == SpaceTab.LargeFiles)
+        {
+            LargeFiles?.Refresh();
+        }
+        else
+        {
+            Refresh();
+        }
     }
 
     [RelayCommand]

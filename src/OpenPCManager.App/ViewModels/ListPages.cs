@@ -1418,8 +1418,14 @@ public sealed partial class HistoryViewModel : ObservableObject
         }
 
         var status = Loc.Get("History_Status" + op.Status);
+        var (titleKey, icon) = op.PlanId switch
+        {
+            "recycle-largefile" => ("History_RecycledLargeFiles", SymbolRegular.Delete24),
+            "recycle-duplicatefile" => ("History_RecycledDuplicates", SymbolRegular.Delete24),
+            _ => ("History_RealClean", SymbolRegular.Broom24),
+        };
         var record = new HistoryRecord("real_clean", (int)(DateTime.Today - local.Date).TotalDays, TimeOnly.FromDateTime(local.DateTime), doneCount, 0, null);
-        return new(record, day, local.ToString("t"), Loc.Get("History_RealClean"), string.Join(" · ", parts), status, SymbolRegular.Broom24);
+        return new(record, day, local.ToString("t"), Loc.Get(titleKey), string.Join(" · ", parts), status, icon);
     }
 
     private static QuarantineRow ToQuarantineRow(QuarantineEntry entry)

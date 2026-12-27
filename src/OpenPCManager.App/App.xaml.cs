@@ -35,6 +35,7 @@ public partial class App : Application
     private MainViewModel? _main;
     private ScanSession _scan = null!;
     private SpaceSession _space = null!;
+    private LargeFileSession _largeFiles = null!;
     private PopupEngine _popupEngine = null!;
     private PopupMonitor? _popupMonitor;
     private TrayHost? _trayHost;
@@ -45,6 +46,7 @@ public partial class App : Application
     private string? _testSpaceRoot;
     private Task? _scanning;
     private Task? _spaceScanning;
+    private Task? _largeFilesScanning;
     private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
     private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
@@ -83,6 +85,7 @@ public partial class App : Application
     private Func<HashSet<string>>? _listUserContextMenuBackups;
     private Func<HashSet<string>>? _listMachineContextMenuBackups;
     private UninstallDiffEngine? _uninstallDiffEngine;
+    private Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary>? _executeUserFileRecycle;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -110,6 +113,7 @@ public partial class App : Application
             _args.Remove("plan");
             _args.Remove("open");
             _args.Remove("step");
+            _args.Remove("min-mb");
         }
 
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
@@ -150,6 +154,18 @@ public partial class App : Application
         }
         _space = new SpaceSession((root, progress, cancel) =>
             new SpaceScanner(new FileReader(), TimeProvider.System).Scan(root, cancel, progress));
+        var protectedPrefixes = RecycleBinMover.BuildDefaultProtectedPrefixes();
+        _largeFiles = new LargeFileSession((root, minBytes, progress, cancel) =>
+            new LargeFileScanner(new FileReader(), TimeProvider.System, protectedPrefixes)
+                .Scan(root, new LargeFileScanOptions(minBytes), cancel, progress));
+        var recycleMover = new RecycleBinMover(protectedPrefixes);
+        CleanScope? recycleScope = null;
+        if (_testSpaceRoot is not null && FileCleaner.TryCreateTestScope(_testSpaceRoot, out var validatedRecycleScope))
+        {
+            recycleScope = validatedRecycleScope;
+        }
+        var recycleEngine = new UserFileRecycleEngine(new FileReader(), recycleMover, _journal, TimeProvider.System, recycleScope);
+        _executeUserFileRecycle = (approval, cancel, progress) => recycleEngine.Execute(approval, cancel, progress);
         var rulePath = _testSpaceRoot is not null
             ? Path.Combine(_testSpaceRoot, "popup-rules.json")
             : PopupRuleStore.DefaultPath;
@@ -198,6 +214,22 @@ public partial class App : Application
                 _spaceScanning = _space.StartAsync(spaceRoots[0].Path);
             }
         }
+        else if (_args.GetValueOrDefault("open") == "largescan")
+        {
+            var spaceRoots = SpaceRoots();
+            if (spaceRoots.Count > 0)
+            {
+                var minBytes = LargeFileSession.DefaultMinBytes;
+                if (_args.TryGetValue("min-mb", out var minMbText)
+                    && long.TryParse(minMbText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minMb)
+                    && minMb > 0)
+                {
+                    minBytes = minMb * 1024L * 1024L;
+                }
+
+                _largeFilesScanning = _largeFiles.StartAsync(spaceRoots[0].Path, minBytes);
+            }
+        }
 
         ShowCurrent();
         if (isInteractive && _settings.ShowTrayIcon)
@@ -211,6 +243,7 @@ public partial class App : Application
         _isExiting = true;
         _scan?.Cancel();
         _space?.Cancel();
+        _largeFiles?.Cancel();
         _popupMonitor?.Stop();
         _popupMonitor?.Dispose();
         _popupEngine?.FlushSaves();
@@ -634,6 +667,12 @@ public partial class App : Application
                     await _spaceScanning;
                 }
 
+                if (_largeFilesScanning is not null)
+                {
+                    _main?.Space.SelectTabCommand.Execute(SpaceTab.LargeFiles);
+                    await _largeFilesScanning;
+                }
+
                 _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
                 {
                     SaveScreenshot(next, target);
@@ -654,7 +693,8 @@ public partial class App : Application
             _defenderScanner, _testSpaceRoot is null ? PickSpaceFolder : null,
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
-            _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups);
+            _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups,
+            _largeFiles, _executeUserFileRecycle, RevealFileInExplorer);
 
     private void SaveSettingsQuietly()
     {
@@ -846,6 +886,30 @@ public partial class App : Application
 
             var start = new ProcessStartInfo(explorer) { UseShellExecute = false };
             start.ArgumentList.Add(fullPath);
+            using var proc = Process.Start(start);
+        }
+        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+        }
+    }
+
+    private static void RevealFileInExplorer(string filePath)
+    {
+        if (!UserFileSafetyPolicy.TryNormalizeLocalPath(filePath, out var fullPath) || !File.Exists(fullPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            if (!File.Exists(explorer))
+            {
+                return;
+            }
+
+            var start = new ProcessStartInfo(explorer) { UseShellExecute = false };
+            start.ArgumentList.Add("/select," + fullPath);
             using var proc = Process.Start(start);
         }
         catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)

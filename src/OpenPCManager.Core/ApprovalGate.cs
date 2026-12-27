@@ -10,6 +10,7 @@ using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
 
@@ -286,6 +287,36 @@ public sealed class ApprovedContextMenuChange
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to recycle specific large or duplicate files.</summary>
+public sealed class ApprovedUserFileRecycle
+{
+    private readonly ReadOnlyCollection<UserFileRecycleTarget> _targets;
+    private int _consumed;
+
+    internal ApprovedUserFileRecycle(
+        UserFileRecycleSource source,
+        ReadOnlyCollection<UserFileRecycleTarget> targets,
+        string targetsHash,
+        DateTimeOffset approvedAt,
+        DateTimeOffset expiresAt)
+    {
+        Source = source;
+        _targets = targets;
+        TargetsHash = targetsHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public UserFileRecycleSource Source { get; }
+    public IReadOnlyList<UserFileRecycleTarget> Targets => _targets;
+    public string TargetsHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -309,6 +340,7 @@ public sealed class ApprovalGate
     private PopupRuleProposal? _pendingPopupRule;
     private HardeningProposal? _pendingHardening;
     private ContextMenuProposal? _pendingContextMenu;
+    private UserFileRecycleProposal? _pendingUserFileRecycle;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -801,6 +833,54 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeUserFileRecycle(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget> targets,
+        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!TryNormalizeRecycleTargets(source, targets, duplicateGroupTotalCounts, out var frozen))
+            {
+                return false;
+            }
+
+            var now = _clock.GetUtcNow();
+            _pendingUserFileRecycle = new(source, frozen, HashUserFileRecycleTargets(source, frozen), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedUserFileRecycle? ApproveUserFileRecycle(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget> targets)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingUserFileRecycle;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || pending.Source != source || targets is null || targets.Count == 0)
+            {
+                return null;
+            }
+
+            if (!TryNormalizeRecycleTargets(source, targets, duplicateGroupTotalCounts: null, out var frozen, enforceGroupCounts: false))
+            {
+                return null;
+            }
+
+            var hash = HashUserFileRecycleTargets(source, frozen);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.TargetsHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedUserFileRecycle(source, frozen, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -870,6 +950,7 @@ public sealed class ApprovalGate
         _pendingPopupRule = null;
         _pendingHardening = null;
         _pendingContextMenu = null;
+        _pendingUserFileRecycle = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -948,6 +1029,86 @@ public sealed class ApprovalGate
             request.Disable,
         })));
 
+    internal static string HashUserFileRecycleTargets(UserFileRecycleSource source, IReadOnlyList<UserFileRecycleTarget> targets)
+    {
+        var ordered = targets
+            .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
+            .Select(t => new
+            {
+                Path = t.FullPath.ToLowerInvariant(),
+                t.ExpectedIdentity.Volume,
+                t.ExpectedIdentity.IdHigh,
+                t.ExpectedIdentity.IdLow,
+                t.ExpectedBytes,
+                ModifiedTicks = t.ExpectedModifiedUtc.UtcTicks,
+                Group = t.DuplicateGroupId ?? "",
+            })
+            .ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Source = source.ToString(),
+            Targets = ordered,
+        })));
+    }
+
+    private static bool TryNormalizeRecycleTargets(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget>? targets,
+        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts,
+        out ReadOnlyCollection<UserFileRecycleTarget> frozen,
+        bool enforceGroupCounts = true)
+    {
+        frozen = ReadOnlyCollection<UserFileRecycleTarget>.Empty;
+        if (!Enum.IsDefined(source) || targets is null || targets.Count == 0)
+        {
+            return false;
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var normalized = new List<UserFileRecycleTarget>(targets.Count);
+        foreach (var target in targets)
+        {
+            if (target is null
+                || target.ExpectedBytes < 0
+                || !UserFileSafetyPolicy.TryNormalizeLocalPath(target.FullPath, out var path)
+                || !seen.Add(path))
+            {
+                return false;
+            }
+
+            if (source == UserFileRecycleSource.DuplicateFile && string.IsNullOrWhiteSpace(target.DuplicateGroupId))
+            {
+                return false;
+            }
+
+            normalized.Add(target with { FullPath = path });
+        }
+
+        if (source == UserFileRecycleSource.DuplicateFile && enforceGroupCounts)
+        {
+            if (duplicateGroupTotalCounts is null)
+            {
+                return false;
+            }
+
+            foreach (var group in normalized.GroupBy(t => t.DuplicateGroupId!, StringComparer.Ordinal))
+            {
+                if (!duplicateGroupTotalCounts.TryGetValue(group.Key, out var totalCount)
+                    || totalCount < 2
+                    || group.Count() >= totalCount)
+                {
+                    return false;
+                }
+            }
+        }
+
+        frozen = normalized
+            .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
+            .ToList()
+            .AsReadOnly();
+        return true;
+    }
+
     private static bool IsValidUserContextMenuRequest(ContextMenuChangeRequest? request) =>
         request is not null
         && request.Scope == ContextMenuScope.CurrentUser
@@ -999,4 +1160,5 @@ public sealed class ApprovalGate
     private sealed record PopupRuleProposal(PopupRuleChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record HardeningProposal(HardeningChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record ContextMenuProposal(ContextMenuChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record UserFileRecycleProposal(UserFileRecycleSource Source, ReadOnlyCollection<UserFileRecycleTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }
