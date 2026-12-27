@@ -41,6 +41,17 @@ public sealed class FileReader : IFileReader
                 }
             }
 
+            if (attributes == FileAttributes.None)
+            {
+                var found = File.GetAttributes(target);
+                if (found.HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return RootState.ReparsePoint;
+                }
+
+                attributes = found;
+            }
+
             return attributes.HasFlag(FileAttributes.Directory) ? RootState.Directory : RootState.Missing;
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)

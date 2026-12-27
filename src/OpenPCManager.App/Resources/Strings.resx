@@ -1036,4 +1036,45 @@
   <data name="Impact_app.vlc.logs" xml:space="preserve"><value>Past crash dumps can no longer be examined.</value></data>
   <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom logs and reports</value></data>
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Logs and crash reports only. Chats and recordings are not included.</value></data>
+  <data name="Nav_Space" xml:space="preserve"><value>Space map</value></data>
+  <data name="Title_Space" xml:space="preserve"><value>Space map</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>See what uses disk space. Strictly read-only: links are skipped and cloud files are never opened.</value></data>
+  <data name="Status_SpaceIdle" xml:space="preserve"><value>Find large folders (read-only)</value></data>
+  <data name="Status_SpaceScanned" xml:space="preserve"><value>{0} analyzed</value></data>
+  <data name="Space_RootUser" xml:space="preserve"><value>User folder</value></data>
+  <data name="Space_RootAppData" xml:space="preserve"><value>AppData (Local)</value></data>
+  <data name="Space_RootDrive" xml:space="preserve"><value>Drive {0}</value></data>
+  <data name="Space_RootTest" xml:space="preserve"><value>Test folder</value></data>
+  <data name="Space_ChooseFolder" xml:space="preserve"><value>Choose folder…</value></data>
+  <data name="Space_OpenCleanup" xml:space="preserve"><value>Go to Cleanup</value></data>
+  <data name="Space_Start" xml:space="preserve"><value>Analyze</value></data>
+  <data name="Space_Again" xml:space="preserve"><value>Analyze again</value></data>
+  <data name="Space_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Space_IdleTitle" xml:space="preserve"><value>Explore disk usage</value></data>
+  <data name="Space_IdleMessage" xml:space="preserve"><value>Pick a drive or folder and start a read-only analysis to visualize large folders with a treemap.</value></data>
+  <data name="Space_RunningTitle" xml:space="preserve"><value>Analyzing disk space…</value></data>
+  <data name="Space_Progress" xml:space="preserve"><value>{0} folders · {1} files · {2}</value></data>
+  <data name="Space_EmptyTitle" xml:space="preserve"><value>No files counted</value></data>
+  <data name="Space_EmptyMessage" xml:space="preserve"><value>This location has no readable non-empty files.</value></data>
+  <data name="Space_FailedTitle" xml:space="preserve"><value>Analysis failed</value></data>
+  <data name="Space_FailedMessage" xml:space="preserve"><value>The selected folder could not be read. Nothing was changed.</value></data>
+  <data name="Space_PartialWarning" xml:space="preserve"><value>Some subfolders could not be accessed, so the total may be incomplete.</value></data>
+  <data name="Space_CancelledWarning" xml:space="preserve"><value>Analysis was cancelled early, so the result is incomplete.</value></data>
+  <data name="Space_SafetyNote" xml:space="preserve"><value>Read-only: never modifies or deletes files, never follows links, never downloads cloud placeholders, and deduplicates hard links.</value></data>
+  <data name="Space_SummaryMeta" xml:space="preserve"><value>{0} folders · {1} files</value></data>
+  <data name="Space_SkippedLinks" xml:space="preserve"><value>{0} links skipped</value></data>
+  <data name="Space_SkippedCloud" xml:space="preserve"><value>{0} cloud-only skipped</value></data>
+  <data name="Space_SkippedDenied" xml:space="preserve"><value>{0} inaccessible</value></data>
+  <data name="Space_HardLinksDedup" xml:space="preserve"><value>{0} hard links deduplicated ({1})</value></data>
+  <data name="Space_GoUp" xml:space="preserve"><value>Up one folder</value></data>
+  <data name="Space_Reveal" xml:space="preserve"><value>Open in Explorer</value></data>
+  <data name="Space_HoverHint" xml:space="preserve"><value>Hover a block to inspect size and share. Click a folder to drill in; right-click to go up.</value></data>
+  <data name="Space_HoverItem" xml:space="preserve"><value>{0} · {1} ({2}) · {3} files</value></data>
+  <data name="Space_HoverDirHint" xml:space="preserve"><value>Click to open this folder</value></data>
+  <data name="Space_CurrentFolderHeading" xml:space="preserve"><value>Inside this folder</value></data>
+  <data name="Space_TopFoldersHeading" xml:space="preserve"><value>Largest folders</value></data>
+  <data name="Space_OtherFiles" xml:space="preserve"><value>Other {0} files</value></data>
+  <data name="Space_OtherItems" xml:space="preserve"><value>Other {0} items</value></data>
+  <data name="Space_OtherShort" xml:space="preserve"><value>Other items</value></data>
+  <data name="Space_FilesCount" xml:space="preserve"><value>{0} files</value></data>
 </root>

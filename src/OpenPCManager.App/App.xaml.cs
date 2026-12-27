@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Security.Principal;
@@ -5,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
@@ -12,6 +14,7 @@ using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
 using OpenPCManager.Windows;
@@ -27,7 +30,10 @@ public partial class App : Application
     private Page _page = Page.Home;
     private MainViewModel? _main;
     private ScanSession _scan = null!;
+    private SpaceSession _space = null!;
+    private string? _testSpaceRoot;
     private Task? _scanning;
+    private Task? _spaceScanning;
     private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
     private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
@@ -106,6 +112,7 @@ public partial class App : Application
                 return;
             }
 
+            _testSpaceRoot = testScope.AllowedRoot;
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateTestScanSession(testScope);
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: false);
         }
@@ -114,10 +121,20 @@ public partial class App : Application
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: true);
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
         }
+        _space = new SpaceSession((root, progress, cancel) =>
+            new SpaceScanner(new FileReader(), TimeProvider.System).Scan(root, cancel, progress));
         // For screenshots of a finished scan.
         if (_args.GetValueOrDefault("open") is "scan" or "preview")
         {
             _scanning = _scan.StartAsync();
+        }
+        else if (_args.GetValueOrDefault("open") == "spacescan")
+        {
+            var spaceRoots = SpaceRoots();
+            if (spaceRoots.Count > 0)
+            {
+                _spaceScanning = _space.StartAsync(spaceRoots[0].Path);
+            }
         }
 
         ShowCurrent();
@@ -126,6 +143,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _scan?.Cancel();
+        _space?.Cancel();
         _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
         base.OnExit(e);
     }
@@ -435,6 +453,11 @@ public partial class App : Application
                     }
                 }
 
+                if (_spaceScanning is not null)
+                {
+                    await _spaceScanning;
+                }
+
                 _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
                 {
                     SaveScreenshot(next, target);
@@ -449,7 +472,92 @@ public partial class App : Application
             _processReader, _executeProcessClose, ProcessManager.GetAncestorPids, _startupReader, _executeStartup,
             _runtimeEnv, _readPuaBackup, _executePua, _executeMachineStartup, _readStartupBackup,
             _installedAppReader, _executeUninstall, _leftoverReader, _executeLeftoverRemove, _executeLeftoverRestore, _loadLeftoverBackups,
-            _executeMachineLeftover, _loadAdminLeftoverBackups);
+            _executeMachineLeftover, _loadAdminLeftoverBackups,
+            _space, SpaceRoots(), _testSpaceRoot is null ? PickSpaceFolder : null, RevealInExplorer);
+
+    private IReadOnlyList<SpaceRootOption> SpaceRoots()
+    {
+        if (_testSpaceRoot is not null)
+        {
+            return [new SpaceRootOption(Loc.Get("Space_RootTest"), _testSpaceRoot)];
+        }
+
+        var list = new List<SpaceRootOption>();
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(userProfile) && Directory.Exists(userProfile))
+        {
+            list.Add(new SpaceRootOption(Loc.Get("Space_RootUser"), userProfile));
+        }
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData) && Directory.Exists(localAppData))
+        {
+            list.Add(new SpaceRootOption(Loc.Get("Space_RootAppData"), localAppData));
+        }
+
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType == DriveType.Fixed && drive.IsReady)
+                {
+                    list.Add(new SpaceRootOption(Loc.Format("Space_RootDrive", drive.Name.TrimEnd('\\')), drive.RootDirectory.FullName));
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return list;
+    }
+
+    private static string? PickSpaceFolder()
+    {
+        var dialog = new OpenFolderDialog { Multiselect = false };
+        if (dialog.ShowDialog() != true)
+        {
+            return null;
+        }
+
+        var selected = dialog.FolderName;
+        if (string.IsNullOrWhiteSpace(selected)
+            || selected.StartsWith(@"\\", StringComparison.Ordinal)
+            || selected.StartsWith("//", StringComparison.Ordinal)
+            || !Directory.Exists(selected))
+        {
+            return null;
+        }
+
+        var fullPath = Path.GetFullPath(selected);
+        return Uri.TryCreate(fullPath, UriKind.Absolute, out var uri) && uri.IsUnc ? null : fullPath;
+    }
+
+    private static void RevealInExplorer(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)
+            || path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var fullPath = Path.GetFullPath(path);
+        if ((Uri.TryCreate(fullPath, UriKind.Absolute, out var uri) && uri.IsUnc) || !Directory.Exists(fullPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            start.ArgumentList.Add(fullPath);
+            Process.Start(start);
+        }
+        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+        }
+    }
 
     private void ApplyEffects(bool dark)
     {

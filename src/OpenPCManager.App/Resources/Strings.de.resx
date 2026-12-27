@@ -1036,4 +1036,45 @@
   <data name="Impact_app.vlc.logs" xml:space="preserve"><value>Frühere Absturzabbilder können nicht mehr untersucht werden.</value></data>
   <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom-Protokolle und -Berichte</value></data>
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Nur Protokolle und Absturzberichte. Chats und Aufzeichnungen bleiben erhalten.</value></data>
+  <data name="Nav_Space" xml:space="preserve"><value>Speicherkarte</value></data>
+  <data name="Title_Space" xml:space="preserve"><value>Speicherkarte</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>Speicherbelegung sichtbar machen. Strikt schreibgeschützt: Links werden übersprungen und Cloud-Dateien nie geöffnet.</value></data>
+  <data name="Status_SpaceIdle" xml:space="preserve"><value>Große Ordner finden (nur lesen)</value></data>
+  <data name="Status_SpaceScanned" xml:space="preserve"><value>{0} analysiert</value></data>
+  <data name="Space_RootUser" xml:space="preserve"><value>Benutzerordner</value></data>
+  <data name="Space_RootAppData" xml:space="preserve"><value>AppData (Lokal)</value></data>
+  <data name="Space_RootDrive" xml:space="preserve"><value>Laufwerk {0}</value></data>
+  <data name="Space_RootTest" xml:space="preserve"><value>Testordner</value></data>
+  <data name="Space_ChooseFolder" xml:space="preserve"><value>Ordner wählen…</value></data>
+  <data name="Space_OpenCleanup" xml:space="preserve"><value>Zur Bereinigung</value></data>
+  <data name="Space_Start" xml:space="preserve"><value>Analysieren</value></data>
+  <data name="Space_Again" xml:space="preserve"><value>Erneut analysieren</value></data>
+  <data name="Space_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Space_IdleTitle" xml:space="preserve"><value>Speicherbelegung erkunden</value></data>
+  <data name="Space_IdleMessage" xml:space="preserve"><value>Wählen Sie ein Laufwerk oder einen Ordner für eine schreibgeschützte Analyse mit Treemap-Ansicht.</value></data>
+  <data name="Space_RunningTitle" xml:space="preserve"><value>Speicherplatz wird analysiert…</value></data>
+  <data name="Space_Progress" xml:space="preserve"><value>{0} Ordner · {1} Dateien · {2}</value></data>
+  <data name="Space_EmptyTitle" xml:space="preserve"><value>Keine Dateien gezählt</value></data>
+  <data name="Space_EmptyMessage" xml:space="preserve"><value>Dieser Ort enthält keine lesbaren, nicht leeren Dateien.</value></data>
+  <data name="Space_FailedTitle" xml:space="preserve"><value>Analyse fehlgeschlagen</value></data>
+  <data name="Space_FailedMessage" xml:space="preserve"><value>Der gewählte Ordner konnte nicht gelesen werden. Es wurde nichts geändert.</value></data>
+  <data name="Space_PartialWarning" xml:space="preserve"><value>Auf einige Unterordner konnte nicht zugegriffen werden; das Ergebnis ist möglicherweise unvollständig.</value></data>
+  <data name="Space_CancelledWarning" xml:space="preserve"><value>Die Analyse wurde vorzeitig abgebrochen; das Ergebnis ist unvollständig.</value></data>
+  <data name="Space_SafetyNote" xml:space="preserve"><value>Schreibgeschützt: verändert oder löscht keine Dateien, folgt keinen Links, lädt keine Cloud-Platzhalter herunter und dedupliziert Hardlinks.</value></data>
+  <data name="Space_SummaryMeta" xml:space="preserve"><value>{0} Ordner · {1} Dateien</value></data>
+  <data name="Space_SkippedLinks" xml:space="preserve"><value>{0} Links übersprungen</value></data>
+  <data name="Space_SkippedCloud" xml:space="preserve"><value>{0} Cloud-Dateien übersprungen</value></data>
+  <data name="Space_SkippedDenied" xml:space="preserve"><value>{0} nicht zugänglich</value></data>
+  <data name="Space_HardLinksDedup" xml:space="preserve"><value>{0} Hardlinks dedupliziert ({1})</value></data>
+  <data name="Space_GoUp" xml:space="preserve"><value>Eine Ebene hoch</value></data>
+  <data name="Space_Reveal" xml:space="preserve"><value>Im Explorer öffnen</value></data>
+  <data name="Space_HoverHint" xml:space="preserve"><value>Über eine Kachel fahren, um Größe und Anteil zu sehen. Klick öffnet Ordner; Rechtsklick geht eine Ebene hoch.</value></data>
+  <data name="Space_HoverItem" xml:space="preserve"><value>{0} · {1} ({2}) · {3} Dateien</value></data>
+  <data name="Space_HoverDirHint" xml:space="preserve"><value>Klicken, um diesen Ordner zu öffnen</value></data>
+  <data name="Space_CurrentFolderHeading" xml:space="preserve"><value>Inhalt dieses Ordners</value></data>
+  <data name="Space_TopFoldersHeading" xml:space="preserve"><value>Größte Ordner</value></data>
+  <data name="Space_OtherFiles" xml:space="preserve"><value>Weitere {0} Dateien</value></data>
+  <data name="Space_OtherItems" xml:space="preserve"><value>Weitere {0} Einträge</value></data>
+  <data name="Space_OtherShort" xml:space="preserve"><value>Weitere Einträge</value></data>
+  <data name="Space_FilesCount" xml:space="preserve"><value>{0} Dateien</value></data>
 </root>

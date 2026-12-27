@@ -15,8 +15,8 @@
                     AutomationProperties.Name="{Binding Title}"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Page}">
-                <!-- Nine of these fit the 900 minimum width even with large text. -->
-                <StackPanel MinWidth="66" Margin="4,9,4,9">
+                <!-- Ten of these fit the 900 minimum width even with large text. -->
+                <StackPanel MinWidth="58" Margin="3,9,3,9">
                     <!-- The icons are blue like the sky, so each sits on a white disc. -->
                     <Border Width="46" Height="46" CornerRadius="23" Background="#F7FFFFFF" HorizontalAlignment="Center">
                         <Image Style="{StaticResource Art}" Width="33" Height="33" HorizontalAlignment="Center" Source="{Binding Picture}" />

@@ -53,6 +53,8 @@
                                 Command="{Binding Scan.StartCommand}" Content="{Binding Scan.StartText}" />
                         <Button Style="{StaticResource Link}" Margin="0,0,6,0" AutomationProperties.AutomationId="Work_SetTarget"
                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Plans}" Content="{l:T Work_SetTarget}" />
+                        <Button Style="{StaticResource Link}" Margin="0,0,6,0" AutomationProperties.AutomationId="Work_SpaceMap"
+                                Command="{Binding NavigateCommand}" CommandParameter="{x:Static l:Pages.Space}" Content="{l:T Nav_Space}" />
                         <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Work_Preview"
                                 Command="{Binding Workbench.PreviewCommand}" Content="{Binding Workbench.PreviewText}" />
                     </WrapPanel>

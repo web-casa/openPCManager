@@ -1036,4 +1036,45 @@
   <data name="Impact_app.vlc.logs" xml:space="preserve"><value>以往的當機傾印將無法再供檢視。</value></data>
   <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom 記錄檔與報告</value></data>
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>僅記錄檔與當機報告，不含聊天記錄與錄製檔案。</value></data>
+  <data name="Nav_Space" xml:space="preserve"><value>空間地圖</value></data>
+  <data name="Title_Space" xml:space="preserve"><value>空間地圖</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>直觀檢視磁碟空間分佈。嚴格唯讀：不跟隨連結，不開啟雲端預留位置檔案。</value></data>
+  <data name="Status_SpaceIdle" xml:space="preserve"><value>分析大目錄（唯讀）</value></data>
+  <data name="Status_SpaceScanned" xml:space="preserve"><value>已分析 {0}</value></data>
+  <data name="Space_RootUser" xml:space="preserve"><value>使用者目錄</value></data>
+  <data name="Space_RootAppData" xml:space="preserve"><value>AppData（本機）</value></data>
+  <data name="Space_RootDrive" xml:space="preserve"><value>磁碟 {0}</value></data>
+  <data name="Space_RootTest" xml:space="preserve"><value>測試目錄</value></data>
+  <data name="Space_ChooseFolder" xml:space="preserve"><value>選擇目錄…</value></data>
+  <data name="Space_OpenCleanup" xml:space="preserve"><value>前往清理</value></data>
+  <data name="Space_Start" xml:space="preserve"><value>開始分析</value></data>
+  <data name="Space_Again" xml:space="preserve"><value>重新分析</value></data>
+  <data name="Space_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Space_IdleTitle" xml:space="preserve"><value>檢視空間佔用</value></data>
+  <data name="Space_IdleMessage" xml:space="preserve"><value>選擇磁碟或資料夾並開始唯讀分析，以矩形樹狀圖快速找出佔用空間最大的目錄。</value></data>
+  <data name="Space_RunningTitle" xml:space="preserve"><value>正在分析磁碟空間…</value></data>
+  <data name="Space_Progress" xml:space="preserve"><value>{0} 個目錄 · {1} 個檔案 · {2}</value></data>
+  <data name="Space_EmptyTitle" xml:space="preserve"><value>未統計到檔案</value></data>
+  <data name="Space_EmptyMessage" xml:space="preserve"><value>此位置沒有可讀取的非空檔案。</value></data>
+  <data name="Space_FailedTitle" xml:space="preserve"><value>分析失敗</value></data>
+  <data name="Space_FailedMessage" xml:space="preserve"><value>無法讀取所選目錄，未做任何變更。</value></data>
+  <data name="Space_PartialWarning" xml:space="preserve"><value>部分子目錄無法存取，統計結果可能不完整。</value></data>
+  <data name="Space_CancelledWarning" xml:space="preserve"><value>分析已提前取消，結果不完整。</value></data>
+  <data name="Space_SafetyNote" xml:space="preserve"><value>唯讀模式：絕不修改或刪除檔案，不跟隨符號連結與聯結，不觸發雲端檔案下載，並自動對硬連結去重。</value></data>
+  <data name="Space_SummaryMeta" xml:space="preserve"><value>{0} 個目錄 · {1} 個檔案</value></data>
+  <data name="Space_SkippedLinks" xml:space="preserve"><value>略過 {0} 個連結</value></data>
+  <data name="Space_SkippedCloud" xml:space="preserve"><value>略過 {0} 個雲端預留</value></data>
+  <data name="Space_SkippedDenied" xml:space="preserve"><value>{0} 處無法存取</value></data>
+  <data name="Space_HardLinksDedup" xml:space="preserve"><value>硬連結去重 {0} 處（{1}）</value></data>
+  <data name="Space_GoUp" xml:space="preserve"><value>返回上一層</value></data>
+  <data name="Space_Reveal" xml:space="preserve"><value>在檔案總管中開啟</value></data>
+  <data name="Space_HoverHint" xml:space="preserve"><value>游標停駐色塊檢視大小與佔比；左鍵點選目錄進入下一層，右鍵返回上一層。</value></data>
+  <data name="Space_HoverItem" xml:space="preserve"><value>{0} · {1}（{2}）· {3} 個檔案</value></data>
+  <data name="Space_HoverDirHint" xml:space="preserve"><value>點選進入此目錄</value></data>
+  <data name="Space_CurrentFolderHeading" xml:space="preserve"><value>目前目錄明細</value></data>
+  <data name="Space_TopFoldersHeading" xml:space="preserve"><value>佔用最大目錄排行</value></data>
+  <data name="Space_OtherFiles" xml:space="preserve"><value>其餘 {0} 個檔案</value></data>
+  <data name="Space_OtherItems" xml:space="preserve"><value>其餘 {0} 項</value></data>
+  <data name="Space_OtherShort" xml:space="preserve"><value>其餘項目</value></data>
+  <data name="Space_FilesCount" xml:space="preserve"><value>{0} 個檔案</value></data>
 </root>

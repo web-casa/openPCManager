@@ -7,13 +7,14 @@ using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Cleanup, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
+public enum Page { Home, Security, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -73,7 +74,11 @@ public sealed partial class MainViewModel : ObservableObject
         Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary>? executeLeftoverRestore = null,
         Func<IReadOnlyList<LeftoverBackupRecord>>? loadLeftoverBackups = null,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineLeftover = null,
-        Func<IReadOnlyList<LeftoverBackupRecord>>? loadAdminLeftoverBackups = null)
+        Func<IReadOnlyList<LeftoverBackupRecord>>? loadAdminLeftoverBackups = null,
+        SpaceSession? spaceSession = null,
+        IReadOnlyList<SpaceRootOption>? spaceRoots = null,
+        Func<string?>? pickSpaceFolder = null,
+        Action<string>? revealFolder = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -94,13 +99,20 @@ public sealed partial class MainViewModel : ObservableObject
             }
         };
 
+        _cleanupModule = new(Page.Cleanup, SymbolRegular.Broom24, Art.Clean, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb)));
+        _spaceModule = new(Page.Space, SymbolRegular.DataPie24, Art.Files, Loc.Get("Nav_Space"), Loc.Get("Status_SpaceIdle"));
+        _boostModule = new(Page.Boost, SymbolRegular.Rocket24, Art.Boost, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb)));
+        _startupModule = new(Page.Startup, SymbolRegular.Power24, Art.Startup, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested));
+        _uninstallModule = new(Page.Uninstall, SymbolRegular.AppsList24, Art.Uninstall, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps));
+        _leftoversModule = new(Page.Leftovers, SymbolRegular.Shield24, Art.Leftovers, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers));
         Modules =
         [
-            new(Page.Cleanup, SymbolRegular.Broom24, Art.Clean, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb))),
-            new(Page.Boost, SymbolRegular.Rocket24, Art.Boost, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb))),
-            new(Page.Startup, SymbolRegular.Power24, Art.Startup, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested)),
-            new(Page.Uninstall, SymbolRegular.AppsList24, Art.Uninstall, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps)),
-            new(Page.Leftovers, SymbolRegular.Shield24, Art.Leftovers, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers)),
+            _cleanupModule,
+            _spaceModule,
+            _boostModule,
+            _startupModule,
+            _uninstallModule,
+            _leftoversModule,
         ];
         Home = new(Page.Home, SymbolRegular.Home24, Art.Check, Loc.Get("Nav_Home"), "");
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
@@ -114,6 +126,16 @@ public sealed partial class MainViewModel : ObservableObject
         Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
         Uninstall = new(Overlay, env.IsElevated, installedAppReader, executeUninstall, () => Navigate(Page.Leftovers));
         Leftovers = new(Overlay, leftoverReader, executeLeftoverRemove, executeLeftoverRestore, loadLeftoverBackups, executeMachineLeftover, loadAdminLeftoverBackups);
+        Space = new(
+            spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
+            spaceRoots ?? [],
+            () => Navigate(Page.Cleanup),
+            pickSpaceFolder,
+            revealFolder);
+        if (Space.Session.Snapshot is { } existingSpace)
+        {
+            _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(existingSpace.Root.Bytes));
+        }
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
@@ -132,15 +154,38 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         session.Changed += OnScanChanged;
+        Space.Session.Changed += OnSpaceChanged;
         Navigate(start);
     }
+
+    private readonly NavItem _cleanupModule;
+    private readonly NavItem _spaceModule;
+    private readonly NavItem _boostModule;
+    private readonly NavItem _startupModule;
+    private readonly NavItem _uninstallModule;
+    private readonly NavItem _leftoversModule;
 
     private ScanSnapshot? _loaded;
 
     public ScanViewModel Scan { get; }
+    public SpaceViewModel Space { get; }
 
-    /// <summary>Stops listening to the scan, which outlives this window.</summary>
-    public void Detach() => Scan.Session.Changed -= OnScanChanged;
+    /// <summary>Stops listening to background sessions, which outlive this window.</summary>
+    public void Detach()
+    {
+        Scan.Session.Changed -= OnScanChanged;
+        Space.Session.Changed -= OnSpaceChanged;
+    }
+
+    private void OnSpaceChanged()
+    {
+        Loc.Use();
+        Space.Refresh();
+        if (Space.Session.Snapshot is { } snap)
+        {
+            _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(snap.Root.Bytes));
+        }
+    }
 
     private void OnScanChanged()
     {
@@ -223,14 +268,11 @@ public sealed partial class MainViewModel : ObservableObject
             bgApps, bgMemGb, DateTimeOffset.Now);
         Issues = Snapshot.Issues.Select(ToRow).ToList();
 
-        if (Modules.Count >= 5)
-        {
-            Modules[0].Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
-            Modules[1].Status = Loc.Format("Status_Boost", Snapshot.BackgroundApps, Gb(Snapshot.BackgroundMemoryGb));
-            Modules[2].Status = Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
-            Modules[3].Status = Loc.Format("Status_Uninstall", Snapshot.InstalledApps);
-            Modules[4].Status = Loc.Format("Status_Leftovers", Snapshot.Leftovers);
-        }
+        _cleanupModule.Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
+        _boostModule.Status = Loc.Format("Status_Boost", Snapshot.BackgroundApps, Gb(Snapshot.BackgroundMemoryGb));
+        _startupModule.Status = Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
+        _uninstallModule.Status = Loc.Format("Status_Uninstall", Snapshot.InstalledApps);
+        _leftoversModule.Status = Loc.Format("Status_Leftovers", Snapshot.Leftovers);
 
         OnPropertyChanged(nameof(Snapshot));
         OnPropertyChanged(nameof(Issues));
@@ -328,7 +370,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Cleanup or Page.Plans
+        CurrentPage is Page.Security or Page.Cleanup or Page.Space or Page.Plans
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -341,6 +383,7 @@ public sealed partial class MainViewModel : ObservableObject
         : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History
             ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
+    public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
     // The classic interface shows cleanup as the large-text checklist, not the workbench.
