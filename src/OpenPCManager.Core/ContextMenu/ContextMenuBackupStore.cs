@@ -67,20 +67,20 @@ public sealed class ContextMenuBackupStore(
             return null;
         }
 
-        using var pin = PinForRead(out var missing);
-        if (missing)
-        {
-            return null;
-        }
-
-        var path = PathOf(id);
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
         try
         {
+            using var pin = PinForRead(out var missing);
+            if (missing)
+            {
+                return null;
+            }
+
+            var path = PathOf(id);
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
             var bytes = verifier is not null
                 ? verifier.ReadVerifiedFile(path, scope, 64 * 1024)
                 : File.ReadAllBytes(path);
@@ -102,6 +102,33 @@ public sealed class ContextMenuBackupStore(
 
     public bool HasBackup(string id) => Load(id) is not null;
 
+    public HashSet<string> ListBackupIds()
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            using var pin = PinForRead(out var missing);
+            if (missing || !Directory.Exists(folder))
+            {
+                return ids;
+            }
+
+            foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+            {
+                var id = Path.GetFileNameWithoutExtension(file);
+                if (ContextMenuPolicy.IsValidId(id))
+                {
+                    ids.Add(id);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return ids;
+    }
+
     public void Delete(string id)
     {
         if (!ContextMenuPolicy.IsValidId(id))
@@ -109,21 +136,27 @@ public sealed class ContextMenuBackupStore(
             return;
         }
 
-        using var pin = PinForRead(out var missing);
-        if (missing)
+        try
         {
-            return;
-        }
+            using var pin = PinForRead(out var missing);
+            if (missing)
+            {
+                return;
+            }
 
-        var path = PathOf(id);
-        if (scope is not null && !scope.Contains(path))
-        {
-            return;
-        }
+            var path = PathOf(id);
+            if (scope is not null && !scope.Contains(path))
+            {
+                return;
+            }
 
-        if (File.Exists(path))
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            File.Delete(path);
         }
     }
 

@@ -67,20 +67,20 @@ public sealed class HardeningBackupStore(
             return null;
         }
 
-        using var pin = PinForRead(out var missing);
-        if (missing)
-        {
-            return null;
-        }
-
-        var path = PathOf(id);
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
         try
         {
+            using var pin = PinForRead(out var missing);
+            if (missing)
+            {
+                return null;
+            }
+
+            var path = PathOf(id);
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
             var bytes = verifier is not null
                 ? verifier.ReadVerifiedFile(path, scope, 64 * 1024)
                 : File.ReadAllBytes(path);
@@ -102,22 +102,29 @@ public sealed class HardeningBackupStore(
 
     public IReadOnlyList<HardeningBackupRecord> LoadAll()
     {
-        using var pin = PinForRead(out var missing);
-        if (missing || !Directory.Exists(folder))
+        try
+        {
+            using var pin = PinForRead(out var missing);
+            if (missing || !Directory.Exists(folder))
+            {
+                return [];
+            }
+
+            var list = new List<HardeningBackupRecord>();
+            foreach (var def in HardeningCatalog.All)
+            {
+                if (Load(def.Id) is { } record)
+                {
+                    list.Add(record);
+                }
+            }
+
+            return list;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             return [];
         }
-
-        var list = new List<HardeningBackupRecord>();
-        foreach (var def in HardeningCatalog.All)
-        {
-            if (Load(def.Id) is { } record)
-            {
-                list.Add(record);
-            }
-        }
-
-        return list;
     }
 
     public void Delete(string id)
@@ -127,21 +134,27 @@ public sealed class HardeningBackupStore(
             return;
         }
 
-        using var pin = PinForRead(out var missing);
-        if (missing)
+        try
         {
-            return;
-        }
+            using var pin = PinForRead(out var missing);
+            if (missing)
+            {
+                return;
+            }
 
-        var path = PathOf(id);
-        if (scope is not null && !scope.Contains(path))
-        {
-            return;
-        }
+            var path = PathOf(id);
+            if (scope is not null && !scope.Contains(path))
+            {
+                return;
+            }
 
-        if (File.Exists(path))
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            File.Delete(path);
         }
     }
 

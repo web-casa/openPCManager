@@ -99,7 +99,11 @@ public static class HardeningCatalog
 
 public interface IHardeningReader
 {
-    IReadOnlyList<HardeningItem> ReadAll(bool isInstalledBuild, Func<string, bool> hasMachineBackup, Func<bool> hasPuaBackup);
+    IReadOnlyList<HardeningItem> ReadAll(
+        bool isInstalledBuild,
+        Func<string, bool> hasMachineBackup,
+        Func<bool> hasPuaBackup,
+        SecurityFacts? preloadedFacts = null);
 }
 
 public interface IUserHardeningWriter

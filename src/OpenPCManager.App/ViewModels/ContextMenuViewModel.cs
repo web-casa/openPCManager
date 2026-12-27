@@ -35,6 +35,8 @@ public sealed partial class ContextMenuViewModel : ObservableObject
     private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachine;
     private readonly Func<string, bool>? _hasUserBackup;
     private readonly Func<string, bool>? _hasMachineBackup;
+    private readonly Func<HashSet<string>>? _listUserBackups;
+    private readonly Func<HashSet<string>>? _listMachineBackups;
     private readonly bool _isInstalledBuild;
     private List<ContextMenuEntry> _all = [];
 
@@ -45,7 +47,9 @@ public sealed partial class ContextMenuViewModel : ObservableObject
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachine = null,
         Func<string, bool>? hasUserBackup = null,
         Func<string, bool>? hasMachineBackup = null,
-        bool isInstalledBuild = false)
+        bool isInstalledBuild = false,
+        Func<HashSet<string>>? listUserBackups = null,
+        Func<HashSet<string>>? listMachineBackups = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -54,6 +58,8 @@ public sealed partial class ContextMenuViewModel : ObservableObject
         _hasUserBackup = hasUserBackup;
         _hasMachineBackup = hasMachineBackup;
         _isInstalledBuild = isInstalledBuild;
+        _listUserBackups = listUserBackups;
+        _listMachineBackups = listMachineBackups;
 
         Locations =
         [
@@ -102,9 +108,11 @@ public sealed partial class ContextMenuViewModel : ObservableObject
 
         try
         {
-            _all = _reader.ListAll(
-                _hasUserBackup ?? (_ => false),
-                _hasMachineBackup ?? (_ => false)).ToList();
+            var userSet = _listUserBackups?.Invoke();
+            var machineSet = _listMachineBackups?.Invoke();
+            Func<string, bool> checkUser = userSet is not null ? userSet.Contains : (_hasUserBackup ?? (_ => false));
+            Func<string, bool> checkMachine = machineSet is not null ? machineSet.Contains : (_hasMachineBackup ?? (_ => false));
+            _all = _reader.ListAll(checkUser, checkMachine).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {

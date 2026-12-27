@@ -429,13 +429,13 @@ public sealed class StageM5Tests : IDisposable
         Assert.True(row.IsExpanded);
 
         // Cancel uninstall -> diff panel must NOT open.
-        vm.UninstallCommand.Execute(row);
+        await vm.UninstallCommand.ExecuteAsync(row);
         Assert.True(overlay.IsOpen);
         overlay.CloseCommand.Execute(null);
         Assert.False(vm.HasDiffSession);
 
         // Approve desktop uninstall -> diff panel enters waiting state.
-        vm.UninstallCommand.Execute(row);
+        await vm.UninstallCommand.ExecuteAsync(row);
         await overlay.ConfirmCommand.ExecuteAsync(null);
         overlay.CloseCommand.Execute(null);
         Assert.True(vm.HasDiffSession);
@@ -474,7 +474,7 @@ public sealed class StageM5Tests : IDisposable
         vm.DismissDiffCommand.Execute(null);
         vm.Search = "";
         var storeRow = vm.Shown.Single(r => r.IsStore);
-        vm.UninstallCommand.Execute(storeRow);
+        await vm.UninstallCommand.ExecuteAsync(storeRow);
         await overlay.ConfirmCommand.ExecuteAsync(null);
         for (var i = 0; i < 50 && (vm.IsDiffScanning || !vm.HasDiffReport); i++)
         {
@@ -483,5 +483,60 @@ public sealed class StageM5Tests : IDisposable
 
         Assert.True(vm.HasDiffSession);
         Assert.True(vm.IsDiffClean);
+    }
+
+    [Fact]
+    public void Policy_RejectsDriveRoot_And_OtherAppInferredFolder()
+    {
+        Assert.False(UninstallDiffPolicy.TryNormalizeAbsolutePath(@"C:\", out _));
+        var other = DesktopApp(
+            "OtherSuiteTool", "Other Suite Tool",
+            installLocation: null,
+            uninstallCmd: @"""C:\Program Files\AcmeSuite\Other\uninstall.exe""");
+        var protectedSet = TestProtectedFolders();
+        Assert.False(UninstallDiffPolicy.IsSafeOrphanFolderCandidate(
+            @"C:\Program Files\AcmeSuite", "app-target", [other], protectedSet, s => s));
+        Assert.False(UninstallDiffPolicy.IsSafeOrphanFolderCandidate(
+            @"C:\Program Files\AcmeSuite\Other", "app-target", [other], protectedSet, s => s));
+    }
+
+    [Fact]
+    public void DiffEngine_SeparatesUnattributedLeftovers_And_RejectsUnreliableBaseline()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var app = DesktopApp("AcmeApp", "Acme Studio");
+        var appReader = new FakeAppReader([app]);
+        var leftoverReader = new FakeLeftoverReader([]);
+        var engine = new UninstallDiffEngine(appReader, leftoverReader, null, null, new FakeFileReader(new(), new()), _ => false, clock, TestProtectedFolders());
+        var pre = engine.CapturePreSnapshot(app);
+
+        var unrelated = new LeftoverItem(
+            LeftoverPolicy.MakeId(LeftoverKind.StartupRunCurrentUser, @"HKCU\Run", "RandomTool"),
+            "RandomTool", LeftoverKind.StartupRunCurrentUser, LeftoverScope.CurrentUser, false,
+            @"HKCU\Run", @"C:\Other\RandomTool\run.exe", "missing", "HKCU",
+            @"Software\Microsoft\Windows\CurrentVersion\Run", ValueName: "RandomTool");
+        var acmeLeftover = new LeftoverItem(
+            LeftoverPolicy.MakeId(LeftoverKind.StartupRunCurrentUser, @"HKCU\Run", "AcmeTray"),
+            "AcmeTray", LeftoverKind.StartupRunCurrentUser, LeftoverScope.CurrentUser, false,
+            @"HKCU\Run", @"C:\Program Files\AcmeApp\tray.exe", "missing", "HKCU",
+            @"Software\Microsoft\Windows\CurrentVersion\Run", ValueName: "AcmeTray");
+
+        appReader.Apps.Clear();
+        leftoverReader.Items.Add(unrelated);
+        leftoverReader.Items.Add(acmeLeftover);
+
+        var report = engine.Compare(pre, TestContext.Current.CancellationToken);
+        Assert.Single(report.NewBrokenLeftovers);
+        Assert.Equal(acmeLeftover.Id, report.NewBrokenLeftovers[0].Id);
+        Assert.Single(report.RemovableUserLeftovers);
+        Assert.Single(report.UnattributedItems);
+        Assert.Equal(unrelated.Id, report.UnattributedItems[0].Id);
+
+        // Unreliable baseline refuses diff & cleanup.
+        var badPre = pre with { LeftoverBaselineReliable = false };
+        var badReport = engine.Compare(badPre, TestContext.Current.CancellationToken);
+        Assert.False(badReport.LeftoverDiffReliable);
+        Assert.Empty(badReport.NewBrokenLeftovers);
+        Assert.Empty(badReport.RemovableUserLeftovers);
     }
 }

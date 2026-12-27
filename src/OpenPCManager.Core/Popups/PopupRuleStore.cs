@@ -43,18 +43,22 @@ public sealed class PopupRuleStore(string path)
 
     public bool Save(IReadOnlyList<PopupBlockRule> rules)
     {
+        string? temp = null;
+        var moved = false;
         try
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
             Directory.CreateDirectory(dir);
             var safe = rules.Where(IsSafeRule).ToList();
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(safe, Options));
+            var tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            temp = tempPath;
+            File.WriteAllText(tempPath, JsonSerializer.Serialize(safe, Options));
             for (var attempt = 1; ; attempt++)
             {
                 try
                 {
-                    File.Move(temp, path, overwrite: true);
+                    File.Move(tempPath, path, overwrite: true);
+                    moved = true;
                     return true;
                 }
                 catch (Exception e) when (attempt < 10 && e is IOException or UnauthorizedAccessException)
@@ -66,6 +70,14 @@ public sealed class PopupRuleStore(string path)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+        finally
+        {
+            if (!moved && temp is not null)
+            {
+                try { File.Delete(temp); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
         }
     }
 

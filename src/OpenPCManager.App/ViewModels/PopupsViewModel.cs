@@ -65,7 +65,7 @@ public sealed partial class PopupsViewModel : ObservableObject
 
     public bool IsMonitoring
     {
-        get => _getMonitorSetting?.Invoke() ?? _monitor?.IsRunning ?? false;
+        get => _monitor is not null ? _monitor.IsRunning : (_getMonitorSetting?.Invoke() ?? false);
         set
         {
             if (_monitor is null && _setMonitorSetting is null)
@@ -78,11 +78,19 @@ public sealed partial class PopupsViewModel : ObservableObject
                 return;
             }
 
-            _setMonitorSetting?.Invoke(value);
             if (_monitor is not null)
             {
-                if (value) _monitor.Start();
-                else _monitor.Stop();
+                var actual = value ? _monitor.Start() : false;
+                if (!value)
+                {
+                    _monitor.Stop();
+                }
+
+                _setMonitorSetting?.Invoke(actual);
+            }
+            else
+            {
+                _setMonitorSetting?.Invoke(value);
             }
 
             OnPropertyChanged();

@@ -18,6 +18,18 @@
 
 `winapp2-reviewed.ini` 是 Winapp2 的改编内容，按 CC-BY-SA-4.0 分发，以资源形式嵌入 `openPCManager.Windows.dll`；原文可在上面的链接取得。
 
+### v0.2 功能设计与交互借鉴（未直接复制源码）
+
+以下项目仅在功能设计、数据结构与交互范式上提供参考，对应模块均为本项目独立编写（且未引用任何 PolyForm Shield 许可项目如 `Winhance` 的代码）：
+
+| 项目 | 许可证 | 借鉴内容 |
+|---|---|---|
+| [WinDirStat](https://github.com/windirstat/windirstat) / [MangoDisk](https://github.com/chiyuki0325/MangoDisk) | GPL / GPL-3.0 | 只读空间地图（Treemap）与清理规则覆盖面 |
+| [PopupBlocker](https://github.com/yinhang/PopupBlocker) | MIT | 用户态弹窗观察与进程级关闭策略 |
+| [ContextMenuManager](https://github.com/BluePointLilac/ContextMenuManager) | GPL-3.0 | 5 类资源管理器右键菜单位置分类与 `LegacyDisable` 非破坏禁用 |
+| [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security) | MIT | 面向家用电脑的精选加固项与可回滚思路 |
+| [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller) / [RogueCleaner](https://github.com/AetiasHax/RogueCleaner) | Apache-2.0 / MIT | 卸载前后快照差异对比与只读孤儿目录审查 |
+
 FluentCleaner 的许可证：
 
 ```text

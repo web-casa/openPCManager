@@ -34,12 +34,18 @@ public sealed class SpaceSession(Func<string, IProgress<SpaceScanProgress>, Canc
         Progress = new(rootPath, 0, 0, 0);
         Changed?.Invoke();
 
+        var lastNotifyTick = Environment.TickCount64;
         var progress = new Progress<SpaceScanProgress>(report =>
         {
             if (Phase == SpacePhase.Scanning)
             {
                 Progress = report;
-                Changed?.Invoke();
+                var now = Environment.TickCount64;
+                if (now - lastNotifyTick >= 200)
+                {
+                    lastNotifyTick = now;
+                    Changed?.Invoke();
+                }
             }
         });
 

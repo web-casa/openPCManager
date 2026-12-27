@@ -933,6 +933,10 @@ public sealed partial class UninstallViewModel : ObservableObject
     public partial bool IsDiffScanning { get; private set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UninstallCommand))]
+    public partial bool IsPreparingUninstall { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDiffReport))]
     [NotifyPropertyChangedFor(nameof(IsDiffWaiting))]
     [NotifyPropertyChangedFor(nameof(IsDiffStillInstalled))]
@@ -1012,7 +1016,7 @@ public sealed partial class UninstallViewModel : ObservableObject
                     f.Path,
                     detail,
                     reason,
-                    "Uninstall_OrphanOpen_" + Math.Abs(f.Path.GetHashCode(StringComparison.OrdinalIgnoreCase)),
+                    "Uninstall_OrphanOpen_" + unchecked((uint)f.Path.GetHashCode(StringComparison.OrdinalIgnoreCase)),
                     Loc.Get("Space_OpenFolder"));
             })
             .ToList() ?? [];
@@ -1167,12 +1171,12 @@ public sealed partial class UninstallViewModel : ObservableObject
         OnPropertyChanged(nameof(CountText));
     }
 
-    private bool CanUninstall(AppRow? row) => !IsElevated && row is not null && !row.IsProtected;
+    private bool CanUninstall(AppRow? row) => !IsElevated && !IsPreparingUninstall && row is not null && !row.IsProtected;
 
     [RelayCommand(CanExecute = nameof(CanUninstall))]
-    private void Uninstall(AppRow row)
+    private async Task UninstallAsync(AppRow row)
     {
-        if (IsElevated || row.IsProtected)
+        if (IsElevated || IsPreparingUninstall || row.IsProtected)
         {
             return;
         }
@@ -1183,7 +1187,25 @@ public sealed partial class UninstallViewModel : ObservableObject
             return;
         }
 
-        var pre = _diffEngine?.CapturePreSnapshot(row.Software!);
+        UninstallPreSnapshot? pre = null;
+        if (_diffEngine is not null)
+        {
+            IsPreparingUninstall = true;
+            try
+            {
+                var target = row.Software!;
+                pre = await Task.Run(() => _diffEngine.CapturePreSnapshot(target));
+            }
+            catch (Exception)
+            {
+                pre = null;
+            }
+            finally
+            {
+                IsPreparingUninstall = false;
+            }
+        }
+
         _overlay.RequestUninstall(row.Software!, _executeUninstall!, Load, result => OnUninstallResult(pre, result));
     }
 
@@ -1224,6 +1246,9 @@ public sealed partial class UninstallViewModel : ObservableObject
                 Load();
                 DiffReport = report;
             }
+        }
+        catch (Exception)
+        {
         }
         finally
         {

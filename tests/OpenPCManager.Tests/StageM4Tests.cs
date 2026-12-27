@@ -456,7 +456,60 @@ public sealed class StageM4Tests : IDisposable
 
     private sealed class StubHardeningReader(List<HardeningItem> items) : IHardeningReader
     {
-        public IReadOnlyList<HardeningItem> ReadAll(bool isInstalledBuild, Func<string, bool> hasMachineBackup, Func<bool> hasPuaBackup) => items;
+        public IReadOnlyList<HardeningItem> ReadAll(
+            bool isInstalledBuild, Func<string, bool> hasMachineBackup, Func<bool> hasPuaBackup, SecurityFacts? preloadedFacts = null) => items;
+    }
+
+    [Fact]
+    public void HardeningEngine_KeepsBackupWhenWriteSucceededButVerifyFailed()
+    {
+        var clock = new FakeClock(DateTimeOffset.UtcNow);
+        var backupDir = Path.Combine(_root.FullName, "hbk-verify");
+        var backups = new HardeningBackupStore(backupDir);
+        var writer = new WriteThenFailReadWriter();
+        writer.Values[HardeningCatalog.ExplorerAutoRun] = 145;
+        var engine = new HardeningEngine(writer, backups, clock);
+        var gate = new ApprovalGate(clock);
+
+        var req = new HardeningChangeRequest(HardeningCatalog.ExplorerAutoRun, Restore: false);
+        Assert.True(gate.ProposeHardeningChange(req));
+        var res = engine.ExecuteUserChange(gate.ApproveHardeningChange(req)!);
+        Assert.Equal(HardeningActionStatus.VerifyFailed, res.Status);
+        // Write actually happened before read-back failed, so the sole backup MUST remain.
+        Assert.NotNull(backups.Load(HardeningCatalog.ExplorerAutoRun));
+    }
+
+    private sealed class WriteThenFailReadWriter : IUserHardeningWriter
+    {
+        public Dictionary<string, int?> Values { get; } = [];
+        private bool _wrote;
+
+        public bool TryReadUserDword(string id, out bool hadValue, out int? value)
+        {
+            if (_wrote)
+            {
+                hadValue = false;
+                value = null;
+                return false;
+            }
+
+            if (Values.TryGetValue(id, out var v) && v.HasValue)
+            {
+                hadValue = true;
+                value = v;
+                return true;
+            }
+
+            hadValue = false;
+            value = null;
+            return true;
+        }
+
+        public void WriteUserDword(string id, int? value)
+        {
+            Values[id] = value;
+            _wrote = true;
+        }
     }
 
     [Fact]

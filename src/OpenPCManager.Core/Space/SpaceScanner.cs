@@ -142,7 +142,7 @@ public sealed class SpaceScanner(IFileReader reader, TimeProvider clock)
                             totalBytes += facts.Bytes;
                             dir.DirectBytes += facts.Bytes;
                             dir.DirectFileCount++;
-                            dir.DirectFiles.Add((entry.Name, childPath, facts.Bytes));
+                            dir.AddFile(entry.Name, childPath, facts.Bytes);
                         }
                         else
                         {
@@ -195,41 +195,27 @@ public sealed class SpaceScanner(IFileReader reader, TimeProvider clock)
                 }
             }
 
-            if (builder.DirectFiles.Count > 0)
+            if (builder.TopFiles.Count > 0)
             {
-                var orderedFiles = builder.DirectFiles
-                    .OrderByDescending(f => f.Bytes)
-                    .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                var shown = Math.Min(orderedFiles.Count, MaxDirectFilesPerFolder);
-                for (var f = 0; f < shown; f++)
+                foreach (var file in builder.TopFiles)
                 {
-                    var file = orderedFiles[f];
                     children.Add(new(file.Name, file.FullPath, IsDirectory: false, file.Bytes, FileCount: 1, FolderCount: 0, Children: []));
                 }
 
-                if (orderedFiles.Count > shown)
+                if (builder.OverflowFileCount > 0 && builder.OverflowFileBytes > 0)
                 {
-                    var remainingBytes = 0L;
-                    var remainingCount = orderedFiles.Count - shown;
-                    for (var f = shown; f < orderedFiles.Count; f++)
-                    {
-                        remainingBytes += orderedFiles[f].Bytes;
-                    }
-
-                    if (remainingBytes > 0)
-                    {
-                        children.Add(new(
-                            "",
-                            builder.FullPath,
-                            IsDirectory: false,
-                            remainingBytes,
-                            remainingCount,
-                            FolderCount: 0,
-                            Children: [],
-                            IsAggregateFiles: true));
-                    }
+                    children.Add(new(
+                        "",
+                        builder.FullPath,
+                        IsDirectory: false,
+                        builder.OverflowFileBytes,
+                        builder.OverflowFileCount,
+                        FolderCount: 0,
+                        Children: [],
+                        IsAggregateFiles: true));
                 }
+
+                builder.TopFiles.Clear();
             }
 
             children.Sort(static (a, b) =>
@@ -398,8 +384,46 @@ public sealed class SpaceScanner(IFileReader reader, TimeProvider clock)
         public string FullPath { get; } = fullPath;
         public long DirectBytes { get; set; }
         public int DirectFileCount { get; set; }
-        public List<(string Name, string FullPath, long Bytes)> DirectFiles { get; } = [];
+        public List<(string Name, string FullPath, long Bytes)> TopFiles { get; } = new(MaxDirectFilesPerFolder + 1);
+        public long OverflowFileBytes { get; private set; }
+        public int OverflowFileCount { get; private set; }
         public List<FolderBuilder> ChildDirs { get; } = [];
         public SpaceNode? Built { get; set; }
+
+        public void AddFile(string name, string fullPath, long bytes)
+        {
+            var entry = (name, fullPath, bytes);
+            if (TopFiles.Count == MaxDirectFilesPerFolder)
+            {
+                var last = TopFiles[^1];
+                if (CompareEntries(entry, last) >= 0)
+                {
+                    OverflowFileBytes += bytes;
+                    OverflowFileCount++;
+                    return;
+                }
+            }
+
+            var insertAt = 0;
+            while (insertAt < TopFiles.Count && CompareEntries(TopFiles[insertAt], entry) < 0)
+            {
+                insertAt++;
+            }
+
+            TopFiles.Insert(insertAt, entry);
+            if (TopFiles.Count > MaxDirectFilesPerFolder)
+            {
+                var evicted = TopFiles[^1];
+                TopFiles.RemoveAt(TopFiles.Count - 1);
+                OverflowFileBytes += evicted.Bytes;
+                OverflowFileCount++;
+            }
+        }
+
+        private static int CompareEntries((string Name, string FullPath, long Bytes) a, (string Name, string FullPath, long Bytes) b)
+        {
+            var byBytes = b.Bytes.CompareTo(a.Bytes);
+            return byBytes != 0 ? byBytes : StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
+        }
     }
 }

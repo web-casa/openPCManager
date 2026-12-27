@@ -136,27 +136,33 @@ public sealed class ContextMenuManager : IContextMenuReader, IUserContextMenuWri
 
                 foreach (var verbName in parent.GetSubKeyNames())
                 {
-                    var subKey = prefix + verbName;
-                    if (!ContextMenuPolicy.IsSafeSubKey(subKey))
+                    try
                     {
-                        continue;
-                    }
+                        var subKey = prefix + verbName;
+                        if (!ContextMenuPolicy.IsSafeSubKey(subKey))
+                        {
+                            continue;
+                        }
 
-                    using var verbKey = parent.OpenSubKey(verbName, writable: false);
-                    if (verbKey is null)
+                        using var verbKey = parent.OpenSubKey(verbName, writable: false);
+                        if (verbKey is null)
+                        {
+                            continue;
+                        }
+
+                        var displayName = ResolveDisplayName(verbKey, verbName);
+                        using var cmdKey = verbKey.OpenSubKey("command", writable: false);
+                        var command = cmdKey?.GetValue(null, null, RegistryValueOptions.None)?.ToString() ?? "";
+                        var isDisabled = verbKey.GetValueNames().Contains(LegacyDisableValue, StringComparer.OrdinalIgnoreCase);
+                        var isProtected = ContextMenuPolicy.IsProtected(verbName, displayName, command);
+                        var id = ContextMenuPolicy.MakeId(scope, subKey);
+
+                        target.Add(new ContextMenuEntry(
+                            id, displayName, verbName, location, scope, subKey, command, isDisabled, isProtected, hasBackup(id)));
+                    }
+                    catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
                     {
-                        continue;
                     }
-
-                    var displayName = ResolveDisplayName(verbKey, verbName);
-                    using var cmdKey = verbKey.OpenSubKey("command", writable: false);
-                    var command = cmdKey?.GetValue(null, null, RegistryValueOptions.None)?.ToString() ?? "";
-                    var isDisabled = verbKey.GetValueNames().Contains(LegacyDisableValue, StringComparer.OrdinalIgnoreCase);
-                    var isProtected = ContextMenuPolicy.IsProtected(verbName, displayName, command);
-                    var id = ContextMenuPolicy.MakeId(scope, subKey);
-
-                    target.Add(new ContextMenuEntry(
-                        id, displayName, verbName, location, scope, subKey, command, isDisabled, isProtected, hasBackup(id)));
                 }
             }
             catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)

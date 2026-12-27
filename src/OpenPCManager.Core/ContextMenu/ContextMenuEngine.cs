@@ -68,27 +68,33 @@ public sealed class ContextMenuEngine(IUserContextMenuWriter writer, ContextMenu
                 try
                 {
                     writer.WriteLegacyDisable(req.RegistrySubKey, setEmpty: true);
-                    if (!writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var afterHad, out _, out _) || !afterHad)
-                    {
-                        if (createdBackup)
-                        {
-                            TryDeleteBackup(req.Id);
-                        }
-
-                        return new(req.Id, display, ContextMenuActionStatus.VerifyFailed);
-                    }
-
-                    return new(req.Id, display, ContextMenuActionStatus.Disabled);
                 }
                 catch
                 {
-                    if (createdBackup)
+                    if (createdBackup
+                        && writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var checkHad, out _, out _)
+                        && !checkHad)
                     {
                         TryDeleteBackup(req.Id);
                     }
 
                     throw;
                 }
+
+                if (!writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var afterHad, out _, out _) || !afterHad)
+                {
+                    // Only discard the backup when read-back positively confirms LegacyDisable is still absent.
+                    if (createdBackup
+                        && writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var confirmHad, out _, out _)
+                        && !confirmHad)
+                    {
+                        TryDeleteBackup(req.Id);
+                    }
+
+                    return new(req.Id, display, ContextMenuActionStatus.VerifyFailed);
+                }
+
+                return new(req.Id, display, ContextMenuActionStatus.Disabled);
             }
 
             var backup = backups.Load(req.Id);
@@ -100,18 +106,28 @@ public sealed class ContextMenuEngine(IUserContextMenuWriter writer, ContextMenu
 
             if (backup is { PriorHadLegacyDisable: true })
             {
+                if (string.IsNullOrEmpty(backup.PriorValueKind) || backup.PriorValueBase64 is null)
+                {
+                    return new(req.Id, display, ContextMenuActionStatus.Failed, "Backup is missing original LegacyDisable value metadata.");
+                }
+
                 writer.WriteLegacyDisable(req.RegistrySubKey, setEmpty: false, backup.PriorValueKind, backup.PriorValueBase64);
+                if (!writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var restoredHad, out var restoredKind, out var restoredBase64)
+                    || !restoredHad
+                    || !string.Equals(restoredKind, backup.PriorValueKind, StringComparison.Ordinal)
+                    || !string.Equals(restoredBase64, backup.PriorValueBase64, StringComparison.Ordinal))
+                {
+                    return new(req.Id, display, ContextMenuActionStatus.VerifyFailed);
+                }
             }
             else
             {
                 writer.WriteLegacyDisable(req.RegistrySubKey, setEmpty: false);
-            }
-
-            var expectPresent = backup?.PriorHadLegacyDisable ?? false;
-            if (!writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var restoredHad, out _, out _)
-                || restoredHad != expectPresent)
-            {
-                return new(req.Id, display, ContextMenuActionStatus.VerifyFailed);
+                if (!writer.TryReadEntry(req.RegistrySubKey, out _, out _, out _, out var restoredHad, out _, out _)
+                    || restoredHad)
+                {
+                    return new(req.Id, display, ContextMenuActionStatus.VerifyFailed);
+                }
             }
 
             TryDeleteBackup(req.Id);

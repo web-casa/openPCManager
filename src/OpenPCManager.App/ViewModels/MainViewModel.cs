@@ -98,7 +98,9 @@ public sealed partial class MainViewModel : ObservableObject
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineContextMenu = null,
         Func<string, bool>? hasUserContextMenuBackup = null,
         Func<string, bool>? hasMachineContextMenuBackup = null,
-        UninstallDiffEngine? uninstallDiffEngine = null)
+        UninstallDiffEngine? uninstallDiffEngine = null,
+        Func<HashSet<string>>? listUserContextMenuBackups = null,
+        Func<HashSet<string>>? listMachineContextMenuBackups = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -118,7 +120,8 @@ public sealed partial class MainViewModel : ObservableObject
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
             hasUserHardeningBackup, hasMachineHardeningBackup);
         ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
-            hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild);
+            hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
+            listUserContextMenuBackups, listMachineContextMenuBackups);
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -249,6 +252,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSpaceChanged()
     {
+        if (Space.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        {
+            return;
+        }
+
         Loc.Use();
         Space.Refresh();
         if (Space.Session.Snapshot is { } snap)

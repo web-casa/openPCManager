@@ -58,29 +58,36 @@ public sealed class HardeningEngine(IUserHardeningWriter writer, HardeningBackup
                 try
                 {
                     writer.WriteUserDword(req.Id, target);
-                    if (!writer.TryReadUserDword(req.Id, out var afterHad, out var afterValue)
-                        || !afterHad
-                        || afterValue != target)
-                    {
-                        if (createdBackup)
-                        {
-                            TryDeleteBackup(req.Id);
-                        }
-
-                        return new(req.Id, HardeningActionStatus.VerifyFailed);
-                    }
-
-                    return new(req.Id, HardeningActionStatus.Applied);
                 }
                 catch
                 {
-                    if (createdBackup)
+                    if (createdBackup
+                        && writer.TryReadUserDword(req.Id, out var checkHad, out var checkVal)
+                        && checkHad == hadPrior
+                        && (!hadPrior || checkVal == priorValue))
                     {
                         TryDeleteBackup(req.Id);
                     }
 
                     throw;
                 }
+
+                if (!writer.TryReadUserDword(req.Id, out var afterHad, out var afterValue)
+                    || !afterHad
+                    || afterValue != target)
+                {
+                    if (createdBackup
+                        && writer.TryReadUserDword(req.Id, out var verifyHad, out var verifyVal)
+                        && verifyHad == hadPrior
+                        && (!hadPrior || verifyVal == priorValue))
+                    {
+                        TryDeleteBackup(req.Id);
+                    }
+
+                    return new(req.Id, HardeningActionStatus.VerifyFailed);
+                }
+
+                return new(req.Id, HardeningActionStatus.Applied);
             }
 
             var backup = backups.Load(req.Id);

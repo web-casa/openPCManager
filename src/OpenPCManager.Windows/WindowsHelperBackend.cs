@@ -63,6 +63,38 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
     }
 
+    public static HashSet<string> TryListTrustedContextMenuBackupIds()
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        var root = TrustedPuaRootDir;
+        var dir = TrustedContextMenuBackupDir;
+        if (!Directory.Exists(dir)
+            || FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir))
+        {
+            return result;
+        }
+
+        try
+        {
+            var store = new ContextMenuBackupStore(dir, new FileCleaner());
+            foreach (var id in store.ListBackupIds())
+            {
+                var file = Path.Combine(dir, id + ".json");
+                if (FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+                {
+                    result.Add(id);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return result;
+    }
+
     public static ContextMenuBackupRecord? TryReadTrustedContextMenuBackup(string id)
     {
         if (!ContextMenuPolicy.IsValidId(id))
@@ -1003,13 +1035,24 @@ public sealed class WindowsHelperBackend : IHelperBackend
                     return false;
                 }
 
+                if (!key.GetValueNames().Contains(HardeningManager.DenyTsConnectionsValue, StringComparer.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (key.GetValueKind(HardeningManager.DenyTsConnectionsValue) != RegistryValueKind.DWord)
+                {
+                    return false;
+                }
+
                 if (key.GetValue(HardeningManager.DenyTsConnectionsValue) is int dword)
                 {
                     hadValue = true;
                     value = dword;
+                    return true;
                 }
 
-                return true;
+                return false;
             }
             catch (Exception e) when (e is UnauthorizedAccessException or IOException)
             {
@@ -1084,8 +1127,14 @@ public sealed class WindowsHelperBackend : IHelperBackend
             }
         }
 
+        if (value is null)
+        {
+            errorCode = -2;
+            return false;
+        }
+
         var paramName = id == HardeningCatalog.DefenderMaps ? "MAPSReporting" : "EnableNetworkProtection";
-        byte modeValue = (byte)Math.Clamp(value ?? 0, 0, 2);
+        byte modeValue = (byte)Math.Clamp(value.Value, 0, 2);
         try
         {
             var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Defender");

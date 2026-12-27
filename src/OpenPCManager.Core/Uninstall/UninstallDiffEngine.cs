@@ -40,7 +40,8 @@ public sealed record UninstallPreSnapshot(
     IReadOnlySet<string> ExistingLeftoverIds,
     IReadOnlySet<string> ExistingContextMenuIds,
     IReadOnlySet<string> ExistingStartupIds,
-    IReadOnlyList<(string Path, OrphanFolderReason Reason)> CandidateFolders);
+    IReadOnlyList<(string Path, OrphanFolderReason Reason)> CandidateFolders,
+    bool LeftoverBaselineReliable = true);
 
 public sealed record UninstallDiffReport(
     InstalledSoftware TargetApp,
@@ -48,14 +49,20 @@ public sealed record UninstallDiffReport(
     bool AppRemovedFromInventory,
     IReadOnlyList<LeftoverItem> NewBrokenLeftovers,
     IReadOnlyList<OrphanFolderCandidate> OrphanFolders,
-    IReadOnlyList<RelatedEntryCandidate> RelatedEntries)
+    IReadOnlyList<RelatedEntryCandidate> RelatedEntries,
+    bool LeftoverDiffReliable = true,
+    IReadOnlyList<LeftoverItem>? UnattributedNewLeftovers = null)
 {
+    public IReadOnlyList<LeftoverItem> UnattributedItems => UnattributedNewLeftovers ?? [];
+
     public IReadOnlyList<LeftoverItem> RemovableUserLeftovers =>
-        NewBrokenLeftovers
-            .Where(i => i.Scope == LeftoverScope.CurrentUser
-                && !i.RequiresElevation
-                && !LeftoverPolicy.IsProtectedTargetOrName(i.Name, i.MissingTarget, i.ServiceName ?? i.TaskPath))
-            .ToList();
+        !LeftoverDiffReliable || !AppRemovedFromInventory
+            ? []
+            : NewBrokenLeftovers
+                .Where(i => i.Scope == LeftoverScope.CurrentUser
+                    && !i.RequiresElevation
+                    && !LeftoverPolicy.IsProtectedTargetOrName(i.Name, i.MissingTarget, i.ServiceName ?? i.TaskPath))
+                .ToList();
 
     public IReadOnlyList<LeftoverItem> ElevatedOrReadOnlyLeftovers =>
         NewBrokenLeftovers
@@ -129,9 +136,29 @@ public sealed class ProtectedFolderSet
             CombineIfNotEmpty(localAppData, "Packages"),
             CombineIfNotEmpty(localAppData, "openPCManager"),
             CombineIfNotEmpty(programData, "openPCManager"),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments),
+            CombinePublicProfile(userProfile),
         };
 
         return new ProtectedFolderSet(exact, subtree);
+    }
+
+    private static string CombinePublicProfile(string userProfile)
+    {
+        if (string.IsNullOrWhiteSpace(userProfile))
+        {
+            return "";
+        }
+
+        try
+        {
+            var usersDir = Directory.GetParent(userProfile)?.FullName;
+            return string.IsNullOrWhiteSpace(usersDir) ? "" : Path.Combine(usersDir, "Public");
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
     }
 
     private static string CombineIfNotEmpty(string parent, string child) =>
@@ -198,7 +225,7 @@ public static class UninstallDiffPolicy
         try
         {
             var full = Path.GetFullPath(trimmed).TrimEnd('\\', '/');
-            if (!IsDriveLetterPath(full + "\\"))
+            if (full.Length <= 2 || !IsDriveLetterPath(full + "\\"))
             {
                 return false;
             }
@@ -302,10 +329,12 @@ public static class UninstallDiffPolicy
         string? rawPath,
         string targetAppId,
         IReadOnlyList<InstalledSoftware> otherApps,
-        ProtectedFolderSet protectedFolders)
+        ProtectedFolderSet protectedFolders,
+        Func<string, string?>? expandEnv = null)
     {
         ArgumentNullException.ThrowIfNull(otherApps);
         ArgumentNullException.ThrowIfNull(protectedFolders);
+        var env = expandEnv ?? Environment.ExpandEnvironmentVariables;
 
         if (!TryNormalizeLocalDirectory(rawPath, out var candidate))
         {
@@ -337,6 +366,13 @@ public static class UninstallDiffPolicy
 
             if (TryNormalizeAbsolutePath(other.InstallLocation, out var otherDir)
                 && (IsEqualOrAncestor(candidate, otherDir) || IsEqualOrAncestor(otherDir, candidate)))
+            {
+                return false;
+            }
+
+            if (other.Kind == AppInstallKind.Desktop
+                && TryInferAppFolderFromCommand(other.UninstallCommand, env, out var otherInferred)
+                && (IsEqualOrAncestor(candidate, otherInferred) || IsEqualOrAncestor(otherInferred, candidate)))
             {
                 return false;
             }
@@ -456,7 +492,9 @@ public sealed class UninstallDiffEngine(
         ArgumentNullException.ThrowIfNull(targetApp);
 
         var currentApps = ReadSafely(() => appReader.ListAll()) ?? [];
-        var leftoverIds = (leftoverReader is null ? [] : ReadSafely(leftoverReader.ListAll) ?? [])
+        var rawLeftovers = leftoverReader is null ? [] : ReadSafely(leftoverReader.ListAll);
+        var leftoverBaselineReliable = rawLeftovers is not null;
+        var leftoverIds = (rawLeftovers ?? [])
             .Select(i => i.Id)
             .ToHashSet(StringComparer.Ordinal);
         var contextMenuIds = (contextMenuReader is null ? [] : ReadSafely(() => contextMenuReader.ListAll(_ => false, _ => false)) ?? [])
@@ -470,12 +508,12 @@ public sealed class UninstallDiffEngine(
         if (targetApp.Kind == AppInstallKind.Desktop)
         {
             if (UninstallDiffPolicy.TryNormalizeLocalDirectory(targetApp.InstallLocation, out var installDir)
-                && UninstallDiffPolicy.IsSafeOrphanFolderCandidate(installDir, targetApp.Id, currentApps, _protectedFolders))
+                && UninstallDiffPolicy.IsSafeOrphanFolderCandidate(installDir, targetApp.Id, currentApps, _protectedFolders, _expandEnv))
             {
                 candidates.Add((installDir, OrphanFolderReason.InstallLocationStillPresent));
             }
             else if (UninstallDiffPolicy.TryInferAppFolderFromCommand(targetApp.UninstallCommand, _expandEnv, out var inferredDir)
-                && UninstallDiffPolicy.IsSafeOrphanFolderCandidate(inferredDir, targetApp.Id, currentApps, _protectedFolders))
+                && UninstallDiffPolicy.IsSafeOrphanFolderCandidate(inferredDir, targetApp.Id, currentApps, _protectedFolders, _expandEnv))
             {
                 candidates.Add((inferredDir, OrphanFolderReason.InferredAppFolderStillPresent));
             }
@@ -487,7 +525,8 @@ public sealed class UninstallDiffEngine(
             leftoverIds,
             contextMenuIds,
             startupIds,
-            candidates);
+            candidates,
+            LeftoverBaselineReliable: leftoverBaselineReliable);
     }
 
     public UninstallDiffReport Compare(UninstallPreSnapshot pre, CancellationToken cancel = default)
@@ -503,26 +542,46 @@ public sealed class UninstallDiffEngine(
                 AppRemovedFromInventory: false,
                 NewBrokenLeftovers: [],
                 OrphanFolders: [],
-                RelatedEntries: []);
+                RelatedEntries: [],
+                LeftoverDiffReliable: pre.LeftoverBaselineReliable);
         }
 
         var currentApps = liveApps;
         var appRemoved = !currentApps.Any(a => string.Equals(a.Id, pre.TargetApp.Id, StringComparison.Ordinal));
-
-        var currentLeftovers = leftoverReader is null ? [] : ReadSafely(leftoverReader.ListAll) ?? [];
-        var newBrokenLeftovers = currentLeftovers
-            .Where(i => !pre.ExistingLeftoverIds.Contains(i.Id))
-            .ToList();
-
         if (!appRemoved)
         {
             return new UninstallDiffReport(
                 pre.TargetApp,
                 clock.GetUtcNow(),
                 AppRemovedFromInventory: false,
-                newBrokenLeftovers,
+                NewBrokenLeftovers: [],
                 OrphanFolders: [],
-                RelatedEntries: []);
+                RelatedEntries: [],
+                LeftoverDiffReliable: pre.LeftoverBaselineReliable);
+        }
+
+        var rawCurrentLeftovers = leftoverReader is null ? [] : ReadSafely(leftoverReader.ListAll);
+        var leftoverDiffReliable = pre.LeftoverBaselineReliable && rawCurrentLeftovers is not null;
+        var newBrokenLeftovers = new List<LeftoverItem>();
+        var unattributedLeftovers = new List<LeftoverItem>();
+        if (leftoverDiffReliable)
+        {
+            foreach (var item in rawCurrentLeftovers!)
+            {
+                if (pre.ExistingLeftoverIds.Contains(item.Id))
+                {
+                    continue;
+                }
+
+                if (IsLeftoverAttributedToApp(item, pre.TargetApp, pre.CandidateFolders))
+                {
+                    newBrokenLeftovers.Add(item);
+                }
+                else
+                {
+                    unattributedLeftovers.Add(item);
+                }
+            }
         }
 
         var orphanFolders = new List<OrphanFolderCandidate>();
@@ -533,7 +592,7 @@ public sealed class UninstallDiffEngine(
                 break;
             }
 
-            if (!UninstallDiffPolicy.IsSafeOrphanFolderCandidate(folderPath, pre.TargetApp.Id, currentApps, _protectedFolders))
+            if (!UninstallDiffPolicy.IsSafeOrphanFolderCandidate(folderPath, pre.TargetApp.Id, currentApps, _protectedFolders, _expandEnv))
             {
                 continue;
             }
@@ -605,7 +664,63 @@ public sealed class UninstallDiffEngine(
             AppRemovedFromInventory: true,
             newBrokenLeftovers,
             orphanFolders,
-            relatedEntries);
+            relatedEntries,
+            LeftoverDiffReliable: leftoverDiffReliable,
+            UnattributedNewLeftovers: unattributedLeftovers);
+    }
+
+    private static bool IsLeftoverAttributedToApp(
+        LeftoverItem item,
+        InstalledSoftware app,
+        IReadOnlyList<(string Path, OrphanFolderReason Reason)> candidateFolders)
+    {
+        if (candidateFolders.Any(c => UninstallDiffPolicy.IsPathInsideFolder(item.MissingTarget, c.Path)))
+        {
+            return true;
+        }
+
+        var haystack = $"{item.Name} {item.MissingTarget} {item.Location}";
+        if (IsStrongAppToken(app.Name) && haystack.Contains(app.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var keyName = app.RegistryKeyName?.Trim();
+        if (IsStrongAppToken(keyName)
+            && !Guid.TryParse(keyName, out _)
+            && haystack.Contains(keyName!, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        foreach (var raw in (app.Name ?? "").Split([' ', '-', '_', '.', '(', ')'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (raw.Length >= 5 && IsStrongAppToken(raw) && haystack.Contains(raw, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsStrongAppToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        var t = token.Trim();
+        if (t.Length < 4)
+        {
+            return false;
+        }
+
+        return t.ToLowerInvariant() is not ("microsoft" or "windows" or "google" or "adobe" or "intel" or "nvidia"
+            or "oracle" or "apple" or "update" or "updater" or "helper" or "service" or "client" or "studio"
+            or "desktop" or "setup" or "install" or "installer" or "launcher" or "player" or "reader"
+            or "viewer" or "manager" or "tools" or "runtime" or "driver" or "agent" or "server");
     }
 
     private OrphanFolderCandidate MeasureFolderReadOnly(string rootPath, OrphanFolderReason reason, CancellationToken cancel)

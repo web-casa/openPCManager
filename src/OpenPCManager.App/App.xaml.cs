@@ -80,6 +80,8 @@ public partial class App : Application
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineContextMenu;
     private Func<string, bool>? _hasUserContextMenuBackup;
     private Func<string, bool>? _hasMachineContextMenuBackup;
+    private Func<HashSet<string>>? _listUserContextMenuBackups;
+    private Func<HashSet<string>>? _listMachineContextMenuBackups;
     private UninstallDiffEngine? _uninstallDiffEngine;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
@@ -209,6 +211,7 @@ public partial class App : Application
         _space?.Cancel();
         _popupMonitor?.Stop();
         _popupMonitor?.Dispose();
+        _popupEngine?.FlushSaves();
         _trayFlyout?.Close();
         _trayHost?.Dispose();
         _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
@@ -342,6 +345,8 @@ public partial class App : Application
             _executeUserContextMenu = contextMenuEngine.ExecuteUserChange;
             _hasUserContextMenuBackup = contextMenuBackups.HasBackup;
             _hasMachineContextMenuBackup = id => WindowsHelperBackend.TryReadTrustedContextMenuBackup(id) is not null;
+            _listUserContextMenuBackups = contextMenuBackups.ListBackupIds;
+            _listMachineContextMenuBackups = WindowsHelperBackend.TryListTrustedContextMenuBackupIds;
             _uninstallDiffEngine = new UninstallDiffEngine(
                 appManager, leftoverManager, contextMenuManager, startupManager,
                 new FileReader(), FileCleaner.HasReparsePointOnPath, TimeProvider.System);
@@ -404,6 +409,8 @@ public partial class App : Application
             _executeMachineContextMenu = null;
             _hasUserContextMenuBackup = null;
             _hasMachineContextMenuBackup = null;
+            _listUserContextMenuBackups = null;
+            _listMachineContextMenuBackups = null;
             _uninstallDiffEngine = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
@@ -561,6 +568,40 @@ public partial class App : Application
 
         var previous = _window;
         _window = next;
+        if (next is MainWindow)
+        {
+            next.Closed += (_, _) =>
+            {
+                if (_isRebuilding)
+                {
+                    return;
+                }
+
+                if (ReferenceEquals(_window, next))
+                {
+                    _window = null;
+                }
+
+                if (!_isExiting)
+                {
+                    _trayFlyout?.Close();
+                    _trayFlyout = null;
+                    _trayVm = null;
+                    _trayHost?.Dispose();
+                    _trayHost = null;
+                    Shutdown();
+                }
+            };
+        }
+
+        // Rebuild closes cached tray flyout so language and theme changes apply to it.
+        if (_trayFlyout is not null && !_args.ContainsKey("screenshot"))
+        {
+            _trayFlyout.Close();
+            _trayFlyout = null;
+            _trayVm = null;
+        }
+
         next.Show();
         _isRebuilding = true;
         previous?.Close();
@@ -611,7 +652,7 @@ public partial class App : Application
             _defenderScanner, _testSpaceRoot is null ? PickSpaceFolder : null,
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
-            _uninstallDiffEngine);
+            _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups);
 
     private void SaveSettingsQuietly()
     {
@@ -642,7 +683,9 @@ public partial class App : Application
         }
         else
         {
-            _trayFlyout?.Hide();
+            _trayFlyout?.Close();
+            _trayFlyout = null;
+            _trayVm = null;
             _trayHost?.Dispose();
             _trayHost = null;
         }
@@ -653,6 +696,12 @@ public partial class App : Application
         if (_trayFlyout is { IsVisible: true })
         {
             _trayFlyout.Hide();
+            return;
+        }
+
+        // Avoid immediately re-opening when clicking the tray icon triggered Deactivated -> Hide.
+        if (_trayFlyout is not null && Environment.TickCount64 - _trayFlyout.LastDeactivatedTick < 250)
+        {
             return;
         }
 
@@ -670,13 +719,14 @@ public partial class App : Application
         _trayFlyout ??= new TrayFlyoutWindow(_trayVm);
         _trayFlyout.PositionNearTray();
         _trayFlyout.Show();
+        _trayFlyout.PositionNearTray();
         _trayFlyout.Activate();
     }
 
     private void ShowMainWindow()
     {
         _trayFlyout?.Hide();
-        if (_window is null)
+        if (_window is null || !_window.IsLoaded)
         {
             ShowCurrent();
         }
@@ -786,9 +836,15 @@ public partial class App : Application
 
         try
         {
-            var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            if (!File.Exists(explorer))
+            {
+                return;
+            }
+
+            var start = new ProcessStartInfo(explorer) { UseShellExecute = false };
             start.ArgumentList.Add(fullPath);
-            Process.Start(start);
+            using var proc = Process.Start(start);
         }
         catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {

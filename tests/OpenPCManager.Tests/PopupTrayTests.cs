@@ -35,10 +35,22 @@ public sealed class PopupTrayTests : IDisposable
     private sealed class StubMonitor : IPopupMonitor
     {
         public bool IsRunning { get; private set; }
+        public bool FailStart { get; set; }
         public List<ObservedWindow> OpenWindows { get; } = [];
         public event Action<ObservedWindow>? WindowObserved;
 
-        public void Start() => IsRunning = true;
+        public bool Start()
+        {
+            if (FailStart)
+            {
+                IsRunning = false;
+                return false;
+            }
+
+            IsRunning = true;
+            return true;
+        }
+
         public void Stop() => IsRunning = false;
         public void Dispose() => Stop();
         public IReadOnlyList<ObservedWindow> SnapshotOpenWindows() => OpenWindows.ToList();
@@ -229,9 +241,36 @@ public sealed class PopupTrayTests : IDisposable
         engine.BlockingEnabled = true;
 
         // Reloading from disk preserves rule and BlockedCount.
+        engine.FlushSaves();
         var reloaded = new PopupEngine(store, new StubCloser(), 999, null, clock);
         Assert.Equal(ruleId, Assert.Single(reloaded.Rules).Id);
         Assert.Equal(1, reloaded.Rules[0].BlockedCount);
+
+        // Class-scoped rule must STILL never close a large main window.
+        var classRuleId = PopupPolicy.MakeRuleId(ad.ExecutablePath, "MainAppWindow");
+        var classReq = new PopupRuleChangeRequest(PopupRuleChangeKind.Add, classRuleId, ad.ImageName, ad.ExecutablePath, "MainAppWindow");
+        Assert.True(gate.ProposePopupRuleChange(classReq));
+        Assert.True(engine.ApplyRuleChange(gate.ApprovePopupRuleChange(classReq)!).Succeeded);
+        var classMainEv = engine.HandleObserved(mainWin with { Handle = 556 });
+        Assert.NotNull(classMainEv);
+        Assert.Equal(PopupAction.Recorded, classMainEv.Action);
+        Assert.Single(closer.ClosedCalls);
+        var rmClassReq = new PopupRuleChangeRequest(PopupRuleChangeKind.Remove, classRuleId, ad.ImageName, ad.ExecutablePath, "MainAppWindow");
+        Assert.True(gate.ProposePopupRuleChange(rmClassReq));
+        Assert.True(engine.ApplyRuleChange(gate.ApprovePopupRuleChange(rmClassReq)!).Succeeded);
+
+        // Failed hook registration leaves IsMonitoring false and writes false to settings.
+        var failMon = new StubMonitor { FailStart = true };
+        bool? persistedMon = null;
+        var popVm = new PopupsViewModel(
+            new OverlayViewModel(),
+            engine,
+            failMon,
+            getMonitorSetting: () => persistedMon ?? false,
+            setMonitorSetting: v => persistedMon = v);
+        popVm.IsMonitoring = true;
+        Assert.False(popVm.IsMonitoring);
+        Assert.False(persistedMon);
 
         // Expired approval returns null.
         Assert.True(gate.ProposePopupRuleChange(new PopupRuleChangeRequest(PopupRuleChangeKind.Remove, ruleId, ad.ImageName, ad.ExecutablePath, null)));

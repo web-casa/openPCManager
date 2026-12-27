@@ -20,10 +20,13 @@ public sealed class HardeningManager : IHardeningReader, IUserHardeningWriter
     internal const string DenyTsConnectionsValue = "fDenyTSConnections";
 
     public IReadOnlyList<HardeningItem> ReadAll(
-        bool isInstalledBuild, Func<string, bool> hasMachineBackup, Func<bool> hasPuaBackup)
+        bool isInstalledBuild,
+        Func<string, bool> hasMachineBackup,
+        Func<bool> hasPuaBackup,
+        SecurityFacts? preloadedFacts = null)
     {
         var items = new List<HardeningItem>(HardeningCatalog.All.Count);
-        var facts = new SecurityReader().Read();
+        var facts = preloadedFacts ?? new SecurityReader().Read();
         var thirdPartyAv = facts.Antivirus?.Any(p => !p.IsDefender && p.State == AntivirusState.On) == true;
         var defenderActive = facts.Defender?.Active == true;
 
@@ -112,14 +115,25 @@ public sealed class HardeningManager : IHardeningReader, IUserHardeningWriter
                 return true;
             }
 
-            var raw = key.GetValue(valueName);
-            if (raw is int i)
+            if (!key.GetValueNames().Contains(valueName, StringComparer.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (key.GetValueKind(valueName) != RegistryValueKind.DWord)
+            {
+                // Refuse to treat non-DWORD values as absent so they are never overwritten or deleted on restore.
+                return false;
+            }
+
+            if (key.GetValue(valueName) is int i)
             {
                 hadValue = true;
                 value = i;
+                return true;
             }
 
-            return true;
+            return false;
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
@@ -181,7 +195,7 @@ public sealed class HardeningManager : IHardeningReader, IUserHardeningWriter
 
         if (!defenderActive || rawValue is null)
         {
-            return new HardeningItem(id, HardeningScope.Machine, HardeningState.Unknown, false, isInstalledBuild && hasBackup, !isInstalledBuild, hasBackup, rawValue);
+            return new HardeningItem(id, HardeningScope.Machine, HardeningState.Unknown, false, false, !isInstalledBuild, hasBackup, rawValue);
         }
 
         var hardened = HardeningCatalog.IsHardenedRawValue(id, hadValue: true, rawValue);

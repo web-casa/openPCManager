@@ -31,22 +31,34 @@ public partial class TrayFlyoutWindow : Window
         {
             if (!StayOpenForScreenshot)
             {
+                LastDeactivatedTick = Environment.TickCount64;
                 Hide();
+            }
+        };
+        ContentRendered += (_, _) => PositionNearTray();
+        SizeChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                PositionNearTray();
             }
         };
         Closed += (_, _) => _timer.Stop();
     }
 
     public bool StayOpenForScreenshot { get; set; }
+    public long LastDeactivatedTick { get; private set; }
 
     public void PositionNearTray()
     {
         UpdateLayout();
         var area = SystemParameters.WorkArea;
         var w = ActualWidth > 0 ? ActualWidth : Width;
-        var h = ActualHeight > 0 ? ActualHeight : 320;
-        Left = area.Right - w - 12;
-        Top = area.Bottom - h - 12;
+        var h = ActualHeight > 0 ? ActualHeight : 420;
+        var rawLeft = area.Right - w - 12;
+        var rawTop = area.Bottom - h - 12;
+        Left = Math.Clamp(rawLeft, area.Left, Math.Max(area.Left, area.Right - w));
+        Top = Math.Clamp(rawTop, area.Top, Math.Max(area.Top, area.Bottom - h));
     }
 
     private void HandleKeyDown(object sender, KeyEventArgs e)

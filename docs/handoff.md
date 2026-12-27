@@ -6,9 +6,9 @@
 
 openPCManager：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later，x64 和 ARM64），有“简约”和“经典”两套界面。
 
-**阶段 2–5 已本地提交（至 `ca126ed`，未推送），阶段 6（v0.1 Beta 收尾）正在收口。** 程序具备真实的安全驾驶舱、低风险真实清理（隔离区/操作日志/句柄校验）、后台加速（优雅关闭）、启动项禁用与恢复、提权 Helper（仅安装版、`ProgramData` 管理员独占备份、Defender PUA、全机启动项/残留与服务仅禁用）、软件卸载（普通权限、绝不经 Helper）、真实体检评分与四语言（`en`/`zh-Hans`/`zh-Hant`/`de`）。
+**阶段 2–6（v0.1 Beta，至 `1236bc4`）及 v0.2 M1–M5（至 `3f3bf43`）均已完成并通过独立三路/双路交叉审查与修复。** 当前规则库共 **64 条**（17 条自写 + 47 条逐字审核 Winapp2.ini），涵盖安全驾驶舱、低风险真实清理（隔离区/操作日志/句柄校验）、只读磁盘空间地图、系统托盘快捷面板、用户态弹窗守护、后台加速、启动项禁用与恢复、深度右键菜单管理（`LegacyDisable`）、Defender 查杀、家用系统加固清单、增强软件卸载与卸载后差异残留扫描、提权 Helper（仅安装版、`ProgramData` 管理员独占备份）、真实体检评分与四语言（`en`/`zh-Hans`/`zh-Hant`/`de`）。
 
-代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）；本地超前远端提交，**未经同意绝不推送**。已新增本地 `.github/workflows/ci.yml`（待推送后启用）。
+代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）；v0.2 M1–M4 已推送至 `4903ebd`，M5 与交叉审查修复在本地，**未经同意绝不推送**。已配置 `.github/workflows/ci.yml`。
 
 ### 哪些是真的，哪些是示例数据
 

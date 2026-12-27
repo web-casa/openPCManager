@@ -1240,6 +1240,10 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         {
             if (thirdPartyAv) return new(HelperStatus.ThirdPartyAntivirusActive, TamperProtected: tamper);
             if (!defenderActive) return new(HelperStatus.DefenderInactive, TamperProtected: tamper);
+            if (!hadPrior || priorValue is null)
+            {
+                return new(HelperStatus.Failed, "Current Defender preference value is unavailable.", TamperProtected: tamper);
+            }
         }
 
         if (HardeningCatalog.IsHardenedRawValue(id, hadPrior, priorValue))
@@ -1266,7 +1270,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             return new(HelperStatus.Succeeded, TamperProtected: afterTamper);
         }
 
-        if (createdBackup)
+        if (createdBackup && readOk && afterHad == hadPrior && (!hadPrior || afterValue == priorValue))
         {
             TryDeleteTrustedHardeningBackup(id);
         }
@@ -1362,27 +1366,32 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             try
             {
                 backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: true);
-                if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var afterHad, out _, out _) || !afterHad)
-                {
-                    if (createdBackup)
-                    {
-                        TryDeleteTrustedContextMenuBackup(id);
-                    }
-
-                    return new(HelperStatus.VerifyFailed, "Context-menu disable read-back mismatch.");
-                }
-
-                return new(HelperStatus.Succeeded);
             }
             catch
             {
-                if (createdBackup)
+                if (createdBackup
+                    && backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var checkHad, out _, out _)
+                    && !checkHad)
                 {
                     TryDeleteTrustedContextMenuBackup(id);
                 }
 
                 throw;
             }
+
+            if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var afterHad, out _, out _) || !afterHad)
+            {
+                if (createdBackup
+                    && backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var confirmHad, out _, out _)
+                    && !confirmHad)
+                {
+                    TryDeleteTrustedContextMenuBackup(id);
+                }
+
+                return new(HelperStatus.VerifyFailed, "Context-menu disable read-back mismatch.");
+            }
+
+            return new(HelperStatus.Succeeded);
         }
 
         var backup = backend.LoadTrustedContextMenuBackup(id);
@@ -1395,16 +1404,28 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 
         if (backup is { PriorHadLegacyDisable: true })
         {
+            if (string.IsNullOrEmpty(backup.PriorValueKind) || backup.PriorValueBase64 is null)
+            {
+                return new(HelperStatus.Failed, "Trusted context-menu backup is missing original value metadata.");
+            }
+
             backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: false, backup.PriorValueKind, backup.PriorValueBase64);
+            if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var restoredHad, out var restoredKind, out var restoredBase64)
+                || !restoredHad
+                || !string.Equals(restoredKind, backup.PriorValueKind, StringComparison.Ordinal)
+                || !string.Equals(restoredBase64, backup.PriorValueBase64, StringComparison.Ordinal))
+            {
+                return new(HelperStatus.VerifyFailed, "Context-menu enable read-back mismatch.");
+            }
         }
         else
         {
             backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: false);
-        }
-
-        if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var restoredHad, out _, out _) || restoredHad != expectPresent)
-        {
-            return new(HelperStatus.VerifyFailed, "Context-menu enable read-back mismatch.");
+            if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var restoredHad, out _, out _)
+                || restoredHad)
+            {
+                return new(HelperStatus.VerifyFailed, "Context-menu enable read-back mismatch.");
+            }
         }
 
         TryDeleteTrustedContextMenuBackup(id);

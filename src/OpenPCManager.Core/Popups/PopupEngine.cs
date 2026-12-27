@@ -13,6 +13,8 @@ public sealed class PopupEngine
     public static readonly TimeSpan DedupeWindow = TimeSpan.FromSeconds(10);
 
     private readonly Lock _lock = new();
+    private readonly Lock _saveLock = new();
+    private Task? _lastSaveTask;
     private readonly PopupRuleStore _store;
     private readonly IPopupWindowCloser _closer;
     private readonly int _currentPid;
@@ -87,7 +89,7 @@ public sealed class PopupEngine
             shouldClose = allowBlock
                 && BlockingEnabled
                 && matchedRule is not null
-                && (!PopupPolicy.IsLargeMainWindow(window) || !string.IsNullOrWhiteSpace(matchedRule.WindowClass));
+                && !PopupPolicy.IsLargeMainWindow(window);
 
             if (!shouldClose && deduplicate && _recentKeys.TryGetValue(key, out var lastSeen) && now - lastSeen < DedupeWindow)
             {
@@ -99,7 +101,7 @@ public sealed class PopupEngine
         }
 
         var action = PopupAction.Recorded;
-        List<PopupBlockRule>? rulesToSave = null;
+        var schedulePersist = false;
         if (shouldClose && matchedRule is not null)
         {
             var closed = _closer.TryCloseWindow(window.Handle, window.Pid, window.ExecutablePath);
@@ -131,7 +133,7 @@ public sealed class PopupEngine
                 {
                     var current = _rules[idx];
                     _rules[idx] = current with { BlockedCount = current.BlockedCount + 1, LastBlockedAt = now };
-                    rulesToSave = _rules.ToList();
+                    schedulePersist = true;
                 }
 
                 _totalBlocked++;
@@ -145,13 +147,42 @@ public sealed class PopupEngine
             }
         }
 
-        if (rulesToSave is not null)
+        if (schedulePersist)
         {
-            _store.Save(rulesToSave);
+            lock (_saveLock)
+            {
+                _lastSaveTask = Task.Run(PersistLatestRules);
+            }
         }
 
         Changed?.Invoke();
         return ev;
+    }
+
+    public void FlushSaves()
+    {
+        Task? pending;
+        lock (_saveLock)
+        {
+            pending = _lastSaveTask;
+        }
+
+        try { pending?.GetAwaiter().GetResult(); }
+        catch (Exception) { }
+    }
+
+    private void PersistLatestRules()
+    {
+        lock (_saveLock)
+        {
+            List<PopupBlockRule> latest;
+            lock (_lock)
+            {
+                latest = _rules.ToList();
+            }
+
+            _store.Save(latest);
+        }
     }
 
     public PopupRuleChangeResult ApplyRuleChange(ApprovedPopupRuleChange approval)
@@ -173,55 +204,69 @@ public sealed class PopupEngine
 
         var req = approval.Request;
         var displayName = string.IsNullOrWhiteSpace(req.ImageName) ? req.RuleId : req.ImageName;
-        List<PopupBlockRule> snapshot;
         PopupRuleChangeResult result;
-
-        lock (_lock)
+        lock (_saveLock)
         {
-            if (req.Kind == PopupRuleChangeKind.Add)
+            List<PopupBlockRule> prior;
+            List<PopupBlockRule> snapshot;
+            lock (_lock)
             {
-                if (string.IsNullOrWhiteSpace(req.ExecutablePath)
-                    || !Path.IsPathFullyQualified(req.ExecutablePath)
-                    || PopupPolicy.IsProtectedRuleTarget(req.ImageName, req.ExecutablePath, req.WindowClass))
+                prior = _rules.ToList();
+                if (req.Kind == PopupRuleChangeKind.Add)
                 {
-                    return new(false, req.Kind, req.RuleId, displayName, "protected_or_invalid");
-                }
+                    if (string.IsNullOrWhiteSpace(req.ExecutablePath)
+                        || !Path.IsPathFullyQualified(req.ExecutablePath)
+                        || PopupPolicy.IsProtectedRuleTarget(req.ImageName, req.ExecutablePath, req.WindowClass))
+                    {
+                        return new(false, req.Kind, req.RuleId, displayName, "protected_or_invalid");
+                    }
 
-                var ruleId = PopupPolicy.MakeRuleId(req.ExecutablePath, req.WindowClass);
-                var existingIdx = _rules.FindIndex(r => r.Id == ruleId);
-                if (existingIdx >= 0)
+                    var ruleId = PopupPolicy.MakeRuleId(req.ExecutablePath, req.WindowClass);
+                    var existingIdx = _rules.FindIndex(r => r.Id == ruleId);
+                    if (existingIdx >= 0)
+                    {
+                        _rules[existingIdx] = _rules[existingIdx] with { Enabled = true };
+                    }
+                    else
+                    {
+                        _rules.Insert(0, new PopupBlockRule(
+                            ruleId,
+                            req.ImageName.Trim(),
+                            req.ExecutablePath.Trim(),
+                            string.IsNullOrWhiteSpace(req.WindowClass) ? null : req.WindowClass.Trim(),
+                            Enabled: true,
+                            CreatedAt: now));
+                    }
+
+                    snapshot = _rules.ToList();
+                    result = new(true, req.Kind, ruleId, displayName);
+                }
+                else if (req.Kind == PopupRuleChangeKind.Remove)
                 {
-                    _rules[existingIdx] = _rules[existingIdx] with { Enabled = true };
+                    var removed = _rules.RemoveAll(r => r.Id == req.RuleId);
+                    snapshot = _rules.ToList();
+                    result = new(removed > 0, req.Kind, req.RuleId, displayName, removed > 0 ? "" : "not_found");
                 }
                 else
                 {
-                    _rules.Insert(0, new PopupBlockRule(
-                        ruleId,
-                        req.ImageName.Trim(),
-                        req.ExecutablePath.Trim(),
-                        string.IsNullOrWhiteSpace(req.WindowClass) ? null : req.WindowClass.Trim(),
-                        Enabled: true,
-                        CreatedAt: now));
+                    return new(false, req.Kind, req.RuleId, displayName, "invalid_kind");
+                }
+            }
+
+            if (result.Succeeded && !_store.Save(snapshot))
+            {
+                lock (_lock)
+                {
+                    _rules.Clear();
+                    _rules.AddRange(prior);
                 }
 
-                snapshot = _rules.ToList();
-                result = new(true, req.Kind, ruleId, displayName);
-            }
-            else if (req.Kind == PopupRuleChangeKind.Remove)
-            {
-                var removed = _rules.RemoveAll(r => r.Id == req.RuleId);
-                snapshot = _rules.ToList();
-                result = new(removed > 0, req.Kind, req.RuleId, displayName, removed > 0 ? "" : "not_found");
-            }
-            else
-            {
-                return new(false, req.Kind, req.RuleId, displayName, "invalid_kind");
+                return new(false, req.Kind, result.RuleId, displayName, "save_failed");
             }
         }
 
         if (result.Succeeded)
         {
-            _store.Save(snapshot);
             Changed?.Invoke();
         }
 

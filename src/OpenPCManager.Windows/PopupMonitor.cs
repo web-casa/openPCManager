@@ -163,16 +163,22 @@ public sealed class PopupMonitor : IPopupMonitor, IPopupWindowCloser
 
     public event Action<ObservedWindow>? WindowObserved;
 
-    public void Start()
+    public bool Start()
     {
-        if (_disposed || _hook != IntPtr.Zero)
+        if (_disposed)
         {
-            return;
+            return false;
+        }
+
+        if (_hook != IntPtr.Zero)
+        {
+            return true;
         }
 
         _hook = SetWinEventHook(
             EventObjectShow, EventObjectShow, IntPtr.Zero, _hookProc, 0, 0,
             WinEventOutOfContext | WinEventSkipOwnProcess);
+        return IsRunning;
     }
 
     public void Stop()
@@ -252,6 +258,25 @@ public sealed class PopupMonitor : IPopupMonitor, IPopupWindowCloser
             if (PopupPolicy.IsProtected(imageName, livePath, livePid, _currentPid, _ancestors, windowClass))
             {
                 return false;
+            }
+
+            if (GetWindowRect(hwnd, out var rect))
+            {
+                var style = GetWindowLongPtrW(hwnd, GwlStyle).ToInt64();
+                var exStyle = GetWindowLongPtrW(hwnd, GwlExStyle).ToInt64();
+                var liveWindow = new ObservedWindow(
+                    hwnd, (int)livePid, DateTime.MinValue, imageName, livePath, "", "", windowClass,
+                    new WindowRect(rect.Left, rect.Top, rect.Right, rect.Bottom),
+                    ReadMonitorWorkArea(hwnd),
+                    (exStyle & WsExTopMost) != 0,
+                    (style & WsPopup) != 0,
+                    (exStyle & WsExToolWindow) != 0,
+                    (style & WsCaption) == WsCaption,
+                    DateTimeOffset.UtcNow);
+                if (PopupPolicy.IsLargeMainWindow(liveWindow))
+                {
+                    return false;
+                }
             }
         }
         finally

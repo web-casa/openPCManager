@@ -82,7 +82,7 @@ public interface IPopupMonitor : IDisposable
 {
     bool IsRunning { get; }
     event Action<ObservedWindow>? WindowObserved;
-    void Start();
+    bool Start();
     void Stop();
     IReadOnlyList<ObservedWindow> SnapshotOpenWindows();
 }

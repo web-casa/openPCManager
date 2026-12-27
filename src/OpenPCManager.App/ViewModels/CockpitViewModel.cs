@@ -223,12 +223,55 @@ public sealed partial class CockpitViewModel : ObservableObject
         Summary = Loc.Get("Cockpit_Reading");
         try
         {
-            Show(await Task.Run(_reader.Read));
+            var result = await Task.Run(() =>
+            {
+                SecurityFacts facts;
+                try
+                {
+                    facts = _reader.Read();
+                }
+                catch (Exception)
+                {
+                    facts = new SecurityFacts();
+                }
+
+                IReadOnlyList<HardeningItem> hardeningRaw = [];
+                Dictionary<string, bool> userBackups = new(StringComparer.Ordinal);
+                if (_hardeningReader is not null)
+                {
+                    try
+                    {
+                        hardeningRaw = _hardeningReader.ReadAll(
+                            _isInstalledBuild,
+                            _hasMachineHardeningBackup ?? (_ => false),
+                            () => _readPuaBackup?.Invoke() is not null,
+                            preloadedFacts: facts);
+                    }
+                    catch (Exception)
+                    {
+                        hardeningRaw = [];
+                    }
+
+                    foreach (var item in hardeningRaw.Where(i => i.Scope == HardeningScope.CurrentUser))
+                    {
+                        try
+                        {
+                            userBackups[item.Id] = _hasUserHardeningBackup?.Invoke(item.Id) == true;
+                        }
+                        catch (Exception)
+                        {
+                            userBackups[item.Id] = false;
+                        }
+                    }
+                }
+
+                return (facts, hardeningRaw, userBackups);
+            });
+            Show(result.facts, result.hardeningRaw, result.userBackups);
         }
         catch (Exception)
         {
-            // The reader reports failures as nulls; this only covers a failure of the reader itself.
-            Show(new SecurityFacts());
+            Show(new SecurityFacts(), [], new Dictionary<string, bool>());
         }
         finally
         {
@@ -236,7 +279,7 @@ public sealed partial class CockpitViewModel : ObservableObject
         }
     }
 
-    private void Show(SecurityFacts facts)
+    private void Show(SecurityFacts facts, IReadOnlyList<HardeningItem> hardeningRaw, IReadOnlyDictionary<string, bool> userBackups)
     {
         _lastFacts = facts;
         var checks = SecurityEvaluator.Evaluate(facts);
@@ -264,36 +307,14 @@ public sealed partial class CockpitViewModel : ObservableObject
         QuickScanCommand.NotifyCanExecuteChanged();
         FullScanCommand.NotifyCanExecuteChanged();
         CustomScanCommand.NotifyCanExecuteChanged();
-        RefreshHardening();
-    }
 
-    private void RefreshHardening()
-    {
-        if (_hardeningReader is null)
-        {
-            HardeningItems = [];
-            OnPropertyChanged(nameof(HasHardeningItems));
-            return;
-        }
-
-        IReadOnlyList<HardeningItem> raw;
-        try
-        {
-            raw = _hardeningReader.ReadAll(
-                _isInstalledBuild,
-                _hasMachineHardeningBackup ?? (_ => false),
-                () => _readPuaBackup?.Invoke() is not null);
-        }
-        catch (Exception)
-        {
-            raw = [];
-        }
-
-        HardeningItems = raw.Select(ToHardeningRow).ToList();
+        HardeningItems = _hardeningReader is null
+            ? []
+            : hardeningRaw.Select(item => ToHardeningRow(item, userBackups)).ToList();
         OnPropertyChanged(nameof(HasHardeningItems));
     }
 
-    private HardeningRow ToHardeningRow(HardeningItem item)
+    private HardeningRow ToHardeningRow(HardeningItem item, IReadOnlyDictionary<string, bool> userBackups)
     {
         var idKey = item.Id.Replace('.', '_');
         var title = Loc.Get("Hardening_Title_" + idKey);
@@ -310,7 +331,7 @@ public sealed partial class CockpitViewModel : ObservableObject
         };
 
         var hasBackup = item.Scope == HardeningScope.CurrentUser
-            ? _hasUserHardeningBackup?.Invoke(item.Id) == true
+            ? userBackups.GetValueOrDefault(item.Id)
             : item.HasBackup;
         var canApply = item.Scope == HardeningScope.CurrentUser
             ? item.State == HardeningState.Weak && _executeUserHardening is not null && _overlay is not null
@@ -389,7 +410,38 @@ public sealed partial class CockpitViewModel : ObservableObject
 
         if (row.Item.Id == HardeningCatalog.DefenderPua)
         {
-            TogglePua();
+            if (!_isInstalledBuild || _executePua is null || _overlay is null)
+            {
+                return;
+            }
+
+            if (row.IsRestoreAction)
+            {
+                if (_readPuaBackup?.Invoke() is { } backup)
+                {
+                    _overlay.RequestHelperAction(
+                        HelperRequest.RestoreDefenderPua(backup.OriginalMode),
+                        "defender-pua-restore",
+                        Loc.Get("Cockpit_RestorePua"),
+                        [new ResultLine(Loc.Get("Check_pua"), Loc.Format("Helper_PuaChange", Loc.Get("PuaMode_On"), Loc.Get("PuaMode_" + backup.OriginalMode)))],
+                        "Cockpit_PuaConfirmRestoreNote",
+                        (approved, cancel) => _executePua(approved, ProtectionMode.On, cancel),
+                        () => _ = RefreshAsync());
+                }
+            }
+            else if (_lastFacts?.Defender is { Active: true, Pua: ProtectionMode.Off or ProtectionMode.Audit } defender)
+            {
+                var observed = defender.Pua.Value;
+                _overlay.RequestHelperAction(
+                    HelperRequest.EnableDefenderPua(),
+                    "defender-pua-enable",
+                    Loc.Get("Cockpit_EnablePua"),
+                    [new ResultLine(Loc.Get("Check_pua"), Loc.Format("Helper_PuaChange", Loc.Get("PuaMode_" + observed), Loc.Get("PuaMode_On")))],
+                    "Cockpit_PuaConfirmEnableNote",
+                    (approved, cancel) => _executePua(approved, observed, cancel),
+                    () => _ = RefreshAsync());
+            }
+
             return;
         }
 
