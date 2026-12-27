@@ -91,6 +91,8 @@ public partial class App : Application
     private (ShellMode? Shell, AppTheme Theme, string? Language) _switched;
     private bool? _appliedDark;
     private bool? _appliedHighContrast;
+    private bool? _appliedGlassEnabled;
+    private bool? _appliedEffectsDark;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -860,10 +862,15 @@ public partial class App : Application
         var transparency = Microsoft.Win32.Registry.GetValue(
             @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
         Glass.Enabled = _settings.Effects && !SystemParameters.HighContrast && transparency is not 0;
-        Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.9 : 0.92) : 1.0;
-        var scrim = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
-        scrim.Freeze();
-        Resources["ScrimBrush"] = scrim;
+        if (_appliedGlassEnabled != Glass.Enabled || _appliedEffectsDark != dark)
+        {
+            Resources["GlassTintOpacity"] = Glass.Enabled ? (dark ? 0.9 : 0.92) : 1.0;
+            var scrim = new SolidColorBrush(Color.FromArgb(Glass.Enabled ? (byte)0x38 : (byte)0x80, 0, 0, 0));
+            scrim.Freeze();
+            Resources["ScrimBrush"] = scrim;
+            _appliedGlassEnabled = Glass.Enabled;
+            _appliedEffectsDark = dark;
+        }
     }
 
     private void Rebuild()

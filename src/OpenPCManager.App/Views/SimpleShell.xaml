@@ -36,7 +36,7 @@
     <DockPanel>
         <ui:TitleBar DockPanel.Dock="Top" Title="{Binding WindowTitle}">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="/Assets/AppIcon.ico" />
+                <ui:ImageIcon Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
         <Border DockPanel.Dock="Top" Margin="14,6,18,0" Padding="14,8" CornerRadius="8"

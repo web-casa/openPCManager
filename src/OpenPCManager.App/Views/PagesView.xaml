@@ -351,9 +351,16 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="104" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="36" Height="36" CornerRadius="9" Margin="0,0,14,0" Background="{DynamicResource BrandSoftBrush}">
-                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding Initial}" />
-                                        </Border>
+                                        <Grid Width="36" Height="36" Margin="0,0,14,0" VerticalAlignment="Center">
+                                            <Border CornerRadius="9" Background="{DynamicResource BrandSoftBrush}"
+                                                    Visibility="{Binding ShowInitialFallback, Converter={StaticResource Visible}}">
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding Initial}" />
+                                            </Border>
+                                            <Image Width="32" Height="32" Source="{Binding IconImage}"
+                                                   Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Visibility="{Binding HasIconImage, Converter={StaticResource Visible}}" />
+                                        </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding SubtitleText}" TextTrimming="CharacterEllipsis" />

@@ -16,4 +16,7 @@
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
     <ProjectReference Include="..\OpenPCManager.Windows\OpenPCManager.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenPCManager.Tests" />
+  </ItemGroup>
 </Project>

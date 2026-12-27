@@ -21,6 +21,11 @@ public partial class ChooseShellWindow
         InitializeComponent();
         Show(SimplePreview, new SimpleShell(), build(new AppSettings { Shell = ShellMode.Simple }, Page.Home));
         Show(ClassicPreview, new ClassicShell(), build(new AppSettings { Shell = ShellMode.Classic }, Page.Home));
+        Closed += (_, _) =>
+        {
+            SimplePreview.Background = null;
+            ClassicPreview.Background = null;
+        };
     }
 
     // Draws the real interface into a picture: it can never go out of date, and it adds no
@@ -56,7 +61,12 @@ public partial class ChooseShellWindow
 
         // Only a picture is kept: the model behind it must not go on following the scan.
         main.Detach();
-        target.Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
+        TitleBarCleanup.DetachUnloaded(shell);
+        frame.Child = null;
+        frame.DataContext = null;
+        var brush = new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
+        brush.Freeze();
+        target.Background = brush;
         target.SizeChanged += (_, e) => target.Height = e.NewSize.Width * PreviewSize.Height / PreviewSize.Width;
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -35,7 +36,8 @@ public sealed record InstalledSoftware(
     bool IsProtected,
     string? RegistryKeyName = null,
     string? QuietUninstallCommand = null,
-    string? HelpLink = null);
+    string? HelpLink = null,
+    string? IconLocation = null);
 
 public sealed record UninstallCommandSpec(string FilePath, string Arguments, bool IsMsi);
 
@@ -231,6 +233,128 @@ public static partial class UninstallPolicy
         }
 
         spec = new UninstallCommandSpec(expanded, args, IsMsi: false);
+        return true;
+    }
+
+    public static bool TryParseIconLocation(
+        string? raw,
+        Func<string, string?> expandEnv,
+        out string filePath,
+        out int iconIndex)
+    {
+        ArgumentNullException.ThrowIfNull(expandEnv);
+        filePath = "";
+        iconIndex = 0;
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        var trimmed = raw.Trim();
+        if (trimmed.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        string pathPart;
+        if (trimmed.StartsWith('"'))
+        {
+            var closeQuote = trimmed.IndexOf('"', 1);
+            if (closeQuote <= 1)
+            {
+                return false;
+            }
+
+            pathPart = trimmed[1..closeQuote].Trim();
+            var remainder = trimmed[(closeQuote + 1)..].Trim();
+            if (remainder.Length > 0)
+            {
+                if (!remainder.StartsWith(',')
+                    || !int.TryParse(remainder[1..].Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out iconIndex))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                // Handle quoted "C:\path\app.exe,0" where the index is inside the quotes.
+                var innerComma = pathPart.LastIndexOf(',');
+                if (innerComma > 0
+                    && int.TryParse(pathPart[(innerComma + 1)..].Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var innerIdx))
+                {
+                    iconIndex = innerIdx;
+                    pathPart = pathPart[..innerComma].Trim();
+                }
+            }
+        }
+        else
+        {
+            var lastComma = trimmed.LastIndexOf(',');
+            if (lastComma > 0
+                && int.TryParse(trimmed[(lastComma + 1)..].Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsedIdx))
+            {
+                iconIndex = parsedIdx;
+                pathPart = trimmed[..lastComma].Trim();
+            }
+            else
+            {
+                pathPart = trimmed;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(pathPart))
+        {
+            return false;
+        }
+
+        var expanded = expandEnv(pathPart);
+        if (string.IsNullOrWhiteSpace(expanded)
+            || expanded.Contains('%')
+            || expanded.StartsWith(@"\\", StringComparison.Ordinal)
+            || expanded.StartsWith("//", StringComparison.Ordinal)
+            || !Path.IsPathFullyQualified(expanded)
+            || (Uri.TryCreate(expanded, UriKind.Absolute, out var uri) && uri.IsUnc))
+        {
+            return false;
+        }
+
+        filePath = expanded;
+        return true;
+    }
+
+    public static bool TryCompressMsiProductCode(string? productGuid, out string compressed)
+    {
+        compressed = "";
+        if (string.IsNullOrWhiteSpace(productGuid) || !Guid.TryParse(productGuid.Trim(), out var guid))
+        {
+            return false;
+        }
+
+        var hex = guid.ToString("N").ToUpperInvariant();
+        Span<char> buf = stackalloc char[32];
+        for (var i = 0; i < 8; i++)
+        {
+            buf[i] = hex[7 - i];
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            buf[8 + i] = hex[11 - i];
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            buf[12 + i] = hex[15 - i];
+        }
+
+        for (var i = 16; i < 32; i += 2)
+        {
+            buf[i] = hex[i + 1];
+            buf[i + 1] = hex[i];
+        }
+
+        compressed = new string(buf);
         return true;
     }
 

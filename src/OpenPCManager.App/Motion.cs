@@ -21,7 +21,14 @@ public static class Motion
 
     public static bool Enabled { get; set; }
 
-    public static KeySpline Decelerate { get; } = new(0, 0, 0, 1);
+    public static KeySpline Decelerate { get; } = CreateDecelerate();
+
+    private static KeySpline CreateDecelerate()
+    {
+        var spline = new KeySpline(0, 0, 0, 1);
+        spline.Freeze();
+        return spline;
+    }
 
     /// <summary>Fade and rise when shown. Items in a list follow each other.</summary>
     public static readonly DependencyProperty EnterProperty = DependencyProperty.RegisterAttached(
@@ -95,16 +102,21 @@ public static class Motion
         }
     }
 
-    public static DoubleAnimationUsingKeyFrames Tween(double from, double to, int ms, int delayMs = 0) => new()
+    public static DoubleAnimationUsingKeyFrames Tween(double from, double to, int ms, int delayMs = 0)
     {
-        FillBehavior = FillBehavior.Stop,
-        KeyFrames =
+        var animation = new DoubleAnimationUsingKeyFrames
         {
-            new DiscreteDoubleKeyFrame(from, TimeSpan.Zero),
-            new LinearDoubleKeyFrame(from, TimeSpan.FromMilliseconds(delayMs)),
-            new SplineDoubleKeyFrame(to, TimeSpan.FromMilliseconds(delayMs + ms), Decelerate),
-        },
-    };
+            FillBehavior = FillBehavior.Stop,
+            KeyFrames =
+            {
+                new DiscreteDoubleKeyFrame(from, TimeSpan.Zero),
+                new LinearDoubleKeyFrame(from, TimeSpan.FromMilliseconds(delayMs)),
+                new SplineDoubleKeyFrame(to, TimeSpan.FromMilliseconds(delayMs + ms), Decelerate),
+            },
+        };
+        animation.Freeze();
+        return animation;
+    }
 
     private static void Hook(FrameworkElement element, Action<FrameworkElement> play)
     {

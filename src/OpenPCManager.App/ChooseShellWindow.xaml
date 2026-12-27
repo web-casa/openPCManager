@@ -5,7 +5,7 @@
                  xmlns:l="clr-namespace:OpenPCManager.App"
                  xmlns:c="clr-namespace:OpenPCManager.App.Controls"
                  Title="{l:T AppName}" Width="940" Height="640" MinWidth="820" MinHeight="580"
-                 Icon="/Assets/AppIcon.ico" FontFamily="{StaticResource UiFont}"
+                 Icon="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" FontFamily="{StaticResource UiFont}"
                  Background="{DynamicResource GroundBrush}"
                  Foreground="{DynamicResource InkBrush}"
                  WindowBackdropType="None" ExtendsContentIntoTitleBar="True"
@@ -24,7 +24,7 @@
         <DockPanel>
             <ui:TitleBar DockPanel.Dock="Top" Title="{l:T AppName}" ShowMaximize="False" Foreground="White" ButtonsForeground="White">
                 <ui:TitleBar.Icon>
-                    <ui:ImageIcon Source="/Assets/AppIcon.ico" />
+                    <ui:ImageIcon Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
                 </ui:TitleBar.Icon>
             </ui:TitleBar>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

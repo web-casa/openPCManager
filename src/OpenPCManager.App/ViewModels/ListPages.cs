@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
@@ -742,10 +743,11 @@ public sealed partial class AppRow : ObservableObject
         ActionName = $"{Loc.Get("Uninstall_Action")} {Name}";
     }
 
-    public AppRow(InstalledSoftware software, double share)
+    public AppRow(InstalledSoftware software, double share, ImageSource? iconImage = null)
     {
         Software = software;
         Share = share;
+        IconImage = iconImage;
         Name = software.Name;
         Initial = string.IsNullOrEmpty(software.Name) ? "?" : software.Name.TrimStart('[')[..1].ToUpperInvariant();
         SizeText = software.EstimatedBytes > 0 ? Text.Size(software.EstimatedBytes) : "—";
@@ -793,6 +795,9 @@ public sealed partial class AppRow : ObservableObject
     public InstalledApp? App { get; }
     public InstalledSoftware? Software { get; }
     public double Share { get; }
+    public ImageSource? IconImage { get; }
+    public bool HasIconImage => IconImage is not null;
+    public bool ShowInitialFallback => IconImage is null;
     public string Name { get; }
     public string Initial { get; }
     public string SizeText { get; }
@@ -840,6 +845,7 @@ public sealed partial class UninstallViewModel : ObservableObject
     private readonly Action? _onOpenContextMenu;
     private readonly Action? _onOpenStartup;
     private readonly Action? _onLeftoversChanged;
+    private readonly Func<string?, ImageSource?> _loadIcon;
     private UninstallPreSnapshot? _activePreSnapshot;
 
     public UninstallViewModel(
@@ -853,7 +859,8 @@ public sealed partial class UninstallViewModel : ObservableObject
         Action<string>? revealFolder = null,
         Action? onOpenContextMenu = null,
         Action? onOpenStartup = null,
-        Action? onLeftoversChanged = null)
+        Action? onLeftoversChanged = null,
+        Func<string?, ImageSource?>? loadIcon = null)
     {
         _overlay = overlay;
         IsElevated = isElevated;
@@ -866,6 +873,7 @@ public sealed partial class UninstallViewModel : ObservableObject
         _onOpenContextMenu = onOpenContextMenu;
         _onOpenStartup = onOpenStartup;
         _onLeftoversChanged = onLeftoversChanged;
+        _loadIcon = loadIcon ?? AppIconLoader.Load;
         KindFilters =
         [
             new(UninstallKindFilter.All, Loc.Get("Uninstall_FilterAll")),
@@ -1056,7 +1064,7 @@ public sealed partial class UninstallViewModel : ObservableObject
             }
 
             var largest = apps.Select(a => (double)a.EstimatedBytes).DefaultIfEmpty(0).Max();
-            Rows = apps.Select(a => new AppRow(a, largest > 0 ? a.EstimatedBytes / largest : 0)).ToList();
+            Rows = apps.Select(a => new AppRow(a, largest > 0 ? a.EstimatedBytes / largest : 0, _loadIcon(a.IconLocation))).ToList();
         }
 
         ApplyFilter();
@@ -1165,7 +1173,7 @@ public sealed partial class UninstallViewModel : ObservableObject
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase),
         };
 
-        Shown = [.. sorted.Select(r => r.Software is { } s ? new AppRow(s, r.Share) : new AppRow(r.App!, r.Share))];
+        Shown = [.. sorted.Select(r => r.Software is { } s ? new AppRow(s, r.Share, r.IconImage) : new AppRow(r.App!, r.Share))];
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(HasMatches));
         OnPropertyChanged(nameof(CountText));

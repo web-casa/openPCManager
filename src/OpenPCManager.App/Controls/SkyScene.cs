@@ -88,18 +88,22 @@ public sealed class SkyScene : Grid
     {
         base.OnInitialized(e);
         var tint = Tint;
-        _shade.Background = new LinearGradientBrush(
+        var shadeBrush = new LinearGradientBrush(
         [
             new GradientStop(Color.FromArgb(0xD8, tint.R, tint.G, tint.B), 0),
             new GradientStop(Color.FromArgb(0xC0, tint.R, tint.G, tint.B), 0.5),
             new GradientStop(Color.FromArgb(0, tint.R, tint.G, tint.B), 1),
         ], new Point(0, 0), new Point(0.85, 0.35));
-        _veil.Background = new LinearGradientBrush(
+        shadeBrush.Freeze();
+        _shade.Background = shadeBrush;
+        var veilBrush = new LinearGradientBrush(
         [
             new GradientStop(Color.FromArgb(0xFF, tint.R, tint.G, tint.B), 0),
             new GradientStop(Color.FromArgb(0xE6, tint.R, tint.G, tint.B), 0.34),
             new GradientStop(Color.FromArgb(0, tint.R, tint.G, tint.B), 0.72),
         ], new Point(0, 0), new Point(0, 1));
+        veilBrush.Freeze();
+        _veil.Background = veilBrush;
         ShowWeather();
     }
 

@@ -3,7 +3,7 @@ namespace OpenPCManager.App;
 /// <summary>Our own icons, drawn for this app in the colours of its sky. Decorative: the text beside them carries the meaning.</summary>
 public static class Art
 {
-    private const string Folder = "pack://application:,,,/Assets/Icons/";
+    private const string Folder = "pack://application:,,,/openPCManager;component/Assets/Icons/";
 
     public static string Check => Folder + "check.png";
     public static string Security => Folder + "security.png";

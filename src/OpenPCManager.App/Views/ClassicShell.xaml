@@ -41,7 +41,7 @@
             <StackPanel>
                 <ui:TitleBar Title="{Binding WindowTitle}" Foreground="White" ButtonsForeground="White">
                     <ui:TitleBar.Icon>
-                        <ui:ImageIcon Source="/Assets/AppIcon.ico" />
+                        <ui:ImageIcon Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
                     </ui:TitleBar.Icon>
                 </ui:TitleBar>
                 <Grid x:Name="Tabs" Margin="22,2,22,12" HorizontalAlignment="Left">

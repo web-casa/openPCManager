@@ -5,7 +5,7 @@
                  xmlns:l="clr-namespace:OpenPCManager.App"
                  xmlns:v="clr-namespace:OpenPCManager.App.Views"
                  Title="{l:T AppName}" Width="1120" Height="720" MinWidth="960" MinHeight="620"
-                 Icon="/Assets/AppIcon.ico" FontFamily="{StaticResource UiFont}"
+                 Icon="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" FontFamily="{StaticResource UiFont}"
                  Background="{DynamicResource GroundBrush}"
                  Foreground="{DynamicResource InkBrush}"
                  WindowBackdropType="None" ExtendsContentIntoTitleBar="True"
@@ -15,8 +15,7 @@
     </ui:FluentWindow.Resources>
     <!-- WPF-UI repaints the window itself when the theme changes, so the ground belongs to the content. -->
     <Grid x:Name="Root" Background="{DynamicResource GroundBrush}">
-        <v:SimpleShell x:Name="Simple" />
-        <v:ClassicShell x:Name="Classic" />
+        <Border x:Name="ShellHost" />
         <!-- The top margin leaves the window buttons usable. -->
         <v:PaletteView Margin="0,36,0,0" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Visible}}" />
         <v:OperationOverlay x:Name="Dialogs" Margin="0,36,0,0" Visibility="{Binding Overlay.IsOpen, Converter={StaticResource Visible}}" />
