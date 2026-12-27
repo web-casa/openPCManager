@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
@@ -39,6 +41,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished)? _pendingUninstall;
     private (IReadOnlyList<string> ItemIds, bool IsRestore, Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> Action, Action? OnFinished)? _pendingLeftover;
     private (PopupRuleChangeRequest Request, string DisplayName, Func<ApprovedPopupRuleChange, PopupRuleChangeResult> Action, Action? OnFinished)? _pendingPopupRule;
+    private (HardeningChangeRequest Request, string DisplayName, Func<ApprovedHardeningChange, HardeningChangeResult> Action, Action? OnFinished)? _pendingHardening;
+    private (ContextMenuChangeRequest Request, string DisplayName, Func<ApprovedContextMenuChange, ContextMenuChangeResult> Action, Action? OnFinished)? _pendingContextMenu;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -138,6 +142,10 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingLeftover is not null ? Loc.Get("Leftovers_RemoveConfirmNote")
         : _pendingPopupRule is { Request.Kind: PopupRuleChangeKind.Add } ? Loc.Get("Popups_ConfirmAddNote")
         : _pendingPopupRule is not null ? Loc.Get("Popups_ConfirmRemoveNote")
+        : _pendingHardening is { Request.Restore: true } ? Loc.Get("Hardening_ConfirmRestoreNote")
+        : _pendingHardening is not null ? Loc.Get("Hardening_ConfirmApplyNote")
+        : _pendingContextMenu is { Request.Disable: true } ? Loc.Get("ContextMenu_ConfirmDisableNote")
+        : _pendingContextMenu is not null ? Loc.Get("ContextMenu_ConfirmEnableNote")
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -586,6 +594,84 @@ public sealed partial class OverlayViewModel : ObservableObject
         Lines = [new ResultLine(displayName, request.WindowClass ?? Loc.Get("Popups_ScopeProcess"))];
         Summary = Loc.Format(
             request.Kind == PopupRuleChangeKind.Add ? "Popups_ConfirmAddSummary" : "Popups_ConfirmRemoveSummary",
+            displayName);
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes applying or restoring one current-user hardening item via a one-time capability.</summary>
+    public void RequestHardeningChange(
+        HardeningChangeRequest request,
+        string displayName,
+        Func<ApprovedHardeningChange, HardeningChangeResult> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || request is null)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeHardeningChange(request))
+        {
+            return;
+        }
+
+        _pendingHardening = (request, displayName, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", request.Restore ? "hardening-restore" : "hardening-apply");
+        Lines = [new ResultLine(displayName, "")];
+        Summary = Loc.Format(
+            request.Restore ? "Hardening_ConfirmRestoreSummary" : "Hardening_ConfirmApplySummary",
+            displayName);
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes disabling or enabling one current-user context-menu entry via a one-time capability.</summary>
+    public void RequestContextMenuChange(
+        ContextMenuChangeRequest request,
+        string displayName,
+        Func<ApprovedContextMenuChange, ContextMenuChangeResult> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || request is null)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeContextMenuChange(request))
+        {
+            return;
+        }
+
+        _pendingContextMenu = (request, displayName, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", request.Disable ? "contextmenu-disable" : "contextmenu-enable");
+        Lines = [new ResultLine(displayName, "")];
+        Summary = Loc.Format(
+            request.Disable ? "ContextMenu_ConfirmDisableSummary" : "ContextMenu_ConfirmEnableSummary",
             displayName);
         NeedsNetwork = false;
         SpaceDetail = "";
@@ -1098,6 +1184,102 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingHardening is { } hardeningJob)
+        {
+            ClearPending();
+            var approvedHardening = _gate.ApproveHardeningChange(hardeningJob.Request);
+            if (approvedHardening is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Hardening_Applying");
+            try
+            {
+                var run = Task.Run(() => hardeningJob.Action(approvedHardening));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = false;
+                IsFailedResult = result.Status is not HardeningActionStatus.Applied and not HardeningActionStatus.Restored and not HardeningActionStatus.AlreadyInState;
+                Summary = Loc.Get("HardeningStatus_" + result.Status);
+                Lines = [new ResultLine(hardeningJob.DisplayName, "")];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                hardeningJob.OnFinished?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+                hardeningJob.OnFinished?.Invoke();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingContextMenu is { } menuJob)
+        {
+            ClearPending();
+            var approvedMenu = _gate.ApproveContextMenuChange(menuJob.Request);
+            if (approvedMenu is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("ContextMenu_Applying");
+            try
+            {
+                var run = Task.Run(() => menuJob.Action(approvedMenu));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = false;
+                IsFailedResult = result.Status is not ContextMenuActionStatus.Disabled and not ContextMenuActionStatus.Enabled and not ContextMenuActionStatus.AlreadyInState;
+                Summary = Loc.Get("ContextMenuStatus_" + result.Status);
+                Lines = [new ResultLine(result.Name, "")];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                menuJob.OnFinished?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+                menuJob.OnFinished?.Invoke();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -1250,6 +1432,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingUninstall = null;
         _pendingLeftover = null;
         _pendingPopupRule = null;
+        _pendingHardening = null;
+        _pendingContextMenu = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

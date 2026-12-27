@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
@@ -15,7 +17,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
+public enum Page { Home, Security, Popups, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, ContextMenu, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -83,7 +85,19 @@ public sealed partial class MainViewModel : ObservableObject
         PopupEngine? popupEngine = null,
         IPopupMonitor? popupMonitor = null,
         Action<bool>? onTrayVisibilityChanged = null,
-        Action? saveSettingsNow = null)
+        Action? saveSettingsNow = null,
+        IDefenderScanner? defenderScanner = null,
+        Func<string?>? pickScanFolder = null,
+        IHardeningReader? hardeningReader = null,
+        Func<ApprovedHardeningChange, HardeningChangeResult>? executeUserHardening = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineHardening = null,
+        Func<string, bool>? hasUserHardeningBackup = null,
+        Func<string, bool>? hasMachineHardeningBackup = null,
+        IContextMenuReader? contextMenuReader = null,
+        Func<ApprovedContextMenuChange, ContextMenuChangeResult>? executeUserContextMenu = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineContextMenu = null,
+        Func<string, bool>? hasUserContextMenuBackup = null,
+        Func<string, bool>? hasMachineContextMenuBackup = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -99,7 +113,11 @@ public sealed partial class MainViewModel : ObservableObject
         _meter = meter;
         IsRealHome = !isTestRoot && (processReader is not null || startupReader is not null || installedAppReader is not null || leftoverReader is not null);
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
-        Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild);
+        Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
+            defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
+            hasUserHardeningBackup, hasMachineHardeningBackup);
+        ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
+            hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild);
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -127,6 +145,7 @@ public sealed partial class MainViewModel : ObservableObject
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
         Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Art.Security, Loc.Get("Nav_Security"), "");
         PopupsItem = new(Page.Popups, SymbolRegular.Window24, Art.Security, Loc.Get("Nav_Popups"), "");
+        ContextMenuItem = new(Page.ContextMenu, SymbolRegular.PanelRight24, Art.Leftovers, Loc.Get("Nav_ContextMenu"), "");
         HistoryItem = new(Page.History, SymbolRegular.History24, Art.History, Loc.Get("Nav_History"), "");
         SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Art.Settings, Loc.Get("Nav_Settings"), "");
 
@@ -196,6 +215,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ScanViewModel Scan { get; }
     public SpaceViewModel Space { get; }
     public PopupsViewModel Popups { get; }
+    public ContextMenuViewModel ContextMenu { get; }
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
@@ -403,6 +423,7 @@ public sealed partial class MainViewModel : ObservableObject
     public NavItem CheckTab { get; }
     public NavItem Security { get; }
     public NavItem PopupsItem { get; }
+    public NavItem ContextMenuItem { get; }
     public NavItem HistoryItem { get; }
     public NavItem SettingsItem { get; }
     public IReadOnlyList<NavItem> Modules { get; }
@@ -443,7 +464,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.Cleanup or Page.Space or Page.Plans
+        CurrentPage is Page.Security or Page.Popups or Page.Cleanup or Page.Space or Page.Plans or Page.ContextMenu
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -457,6 +478,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
     public bool IsPopups => CurrentPage == Page.Popups;
+    public bool IsContextMenu => CurrentPage == Page.ContextMenu;
     public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
@@ -473,7 +495,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHistory => CurrentPage == Page.History;
     public bool IsScrolling => !IsWorkbench && !IsReport && !IsHome && !IsWizard;
 
-    private IEnumerable<NavItem> AllItems => [Home, Security, PopupsItem, .. Modules, HistoryItem, SettingsItem];
+    private IEnumerable<NavItem> AllItems => [Home, Security, PopupsItem, .. Modules, ContextMenuItem, HistoryItem, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
     [
         new(ShellMode.Simple, Loc.Get("Shell_Simple")),
@@ -542,6 +564,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Page.Plans => Page.Cleanup,
             Page.Popups when IsClassic => Page.Security,
+            Page.ContextMenu when IsClassic => Page.Leftovers,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };

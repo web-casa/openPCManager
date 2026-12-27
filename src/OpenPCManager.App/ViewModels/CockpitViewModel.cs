@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using Wpf.Ui.Controls;
 
@@ -59,6 +60,18 @@ public sealed class ThreatRow(string time, string name)
     public override string ToString() => $"{Time} {Name}";
 }
 
+public sealed record HardeningRow(
+    HardeningItem Item,
+    string Title,
+    string Note,
+    string StateLabel,
+    Tone StateTone,
+    string ScopeLabel,
+    string ActionLabel,
+    bool CanAct,
+    bool IsRestoreAction,
+    string HintText);
+
 /// <summary>This PC's protection status and resource use. It reads, and can open Windows settings.</summary>
 public sealed partial class CockpitViewModel : ObservableObject
 {
@@ -84,6 +97,14 @@ public sealed partial class CockpitViewModel : ObservableObject
     private readonly Func<DefenderPuaBackupRecord?>? _readPuaBackup;
     private readonly Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? _executePua;
     private readonly bool _isInstalledBuild;
+    private readonly IDefenderScanner? _defenderScanner;
+    private readonly Func<string?>? _pickScanFolder;
+    private readonly IHardeningReader? _hardeningReader;
+    private readonly Func<ApprovedHardeningChange, HardeningChangeResult>? _executeUserHardening;
+    private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineHardening;
+    private readonly Func<string, bool>? _hasUserHardeningBackup;
+    private readonly Func<string, bool>? _hasMachineHardeningBackup;
+    private CancellationTokenSource? _defenderScanCts;
     private SecurityFacts? _lastFacts;
     private bool _loaded;
 
@@ -93,7 +114,14 @@ public sealed partial class CockpitViewModel : ObservableObject
         OverlayViewModel? overlay = null,
         Func<DefenderPuaBackupRecord?>? readPuaBackup = null,
         Func<ApprovedHelperAction, ProtectionMode, CancellationToken, HelperResponse>? executePua = null,
-        bool isInstalledBuild = false)
+        bool isInstalledBuild = false,
+        IDefenderScanner? defenderScanner = null,
+        Func<string?>? pickScanFolder = null,
+        IHardeningReader? hardeningReader = null,
+        Func<ApprovedHardeningChange, HardeningChangeResult>? executeUserHardening = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineHardening = null,
+        Func<string, bool>? hasUserHardeningBackup = null,
+        Func<string, bool>? hasMachineHardeningBackup = null)
     {
         _reader = reader;
         _meter = meter;
@@ -101,6 +129,13 @@ public sealed partial class CockpitViewModel : ObservableObject
         _readPuaBackup = readPuaBackup;
         _executePua = executePua;
         _isInstalledBuild = isInstalledBuild;
+        _defenderScanner = defenderScanner;
+        _pickScanFolder = pickScanFolder;
+        _hardeningReader = hardeningReader;
+        _executeUserHardening = executeUserHardening;
+        _executeMachineHardening = executeMachineHardening;
+        _hasUserHardeningBackup = hasUserHardeningBackup;
+        _hasMachineHardeningBackup = hasMachineHardeningBackup;
     }
 
     [ObservableProperty]
@@ -133,6 +168,44 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string ThreatNote { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRunDefenderScan))]
+    [NotifyCanExecuteChangedFor(nameof(QuickScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FullScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CustomScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelDefenderScanCommand))]
+    public partial bool IsDefenderScanning { get; private set; }
+
+    [ObservableProperty]
+    public partial string DefenderScanStatusText { get; private set; } = Loc.Get("DefenderScan_Ready");
+
+    [ObservableProperty]
+    public partial IReadOnlyList<HardeningRow> HardeningItems { get; private set; } = [];
+
+    public bool HasHardeningItems => HardeningItems.Count > 0;
+    public bool ShowDefenderScanCard => _defenderScanner is not null;
+    public bool CanPickScanFolder => _pickScanFolder is not null;
+    public bool CanRunDefenderScan
+    {
+        get
+        {
+            if (IsDefenderScanning || _defenderScanner is not { IsAvailable: true })
+            {
+                return false;
+            }
+
+            if (_lastFacts is null)
+            {
+                return true;
+            }
+
+            var thirdParty = _lastFacts.Antivirus?.Any(p => !p.IsDefender && p.State == AntivirusState.On) == true;
+            return !thirdParty && _lastFacts.Defender?.Active == true;
+        }
+    }
+
+    public bool CanCancelDefenderScan => IsDefenderScanning;
 
     /// <summary>Reads once, the first time the page is shown.</summary>
     public Task LoadAsync() => _loaded ? Task.CompletedTask : RefreshAsync();
@@ -186,6 +259,169 @@ public sealed partial class CockpitViewModel : ObservableObject
         ThreatNote = facts.Threats is null ? Loc.Get("Cockpit_ThreatsUnknown")
             : Threats.Count == 0 ? Loc.Get("Cockpit_NoThreats")
             : "";
+
+        OnPropertyChanged(nameof(CanRunDefenderScan));
+        QuickScanCommand.NotifyCanExecuteChanged();
+        FullScanCommand.NotifyCanExecuteChanged();
+        CustomScanCommand.NotifyCanExecuteChanged();
+        RefreshHardening();
+    }
+
+    private void RefreshHardening()
+    {
+        if (_hardeningReader is null)
+        {
+            HardeningItems = [];
+            OnPropertyChanged(nameof(HasHardeningItems));
+            return;
+        }
+
+        IReadOnlyList<HardeningItem> raw;
+        try
+        {
+            raw = _hardeningReader.ReadAll(
+                _isInstalledBuild,
+                _hasMachineHardeningBackup ?? (_ => false),
+                () => _readPuaBackup?.Invoke() is not null);
+        }
+        catch (Exception)
+        {
+            raw = [];
+        }
+
+        HardeningItems = raw.Select(ToHardeningRow).ToList();
+        OnPropertyChanged(nameof(HasHardeningItems));
+    }
+
+    private HardeningRow ToHardeningRow(HardeningItem item)
+    {
+        var idKey = item.Id.Replace('.', '_');
+        var title = Loc.Get("Hardening_Title_" + idKey);
+        var note = Loc.Get("Hardening_Note_" + idKey);
+        var scopeLabel = item.Scope == HardeningScope.CurrentUser
+            ? Loc.Get("Hardening_ScopeUser")
+            : Loc.Get("Hardening_ScopeMachine");
+        var stateLabel = Loc.Get("Hardening_State_" + item.State);
+        var stateTone = item.State switch
+        {
+            HardeningState.Hardened => Tone.Good,
+            HardeningState.Weak => Tone.Warn,
+            _ => Tone.Neutral,
+        };
+
+        var hasBackup = item.Scope == HardeningScope.CurrentUser
+            ? _hasUserHardeningBackup?.Invoke(item.Id) == true
+            : item.HasBackup;
+        var canApply = item.Scope == HardeningScope.CurrentUser
+            ? item.State == HardeningState.Weak && _executeUserHardening is not null && _overlay is not null
+            : item.Id == HardeningCatalog.DefenderPua
+                ? item.CanApply && _isInstalledBuild && _executePua is not null && _overlay is not null
+                : item.CanApply && _isInstalledBuild && _executeMachineHardening is not null && _overlay is not null;
+        var canRestore = item.Scope == HardeningScope.CurrentUser
+            ? hasBackup && _executeUserHardening is not null && _overlay is not null
+            : item.Id == HardeningCatalog.DefenderPua
+                ? item.CanRestore && _isInstalledBuild && _executePua is not null && _overlay is not null
+                : item.CanRestore && _isInstalledBuild && _executeMachineHardening is not null && _overlay is not null;
+
+        var isRestore = !canApply && canRestore;
+        var canAct = canApply || canRestore;
+        var actionLabel = isRestore ? Loc.Get("History_Restore") : Loc.Get("Hardening_Apply");
+        var hint = item.Scope == HardeningScope.Machine && item.RequiresInstalledBuild
+            ? Loc.Get("Hardening_InstalledOnly")
+            : "";
+
+        return new HardeningRow(item, title, note, stateLabel, stateTone, scopeLabel, actionLabel, canAct, isRestore, hint);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunDefenderScan))]
+    private Task QuickScanAsync() => RunDefenderScanAsync(DefenderScanType.Quick, null);
+
+    [RelayCommand(CanExecute = nameof(CanRunDefenderScan))]
+    private Task FullScanAsync() => RunDefenderScanAsync(DefenderScanType.Full, null);
+
+    [RelayCommand(CanExecute = nameof(CanRunDefenderScan))]
+    private Task CustomScanAsync()
+    {
+        var path = _pickScanFolder?.Invoke();
+        return string.IsNullOrWhiteSpace(path)
+            ? Task.CompletedTask
+            : RunDefenderScanAsync(DefenderScanType.CustomPath, path);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelDefenderScan))]
+    private void CancelDefenderScan() => _defenderScanCts?.Cancel();
+
+    private async Task RunDefenderScanAsync(DefenderScanType scanType, string? targetPath)
+    {
+        if (IsDefenderScanning || _defenderScanner is null)
+        {
+            return;
+        }
+
+        using var cts = new CancellationTokenSource();
+        _defenderScanCts = cts;
+        IsDefenderScanning = true;
+        DefenderScanStatusText = Loc.Get("DefenderScan_Running");
+        try
+        {
+            var result = await _defenderScanner.RunAsync(scanType, targetPath, cts.Token);
+            DefenderScanStatusText = Loc.Get("DefenderScan_Status_" + result.Status);
+            _ = RefreshAsync();
+        }
+        catch (Exception)
+        {
+            DefenderScanStatusText = Loc.Get("DefenderScan_Status_Failed");
+        }
+        finally
+        {
+            _defenderScanCts = null;
+            IsDefenderScanning = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ApplyOrRestoreHardening(HardeningRow? row)
+    {
+        if (row is null || !row.CanAct || _overlay is null)
+        {
+            return;
+        }
+
+        if (row.Item.Id == HardeningCatalog.DefenderPua)
+        {
+            TogglePua();
+            return;
+        }
+
+        if (row.Item.Scope == HardeningScope.CurrentUser)
+        {
+            if (_executeUserHardening is null)
+            {
+                return;
+            }
+
+            var req = new HardeningChangeRequest(row.Item.Id, row.IsRestoreAction);
+            _overlay.RequestHardeningChange(req, row.Title, _executeUserHardening, () => _ = RefreshAsync());
+        }
+        else
+        {
+            if (!_isInstalledBuild || _executeMachineHardening is null)
+            {
+                return;
+            }
+
+            var req = row.IsRestoreAction
+                ? HelperRequest.RestoreHardening(row.Item.Id)
+                : HelperRequest.ApplyHardening(row.Item.Id);
+            _overlay.RequestHelperAction(
+                req,
+                row.IsRestoreAction ? "hardening-restore" : "hardening-apply",
+                Loc.Format(row.IsRestoreAction ? "Hardening_ConfirmRestoreSummary" : "Hardening_ConfirmApplySummary", row.Title),
+                [new ResultLine(row.Title, row.ScopeLabel)],
+                row.IsRestoreAction ? "Hardening_ConfirmRestoreNote" : "Hardening_ConfirmApplyNote",
+                _executeMachineHardening,
+                () => _ = RefreshAsync());
+        }
     }
 
     private CheckCard ToCard(SecurityCheck check, SecurityFacts facts)

@@ -12,6 +12,8 @@ using OpenPCManager.App.Views;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
@@ -67,6 +69,17 @@ public partial class App : Application
     private Func<IReadOnlyList<LeftoverBackupRecord>>? _loadLeftoverBackups;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineLeftover;
     private Func<IReadOnlyList<LeftoverBackupRecord>>? _loadAdminLeftoverBackups;
+    private IDefenderScanner? _defenderScanner;
+    private IHardeningReader? _hardeningReader;
+    private Func<ApprovedHardeningChange, HardeningChangeResult>? _executeUserHardening;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineHardening;
+    private Func<string, bool>? _hasUserHardeningBackup;
+    private Func<string, bool>? _hasMachineHardeningBackup;
+    private IContextMenuReader? _contextMenuReader;
+    private Func<ApprovedContextMenuChange, ContextMenuChangeResult>? _executeUserContextMenu;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineContextMenu;
+    private Func<string, bool>? _hasUserContextMenuBackup;
+    private Func<string, bool>? _hasMachineContextMenuBackup;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -279,12 +292,17 @@ public partial class App : Application
             var quarantineDir = Path.Combine(appData, "quarantine");
             var startupBackupsDir = Path.Combine(appData, "startup-backups");
             var leftoverBackupsDir = Path.Combine(appData, "leftover-backups");
-            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir, startupBackupsDir: startupBackupsDir, leftoverBackupsDir: leftoverBackupsDir);
+            var hardeningBackupsDir = Path.Combine(appData, "hardening-backups");
+            var contextMenuBackupsDir = Path.Combine(appData, "contextmenu-backups");
+            var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir, startupBackupsDir: startupBackupsDir, leftoverBackupsDir: leftoverBackupsDir,
+                hardeningBackupsDir: hardeningBackupsDir, contextMenuBackupsDir: contextMenuBackupsDir);
             var cleaner = new FileCleaner();
             var journal = cleaner.CreateOperationJournal(journalDir, scope);
             var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
             var startupBackups = cleaner.CreateStartupBackupStore(startupBackupsDir, scope);
             var leftoverBackups = cleaner.CreateLeftoverBackupStore(leftoverBackupsDir, TimeProvider.System, scope);
+            var hardeningBackups = cleaner.CreateHardeningBackupStore(hardeningBackupsDir, scope);
+            var contextMenuBackups = cleaner.CreateContextMenuBackupStore(contextMenuBackupsDir, scope);
             try { leftoverBackups.PurgeExpired(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             var processManager = new ProcessManager();
@@ -297,6 +315,10 @@ public partial class App : Application
                 File.Exists, Environment.ExpandEnvironmentVariables, Environment.SystemDirectory, TimeProvider.System);
             var leftoverManager = new LeftoverManager();
             var leftoverEngine = new LeftoverEngine(leftoverManager, leftoverManager, leftoverBackups, TimeProvider.System);
+            var hardeningManager = new HardeningManager();
+            var hardeningEngine = new HardeningEngine(hardeningManager, hardeningBackups, TimeProvider.System);
+            var contextMenuManager = new ContextMenuManager();
+            var contextMenuEngine = new ContextMenuEngine(contextMenuManager, contextMenuBackups, TimeProvider.System);
             _processReader = processManager;
             _executeProcessClose = (approval, groups, cancel, progress) => boostEngine.Execute(approval, groups, cancel, progress);
             _startupReader = startupManager;
@@ -310,6 +332,15 @@ public partial class App : Application
             _executeLeftoverRestore = (approval, cancel) => leftoverEngine.RestoreApproved(approval, cancel);
             _loadLeftoverBackups = () => leftoverBackups.LoadAll(out _);
             _loadAdminLeftoverBackups = WindowsHelperBackend.TryReadTrustedLeftoverBackups;
+            _defenderScanner = new DefenderScanner();
+            _hardeningReader = hardeningManager;
+            _executeUserHardening = hardeningEngine.ExecuteUserChange;
+            _hasUserHardeningBackup = id => hardeningBackups.Load(id) is not null;
+            _hasMachineHardeningBackup = id => WindowsHelperBackend.TryReadTrustedHardeningBackup(id) is not null;
+            _contextMenuReader = contextMenuManager;
+            _executeUserContextMenu = contextMenuEngine.ExecuteUserChange;
+            _hasUserContextMenuBackup = contextMenuBackups.HasBackup;
+            _hasMachineContextMenuBackup = id => WindowsHelperBackend.TryReadTrustedContextMenuBackup(id) is not null;
             if (_runtimeEnv.IsInstalledBuild && _runtimeEnv.HelperPath is { } helperPath)
             {
                 var helperClient = new HelperClient(helperPath);
@@ -322,6 +353,8 @@ public partial class App : Application
                     taskPath => (startupManager.TryReadTaskEnabled(taskPath, out var enabled), enabled),
                     cancel);
                 _executeMachineLeftover = (approval, cancel) => helperEngine.ExecuteLeftoverHelper(approval, cancel);
+                _executeMachineHardening = (approval, cancel) => helperEngine.ExecuteHardeningHelper(approval, cancel);
+                _executeMachineContextMenu = (approval, cancel) => helperEngine.ExecuteContextMenuHelper(approval, cancel);
             }
             try
             {
@@ -356,6 +389,17 @@ public partial class App : Application
             _loadLeftoverBackups = null;
             _executeMachineLeftover = null;
             _loadAdminLeftoverBackups = null;
+            _defenderScanner = null;
+            _hardeningReader = null;
+            _executeUserHardening = null;
+            _executeMachineHardening = null;
+            _hasUserHardeningBackup = null;
+            _hasMachineHardeningBackup = null;
+            _contextMenuReader = null;
+            _executeUserContextMenu = null;
+            _executeMachineContextMenu = null;
+            _hasUserContextMenuBackup = null;
+            _hasMachineContextMenuBackup = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
         }
@@ -558,7 +602,10 @@ public partial class App : Application
             _installedAppReader, _executeUninstall, _leftoverReader, _executeLeftoverRemove, _executeLeftoverRestore, _loadLeftoverBackups,
             _executeMachineLeftover, _loadAdminLeftoverBackups,
             _space, SpaceRoots(), _testSpaceRoot is null ? PickSpaceFolder : null, RevealInExplorer,
-            _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly);
+            _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly,
+            _defenderScanner, _testSpaceRoot is null ? PickSpaceFolder : null,
+            _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
+            _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup);
 
     private void SaveSettingsQuietly()
     {

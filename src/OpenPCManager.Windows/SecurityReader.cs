@@ -145,6 +145,7 @@ public sealed class SecurityReader : ISecurityReader
             Pua = Mode(item, "PUAProtection"),
             NetworkProtection = Mode(item, "EnableNetworkProtection"),
             FolderAccess = Mode(item, "EnableControlledFolderAccess"),
+            MapsReporting = Number(item, "MAPSReporting") is long maps ? (int)maps : (int?)null,
         }).FirstOrDefault());
         return new DefenderFacts
         {
@@ -156,6 +157,7 @@ public sealed class SecurityReader : ISecurityReader
             Pua = preference?.Pua,
             NetworkProtection = preference?.NetworkProtection,
             FolderAccess = preference?.FolderAccess,
+            MapsReporting = preference?.MapsReporting,
         };
     }
 

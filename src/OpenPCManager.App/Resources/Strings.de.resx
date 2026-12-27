@@ -1133,4 +1133,86 @@
   <data name="Popups_Signal_tool_window" xml:space="preserve"><value>Werkzeugfenster</value></data>
   <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>Werbe-/News-Hinweis</value></data>
   <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>Regel-Treffer</value></data>
+  <data name="Nav_ContextMenu" xml:space="preserve"><value>Kontextmenü</value></data>
+  <data name="Title_ContextMenu" xml:space="preserve"><value>Kontextmenü-Manager</value></data>
+  <data name="Sub_ContextMenu" xml:space="preserve"><value>Unerwünschte Kontextmenüeinträge sauber per LegacyDisable deaktivieren. Der Vorzustand wird zuerst gesichert.</value></data>
+  <data name="DefenderScan_Heading" xml:space="preserve"><value>Microsoft Defender-Überprüfung</value></data>
+  <data name="DefenderScan_Quick" xml:space="preserve"><value>Schnellüberprüfung</value></data>
+  <data name="DefenderScan_Full" xml:space="preserve"><value>Vollständige Überprüfung</value></data>
+  <data name="DefenderScan_Custom" xml:space="preserve"><value>Ordner prüfen…</value></data>
+  <data name="DefenderScan_Ready" xml:space="preserve"><value>Bereit für eine Überprüfung mit Microsoft Defender.</value></data>
+  <data name="DefenderScan_Running" xml:space="preserve"><value>Microsoft Defender prüft…</value></data>
+  <data name="DefenderScan_Status_Clean" xml:space="preserve"><value>Überprüfung abgeschlossen: keine Bedrohungen gefunden.</value></data>
+  <data name="DefenderScan_Status_ThreatsFound" xml:space="preserve"><value>Überprüfung abgeschlossen: Bedrohungen erkannt. Bitte Windows-Sicherheit öffnen.</value></data>
+  <data name="DefenderScan_Status_Cancelled" xml:space="preserve"><value>Überprüfung wurde abgebrochen.</value></data>
+  <data name="DefenderScan_Status_Unavailable" xml:space="preserve"><value>Microsoft Defender-Scanner (MpCmdRun.exe) ist nicht verfügbar.</value></data>
+  <data name="DefenderScan_Status_InvalidPath" xml:space="preserve"><value>Der ausgewählte Pfad ist ungültig oder wird nicht unterstützt.</value></data>
+  <data name="DefenderScan_Status_Failed" xml:space="preserve"><value>Die Microsoft Defender-Überprüfung ist fehlgeschlagen.</value></data>
+  <data name="Hardening_Heading" xml:space="preserve"><value>Systemhärtung für Heim-PCs</value></data>
+  <data name="Hardening_Apply" xml:space="preserve"><value>Aktivieren</value></data>
+  <data name="Hardening_ScopeUser" xml:space="preserve"><value>Aktueller Benutzer</value></data>
+  <data name="Hardening_ScopeMachine" xml:space="preserve"><value>System (Helper)</value></data>
+  <data name="Hardening_InstalledOnly" xml:space="preserve"><value>In der portablen Version schreibgeschützt. Installierte Version für Helper nutzen.</value></data>
+  <data name="Hardening_Applying" xml:space="preserve"><value>Härtungseinstellung wird angewendet…</value></data>
+  <data name="Hardening_ConfirmApplySummary" xml:space="preserve"><value>Härtung aktivieren: {0}</value></data>
+  <data name="Hardening_ConfirmRestoreSummary" xml:space="preserve"><value>Ursprünglichen Wert wiederherstellen: {0}</value></data>
+  <data name="Hardening_ConfirmApplyNote" xml:space="preserve"><value>Der exakte Originalwert wird vorab gesichert und kann jederzeit rückgängig gemacht werden.</value></data>
+  <data name="Hardening_ConfirmRestoreNote" xml:space="preserve"><value>Stellt den zuvor gesicherten Originalwert exakt wieder her.</value></data>
+  <data name="Hardening_State_Hardened" xml:space="preserve"><value>Gehärtet</value></data>
+  <data name="Hardening_State_Weak" xml:space="preserve"><value>Empfohlen</value></data>
+  <data name="Hardening_State_NotApplicable" xml:space="preserve"><value>Nicht zutreffend</value></data>
+  <data name="Hardening_State_Unknown" xml:space="preserve"><value>Unbekannt</value></data>
+  <data name="HardeningStatus_Applied" xml:space="preserve"><value>Einstellung angewendet und überprüft.</value></data>
+  <data name="HardeningStatus_Restored" xml:space="preserve"><value>Originalwert wiederhergestellt und überprüft.</value></data>
+  <data name="HardeningStatus_AlreadyInState" xml:space="preserve"><value>Bereits im gewünschten Zustand.</value></data>
+  <data name="HardeningStatus_NotApplicable" xml:space="preserve"><value>Auf diesem PC nicht zutreffend.</value></data>
+  <data name="HardeningStatus_TamperProtected" xml:space="preserve"><value>Durch Manipulationsschutz blockiert.</value></data>
+  <data name="HardeningStatus_RequiresInstalledBuild" xml:space="preserve"><value>Erfordert die installierte Version mit Helper.</value></data>
+  <data name="HardeningStatus_BackupFailed" xml:space="preserve"><value>Sicherung fehlgeschlagen; nichts geändert.</value></data>
+  <data name="HardeningStatus_VerifyFailed" xml:space="preserve"><value>Gegenprüfung fehlgeschlagen.</value></data>
+  <data name="HardeningStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert.</value></data>
+  <data name="HardeningStatus_Failed" xml:space="preserve"><value>Einstellung konnte nicht aktualisiert werden.</value></data>
+  <data name="Hardening_Title_explorer_extensions" xml:space="preserve"><value>Dateinamenerweiterungen anzeigen</value></data>
+  <data name="Hardening_Note_explorer_extensions" xml:space="preserve"><value>Hilft getarnte ausführbare Dateien wie rechnung.pdf.exe zu erkennen.</value></data>
+  <data name="Hardening_Title_explorer_autorun" xml:space="preserve"><value>AutoRun für alle Laufwerke deaktivieren</value></data>
+  <data name="Hardening_Note_explorer_autorun" xml:space="preserve"><value>Verhindert automatisches Starten von Programmen auf USB-Laufwerken.</value></data>
+  <data name="Hardening_Title_defender_pua" xml:space="preserve"><value>Unerwünschte Apps blockieren (PUA)</value></data>
+  <data name="Hardening_Note_defender_pua" xml:space="preserve"><value>Blockiert gebündelte Adware und unerwünschte Installer.</value></data>
+  <data name="Hardening_Title_defender_maps" xml:space="preserve"><value>Cloudbasierter Schutz</value></data>
+  <data name="Hardening_Note_defender_maps" xml:space="preserve"><value>Aktiviert Defender-Cloud-Prüfungen gegen neue Bedrohungen.</value></data>
+  <data name="Hardening_Title_defender_network" xml:space="preserve"><value>Netzwerkschutz</value></data>
+  <data name="Hardening_Note_defender_network" xml:space="preserve"><value>Blockiert Verbindungen zu bekannten Phishing- und Schadseiten.</value></data>
+  <data name="Hardening_Title_rdp_disable" xml:space="preserve"><value>Remotedesktop deaktivieren</value></data>
+  <data name="Hardening_Note_rdp_disable" xml:space="preserve"><value>Verringert die Angriffsfläche, wenn kein Fernzugriff benötigt wird.</value></data>
+  <data name="ContextMenu_Search" xml:space="preserve"><value>Einträge filtern</value></data>
+  <data name="ContextMenu_Empty" xml:space="preserve"><value>Keine passenden Kontextmenüeinträge.</value></data>
+  <data name="ContextMenu_Count" xml:space="preserve"><value>{0} von {1} Einträgen angezeigt</value></data>
+  <data name="ContextMenu_LocAll" xml:space="preserve"><value>Alle Orte</value></data>
+  <data name="ContextMenu_LocFile" xml:space="preserve"><value>Dateien</value></data>
+  <data name="ContextMenu_LocFolder" xml:space="preserve"><value>Ordner</value></data>
+  <data name="ContextMenu_LocFolderBg" xml:space="preserve"><value>Ordnerhintergrund</value></data>
+  <data name="ContextMenu_LocDesktopBg" xml:space="preserve"><value>Desktop</value></data>
+  <data name="ContextMenu_LocDrive" xml:space="preserve"><value>Laufwerke</value></data>
+  <data name="ContextMenu_ScopeUser" xml:space="preserve"><value>Aktueller Benutzer</value></data>
+  <data name="ContextMenu_ScopeMachine" xml:space="preserve"><value>System</value></data>
+  <data name="ContextMenu_StateEnabled" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="ContextMenu_StateDisabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="ContextMenu_Enable" xml:space="preserve"><value>Aktivieren</value></data>
+  <data name="ContextMenu_Disable" xml:space="preserve"><value>Deaktivieren</value></data>
+  <data name="ContextMenu_MachineInstalledOnly" xml:space="preserve"><value>Systemweiter Eintrag. Installierte Version für Helper nutzen.</value></data>
+  <data name="ContextMenu_Applying" xml:space="preserve"><value>Kontextmenüeintrag wird aktualisiert…</value></data>
+  <data name="ContextMenu_ConfirmDisableSummary" xml:space="preserve"><value>Kontextmenüeintrag deaktivieren: {0}</value></data>
+  <data name="ContextMenu_ConfirmEnableSummary" xml:space="preserve"><value>Kontextmenüeintrag aktivieren: {0}</value></data>
+  <data name="ContextMenu_ConfirmDisableNote" xml:space="preserve"><value>Setzt LegacyDisable ohne Löschen des Schlüssels. Jederzeit wiederherstellbar.</value></data>
+  <data name="ContextMenu_ConfirmEnableNote" xml:space="preserve"><value>Stellt den vorherigen LegacyDisable-Zustand wieder her.</value></data>
+  <data name="ContextMenuStatus_Disabled" xml:space="preserve"><value>Kontextmenüeintrag deaktiviert.</value></data>
+  <data name="ContextMenuStatus_Enabled" xml:space="preserve"><value>Kontextmenüeintrag aktiviert.</value></data>
+  <data name="ContextMenuStatus_AlreadyInState" xml:space="preserve"><value>Bereits im gewünschten Zustand.</value></data>
+  <data name="ContextMenuStatus_Protected" xml:space="preserve"><value>Geschützter Eintrag kann nicht geändert werden.</value></data>
+  <data name="ContextMenuStatus_NotFound" xml:space="preserve"><value>Eintrag nicht gefunden.</value></data>
+  <data name="ContextMenuStatus_RequiresInstalledBuild" xml:space="preserve"><value>Erfordert die installierte Version mit Helper.</value></data>
+  <data name="ContextMenuStatus_BackupFailed" xml:space="preserve"><value>Sicherung fehlgeschlagen; nichts geändert.</value></data>
+  <data name="ContextMenuStatus_VerifyFailed" xml:space="preserve"><value>Gegenprüfung fehlgeschlagen.</value></data>
+  <data name="ContextMenuStatus_AccessDenied" xml:space="preserve"><value>Zugriff verweigert.</value></data>
+  <data name="ContextMenuStatus_Failed" xml:space="preserve"><value>Eintrag konnte nicht aktualisiert werden.</value></data>
 </root>

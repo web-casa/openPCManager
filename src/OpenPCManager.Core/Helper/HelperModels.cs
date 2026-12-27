@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
 
@@ -17,6 +19,10 @@ public enum HelperOperation
     RestoreMachineLeftover = 6,
     DisableBrokenService = 7,
     RestoreServiceStart = 8,
+    ApplyHardening = 9,
+    RestoreHardening = 10,
+    DisableMachineContextMenu = 11,
+    EnableMachineContextMenu = 12,
 }
 
 public enum HelperStatus
@@ -48,7 +54,9 @@ public sealed record HelperRequest(
     LeftoverKind? LeftoverKind = null,
     string? LeftoverId = null,
     string? RegistrySubKey = null,
-    string? ServiceName = null)
+    string? ServiceName = null,
+    string? HardeningId = null,
+    string? ContextMenuId = null)
 {
     public static HelperRequest DisableMachineStartup(StartupEntry entry)
     {
@@ -116,11 +124,79 @@ public sealed record HelperRequest(
     public static HelperRequest RestoreServiceStart(string leftoverId) =>
         new(HelperOperation.RestoreServiceStart, LeftoverId: leftoverId);
 
+    public static HelperRequest ApplyHardening(string hardeningId) =>
+        new(HelperOperation.ApplyHardening, HardeningId: hardeningId);
+
+    public static HelperRequest RestoreHardening(string hardeningId) =>
+        new(HelperOperation.RestoreHardening, HardeningId: hardeningId);
+
+    public static HelperRequest DisableMachineContextMenu(ContextMenuEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return new(HelperOperation.DisableMachineContextMenu, RegistrySubKey: entry.RegistrySubKey, ContextMenuId: entry.Id);
+    }
+
+    public static HelperRequest EnableMachineContextMenu(ContextMenuEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return new(HelperOperation.EnableMachineContextMenu, RegistrySubKey: entry.RegistrySubKey, ContextMenuId: entry.Id);
+    }
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
+            return false;
+        }
+
+        if (Operation is HelperOperation.ApplyHardening or HelperOperation.RestoreHardening)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || ServiceName is not null || ContextMenuId is not null)
+            {
+                reason = "Hardening operations accept only HardeningId.";
+                return false;
+            }
+
+            if (!HardeningCatalog.IsMachineHelperItem(HardeningId))
+            {
+                reason = "Invalid machine hardening item ID.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (Operation is HelperOperation.DisableMachineContextMenu or HelperOperation.EnableMachineContextMenu)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || ServiceName is not null || HardeningId is not null)
+            {
+                reason = "Context-menu operations accept only ContextMenuId and RegistrySubKey.";
+                return false;
+            }
+
+            if (!ContextMenuPolicy.IsSafeSubKey(RegistrySubKey)
+                || !ContextMenuPolicy.IsValidId(ContextMenuId)
+                || ContextMenuId != ContextMenuPolicy.MakeId(ContextMenuScope.Machine, RegistrySubKey!))
+            {
+                reason = "Invalid machine context-menu target.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (HardeningId is not null || ContextMenuId is not null)
+        {
+            reason = "Unexpected hardening or context-menu parameters.";
             return false;
         }
 
@@ -349,6 +425,46 @@ public interface IHelperBackend
     bool SaveTrustedLeftoverBackupIfAbsent(LeftoverBackupRecord record);
     LeftoverBackupRecord? LoadTrustedLeftoverBackup(string leftoverId);
     void DeleteTrustedLeftoverBackup(string leftoverId);
+
+    // M4 machine hardening (default implementations preserve existing Stage 4/5 test stubs).
+    bool TryReadMachineHardeningState(string id, out bool hadValue, out int? value, out bool defenderActive, out bool thirdPartyAv, out bool? tamperProtected)
+    {
+        hadValue = false;
+        value = null;
+        defenderActive = false;
+        thirdPartyAv = false;
+        tamperProtected = null;
+        return false;
+    }
+
+    bool TryWriteMachineHardening(string id, int? value, out int errorCode)
+    {
+        errorCode = -1;
+        return false;
+    }
+
+    bool SaveTrustedHardeningBackupIfAbsent(HardeningBackupRecord record) => false;
+    HardeningBackupRecord? LoadTrustedHardeningBackup(string id) => null;
+    void DeleteTrustedHardeningBackup(string id) { }
+
+    // M4 machine context menu.
+    bool TryReadMachineContextMenu(string subKey, out string verbName, out string displayName, out string command, out bool hasLegacyDisable, out string? kind, out string? base64)
+    {
+        verbName = "";
+        displayName = "";
+        command = "";
+        hasLegacyDisable = false;
+        kind = null;
+        base64 = null;
+        return false;
+    }
+
+    void WriteMachineContextMenuLegacyDisable(string subKey, bool setEmpty, string? restoreKind = null, string? restoreBase64 = null) =>
+        throw new NotSupportedException("Machine context-menu writer not implemented.");
+
+    bool SaveTrustedContextMenuBackupIfAbsent(ContextMenuBackupRecord record) => false;
+    ContextMenuBackupRecord? LoadTrustedContextMenuBackup(string id) => null;
+    void DeleteTrustedContextMenuBackup(string id) { }
 }
 
 public interface IHelperTransport
@@ -405,6 +521,10 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.RestoreMachineLeftover => HandleRestoreMachineLeftover(request.LeftoverId!),
                 HelperOperation.DisableBrokenService => HandleDisableBrokenService(request),
                 HelperOperation.RestoreServiceStart => HandleRestoreServiceStart(request.LeftoverId!),
+                HelperOperation.ApplyHardening => HandleApplyHardening(request.HardeningId!),
+                HelperOperation.RestoreHardening => HandleRestoreHardening(request.HardeningId!),
+                HelperOperation.DisableMachineContextMenu => HandleMachineContextMenu(request, disable: true),
+                HelperOperation.EnableMachineContextMenu => HandleMachineContextMenu(request, disable: false),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1101,6 +1221,206 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         {
             return new(HelperStatus.Failed, e.Message);
         }
+    }
+
+    private HelperResponse HandleApplyHardening(string id)
+    {
+        var def = HardeningCatalog.Find(id);
+        if (def is null || !HardeningCatalog.IsMachineHelperItem(id))
+        {
+            return new(HelperStatus.Rejected, "Invalid machine hardening item.");
+        }
+
+        if (!backend.TryReadMachineHardeningState(id, out var hadPrior, out var priorValue, out var defenderActive, out var thirdPartyAv, out var tamper))
+        {
+            return new(HelperStatus.Failed, "Could not read current hardening state.");
+        }
+
+        if (def.UsesDefender)
+        {
+            if (thirdPartyAv) return new(HelperStatus.ThirdPartyAntivirusActive, TamperProtected: tamper);
+            if (!defenderActive) return new(HelperStatus.DefenderInactive, TamperProtected: tamper);
+        }
+
+        if (HardeningCatalog.IsHardenedRawValue(id, hadPrior, priorValue))
+        {
+            return new(HelperStatus.AlreadyInState, TamperProtected: tamper);
+        }
+
+        bool createdBackup;
+        try
+        {
+            createdBackup = backend.SaveTrustedHardeningBackupIfAbsent(
+                new HardeningBackupRecord(id, HardeningScope.Machine, hadPrior, priorValue, clock.GetUtcNow()));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return new(HelperStatus.Failed, "Could not save admin-trusted hardening backup.");
+        }
+
+        var target = HardeningCatalog.TargetDwordFor(id);
+        var ok = backend.TryWriteMachineHardening(id, target, out var errorCode);
+        var readOk = backend.TryReadMachineHardeningState(id, out var afterHad, out var afterValue, out _, out _, out var afterTamper);
+        if (readOk && afterHad && afterValue == target)
+        {
+            return new(HelperStatus.Succeeded, TamperProtected: afterTamper);
+        }
+
+        if (createdBackup)
+        {
+            TryDeleteTrustedHardeningBackup(id);
+        }
+
+        if (def.UsesDefender && (tamper == true || afterTamper == true))
+        {
+            return new(HelperStatus.TamperProtected, ok ? "Read-back unchanged under Tamper Protection." : $"Error {errorCode}", TamperProtected: true);
+        }
+
+        return new(HelperStatus.VerifyFailed, ok ? "Hardening read-back mismatch." : $"Error {errorCode}", TamperProtected: afterTamper);
+    }
+
+    private HelperResponse HandleRestoreHardening(string id)
+    {
+        var def = HardeningCatalog.Find(id);
+        if (def is null || !HardeningCatalog.IsMachineHelperItem(id))
+        {
+            return new(HelperStatus.Rejected, "Invalid machine hardening item.");
+        }
+
+        var backup = backend.LoadTrustedHardeningBackup(id);
+        if (backup is null || backup.Scope != HardeningScope.Machine || !string.Equals(backup.Id, id, StringComparison.Ordinal))
+        {
+            return new(HelperStatus.Rejected, "No admin-trusted hardening backup exists.");
+        }
+
+        if (!backend.TryReadMachineHardeningState(id, out var currentHad, out var currentValue, out var defenderActive, out var thirdPartyAv, out var tamper))
+        {
+            return new(HelperStatus.Failed, "Could not read current hardening state.");
+        }
+
+        if (def.UsesDefender)
+        {
+            if (thirdPartyAv) return new(HelperStatus.ThirdPartyAntivirusActive, TamperProtected: tamper);
+            if (!defenderActive) return new(HelperStatus.DefenderInactive, TamperProtected: tamper);
+        }
+
+        if (currentHad == backup.HadPriorValue && (!backup.HadPriorValue || currentValue == backup.PriorDwordValue))
+        {
+            TryDeleteTrustedHardeningBackup(id);
+            return new(HelperStatus.AlreadyInState, TamperProtected: tamper);
+        }
+
+        int? restoreVal = backup.HadPriorValue ? backup.PriorDwordValue : null;
+        var ok = backend.TryWriteMachineHardening(id, restoreVal, out var errorCode);
+        var readOk = backend.TryReadMachineHardeningState(id, out var afterHad, out var afterValue, out _, out _, out var afterTamper);
+        if (readOk && afterHad == backup.HadPriorValue && (!backup.HadPriorValue || afterValue == backup.PriorDwordValue))
+        {
+            TryDeleteTrustedHardeningBackup(id);
+            return new(HelperStatus.Succeeded, TamperProtected: afterTamper);
+        }
+
+        if (def.UsesDefender && (tamper == true || afterTamper == true))
+        {
+            return new(HelperStatus.TamperProtected, ok ? "Read-back unchanged under Tamper Protection." : $"Error {errorCode}", TamperProtected: true);
+        }
+
+        return new(HelperStatus.VerifyFailed, ok ? "Hardening restore read-back mismatch." : $"Error {errorCode}", TamperProtected: afterTamper);
+    }
+
+    private HelperResponse HandleMachineContextMenu(HelperRequest request, bool disable)
+    {
+        var subKey = request.RegistrySubKey!;
+        var id = request.ContextMenuId!;
+        if (!backend.TryReadMachineContextMenu(subKey, out var verb, out var display, out var command, out var hadLegacy, out var kind, out var base64))
+        {
+            return new(HelperStatus.NotFound, "Context-menu entry was not found.");
+        }
+
+        if (ContextMenuPolicy.IsProtected(verb, display, command))
+        {
+            return new(HelperStatus.Protected, "Protected context-menu entry cannot be modified.");
+        }
+
+        if (disable)
+        {
+            if (hadLegacy)
+            {
+                return new(HelperStatus.AlreadyInState);
+            }
+
+            bool createdBackup;
+            try
+            {
+                createdBackup = backend.SaveTrustedContextMenuBackupIfAbsent(new ContextMenuBackupRecord(
+                    id, display, ContextMenuScope.Machine, subKey, hadLegacy, kind, base64, clock.GetUtcNow()));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return new(HelperStatus.Failed, "Could not save admin-trusted context-menu backup.");
+            }
+
+            try
+            {
+                backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: true);
+                if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var afterHad, out _, out _) || !afterHad)
+                {
+                    if (createdBackup)
+                    {
+                        TryDeleteTrustedContextMenuBackup(id);
+                    }
+
+                    return new(HelperStatus.VerifyFailed, "Context-menu disable read-back mismatch.");
+                }
+
+                return new(HelperStatus.Succeeded);
+            }
+            catch
+            {
+                if (createdBackup)
+                {
+                    TryDeleteTrustedContextMenuBackup(id);
+                }
+
+                throw;
+            }
+        }
+
+        var backup = backend.LoadTrustedContextMenuBackup(id);
+        var expectPresent = backup?.PriorHadLegacyDisable ?? false;
+        if (hadLegacy == expectPresent)
+        {
+            TryDeleteTrustedContextMenuBackup(id);
+            return new(HelperStatus.AlreadyInState);
+        }
+
+        if (backup is { PriorHadLegacyDisable: true })
+        {
+            backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: false, backup.PriorValueKind, backup.PriorValueBase64);
+        }
+        else
+        {
+            backend.WriteMachineContextMenuLegacyDisable(subKey, setEmpty: false);
+        }
+
+        if (!backend.TryReadMachineContextMenu(subKey, out _, out _, out _, out var restoredHad, out _, out _) || restoredHad != expectPresent)
+        {
+            return new(HelperStatus.VerifyFailed, "Context-menu enable read-back mismatch.");
+        }
+
+        TryDeleteTrustedContextMenuBackup(id);
+        return new(HelperStatus.Succeeded);
+    }
+
+    private void TryDeleteTrustedHardeningBackup(string id)
+    {
+        try { backend.DeleteTrustedHardeningBackup(id); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void TryDeleteTrustedContextMenuBackup(string id)
+    {
+        try { backend.DeleteTrustedContextMenuBackup(id); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private void TryDeleteTrustedPuaBackup()

@@ -37,6 +37,7 @@
     <StackPanel MaxWidth="1040" Margin="36,18,36,36">
         <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
         <v:PopupsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsPopups, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:ContextMenuView l:Motion.Enter="True" Visibility="{Binding DataContext.IsContextMenu, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:SpaceView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSpace, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
         <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
@@ -244,6 +245,11 @@
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsLeftovers, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Leftovers}">
             <c:PageHeader Title="{l:T Title_Leftovers}" Subtitle="{l:T Sub_Leftovers}">
                 <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            AutomationProperties.AutomationId="Leftovers_ContextMenu"
+                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                            CommandParameter="{x:Static l:Pages.ContextMenu}"
+                            Content="{l:T Nav_ContextMenu}" />
                     <Button Style="{StaticResource Outline}" Margin="0,0,10,0"
                             Visibility="{Binding IsReal, Converter={StaticResource Visible}}"
                             AutomationProperties.AutomationId="Leftovers_Refresh"

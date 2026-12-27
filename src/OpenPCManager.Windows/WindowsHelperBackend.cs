@@ -2,6 +2,8 @@ using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using OpenPCManager.Core;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
@@ -26,6 +28,68 @@ public sealed class WindowsHelperBackend : IHelperBackend
 
     public static string TrustedStartupBackupDir =>
         Path.Combine(TrustedPuaRootDir, "startup-backups");
+
+    public static string TrustedHardeningBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "hardening-backups");
+
+    public static string TrustedContextMenuBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "contextmenu-backups");
+
+    public static HardeningBackupRecord? TryReadTrustedHardeningBackup(string id)
+    {
+        if (!HardeningCatalog.IsMachineHelperItem(id))
+        {
+            return null;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedHardeningBackupDir;
+        var file = Path.Combine(dir, id + ".json");
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir)
+            || !FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new HardeningBackupStore(dir, new FileCleaner()).Load(id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    public static ContextMenuBackupRecord? TryReadTrustedContextMenuBackup(string id)
+    {
+        if (!ContextMenuPolicy.IsValidId(id))
+        {
+            return null;
+        }
+
+        var root = TrustedPuaRootDir;
+        var dir = TrustedContextMenuBackupDir;
+        var file = Path.Combine(dir, id + ".json");
+        if (FileCleaner.HasReparsePointOnPath(dir)
+            || !FileCleaner.IsPathAdminProtected(root)
+            || !FileCleaner.IsPathAdminProtected(dir)
+            || !FileCleaner.IsPathAdminProtected(file, requireProtectedDacl: false))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new ContextMenuBackupStore(dir, new FileCleaner()).Load(id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     private const string PuaBackupFileName = "pua-original.json";
 
@@ -913,6 +977,205 @@ public sealed class WindowsHelperBackend : IHelperBackend
             errorCode = ex.HResult;
             return false;
         }
+    }
+
+    public bool TryReadMachineHardeningState(
+        string id, out bool hadValue, out int? value, out bool defenderActive, out bool thirdPartyAv, out bool? tamperProtected)
+    {
+        hadValue = false;
+        value = null;
+        defenderActive = false;
+        thirdPartyAv = false;
+        tamperProtected = null;
+
+        if (!HardeningCatalog.IsMachineHelperItem(id))
+        {
+            return false;
+        }
+
+        if (id == HardeningCatalog.RdpDisable)
+        {
+            try
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(HardeningManager.TerminalServerKey, writable: false);
+                if (key is null)
+                {
+                    return false;
+                }
+
+                if (key.GetValue(HardeningManager.DenyTsConnectionsValue) is int dword)
+                {
+                    hadValue = true;
+                    value = dword;
+                }
+
+                return true;
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+            {
+                return false;
+            }
+        }
+
+        var facts = new SecurityReader().Read();
+        thirdPartyAv = facts.Antivirus?.Any(p => !p.IsDefender && p.State == AntivirusState.On) == true;
+        defenderActive = facts.Defender?.Active == true;
+        tamperProtected = facts.Defender?.TamperProtected;
+        if (id == HardeningCatalog.DefenderMaps)
+        {
+            if (facts.Defender?.MapsReporting is int maps)
+            {
+                hadValue = true;
+                value = maps;
+            }
+
+            return facts.Defender is not null;
+        }
+
+        if (id == HardeningCatalog.DefenderNetwork)
+        {
+            if (facts.Defender?.NetworkProtection is ProtectionMode net)
+            {
+                hadValue = true;
+                value = (int)net;
+            }
+
+            return facts.Defender is not null;
+        }
+
+        return false;
+    }
+
+    public bool TryWriteMachineHardening(string id, int? value, out int errorCode)
+    {
+        errorCode = 0;
+        if (!HardeningCatalog.IsMachineHelperItem(id))
+        {
+            errorCode = -1;
+            return false;
+        }
+
+        if (id == HardeningCatalog.RdpDisable)
+        {
+            try
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(HardeningManager.TerminalServerKey, writable: true)
+                    ?? throw new IOException("Cannot open Terminal Server key.");
+                if (value is { } dword)
+                {
+                    key.SetValue(HardeningManager.DenyTsConnectionsValue, dword, RegistryValueKind.DWord);
+                }
+                else
+                {
+                    key.DeleteValue(HardeningManager.DenyTsConnectionsValue, throwOnMissingValue: false);
+                }
+
+                return true;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                errorCode = ex.HResult;
+                return false;
+            }
+            catch (IOException ex)
+            {
+                errorCode = ex.HResult;
+                return false;
+            }
+        }
+
+        var paramName = id == HardeningCatalog.DefenderMaps ? "MAPSReporting" : "EnableNetworkProtection";
+        byte modeValue = (byte)Math.Clamp(value ?? 0, 0, 2);
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Defender");
+            scope.Connect();
+            using var mpClass = new ManagementClass(scope, new ManagementPath("MSFT_MpPreference"), options: null);
+            using var inParams = mpClass.GetMethodParameters("Set");
+            inParams[paramName] = modeValue;
+            using var outParams = mpClass.InvokeMethod("Set", inParams, options: null);
+            if (outParams?["ReturnValue"] is { } rv)
+            {
+                var code = Convert.ToInt32(rv);
+                errorCode = code;
+                return code == 0;
+            }
+
+            errorCode = -1;
+            return false;
+        }
+        catch (ManagementException ex)
+        {
+            errorCode = unchecked((int)ex.ErrorCode);
+            return false;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            errorCode = ex.HResult;
+            return false;
+        }
+        catch (COMException ex)
+        {
+            errorCode = ex.HResult;
+            return false;
+        }
+    }
+
+    public bool SaveTrustedHardeningBackupIfAbsent(HardeningBackupRecord record)
+    {
+        var root = TrustedPuaRootDir;
+        var dir = TrustedHardeningBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir))
+        {
+            throw new IOException("Trusted hardening backup directory cannot be or sit beneath a link.");
+        }
+
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+        return new FileCleaner().CreateAdminHardeningBackupStore(dir).SaveOriginalIfAbsent(record);
+    }
+
+    public HardeningBackupRecord? LoadTrustedHardeningBackup(string id) => TryReadTrustedHardeningBackup(id);
+
+    public void DeleteTrustedHardeningBackup(string id)
+    {
+        if (!HardeningCatalog.IsMachineHelperItem(id)) return;
+        var root = TrustedPuaRootDir;
+        var dir = TrustedHardeningBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir) || !FileCleaner.IsPathAdminProtected(root) || !FileCleaner.IsPathAdminProtected(dir)) return;
+        new HardeningBackupStore(dir, new FileCleaner()).Delete(id);
+    }
+
+    public bool TryReadMachineContextMenu(
+        string subKey, out string verbName, out string displayName, out string command, out bool hasLegacyDisable, out string? kind, out string? base64) =>
+        ContextMenuManager.TryReadFromHive(Registry.LocalMachine, subKey, out verbName, out displayName, out command, out hasLegacyDisable, out kind, out base64);
+
+    public void WriteMachineContextMenuLegacyDisable(string subKey, bool setEmpty, string? restoreKind = null, string? restoreBase64 = null) =>
+        ContextMenuManager.WriteLegacyDisableToHive(Registry.LocalMachine, subKey, setEmpty, restoreKind, restoreBase64);
+
+    public bool SaveTrustedContextMenuBackupIfAbsent(ContextMenuBackupRecord record)
+    {
+        var root = TrustedPuaRootDir;
+        var dir = TrustedContextMenuBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir))
+        {
+            throw new IOException("Trusted context-menu backup directory cannot be or sit beneath a link.");
+        }
+
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+        FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+        return new FileCleaner().CreateAdminContextMenuBackupStore(dir).SaveOriginalIfAbsent(record);
+    }
+
+    public ContextMenuBackupRecord? LoadTrustedContextMenuBackup(string id) => TryReadTrustedContextMenuBackup(id);
+
+    public void DeleteTrustedContextMenuBackup(string id)
+    {
+        if (!ContextMenuPolicy.IsValidId(id)) return;
+        var root = TrustedPuaRootDir;
+        var dir = TrustedContextMenuBackupDir;
+        if (FileCleaner.HasReparsePointOnPath(dir) || !FileCleaner.IsPathAdminProtected(root) || !FileCleaner.IsPathAdminProtected(dir)) return;
+        new ContextMenuBackupStore(dir, new FileCleaner()).Delete(id);
     }
 
     private static bool HasLogonTrigger(dynamic task)

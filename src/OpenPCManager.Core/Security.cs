@@ -22,6 +22,7 @@ public sealed record DefenderFacts
     public ProtectionMode? Pua { get; init; }
     public ProtectionMode? NetworkProtection { get; init; }
     public ProtectionMode? FolderAccess { get; init; }
+    public int? MapsReporting { get; init; }
 }
 
 public sealed record ThreatRecord(DateTimeOffset Time, string Name);
@@ -172,4 +173,23 @@ public sealed record ResourceSample(
 public interface ISystemMeter
 {
     ResourceSample Sample();
+}
+
+public enum DefenderScanType { Quick = 1, Full = 2, CustomPath = 3 }
+
+public enum DefenderScanStatus { Clean, ThreatsFound, Cancelled, Unavailable, InvalidPath, Failed }
+
+public sealed record DefenderScanResult(
+    DefenderScanType ScanType,
+    DefenderScanStatus Status,
+    int ExitCode,
+    DateTimeOffset StartedAt,
+    DateTimeOffset FinishedAt,
+    string? TargetPath = null,
+    string? Detail = null);
+
+public interface IDefenderScanner
+{
+    bool IsAvailable { get; }
+    Task<DefenderScanResult> RunAsync(DefenderScanType scanType, string? customPath = null, CancellationToken cancel = default);
 }

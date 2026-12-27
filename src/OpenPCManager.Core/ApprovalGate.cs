@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using OpenPCManager.Core.Boost;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Popups;
@@ -238,6 +240,52 @@ public sealed class ApprovedPopupRuleChange
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to apply or restore a user hardening setting.</summary>
+public sealed class ApprovedHardeningChange
+{
+    private int _consumed;
+
+    internal ApprovedHardeningChange(
+        HardeningChangeRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public HardeningChangeRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to disable or enable a user context-menu entry.</summary>
+public sealed class ApprovedContextMenuChange
+{
+    private int _consumed;
+
+    internal ApprovedContextMenuChange(
+        ContextMenuChangeRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public ContextMenuChangeRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -259,6 +307,8 @@ public sealed class ApprovalGate
     private UninstallProposal? _pendingUninstall;
     private LeftoverProposal? _pendingLeftover;
     private PopupRuleProposal? _pendingPopupRule;
+    private HardeningProposal? _pendingHardening;
+    private ContextMenuProposal? _pendingContextMenu;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -671,6 +721,86 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeHardeningChange(HardeningChangeRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (request is null || !HardeningCatalog.IsUserItem(request.Id))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingHardening = new(copy, HashHardeningChange(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedHardeningChange? ApproveHardeningChange(HardeningChangeRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingHardening;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || request is null || !HardeningCatalog.IsUserItem(request.Id))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashHardeningChange(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedHardeningChange(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    public bool ProposeContextMenuChange(ContextMenuChangeRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!IsValidUserContextMenuRequest(request))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingContextMenu = new(copy, HashContextMenuChange(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedContextMenuChange? ApproveContextMenuChange(ContextMenuChangeRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingContextMenu;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !IsValidUserContextMenuRequest(request))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashContextMenuChange(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedContextMenuChange(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -738,6 +868,8 @@ public sealed class ApprovalGate
         _pendingUninstall = null;
         _pendingLeftover = null;
         _pendingPopupRule = null;
+        _pendingHardening = null;
+        _pendingContextMenu = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -800,6 +932,29 @@ public sealed class ApprovalGate
             Class = (request.WindowClass ?? "").Trim().ToLowerInvariant(),
         })));
 
+    internal static string HashHardeningChange(HardeningChangeRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            request.Id,
+            request.Restore,
+        })));
+
+    internal static string HashContextMenuChange(ContextMenuChangeRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            request.Id,
+            Scope = request.Scope.ToString(),
+            SubKey = (request.RegistrySubKey ?? "").Trim().ToLowerInvariant(),
+            request.Disable,
+        })));
+
+    private static bool IsValidUserContextMenuRequest(ContextMenuChangeRequest? request) =>
+        request is not null
+        && request.Scope == ContextMenuScope.CurrentUser
+        && ContextMenuPolicy.IsSafeSubKey(request.RegistrySubKey)
+        && ContextMenuPolicy.IsValidId(request.Id)
+        && request.Id == ContextMenuPolicy.MakeId(ContextMenuScope.CurrentUser, request.RegistrySubKey);
+
     private static bool IsValidPopupRuleRequest(PopupRuleChangeRequest? request)
     {
         if (request is null || !Enum.IsDefined(request.Kind) || !PopupPolicy.IsValidRuleId(request.RuleId))
@@ -842,4 +997,6 @@ public sealed class ApprovalGate
     private sealed record UninstallProposal(string AppId, string AppName, string ExpectedCommandOrPackage, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record LeftoverProposal(ReadOnlyCollection<string> ItemIds, bool IsRestore, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record PopupRuleProposal(PopupRuleChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record HardeningProposal(HardeningChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record ContextMenuProposal(ContextMenuChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

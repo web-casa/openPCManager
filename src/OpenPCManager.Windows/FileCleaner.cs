@@ -4,6 +4,8 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Scan;
@@ -53,8 +55,9 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
     public static CleanScope CreateRealUserScope(
         IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir,
         Func<string, string?>? knownFolder = null, string? startupBackupsDir = null, string? puaBackupDir = null,
-        string? leftoverBackupsDir = null) =>
-        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath, startupBackupsDir, puaBackupDir, leftoverBackupsDir);
+        string? leftoverBackupsDir = null, string? hardeningBackupsDir = null, string? contextMenuBackupsDir = null) =>
+        CleanScope.ForRealUser(knownFolder ?? FileReader.KnownFolder, allowedRules, journalDir, quarantineDir, NativeFiles.CanonicalPath,
+            startupBackupsDir, puaBackupDir, leftoverBackupsDir, hardeningBackupsDir, contextMenuBackupsDir);
 
     /// <summary>Returns true if <paramref name="path"/> or any existing ancestor down to the drive root is a reparse point.</summary>
     public static bool HasReparsePointOnPath(string path)
@@ -275,6 +278,18 @@ public sealed class FileCleaner : IFileCleaner, IFileRestorer
 
     public LeftoverBackupStore CreateAdminLeftoverBackupStore(string folder, TimeProvider clock) =>
         new(folder, clock, this, RestrictDirectoryToAdminsReadByUsers);
+
+    public HardeningBackupStore CreateHardeningBackupStore(string folder, CleanScope? scope = null) =>
+        new(folder, this, RestrictDirectoryToCurrentUser, scope);
+
+    public HardeningBackupStore CreateAdminHardeningBackupStore(string folder) =>
+        new(folder, this, RestrictDirectoryToAdminsReadByUsers);
+
+    public ContextMenuBackupStore CreateContextMenuBackupStore(string folder, CleanScope? scope = null) =>
+        new(folder, this, RestrictDirectoryToCurrentUser, scope);
+
+    public ContextMenuBackupStore CreateAdminContextMenuBackupStore(string folder) =>
+        new(folder, this, RestrictDirectoryToAdminsReadByUsers);
 
     public CleanFileOutcome DeleteVerified(string path, FileFacts expected, DateTime? maxModifiedUtc)
     {

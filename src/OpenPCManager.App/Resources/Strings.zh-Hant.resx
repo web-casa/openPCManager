@@ -1133,4 +1133,86 @@
   <data name="Popups_Signal_tool_window" xml:space="preserve"><value>工具浮窗</value></data>
   <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>廣告/資訊特徵</value></data>
   <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>命中規則</value></data>
+  <data name="Nav_ContextMenu" xml:space="preserve"><value>右鍵選單</value></data>
+  <data name="Title_ContextMenu" xml:space="preserve"><value>右鍵選單管理</value></data>
+  <data name="Sub_ContextMenu" xml:space="preserve"><value>透過 LegacyDisable 無損停用不需要的右鍵選單項目，變更前會先備份原狀態。</value></data>
+  <data name="DefenderScan_Heading" xml:space="preserve"><value>Microsoft Defender 掃描</value></data>
+  <data name="DefenderScan_Quick" xml:space="preserve"><value>快速掃描</value></data>
+  <data name="DefenderScan_Full" xml:space="preserve"><value>完整掃描</value></data>
+  <data name="DefenderScan_Custom" xml:space="preserve"><value>掃描指定資料夾…</value></data>
+  <data name="DefenderScan_Ready" xml:space="preserve"><value>可隨時呼叫 Microsoft Defender 執行按需掃描。</value></data>
+  <data name="DefenderScan_Running" xml:space="preserve"><value>正在使用 Microsoft Defender 掃描…</value></data>
+  <data name="DefenderScan_Status_Clean" xml:space="preserve"><value>掃描完成：未發現威脅。</value></data>
+  <data name="DefenderScan_Status_ThreatsFound" xml:space="preserve"><value>掃描完成：偵測到威脅，請開啟 Windows 安全性檢視處理。</value></data>
+  <data name="DefenderScan_Status_Cancelled" xml:space="preserve"><value>已取消掃描。</value></data>
+  <data name="DefenderScan_Status_Unavailable" xml:space="preserve"><value>找不到 Microsoft Defender 掃描程式（MpCmdRun.exe）。</value></data>
+  <data name="DefenderScan_Status_InvalidPath" xml:space="preserve"><value>所選路徑無效或不支援。</value></data>
+  <data name="DefenderScan_Status_Failed" xml:space="preserve"><value>Microsoft Defender 掃描未能完成。</value></data>
+  <data name="Hardening_Heading" xml:space="preserve"><value>家用電腦系統強化清單</value></data>
+  <data name="Hardening_Apply" xml:space="preserve"><value>啟用強化</value></data>
+  <data name="Hardening_ScopeUser" xml:space="preserve"><value>目前使用者</value></data>
+  <data name="Hardening_ScopeMachine" xml:space="preserve"><value>系統級（Helper）</value></data>
+  <data name="Hardening_InstalledOnly" xml:space="preserve"><value>免安裝版唯讀；請使用安裝版透過 Helper 安全變更。</value></data>
+  <data name="Hardening_Applying" xml:space="preserve"><value>正在套用強化設定…</value></data>
+  <data name="Hardening_ConfirmApplySummary" xml:space="preserve"><value>啟用強化：{0}</value></data>
+  <data name="Hardening_ConfirmRestoreSummary" xml:space="preserve"><value>還原原始設定：{0}</value></data>
+  <data name="Hardening_ConfirmApplyNote" xml:space="preserve"><value>變更前會記錄真實原值，隨時可一鍵還原。</value></data>
+  <data name="Hardening_ConfirmRestoreNote" xml:space="preserve"><value>將依變更前記錄的真實原值還原。</value></data>
+  <data name="Hardening_State_Hardened" xml:space="preserve"><value>已強化</value></data>
+  <data name="Hardening_State_Weak" xml:space="preserve"><value>建議啟用</value></data>
+  <data name="Hardening_State_NotApplicable" xml:space="preserve"><value>不適用</value></data>
+  <data name="Hardening_State_Unknown" xml:space="preserve"><value>未知</value></data>
+  <data name="HardeningStatus_Applied" xml:space="preserve"><value>已套用強化並回讀驗證通過。</value></data>
+  <data name="HardeningStatus_Restored" xml:space="preserve"><value>已還原原值並回讀驗證通過。</value></data>
+  <data name="HardeningStatus_AlreadyInState" xml:space="preserve"><value>目前已處於目標狀態。</value></data>
+  <data name="HardeningStatus_NotApplicable" xml:space="preserve"><value>此項目不適用於目前電腦。</value></data>
+  <data name="HardeningStatus_TamperProtected" xml:space="preserve"><value>受 Windows 竄改防護阻擋。</value></data>
+  <data name="HardeningStatus_RequiresInstalledBuild" xml:space="preserve"><value>需要安裝版 Helper 支援。</value></data>
+  <data name="HardeningStatus_BackupFailed" xml:space="preserve"><value>備份失敗，未做任何變更。</value></data>
+  <data name="HardeningStatus_VerifyFailed" xml:space="preserve"><value>回讀驗證失敗。</value></data>
+  <data name="HardeningStatus_AccessDenied" xml:space="preserve"><value>權限不足。</value></data>
+  <data name="HardeningStatus_Failed" xml:space="preserve"><value>更新設定失敗。</value></data>
+  <data name="Hardening_Title_explorer_extensions" xml:space="preserve"><value>顯示檔案副檔名</value></data>
+  <data name="Hardening_Note_explorer_extensions" xml:space="preserve"><value>避免被「發票.pdf.exe」等偽裝執行檔誤導。</value></data>
+  <data name="Hardening_Title_explorer_autorun" xml:space="preserve"><value>停用所有磁碟機自動執行</value></data>
+  <data name="Hardening_Note_explorer_autorun" xml:space="preserve"><value>防止 USB 及外接裝置插入時自動執行程式。</value></data>
+  <data name="Hardening_Title_defender_pua" xml:space="preserve"><value>封鎖潛在不需要的應用程式（PUA）</value></data>
+  <data name="Hardening_Note_defender_pua" xml:space="preserve"><value>自動封鎖綑綁軟體與廣告安裝程式。</value></data>
+  <data name="Hardening_Title_defender_maps" xml:space="preserve"><value>啟用雲端保護</value></data>
+  <data name="Hardening_Note_defender_maps" xml:space="preserve"><value>開啟 Defender 雲端防護以更快識別新威脅。</value></data>
+  <data name="Hardening_Title_defender_network" xml:space="preserve"><value>啟用網路保護</value></data>
+  <data name="Hardening_Note_defender_network" xml:space="preserve"><value>阻擋連線至已知釣魚網站與惡意網域。</value></data>
+  <data name="Hardening_Title_rdp_disable" xml:space="preserve"><value>關閉遠端桌面</value></data>
+  <data name="Hardening_Note_rdp_disable" xml:space="preserve"><value>平時不使用遠端連線時關閉可降低暴露面。</value></data>
+  <data name="ContextMenu_Search" xml:space="preserve"><value>篩選選單項目</value></data>
+  <data name="ContextMenu_Empty" xml:space="preserve"><value>沒有符合的右鍵選單項目。</value></data>
+  <data name="ContextMenu_Count" xml:space="preserve"><value>顯示 {0} / {1} 項</value></data>
+  <data name="ContextMenu_LocAll" xml:space="preserve"><value>所有位置</value></data>
+  <data name="ContextMenu_LocFile" xml:space="preserve"><value>檔案</value></data>
+  <data name="ContextMenu_LocFolder" xml:space="preserve"><value>資料夾</value></data>
+  <data name="ContextMenu_LocFolderBg" xml:space="preserve"><value>資料夾空白處</value></data>
+  <data name="ContextMenu_LocDesktopBg" xml:space="preserve"><value>桌面</value></data>
+  <data name="ContextMenu_LocDrive" xml:space="preserve"><value>磁碟機</value></data>
+  <data name="ContextMenu_ScopeUser" xml:space="preserve"><value>目前使用者</value></data>
+  <data name="ContextMenu_ScopeMachine" xml:space="preserve"><value>系統級</value></data>
+  <data name="ContextMenu_StateEnabled" xml:space="preserve"><value>已啟用</value></data>
+  <data name="ContextMenu_StateDisabled" xml:space="preserve"><value>已停用</value></data>
+  <data name="ContextMenu_Enable" xml:space="preserve"><value>恢復啟用</value></data>
+  <data name="ContextMenu_Disable" xml:space="preserve"><value>停用</value></data>
+  <data name="ContextMenu_MachineInstalledOnly" xml:space="preserve"><value>系統級選單項目；請使用安裝版透過 Helper 變更。</value></data>
+  <data name="ContextMenu_Applying" xml:space="preserve"><value>正在更新右鍵選單項目…</value></data>
+  <data name="ContextMenu_ConfirmDisableSummary" xml:space="preserve"><value>停用右鍵選單項目：{0}</value></data>
+  <data name="ContextMenu_ConfirmEnableSummary" xml:space="preserve"><value>啟用右鍵選單項目：{0}</value></data>
+  <data name="ContextMenu_ConfirmDisableNote" xml:space="preserve"><value>僅寫入 LegacyDisable，不刪除登錄機碼，隨時可一鍵恢復。</value></data>
+  <data name="ContextMenu_ConfirmEnableNote" xml:space="preserve"><value>將還原先前的 LegacyDisable 狀態，恢復顯示此項目。</value></data>
+  <data name="ContextMenuStatus_Disabled" xml:space="preserve"><value>已停用該右鍵選單項目。</value></data>
+  <data name="ContextMenuStatus_Enabled" xml:space="preserve"><value>已恢復啟用該右鍵選單項目。</value></data>
+  <data name="ContextMenuStatus_AlreadyInState" xml:space="preserve"><value>目前已處於目標狀態。</value></data>
+  <data name="ContextMenuStatus_Protected" xml:space="preserve"><value>受保護項目無法修改。</value></data>
+  <data name="ContextMenuStatus_NotFound" xml:space="preserve"><value>找不到該選單項目。</value></data>
+  <data name="ContextMenuStatus_RequiresInstalledBuild" xml:space="preserve"><value>需要安裝版 Helper 支援。</value></data>
+  <data name="ContextMenuStatus_BackupFailed" xml:space="preserve"><value>備份失敗，未做任何變更。</value></data>
+  <data name="ContextMenuStatus_VerifyFailed" xml:space="preserve"><value>回讀驗證失敗。</value></data>
+  <data name="ContextMenuStatus_AccessDenied" xml:space="preserve"><value>權限不足。</value></data>
+  <data name="ContextMenuStatus_Failed" xml:space="preserve"><value>更新選單項目失敗。</value></data>
 </root>

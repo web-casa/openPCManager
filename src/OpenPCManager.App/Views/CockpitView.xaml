@@ -158,6 +158,74 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <TextBlock Style="{StaticResource Section}" Text="{l:T DefenderScan_Heading}"
+                   Visibility="{Binding ShowDefenderScanCard, Converter={StaticResource Visible}}" />
+        <Border Style="{StaticResource Card}" Padding="20,16"
+                Visibility="{Binding ShowDefenderScanCard, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <Button Style="{StaticResource Primary}" Margin="0,0,8,6"
+                            AutomationProperties.AutomationId="Cockpit_QuickScan"
+                            Command="{Binding QuickScanCommand}" Content="{l:T DefenderScan_Quick}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,6"
+                            AutomationProperties.AutomationId="Cockpit_FullScan"
+                            Command="{Binding FullScanCommand}" Content="{l:T DefenderScan_Full}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,6"
+                            Visibility="{Binding CanPickScanFolder, Converter={StaticResource Visible}}"
+                            AutomationProperties.AutomationId="Cockpit_CustomScan"
+                            Command="{Binding CustomScanCommand}" Content="{l:T DefenderScan_Custom}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,6"
+                            Visibility="{Binding IsDefenderScanning, Converter={StaticResource Visible}}"
+                            AutomationProperties.AutomationId="Cockpit_CancelScan"
+                            Command="{Binding CancelDefenderScanCommand}" Content="{l:T Scan_Cancel}" />
+                </WrapPanel>
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,8,0,6"
+                             Visibility="{Binding IsDefenderScanning, Converter={StaticResource Visible}}" />
+                <TextBlock Style="{StaticResource Secondary}" Margin="0,2,0,0" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Cockpit_ScanStatus"
+                           Text="{Binding DefenderScanStatusText}" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Style="{StaticResource Section}" Text="{l:T Hardening_Heading}"
+                   Visibility="{Binding HasHardeningItems, Converter={StaticResource Visible}}" />
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasHardeningItems, Converter={StaticResource Visible}}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding HardeningItems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Line}" Padding="18,12">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6" Margin="14,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding CanAct, Converter={StaticResource Visible}}"
+                                        Command="{Binding DataContext.ApplyOrRestoreHardeningCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding ActionLabel}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock FontWeight="SemiBold" Margin="0,0,10,0" Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <c:Chip Tone="{Binding StateTone}" Margin="0,0,6,0" Text="{Binding StateLabel}" />
+                                        <c:Chip Tone="Neutral" Text="{Binding ScopeLabel}" />
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
+                                    <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding HintText}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HintText}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
         <TextBlock Style="{StaticResource Section}" Text="{l:T Cockpit_Threats}" />
         <TextBlock Style="{StaticResource Secondary}" Text="{Binding ThreatNote}" />
         <ItemsControl Focusable="False" ItemsSource="{Binding Threats}">

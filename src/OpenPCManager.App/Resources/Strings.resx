@@ -1133,4 +1133,86 @@
   <data name="Popups_Signal_tool_window" xml:space="preserve"><value>Tool window</value></data>
   <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>Ad/news keyword</value></data>
   <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>Matched rule</value></data>
+  <data name="Nav_ContextMenu" xml:space="preserve"><value>Context menu</value></data>
+  <data name="Title_ContextMenu" xml:space="preserve"><value>Context menu manager</value></data>
+  <data name="Sub_ContextMenu" xml:space="preserve"><value>Disable unwanted right-click menu entries cleanly using LegacyDisable. Prior state is backed up first.</value></data>
+  <data name="DefenderScan_Heading" xml:space="preserve"><value>Microsoft Defender scan</value></data>
+  <data name="DefenderScan_Quick" xml:space="preserve"><value>Quick scan</value></data>
+  <data name="DefenderScan_Full" xml:space="preserve"><value>Full scan</value></data>
+  <data name="DefenderScan_Custom" xml:space="preserve"><value>Scan folder…</value></data>
+  <data name="DefenderScan_Ready" xml:space="preserve"><value>Ready to run an on-demand scan with Microsoft Defender.</value></data>
+  <data name="DefenderScan_Running" xml:space="preserve"><value>Microsoft Defender is scanning…</value></data>
+  <data name="DefenderScan_Status_Clean" xml:space="preserve"><value>Scan finished: no threats found.</value></data>
+  <data name="DefenderScan_Status_ThreatsFound" xml:space="preserve"><value>Scan finished: threats were detected. Open Windows Security to review.</value></data>
+  <data name="DefenderScan_Status_Cancelled" xml:space="preserve"><value>Scan was cancelled.</value></data>
+  <data name="DefenderScan_Status_Unavailable" xml:space="preserve"><value>Microsoft Defender scanner (MpCmdRun.exe) is not available.</value></data>
+  <data name="DefenderScan_Status_InvalidPath" xml:space="preserve"><value>The selected folder is invalid or sits on an unsupported path.</value></data>
+  <data name="DefenderScan_Status_Failed" xml:space="preserve"><value>Microsoft Defender scan failed to complete.</value></data>
+  <data name="Hardening_Heading" xml:space="preserve"><value>Home-PC hardening checklist</value></data>
+  <data name="Hardening_Apply" xml:space="preserve"><value>Enable</value></data>
+  <data name="Hardening_ScopeUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="Hardening_ScopeMachine" xml:space="preserve"><value>System (Helper)</value></data>
+  <data name="Hardening_InstalledOnly" xml:space="preserve"><value>Read-only in portable builds. Use the installed build to apply via Helper.</value></data>
+  <data name="Hardening_Applying" xml:space="preserve"><value>Applying hardening setting…</value></data>
+  <data name="Hardening_ConfirmApplySummary" xml:space="preserve"><value>Enable hardening: {0}</value></data>
+  <data name="Hardening_ConfirmRestoreSummary" xml:space="preserve"><value>Restore original setting: {0}</value></data>
+  <data name="Hardening_ConfirmApplyNote" xml:space="preserve"><value>The exact original value is backed up first so you can undo this change at any time.</value></data>
+  <data name="Hardening_ConfirmRestoreNote" xml:space="preserve"><value>Restores the exact value recorded before openPCManager changed this setting.</value></data>
+  <data name="Hardening_State_Hardened" xml:space="preserve"><value>Hardened</value></data>
+  <data name="Hardening_State_Weak" xml:space="preserve"><value>Suggested</value></data>
+  <data name="Hardening_State_NotApplicable" xml:space="preserve"><value>Not applicable</value></data>
+  <data name="Hardening_State_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="HardeningStatus_Applied" xml:space="preserve"><value>Hardening setting applied and verified.</value></data>
+  <data name="HardeningStatus_Restored" xml:space="preserve"><value>Original setting restored and verified.</value></data>
+  <data name="HardeningStatus_AlreadyInState" xml:space="preserve"><value>Already in the requested state.</value></data>
+  <data name="HardeningStatus_NotApplicable" xml:space="preserve"><value>Not applicable on this PC.</value></data>
+  <data name="HardeningStatus_TamperProtected" xml:space="preserve"><value>Blocked by Windows Tamper Protection.</value></data>
+  <data name="HardeningStatus_RequiresInstalledBuild" xml:space="preserve"><value>Requires the installed build with Helper.</value></data>
+  <data name="HardeningStatus_BackupFailed" xml:space="preserve"><value>Backup failed; no change was made.</value></data>
+  <data name="HardeningStatus_VerifyFailed" xml:space="preserve"><value>Read-back verification failed.</value></data>
+  <data name="HardeningStatus_AccessDenied" xml:space="preserve"><value>Access denied.</value></data>
+  <data name="HardeningStatus_Failed" xml:space="preserve"><value>Failed to update setting.</value></data>
+  <data name="Hardening_Title_explorer_extensions" xml:space="preserve"><value>Show file name extensions</value></data>
+  <data name="Hardening_Note_explorer_extensions" xml:space="preserve"><value>Helps spot disguised executables such as invoice.pdf.exe.</value></data>
+  <data name="Hardening_Title_explorer_autorun" xml:space="preserve"><value>Disable AutoRun for all drives</value></data>
+  <data name="Hardening_Note_explorer_autorun" xml:space="preserve"><value>Prevents USB and external drives from running programs automatically.</value></data>
+  <data name="Hardening_Title_defender_pua" xml:space="preserve"><value>Block unwanted apps (PUA)</value></data>
+  <data name="Hardening_Note_defender_pua" xml:space="preserve"><value>Blocks bundled adware and potentially unwanted installers.</value></data>
+  <data name="Hardening_Title_defender_maps" xml:space="preserve"><value>Cloud-delivered protection</value></data>
+  <data name="Hardening_Note_defender_maps" xml:space="preserve"><value>Enables Defender cloud lookup for faster zero-day threat blocking.</value></data>
+  <data name="Hardening_Title_defender_network" xml:space="preserve"><value>Network protection</value></data>
+  <data name="Hardening_Note_defender_network" xml:space="preserve"><value>Blocks outbound connections to known phishing and malware hosts.</value></data>
+  <data name="Hardening_Title_rdp_disable" xml:space="preserve"><value>Turn off Remote Desktop</value></data>
+  <data name="Hardening_Note_rdp_disable" xml:space="preserve"><value>Reduces remote attack surface if you do not connect to this PC remotely.</value></data>
+  <data name="ContextMenu_Search" xml:space="preserve"><value>Filter entries</value></data>
+  <data name="ContextMenu_Empty" xml:space="preserve"><value>No context-menu entries match.</value></data>
+  <data name="ContextMenu_Count" xml:space="preserve"><value>Showing {0} of {1} entries</value></data>
+  <data name="ContextMenu_LocAll" xml:space="preserve"><value>All locations</value></data>
+  <data name="ContextMenu_LocFile" xml:space="preserve"><value>Files</value></data>
+  <data name="ContextMenu_LocFolder" xml:space="preserve"><value>Folders</value></data>
+  <data name="ContextMenu_LocFolderBg" xml:space="preserve"><value>Folder background</value></data>
+  <data name="ContextMenu_LocDesktopBg" xml:space="preserve"><value>Desktop</value></data>
+  <data name="ContextMenu_LocDrive" xml:space="preserve"><value>Drives</value></data>
+  <data name="ContextMenu_ScopeUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="ContextMenu_ScopeMachine" xml:space="preserve"><value>System</value></data>
+  <data name="ContextMenu_StateEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="ContextMenu_StateDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="ContextMenu_Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="ContextMenu_Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="ContextMenu_MachineInstalledOnly" xml:space="preserve"><value>System-wide entry. Use the installed build to change via Helper.</value></data>
+  <data name="ContextMenu_Applying" xml:space="preserve"><value>Updating context-menu entry…</value></data>
+  <data name="ContextMenu_ConfirmDisableSummary" xml:space="preserve"><value>Disable context-menu entry: {0}</value></data>
+  <data name="ContextMenu_ConfirmEnableSummary" xml:space="preserve"><value>Enable context-menu entry: {0}</value></data>
+  <data name="ContextMenu_ConfirmDisableNote" xml:space="preserve"><value>Adds LegacyDisable without deleting the registry key. You can re-enable it at any time.</value></data>
+  <data name="ContextMenu_ConfirmEnableNote" xml:space="preserve"><value>Restores the previous LegacyDisable state so the item appears in the right-click menu again.</value></data>
+  <data name="ContextMenuStatus_Disabled" xml:space="preserve"><value>Context-menu entry disabled.</value></data>
+  <data name="ContextMenuStatus_Enabled" xml:space="preserve"><value>Context-menu entry enabled.</value></data>
+  <data name="ContextMenuStatus_AlreadyInState" xml:space="preserve"><value>Already in the requested state.</value></data>
+  <data name="ContextMenuStatus_Protected" xml:space="preserve"><value>Protected entry cannot be modified.</value></data>
+  <data name="ContextMenuStatus_NotFound" xml:space="preserve"><value>Entry was not found.</value></data>
+  <data name="ContextMenuStatus_RequiresInstalledBuild" xml:space="preserve"><value>Requires the installed build with Helper.</value></data>
+  <data name="ContextMenuStatus_BackupFailed" xml:space="preserve"><value>Backup failed; no change was made.</value></data>
+  <data name="ContextMenuStatus_VerifyFailed" xml:space="preserve"><value>Read-back verification failed.</value></data>
+  <data name="ContextMenuStatus_AccessDenied" xml:space="preserve"><value>Access denied.</value></data>
+  <data name="ContextMenuStatus_Failed" xml:space="preserve"><value>Failed to update entry.</value></data>
 </root>

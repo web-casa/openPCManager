@@ -141,6 +141,8 @@ public sealed class CleanScope
     private readonly string? _startupBackupsDir;
     private readonly string? _puaBackupDir;
     private readonly string? _leftoverBackupsDir;
+    private readonly string? _hardeningBackupsDir;
+    private readonly string? _contextMenuBackupsDir;
 
     private CleanScope(string allowedRoot, Func<string, string?> canonicalize)
     {
@@ -151,7 +153,7 @@ public sealed class CleanScope
     private CleanScope(
         string allowedRoot, Func<string, string?> canonicalize, Func<string, string?> canonicalKnownFolder,
         IReadOnlyList<ScanRule> allowedRules, string journalDir, string quarantineDir, string? startupBackupsDir,
-        string? puaBackupDir, string? leftoverBackupsDir)
+        string? puaBackupDir, string? leftoverBackupsDir, string? hardeningBackupsDir = null, string? contextMenuBackupsDir = null)
     {
         _allowedRoot = allowedRoot;
         _canonicalize = canonicalize;
@@ -163,6 +165,8 @@ public sealed class CleanScope
         _startupBackupsDir = startupBackupsDir;
         _puaBackupDir = puaBackupDir;
         _leftoverBackupsDir = leftoverBackupsDir;
+        _hardeningBackupsDir = hardeningBackupsDir;
+        _contextMenuBackupsDir = contextMenuBackupsDir;
     }
 
     public string AllowedRoot => _allowedRoot;
@@ -193,7 +197,8 @@ public sealed class CleanScope
     public static CleanScope ForRealUser(
         Func<string, string?> knownFolder, IReadOnlyList<ScanRule> allowedRules,
         string journalDir, string quarantineDir, Func<string, string?> canonicalize,
-        string? startupBackupsDir = null, string? puaBackupDir = null, string? leftoverBackupsDir = null)
+        string? startupBackupsDir = null, string? puaBackupDir = null, string? leftoverBackupsDir = null,
+        string? hardeningBackupsDir = null, string? contextMenuBackupsDir = null)
     {
         ArgumentNullException.ThrowIfNull(knownFolder);
         ArgumentNullException.ThrowIfNull(allowedRules);
@@ -355,10 +360,46 @@ public sealed class CleanScope
             }
         }
 
+        var existingStores = new List<string> { canonicalJournal, canonicalQuarantine };
+        if (canonicalStartupBackups is not null) existingStores.Add(canonicalStartupBackups);
+        if (canonicalPuaBackup is not null) existingStores.Add(canonicalPuaBackup);
+        if (canonicalLeftoverBackups is not null) existingStores.Add(canonicalLeftoverBackups);
+
+        static string? ValidateExtraStore(string? rawDir, string label, string appDataRoot, Func<string, string?> canonicalize, List<string> existing)
+        {
+            if (rawDir is null)
+            {
+                return null;
+            }
+
+            if (HasReparsePointOnExistingAncestors(rawDir))
+            {
+                throw new InvalidOperationException($"{label} directory cannot be or sit beneath a link.");
+            }
+
+            var resolved = Canonicalize(rawDir, canonicalize)
+                ?? throw new InvalidOperationException($"Could not canonicalize the {label} directory.");
+            if (!IsStrictlyUnder(resolved, appDataRoot)
+                || existing.Any(e => string.Equals(resolved, e, StringComparison.OrdinalIgnoreCase)
+                    || IsStrictlyUnder(resolved, e)
+                    || IsStrictlyUnder(e, resolved))
+                || HasReparsePointOnExistingAncestors(resolved))
+            {
+                throw new InvalidOperationException($"{label} directory must be a distinct, non-linked subdirectory under %LocalAppData%\\openPCManager.");
+            }
+
+            existing.Add(resolved);
+            return resolved;
+        }
+
+        var canonicalHardeningBackups = ValidateExtraStore(hardeningBackupsDir, "Hardening backups", appDataRoot, canonicalize, existingStores);
+        var canonicalContextMenuBackups = ValidateExtraStore(contextMenuBackupsDir, "Context-menu backups", appDataRoot, canonicalize, existingStores);
+
         string? CanonicalLookup(string token) =>
             canonicalTokens.TryGetValue(token, out var value) ? value : null;
 
-        return new CleanScope(localAppData, canonicalize, CanonicalLookup, [.. allowedRules], canonicalJournal, canonicalQuarantine, canonicalStartupBackups, canonicalPuaBackup, canonicalLeftoverBackups);
+        return new CleanScope(localAppData, canonicalize, CanonicalLookup, [.. allowedRules], canonicalJournal, canonicalQuarantine,
+            canonicalStartupBackups, canonicalPuaBackup, canonicalLeftoverBackups, canonicalHardeningBackups, canonicalContextMenuBackups);
     }
 
     public static CleanScope OnlyUnder(string constructedRoot, Func<string, string?> canonicalize)
@@ -465,7 +506,9 @@ public sealed class CleanScope
             || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
             || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
             || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir))
-            || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir));
+            || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir))
+            || (_hardeningBackupsDir is not null && IsEqualOrUnder(candidate, _hardeningBackupsDir))
+            || (_contextMenuBackupsDir is not null && IsEqualOrUnder(candidate, _contextMenuBackupsDir));
     }
 
     public bool Contains(string path)
@@ -509,7 +552,9 @@ public sealed class CleanScope
                 || (_quarantineDir is not null && IsEqualOrUnder(candidate, _quarantineDir))
                 || (_startupBackupsDir is not null && IsEqualOrUnder(candidate, _startupBackupsDir))
                 || (_puaBackupDir is not null && IsEqualOrUnder(candidate, _puaBackupDir))
-                || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir)))
+                || (_leftoverBackupsDir is not null && IsEqualOrUnder(candidate, _leftoverBackupsDir))
+                || (_hardeningBackupsDir is not null && IsEqualOrUnder(candidate, _hardeningBackupsDir))
+                || (_contextMenuBackupsDir is not null && IsEqualOrUnder(candidate, _contextMenuBackupsDir)))
             {
                 return true;
             }

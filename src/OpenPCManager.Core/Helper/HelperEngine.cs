@@ -105,6 +105,40 @@ public sealed class HelperEngine
         return _transport.Send(request, cancel);
     }
 
+    public HelperResponse ExecuteHardeningHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (HelperOperation.ApplyHardening or HelperOperation.RestoreHardening))
+        {
+            return new(HelperStatus.Rejected, "Expected a machine hardening helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
+    public HelperResponse ExecuteContextMenuHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (HelperOperation.DisableMachineContextMenu or HelperOperation.EnableMachineContextMenu))
+        {
+            return new(HelperStatus.Rejected, "Expected a machine context-menu helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
     private static bool MatchesRequestTarget(HelperRequest request, StartupEntry entry)
     {
         if (entry.Scope != StartupScope.Machine || entry.Source != request.StartupSource)
