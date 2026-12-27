@@ -41,7 +41,7 @@ jobs:
       - name: Publish dual-architecture portable and installer-stage bundles
         shell: pwsh
         run: |
-          .\tools\publish.ps1 -Rid @('win-x64', 'win-arm64') -IncludeInstallerStage
+          .\tools\publish.ps1 -Rid @('win-x64', 'win-arm64') -IncludeInstallerStage -PackageRelease
           foreach ($rid in 'win-x64', 'win-arm64') {
             $leaked = @(Get-ChildItem -Path ".\artifacts\$rid" -Filter 'OpenPCManager.Helper*' -Recurse -ErrorAction SilentlyContinue)
             if ($leaked.Count -ne 0) {
@@ -50,6 +50,12 @@ jobs:
             $helper = ".\artifacts\installer-stage\$rid\OpenPCManager.Helper.exe"
             if (-not (Test-Path $helper)) {
               throw "Installer stage $rid is missing OpenPCManager.Helper.exe"
+            }
+            foreach ($lang in 'zh-Hans', 'zh-Hant', 'de') {
+              $dll = ".\artifacts\$rid\$lang\openPCManager.resources.dll"
+              if (-not (Test-Path $dll)) {
+                throw "Portable bundle $rid is missing satellite resource: $dll"
+              }
             }
           }
 

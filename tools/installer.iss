@@ -8,7 +8,11 @@
 #endif
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0-beta.1"
+  #define AppVersion "0.2.0"
+#endif
+
+#ifndef VariantSuffix
+  #define VariantSuffix ""
 #endif
 
 #ifndef SourceDir
@@ -34,7 +38,10 @@ DefaultGroupName=openPCManager
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename=openPCManager-{#AppVersion}-win-{#Arch}-setup
+OutputBaseFilename=openPCManager-{#AppVersion}-win-{#Arch}{#VariantSuffix}-setup
+VersionInfoVersion={#AppVersion}
+CloseApplications=yes
+RestartApplications=no
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -50,6 +57,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -65,4 +73,5 @@ Name: "{group}\openPCManager"; Filename: "{app}\openPCManager.exe"
 Name: "{autodesktop}\openPCManager"; Filename: "{app}\openPCManager.exe"; Tasks: desktopicon
 
 [Run]
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\openPCManager"" /inheritance:r /grant:r ""*S-1-5-32-544:(OI)(CI)F"" ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-545:(OI)(CI)RX"""; Flags: runhidden waituntilterminated
 Filename: "{app}\openPCManager.exe"; Description: "{cm:LaunchProgram,openPCManager}"; Flags: nowait postinstall skipifsilent runasoriginaluser

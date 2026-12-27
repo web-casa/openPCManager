@@ -1,0 +1,67 @@
+name: Release Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Release version (e.g. 0.2.0)"
+        required: true
+        default: "0.2.0"
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  package-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.app_version }}" } else { "${{ github.ref_name }}".TrimStart('v') }
+          if ($raw -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid version string: $raw"
+          }
+          "version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore openPCManager.slnx
+
+      - name: Build solution (Release, zero warnings)
+        run: dotnet build openPCManager.slnx -c Release --no-restore /warnaserror
+
+      - name: Run unit tests (Release)
+        run: dotnet test openPCManager.slnx -c Release --no-build
+
+      - name: Publish full 8-package release matrix with SHA256SUMS
+        shell: pwsh
+        run: |
+          .\tools\publish.ps1 -Rid @('win-x64', 'win-arm64') -AppVersion "${{ steps.ver.outputs.version }}" -IncludeInstallerStage -IncludeFrameworkDependent -PackageRelease
+          Get-Content .\artifacts\release\SHA256SUMS.txt
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openPCManager-v${{ steps.ver.outputs.version }}-release
+          if-no-files-found: error
+          path: artifacts/release
