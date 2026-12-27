@@ -225,6 +225,8 @@ public sealed class InstalledAppManager : IInstalledAppReader, IUninstallLaunche
                     };
                     var installDate = ParseInstallDate(key.GetValue("InstallDate") as string);
                     var installLocation = (key.GetValue("InstallLocation") as string)?.Trim();
+                    var quietUninstallCmd = (key.GetValue("QuietUninstallString") as string)?.Trim();
+                    var helpLink = (key.GetValue("HelpLink") as string)?.Trim();
                     var isProtected = (key.GetValue("NoRemove") is int noRemove && noRemove == 1)
                         || IsProtectedDesktopName(displayName, publisher);
 
@@ -233,7 +235,10 @@ public sealed class InstalledAppManager : IInstalledAppReader, IUninstallLaunche
                         id, displayName, publisher, version, AppInstallKind.Desktop, scope,
                         estimatedKb * 1024L, installDate,
                         string.IsNullOrWhiteSpace(installLocation) ? null : installLocation,
-                        uninstallCmd, PackageFullName: null, isProtected));
+                        uninstallCmd, PackageFullName: null, isProtected,
+                        RegistryKeyName: childName,
+                        QuietUninstallCommand: string.IsNullOrWhiteSpace(quietUninstallCmd) ? null : quietUninstallCmd,
+                        HelpLink: string.IsNullOrWhiteSpace(helpLink) ? null : helpLink));
                 }
                 catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
                 {
@@ -315,7 +320,8 @@ public sealed class InstalledAppManager : IInstalledAppReader, IUninstallLaunche
                         id, resolvedName, resolvedPublisher, version, AppInstallKind.Store,
                         AppRegistryScope.StoreCurrentUser, EstimatedBytes: 0, InstalledOn: null,
                         InstallLocation: fullRoot, UninstallCommand: null,
-                        PackageFullName: pkgFullName, IsProtected: isNonRemovable));
+                        PackageFullName: pkgFullName, IsProtected: isNonRemovable,
+                        RegistryKeyName: pkgFullName));
                 }
                 catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
                 {

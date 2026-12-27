@@ -1215,4 +1215,47 @@
   <data name="ContextMenuStatus_VerifyFailed" xml:space="preserve"><value>Read-back verification failed.</value></data>
   <data name="ContextMenuStatus_AccessDenied" xml:space="preserve"><value>Access denied.</value></data>
   <data name="ContextMenuStatus_Failed" xml:space="preserve"><value>Failed to update entry.</value></data>
+  <data name="Uninstall_FilterAll" xml:space="preserve"><value>All types</value></data>
+  <data name="Uninstall_SortSize" xml:space="preserve"><value>Sort: Largest</value></data>
+  <data name="Uninstall_SortName" xml:space="preserve"><value>Sort: Name</value></data>
+  <data name="Uninstall_SortDate" xml:space="preserve"><value>Sort: Newest</value></data>
+  <data name="Uninstall_Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Uninstall_HideDetails" xml:space="preserve"><value>Hide</value></data>
+  <data name="Uninstall_DetailPublisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="Uninstall_DetailVersion" xml:space="preserve"><value>Version</value></data>
+  <data name="Uninstall_DetailInstallDate" xml:space="preserve"><value>Installed on</value></data>
+  <data name="Uninstall_DetailScope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Uninstall_DetailLocation" xml:space="preserve"><value>Install folder</value></data>
+  <data name="Uninstall_DetailCommand" xml:space="preserve"><value>Uninstall command</value></data>
+  <data name="Uninstall_DetailPackage" xml:space="preserve"><value>Package ID</value></data>
+  <data name="UninstallScope_CurrentUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="UninstallScope_LocalMachine64" xml:space="preserve"><value>System (64-bit)</value></data>
+  <data name="UninstallScope_LocalMachine32" xml:space="preserve"><value>System (32-bit)</value></data>
+  <data name="UninstallScope_StoreCurrentUser" xml:space="preserve"><value>Microsoft Store</value></data>
+  <data name="Uninstall_DiffTitle" xml:space="preserve"><value>Post-uninstall check: {0}</value></data>
+  <data name="Uninstall_DiffScan" xml:space="preserve"><value>Scan what was left</value></data>
+  <data name="Uninstall_DiffRescan" xml:space="preserve"><value>Scan again</value></data>
+  <data name="Uninstall_DiffDismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Uninstall_DiffScanning" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="Uninstall_DiffStatusWaiting" xml:space="preserve"><value>Waiting for uninstaller</value></data>
+  <data name="Uninstall_DiffStatusStillInstalled" xml:space="preserve"><value>Still installed</value></data>
+  <data name="Uninstall_DiffStatusClean" xml:space="preserve"><value>No new leftovers</value></data>
+  <data name="Uninstall_DiffStatusFound" xml:space="preserve"><value>{0} items found</value></data>
+  <data name="Uninstall_DiffScanningNote" xml:space="preserve"><value>Comparing installed apps, broken entries, and the app folder in read-only mode…</value></data>
+  <data name="Uninstall_DiffWaitingNote" xml:space="preserve"><value>Finish the app's uninstaller window, then click “Scan what was left” to compare against the snapshot taken before uninstall.</value></data>
+  <data name="Uninstall_DiffStillInstalledNote" xml:space="preserve"><value>This app still appears in the installed list. Orphaned folders and related entries are only checked after removal is confirmed.</value></data>
+  <data name="Uninstall_DiffCleanNote" xml:space="preserve"><value>No newly broken leftovers, remaining app folders, or related entries were detected.</value></data>
+  <data name="Uninstall_DiffFindingsNote" xml:space="preserve"><value>Only newly broken entries confirmed against the pre-uninstall snapshot are listed. Nothing is removed automatically.</value></data>
+  <data name="Uninstall_DiffUserSection" xml:space="preserve"><value>Newly broken current-user entries (backed up before removal)</value></data>
+  <data name="Uninstall_DiffCleanUser" xml:space="preserve"><value>Clean {0} confirmed</value></data>
+  <data name="Uninstall_DiffMachineSection" xml:space="preserve"><value>Newly broken system-level entries</value></data>
+  <data name="Uninstall_DiffFolderSection" xml:space="preserve"><value>Remaining app folders (read-only inspection)</value></data>
+  <data name="Uninstall_DiffFolderNote" xml:space="preserve"><value>Open these folders to inspect before deleting manually. openPCManager never deletes install folders automatically.</value></data>
+  <data name="Uninstall_DiffFolderDetail" xml:space="preserve"><value>{0} · {1} files</value></data>
+  <data name="Uninstall_DiffFolderDetailTruncated" xml:space="preserve"><value>≥ {0} · ≥ {1} files</value></data>
+  <data name="Uninstall_DiffFolderInstalled" xml:space="preserve"><value>Recorded install folder</value></data>
+  <data name="Uninstall_DiffFolderInferred" xml:space="preserve"><value>Inferred from uninstaller path</value></data>
+  <data name="Uninstall_DiffRelatedSection" xml:space="preserve"><value>Related entries still pointing to this folder</value></data>
+  <data name="Uninstall_DiffOpenContextMenu" xml:space="preserve"><value>Open Context Menu</value></data>
+  <data name="Uninstall_DiffOpenStartup" xml:space="preserve"><value>Open Startup</value></data>
 </root>

@@ -38,7 +38,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (IReadOnlyList<ProcessTarget> Targets, IReadOnlyList<BackgroundAppGroup> Groups, Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary> Action, Action? OnFinished)? _pendingProcessClose;
     private (IReadOnlyList<StartupChangeRequest> Changes, StartupEntryState TargetState, Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> Action, Action? OnFinished)? _pendingStartupChange;
     private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished)? _pendingHelperAction;
-    private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished)? _pendingUninstall;
+    private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished, Action<UninstallResult>? OnResult)? _pendingUninstall;
     private (IReadOnlyList<string> ItemIds, bool IsRestore, Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> Action, Action? OnFinished)? _pendingLeftover;
     private (PopupRuleChangeRequest Request, string DisplayName, Func<ApprovedPopupRuleChange, PopupRuleChangeResult> Action, Action? OnFinished)? _pendingPopupRule;
     private (HardeningChangeRequest Request, string DisplayName, Func<ApprovedHardeningChange, HardeningChangeResult> Action, Action? OnFinished)? _pendingHardening;
@@ -463,7 +463,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     public void RequestUninstall(
         InstalledSoftware app,
         Func<ApprovedUninstall, CancellationToken, UninstallResult> executeAction,
-        Action? onFinished = null)
+        Action? onFinished = null,
+        Action<UninstallResult>? onResult = null)
     {
         if (IsRunning || app.IsProtected)
         {
@@ -476,7 +477,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
-        _pendingUninstall = (app, executeAction, onFinished);
+        _pendingUninstall = (app, executeAction, onFinished, onResult);
         _alphaLowOnly = false;
         HasQuarantineWarning = false;
         PlanId = Loc.Format("Confirm_PlanId", "uninstall");
@@ -1066,6 +1067,7 @@ public sealed partial class OverlayViewModel : ObservableObject
                 Warning = "";
                 NeedsNetwork = false;
                 IsResult = true;
+                uninstallJob.OnResult?.Invoke(result);
                 uninstallJob.OnFinished?.Invoke();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)

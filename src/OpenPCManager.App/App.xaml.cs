@@ -80,6 +80,7 @@ public partial class App : Application
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineContextMenu;
     private Func<string, bool>? _hasUserContextMenuBackup;
     private Func<string, bool>? _hasMachineContextMenuBackup;
+    private UninstallDiffEngine? _uninstallDiffEngine;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -341,6 +342,9 @@ public partial class App : Application
             _executeUserContextMenu = contextMenuEngine.ExecuteUserChange;
             _hasUserContextMenuBackup = contextMenuBackups.HasBackup;
             _hasMachineContextMenuBackup = id => WindowsHelperBackend.TryReadTrustedContextMenuBackup(id) is not null;
+            _uninstallDiffEngine = new UninstallDiffEngine(
+                appManager, leftoverManager, contextMenuManager, startupManager,
+                new FileReader(), FileCleaner.HasReparsePointOnPath, TimeProvider.System);
             if (_runtimeEnv.IsInstalledBuild && _runtimeEnv.HelperPath is { } helperPath)
             {
                 var helperClient = new HelperClient(helperPath);
@@ -400,6 +404,7 @@ public partial class App : Application
             _executeMachineContextMenu = null;
             _hasUserContextMenuBackup = null;
             _hasMachineContextMenuBackup = null;
+            _uninstallDiffEngine = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
         }
@@ -605,7 +610,8 @@ public partial class App : Application
             _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly,
             _defenderScanner, _testSpaceRoot is null ? PickSpaceFolder : null,
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
-            _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup);
+            _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
+            _uninstallDiffEngine);
 
     private void SaveSettingsQuietly()
     {

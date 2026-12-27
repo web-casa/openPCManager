@@ -1215,4 +1215,47 @@
   <data name="ContextMenuStatus_VerifyFailed" xml:space="preserve"><value>回讀驗證失敗。</value></data>
   <data name="ContextMenuStatus_AccessDenied" xml:space="preserve"><value>權限不足。</value></data>
   <data name="ContextMenuStatus_Failed" xml:space="preserve"><value>更新選單項目失敗。</value></data>
+  <data name="Uninstall_FilterAll" xml:space="preserve"><value>全部類型</value></data>
+  <data name="Uninstall_SortSize" xml:space="preserve"><value>排序：依大小</value></data>
+  <data name="Uninstall_SortName" xml:space="preserve"><value>排序：依名稱</value></data>
+  <data name="Uninstall_SortDate" xml:space="preserve"><value>排序：依安裝時間</value></data>
+  <data name="Uninstall_Details" xml:space="preserve"><value>詳細</value></data>
+  <data name="Uninstall_HideDetails" xml:space="preserve"><value>收合</value></data>
+  <data name="Uninstall_DetailPublisher" xml:space="preserve"><value>發行者</value></data>
+  <data name="Uninstall_DetailVersion" xml:space="preserve"><value>版本</value></data>
+  <data name="Uninstall_DetailInstallDate" xml:space="preserve"><value>安裝日期</value></data>
+  <data name="Uninstall_DetailScope" xml:space="preserve"><value>安裝範圍</value></data>
+  <data name="Uninstall_DetailLocation" xml:space="preserve"><value>安裝目錄</value></data>
+  <data name="Uninstall_DetailCommand" xml:space="preserve"><value>解除安裝命令</value></data>
+  <data name="Uninstall_DetailPackage" xml:space="preserve"><value>套件識別碼</value></data>
+  <data name="UninstallScope_CurrentUser" xml:space="preserve"><value>目前使用者</value></data>
+  <data name="UninstallScope_LocalMachine64" xml:space="preserve"><value>系統級（64 位元）</value></data>
+  <data name="UninstallScope_LocalMachine32" xml:space="preserve"><value>系統級（32 位元）</value></data>
+  <data name="UninstallScope_StoreCurrentUser" xml:space="preserve"><value>Microsoft Store</value></data>
+  <data name="Uninstall_DiffTitle" xml:space="preserve"><value>解除安裝後殘留比對：{0}</value></data>
+  <data name="Uninstall_DiffScan" xml:space="preserve"><value>掃描解除安裝殘留</value></data>
+  <data name="Uninstall_DiffRescan" xml:space="preserve"><value>重新掃描</value></data>
+  <data name="Uninstall_DiffDismiss" xml:space="preserve"><value>關閉</value></data>
+  <data name="Uninstall_DiffScanning" xml:space="preserve"><value>正在比對…</value></data>
+  <data name="Uninstall_DiffStatusWaiting" xml:space="preserve"><value>等待解除安裝完成</value></data>
+  <data name="Uninstall_DiffStatusStillInstalled" xml:space="preserve"><value>仍在清單中</value></data>
+  <data name="Uninstall_DiffStatusClean" xml:space="preserve"><value>未發現新增殘留</value></data>
+  <data name="Uninstall_DiffStatusFound" xml:space="preserve"><value>發現 {0} 項</value></data>
+  <data name="Uninstall_DiffScanningNote" xml:space="preserve"><value>正在唯讀比對已安裝軟體、失效登錄機碼與程式目錄…</value></data>
+  <data name="Uninstall_DiffWaitingNote" xml:space="preserve"><value>請先在軟體內建的解除安裝視窗完成操作，再點擊「掃描解除安裝殘留」與先前的快照比對。</value></data>
+  <data name="Uninstall_DiffStillInstalledNote" xml:space="preserve"><value>此軟體仍在已安裝清單中。僅在確認移除後，才會檢查遺留目錄與關聯項目。</value></data>
+  <data name="Uninstall_DiffCleanNote" xml:space="preserve"><value>未偵測到新增的失效項目、遺留程式目錄或關聯啟動／右鍵項目。</value></data>
+  <data name="Uninstall_DiffFindingsNote" xml:space="preserve"><value>僅列出相較解除安裝前快照新增且已確認失效的項目，不會自動刪除任何內容。</value></data>
+  <data name="Uninstall_DiffUserSection" xml:space="preserve"><value>新增目前使用者失效項目（清理前自動備份）</value></data>
+  <data name="Uninstall_DiffCleanUser" xml:space="preserve"><value>清理 {0} 項已確認殘留</value></data>
+  <data name="Uninstall_DiffMachineSection" xml:space="preserve"><value>新增系統級失效項目</value></data>
+  <data name="Uninstall_DiffFolderSection" xml:space="preserve"><value>遺留安裝目錄（唯讀檢視）</value></data>
+  <data name="Uninstall_DiffFolderNote" xml:space="preserve"><value>可開啟目錄確認後手動處理；openPCManager 絕不會自動刪除安裝目錄。</value></data>
+  <data name="Uninstall_DiffFolderDetail" xml:space="preserve"><value>{0} · {1} 個檔案</value></data>
+  <data name="Uninstall_DiffFolderDetailTruncated" xml:space="preserve"><value>≥ {0} · ≥ {1} 個檔案</value></data>
+  <data name="Uninstall_DiffFolderInstalled" xml:space="preserve"><value>登記的安裝目錄</value></data>
+  <data name="Uninstall_DiffFolderInferred" xml:space="preserve"><value>由解除安裝程式路徑推斷</value></data>
+  <data name="Uninstall_DiffRelatedSection" xml:space="preserve"><value>仍指向該目錄的關聯項目</value></data>
+  <data name="Uninstall_DiffOpenContextMenu" xml:space="preserve"><value>前往右鍵選單</value></data>
+  <data name="Uninstall_DiffOpenStartup" xml:space="preserve"><value>前往啟動項目</value></data>
 </root>

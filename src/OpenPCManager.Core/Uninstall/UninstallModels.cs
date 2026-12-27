@@ -32,7 +32,10 @@ public sealed record InstalledSoftware(
     string? InstallLocation,
     string? UninstallCommand,
     string? PackageFullName,
-    bool IsProtected);
+    bool IsProtected,
+    string? RegistryKeyName = null,
+    string? QuietUninstallCommand = null,
+    string? HelpLink = null);
 
 public sealed record UninstallCommandSpec(string FilePath, string Arguments, bool IsMsi);
 

@@ -97,7 +97,8 @@ public sealed partial class MainViewModel : ObservableObject
         Func<ApprovedContextMenuChange, ContextMenuChangeResult>? executeUserContextMenu = null,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineContextMenu = null,
         Func<string, bool>? hasUserContextMenuBackup = null,
-        Func<string, bool>? hasMachineContextMenuBackup = null)
+        Func<string, bool>? hasMachineContextMenuBackup = null,
+        UninstallDiffEngine? uninstallDiffEngine = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -153,8 +154,14 @@ public sealed partial class MainViewModel : ObservableObject
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
         Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
-        Uninstall = new(Overlay, env.IsElevated, installedAppReader, executeUninstall, () => Navigate(Page.Leftovers));
         Leftovers = new(Overlay, leftoverReader, executeLeftoverRemove, executeLeftoverRestore, loadLeftoverBackups, executeMachineLeftover, loadAdminLeftoverBackups);
+        Uninstall = new(
+            Overlay, env.IsElevated, installedAppReader, executeUninstall,
+            () => { Leftovers.Load(); Navigate(Page.Leftovers); },
+            uninstallDiffEngine, executeLeftoverRemove, revealFolder,
+            () => { ContextMenu.Load(); Navigate(Page.ContextMenu); },
+            () => { Startup.Load(); Navigate(Page.Startup); },
+            () => { Leftovers.Load(); if (IsRealHome) RefreshHealth(); });
         Space = new(
             spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
             spaceRoots ?? [],
