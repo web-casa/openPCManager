@@ -148,6 +148,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingHardening is not null ? Loc.Get("Hardening_ConfirmApplyNote")
         : _pendingContextMenu is { Request.Disable: true } ? Loc.Get("ContextMenu_ConfirmDisableNote")
         : _pendingContextMenu is not null ? Loc.Get("ContextMenu_ConfirmEnableNote")
+        : _pendingUserFileRecycle is { Source: UserFileRecycleSource.DuplicateFile } ? Loc.Get("Duplicates_ConfirmRecycleNote")
         : _pendingUserFileRecycle is not null ? Loc.Get("LargeFiles_ConfirmRecycleNote")
         : IsRealResult && _lastWasRecycle ? Loc.Get("LargeFiles_ResultRecycleNote")
         : Loc.Get("Result_Note");

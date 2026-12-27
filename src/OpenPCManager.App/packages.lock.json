@@ -23,14 +23,23 @@
         "contentHash": "7Kj9DmCCo4SOCd1jAiw4+EcMFP2nR8rLLvitAYzVtzbWToTsodkbie24+8x9C4LDLxkopWEUGX62szqqNy7oeg=="
       },
       "openpcmanager.core": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "System.IO.Hashing": "[11.0.1, )"
+        }
       },
       "openpcmanager.windows": {
         "type": "Project",
         "dependencies": {
-          "OpenPCManager.Core": "[0.1.0-dev, )",
+          "OpenPCManager.Core": "[0.2.0, )",
           "System.Management": "[11.0.1, )"
         }
+      },
+      "System.IO.Hashing": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ES2UAKbqf2VlwjGDGDj3kosrDEJ9BtEQ45MBmNKZ72wXgGsyyuv+FDORkunOYfWgf14PVbSFzLwaOeBgyXZwTg=="
       },
       "System.Management": {
         "type": "CentralTransitive",

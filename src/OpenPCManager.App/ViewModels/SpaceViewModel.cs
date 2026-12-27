@@ -8,7 +8,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum SpaceTab { Map, LargeFiles }
+public enum SpaceTab { Map, LargeFiles, Duplicates }
 
 public sealed record SpaceRootOption(string Label, string Path)
 {
@@ -52,13 +52,15 @@ public sealed partial class SpaceViewModel : ObservableObject
         Action openCleanup,
         Func<string?>? pickFolder = null,
         Action<string>? revealInExplorer = null,
-        LargeFilesViewModel? largeFiles = null)
+        LargeFilesViewModel? largeFiles = null,
+        DuplicateFilesViewModel? duplicates = null)
     {
         Session = session;
         _openCleanup = openCleanup;
         _pickFolder = pickFolder;
         _revealInExplorer = revealInExplorer;
         LargeFiles = largeFiles;
+        Duplicates = duplicates;
 
         foreach (var root in roots)
         {
@@ -92,15 +94,23 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public LargeFilesViewModel? LargeFiles { get; }
 
+    public DuplicateFilesViewModel? Duplicates { get; }
+
     public bool HasLargeFilesTab => LargeFiles is not null;
+
+    public bool HasDuplicatesTab => Duplicates is not null;
+
+    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMapTab))]
     [NotifyPropertyChangedFor(nameof(IsLargeFilesTab))]
+    [NotifyPropertyChangedFor(nameof(IsDuplicatesTab))]
     public partial SpaceTab ActiveTab { get; set; } = SpaceTab.Map;
 
     public bool IsMapTab => ActiveTab == SpaceTab.Map;
     public bool IsLargeFilesTab => ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null;
+    public bool IsDuplicatesTab => ActiveTab == SpaceTab.Duplicates && Duplicates is not null;
 
     public ObservableCollection<SpaceRootOption> Roots { get; } = [];
 
@@ -108,7 +118,11 @@ public sealed partial class SpaceViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     public partial SpaceRootOption? SelectedRoot { get; set; }
 
-    partial void OnSelectedRootChanged(SpaceRootOption? value) => LargeFiles?.Refresh();
+    partial void OnSelectedRootChanged(SpaceRootOption? value)
+    {
+        LargeFiles?.Refresh();
+        Duplicates?.Refresh();
+    }
 
     [ObservableProperty]
     public partial SpaceNode? CurrentNode { get; private set; }
@@ -135,7 +149,7 @@ public sealed partial class SpaceViewModel : ObservableObject
     public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: 0 };
     public bool ShowState => !HasResult;
     public bool CanStart => !IsScanning && SelectedRoot is not null;
-    public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false);
+    public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false);
     public bool CanPickFolder => _pickFolder is not null && CanChangeRoot;
     public bool CanReveal => _revealInExplorer is not null && CurrentNode is not null;
     public bool CanGoUp => Breadcrumbs.Count > 1;
@@ -350,6 +364,10 @@ public sealed partial class SpaceViewModel : ObservableObject
         {
             await LargeFiles.StartAt(existing.Path);
         }
+        else if (ActiveTab == SpaceTab.Duplicates && Duplicates is not null)
+        {
+            await Duplicates.StartAt(existing.Path);
+        }
         else
         {
             await Session.StartAsync(existing.Path);
@@ -364,10 +382,19 @@ public sealed partial class SpaceViewModel : ObservableObject
             return;
         }
 
+        if (tab == SpaceTab.Duplicates && Duplicates is null)
+        {
+            return;
+        }
+
         ActiveTab = tab;
         if (tab == SpaceTab.LargeFiles)
         {
             LargeFiles?.Refresh();
+        }
+        else if (tab == SpaceTab.Duplicates)
+        {
+            Duplicates?.Refresh();
         }
         else
         {

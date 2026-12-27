@@ -1038,7 +1038,7 @@
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Logs and crash reports only. Chats and recordings are not included.</value></data>
   <data name="Nav_Space" xml:space="preserve"><value>Space analysis</value></data>
   <data name="Title_Space" xml:space="preserve"><value>Space analysis</value></data>
-  <data name="Sub_Space" xml:space="preserve"><value>Inspect disk usage and large files. Links are skipped and cloud files are never opened.</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>Inspect disk usage, large files and duplicate files. Links are skipped and cloud files are never opened.</value></data>
   <data name="Status_SpaceIdle" xml:space="preserve"><value>Find large folders (read-only)</value></data>
   <data name="Status_SpaceScanned" xml:space="preserve"><value>{0} analyzed</value></data>
   <data name="Space_RootUser" xml:space="preserve"><value>User folder</value></data>
@@ -1306,4 +1306,34 @@
   <data name="RecycleReason_Unreadable" xml:space="preserve"><value>Unreadable</value></data>
   <data name="History_RecycledLargeFiles" xml:space="preserve"><value>Moved large files to Recycle Bin</value></data>
   <data name="History_RecycledDuplicates" xml:space="preserve"><value>Moved duplicate files to Recycle Bin</value></data>
+  <data name="Space_TabDuplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Duplicates_Search" xml:space="preserve"><value>Search files or folders</value></data>
+  <data name="Duplicates_Start" xml:space="preserve"><value>Scan duplicates</value></data>
+  <data name="Duplicates_Again" xml:space="preserve"><value>Scan again</value></data>
+  <data name="Duplicates_IdleTitle" xml:space="preserve"><value>Find duplicate files</value></data>
+  <data name="Duplicates_IdleMessage" xml:space="preserve"><value>Compare files by size, partial XxHash3 fingerprint and full SHA-256 hash. Nothing is selected automatically.</value></data>
+  <data name="Duplicates_RunningTitle" xml:space="preserve"><value>Scanning for duplicate files…</value></data>
+  <data name="Duplicates_EmptyTitle" xml:space="preserve"><value>No duplicate files found</value></data>
+  <data name="Duplicates_EmptyMessage" xml:space="preserve"><value>No duplicate files of {0} or larger were found in this location.</value></data>
+  <data name="Duplicates_ProgressWalking" xml:space="preserve"><value>Listing files: {0} folders · {1} files</value></data>
+  <data name="Duplicates_ProgressPartial" xml:space="preserve"><value>Checking partial fingerprints: {0} / {1}</value></data>
+  <data name="Duplicates_ProgressFull" xml:space="preserve"><value>Verifying SHA-256: {0} / {1} · {2} groups found</value></data>
+  <data name="Duplicates_SummaryMeta" xml:space="preserve"><value>Reclaimable · {0} groups ({1} files) ≥ {2}</value></data>
+  <data name="Duplicates_ListCount" xml:space="preserve"><value>{0} groups listed</value></data>
+  <data name="Duplicates_FilteredCount" xml:space="preserve"><value>{0} of {1} groups shown</value></data>
+  <data name="Duplicates_TruncatedNote" xml:space="preserve"><value>Showing top {0} of {1} groups</value></data>
+  <data name="Duplicates_SkippedChanged" xml:space="preserve"><value>{0} changed during scan</value></data>
+  <data name="Duplicates_HardLinksDedup" xml:space="preserve"><value>{0} hard link(s) excluded</value></data>
+  <data name="Duplicates_KeepOldest" xml:space="preserve"><value>Keep oldest</value></data>
+  <data name="Duplicates_KeepNewest" xml:space="preserve"><value>Keep newest</value></data>
+  <data name="Duplicates_CopiesChip" xml:space="preserve"><value>{0} copies</value></data>
+  <data name="Duplicates_EachSize" xml:space="preserve"><value>{0} each</value></data>
+  <data name="Duplicates_WastedSize" xml:space="preserve"><value>{0} extra</value></data>
+  <data name="Duplicates_GroupSelected" xml:space="preserve"><value>{0} / {1} selected</value></data>
+  <data name="Duplicates_KeptBadge" xml:space="preserve"><value>Keep</value></data>
+  <data name="Duplicates_KeepOneBadge" xml:space="preserve"><value>Keep at least 1</value></data>
+  <data name="Duplicates_KeepOneViolation" xml:space="preserve"><value>Keep at least 1 copy per group</value></data>
+  <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>{0} group(s) have every copy selected. Uncheck at least one copy in each group to continue.</value></data>
+  <data name="Duplicates_SafetyNote" xml:space="preserve"><value>System, program, browser profile, chat and backup folders are skipped, and hard links are never treated as duplicates. At least one copy in every group is always protected, and selected files move strictly to the Windows Recycle Bin.</value></data>
+  <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>At least one copy in each duplicate group stays untouched. Each selected file's identity, size and modified time are re-checked before moving strictly to the Windows Recycle Bin.</value></data>
 </root>

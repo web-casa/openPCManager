@@ -1038,7 +1038,7 @@
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Nur Protokolle und Absturzberichte. Chats und Aufzeichnungen bleiben erhalten.</value></data>
   <data name="Nav_Space" xml:space="preserve"><value>Speicheranalyse</value></data>
   <data name="Title_Space" xml:space="preserve"><value>Speicheranalyse</value></data>
-  <data name="Sub_Space" xml:space="preserve"><value>Speicherbelegung und große Dateien prüfen. Links werden übersprungen und Cloud-Dateien nie geöffnet.</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>Speicherbelegung, große und doppelte Dateien prüfen. Links werden übersprungen und Cloud-Dateien nie geöffnet.</value></data>
   <data name="Status_SpaceIdle" xml:space="preserve"><value>Große Ordner finden (nur lesen)</value></data>
   <data name="Status_SpaceScanned" xml:space="preserve"><value>{0} analysiert</value></data>
   <data name="Space_RootUser" xml:space="preserve"><value>Benutzerordner</value></data>
@@ -1306,4 +1306,34 @@
   <data name="RecycleReason_Unreadable" xml:space="preserve"><value>Nicht lesbar</value></data>
   <data name="History_RecycledLargeFiles" xml:space="preserve"><value>Große Dateien in Papierkorb verschoben</value></data>
   <data name="History_RecycledDuplicates" xml:space="preserve"><value>Doppelte Dateien in Papierkorb verschoben</value></data>
+  <data name="Space_TabDuplicates" xml:space="preserve"><value>Duplikate</value></data>
+  <data name="Duplicates_Search" xml:space="preserve"><value>Dateien oder Ordner suchen</value></data>
+  <data name="Duplicates_Start" xml:space="preserve"><value>Duplikate suchen</value></data>
+  <data name="Duplicates_Again" xml:space="preserve"><value>Erneut suchen</value></data>
+  <data name="Duplicates_IdleTitle" xml:space="preserve"><value>Doppelte Dateien finden</value></data>
+  <data name="Duplicates_IdleMessage" xml:space="preserve"><value>Dateien werden nach Größe, XxHash3-Teilfingerabdruck und vollständigem SHA-256-Hash verglichen. Nichts wird automatisch ausgewählt.</value></data>
+  <data name="Duplicates_RunningTitle" xml:space="preserve"><value>Suche nach doppelten Dateien…</value></data>
+  <data name="Duplicates_EmptyTitle" xml:space="preserve"><value>Keine doppelten Dateien gefunden</value></data>
+  <data name="Duplicates_EmptyMessage" xml:space="preserve"><value>An diesem Ort wurden keine doppelten Dateien ab {0} gefunden.</value></data>
+  <data name="Duplicates_ProgressWalking" xml:space="preserve"><value>Dateien werden erfasst: {0} Ordner · {1} Dateien</value></data>
+  <data name="Duplicates_ProgressPartial" xml:space="preserve"><value>Teilfingerabdrücke werden geprüft: {0} / {1}</value></data>
+  <data name="Duplicates_ProgressFull" xml:space="preserve"><value>SHA-256 wird geprüft: {0} / {1} · {2} Gruppen gefunden</value></data>
+  <data name="Duplicates_SummaryMeta" xml:space="preserve"><value>Einsparbar · {0} Gruppen ({1} Dateien) ≥ {2}</value></data>
+  <data name="Duplicates_ListCount" xml:space="preserve"><value>{0} Gruppen aufgelistet</value></data>
+  <data name="Duplicates_FilteredCount" xml:space="preserve"><value>{0} von {1} Gruppen angezeigt</value></data>
+  <data name="Duplicates_TruncatedNote" xml:space="preserve"><value>Die ersten {0} von {1} Gruppen werden angezeigt</value></data>
+  <data name="Duplicates_SkippedChanged" xml:space="preserve"><value>{0} während des Scans geändert</value></data>
+  <data name="Duplicates_HardLinksDedup" xml:space="preserve"><value>{0} Hardlink(s) ausgeschlossen</value></data>
+  <data name="Duplicates_KeepOldest" xml:space="preserve"><value>Älteste behalten</value></data>
+  <data name="Duplicates_KeepNewest" xml:space="preserve"><value>Neueste behalten</value></data>
+  <data name="Duplicates_CopiesChip" xml:space="preserve"><value>{0} Kopien</value></data>
+  <data name="Duplicates_EachSize" xml:space="preserve"><value>je {0}</value></data>
+  <data name="Duplicates_WastedSize" xml:space="preserve"><value>{0} doppelt</value></data>
+  <data name="Duplicates_GroupSelected" xml:space="preserve"><value>{0} / {1} ausgewählt</value></data>
+  <data name="Duplicates_KeptBadge" xml:space="preserve"><value>Behalten</value></data>
+  <data name="Duplicates_KeepOneBadge" xml:space="preserve"><value>Mind. 1 behalten</value></data>
+  <data name="Duplicates_KeepOneViolation" xml:space="preserve"><value>Mindestens 1 Kopie je Gruppe behalten</value></data>
+  <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>In {0} Gruppe(n) sind alle Kopien ausgewählt. Heben Sie die Auswahl für mindestens eine Kopie pro Gruppe auf.</value></data>
+  <data name="Duplicates_SafetyNote" xml:space="preserve"><value>System-, Programm-, Browserprofil-, Chat- und Sicherungsordner werden übersprungen; Hardlinks gelten nicht als Duplikate. Mindestens eine Kopie pro Gruppe bleibt geschützt, und ausgewählte Dateien werden nur in den Windows-Papierkorb verschoben.</value></data>
+  <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>Mindestens eine Kopie jeder Duplikatgruppe bleibt erhalten. Identität, Größe und Änderungszeit jeder ausgewählten Datei werden vor dem Verschieben in den Windows-Papierkorb erneut geprüft.</value></data>
 </root>

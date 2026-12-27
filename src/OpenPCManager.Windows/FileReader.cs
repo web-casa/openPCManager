@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Space;
 
 namespace OpenPCManager.Windows;
 
@@ -8,7 +9,7 @@ namespace OpenPCManager.Windows;
 /// Read-only access to the file system for the scanner. Links are never followed and cloud
 /// placeholders are never opened, so nothing is downloaded.
 /// </summary>
-public sealed class FileReader : IFileReader
+public sealed class FileReader : IFileReader, IFileContentReader
 {
     /// <summary>The current user's folders that rules may start from.</summary>
     public static string? KnownFolder(string token) => token.ToUpperInvariant() switch
@@ -112,6 +113,84 @@ public sealed class FileReader : IFileReader
             NativeFiles.Size(basic),
             NativeFiles.ModifiedUtc(basic),
             (int)basic.Links);
+    }
+
+    public Stream? TryOpenVerifiedRead(string fullPath, FileFacts expectedFacts, out DuplicateSkipReason skipReason)
+    {
+        skipReason = DuplicateSkipReason.None;
+        if (string.IsNullOrWhiteSpace(fullPath) || !Path.IsPathFullyQualified(fullPath))
+        {
+            skipReason = DuplicateSkipReason.Inaccessible;
+            return null;
+        }
+
+        var extended = NativeFiles.Extended(fullPath);
+        var handle = NativeFiles.CreateFileW(
+            extended,
+            NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
+            FileShare.ReadWrite | FileShare.Delete,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            var err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+            handle.Dispose();
+            skipReason = err is 2 or 3 ? DuplicateSkipReason.Changed : DuplicateSkipReason.Inaccessible;
+            return null;
+        }
+
+        try
+        {
+            if (!NativeFiles.GetFileInformationByHandle(handle, out var basic)
+                || !NativeFiles.GetFileInformationByHandleEx(handle, NativeFiles.FileIdInfoClass, out var id,
+                    (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeFiles.IdInfo>()))
+            {
+                handle.Dispose();
+                skipReason = DuplicateSkipReason.Inaccessible;
+                return null;
+            }
+
+            var attributes = (FileAttributes)basic.Attributes;
+            if (attributes.HasFlag(FileAttributes.ReparsePoint) || !NativeFiles.IsAt(handle, extended))
+            {
+                handle.Dispose();
+                skipReason = DuplicateSkipReason.Link;
+                return null;
+            }
+
+            if ((attributes & NativeFiles.CloudOnly) != 0)
+            {
+                handle.Dispose();
+                skipReason = DuplicateSkipReason.CloudOnly;
+                return null;
+            }
+
+            if (attributes.HasFlag(FileAttributes.Directory))
+            {
+                handle.Dispose();
+                skipReason = DuplicateSkipReason.Inaccessible;
+                return null;
+            }
+
+            var actualIdentity = new FileIdentity(id.Volume, id.IdHigh, id.IdLow);
+            if (actualIdentity != expectedFacts.Identity
+                || NativeFiles.Size(basic) != expectedFacts.Bytes
+                || NativeFiles.ModifiedUtc(basic) != expectedFacts.ModifiedUtc)
+            {
+                handle.Dispose();
+                skipReason = DuplicateSkipReason.Changed;
+                return null;
+            }
+
+            return new FileStream(handle, FileAccess.Read, 64 * 1024, isAsync: false);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
     }
 
     private static EntryKind KindOf(FileAttributes attributes) =>

@@ -31,9 +31,9 @@
             </WrapPanel>
         </c:PageHeader>
 
-        <!-- Top segmented tabs: Space Map | Large Files -->
+        <!-- Top segmented tabs: Space Map | Large Files | Duplicate Files -->
         <Border Style="{StaticResource Card}" Padding="4" Margin="0,0,0,16" HorizontalAlignment="Left"
-                Visibility="{Binding HasLargeFilesTab, Converter={StaticResource Visible}}">
+                Visibility="{Binding HasExtraTabs, Converter={StaticResource Visible}}">
             <StackPanel Orientation="Horizontal">
                 <Button Padding="18,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabMap"
@@ -52,8 +52,9 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7"
+                <Button Padding="18,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabLargeFiles"
+                        Visibility="{Binding HasLargeFilesTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
                         CommandParameter="{x:Static vm:SpaceTab.LargeFiles}"
                         Content="{l:T Space_TabLargeFiles}">
@@ -61,6 +62,24 @@
                         <Style TargetType="Button" BasedOn="{StaticResource Flat}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsLargeFilesTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Padding="18,7"
+                        AutomationProperties.AutomationId="Space_TabDuplicates"
+                        Visibility="{Binding HasDuplicatesTab, Converter={StaticResource Visible}}"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:SpaceTab.Duplicates}"
+                        Content="{l:T Space_TabDuplicates}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDuplicatesTab}" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -284,7 +303,8 @@
         </StackPanel>
 
         <!-- Tab 2: Large Files -->
-        <StackPanel Visibility="{Binding IsLargeFilesTab, Converter={StaticResource Visible}}" DataContext="{Binding LargeFiles}">
+        <StackPanel Visibility="{Binding IsLargeFilesTab, Converter={StaticResource Visible}}">
+            <StackPanel DataContext="{Binding LargeFiles}">
             <!-- Filter and action toolbar -->
             <DockPanel Margin="0,0,0,14">
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
@@ -433,6 +453,209 @@
                     </ItemsControl>
                 </Border>
                 <TextBlock Style="{StaticResource Caption}" Margin="4,12,0,0" Text="{l:T LargeFiles_SafetyNote}" />
+            </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Tab 3: Duplicate Files -->
+        <StackPanel Visibility="{Binding IsDuplicatesTab, Converter={StaticResource Visible}}">
+            <StackPanel x:Name="DuplicatesRoot" DataContext="{Binding Duplicates}">
+            <!-- Filter and action toolbar -->
+            <DockPanel Margin="0,0,0,14">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            AutomationProperties.AutomationId="Space_DupStart"
+                            Visibility="{Binding CanStart, Converter={StaticResource Visible}}"
+                            Command="{Binding StartCommand}"
+                            Content="{Binding StartText}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            AutomationProperties.AutomationId="Space_DupCancel"
+                            Visibility="{Binding IsScanning, Converter={StaticResource Visible}}"
+                            Command="{Binding CancelCommand}"
+                            Content="{l:T Space_Cancel}" />
+                    <Button Style="{StaticResource Primary}"
+                            AutomationProperties.AutomationId="Space_DupRecycle"
+                            Command="{Binding RecycleCommand}"
+                            Content="{Binding ActionText}" />
+                </WrapPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <ComboBox Width="110" Margin="0,0,8,0"
+                              AutomationProperties.AutomationId="Space_DupMinSize"
+                              ItemsSource="{Binding MinSizeOptions}"
+                              DisplayMemberPath="Label"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding SelectedMinBytes, Mode=TwoWay}" />
+                    <ComboBox Width="140" Margin="0,0,8,0"
+                              AutomationProperties.AutomationId="Space_DupCategory"
+                              ItemsSource="{Binding CategoryOptions}"
+                              DisplayMemberPath="Label"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding SelectedCategory, Mode=TwoWay}" />
+                    <ui:TextBox Width="200"
+                                AutomationProperties.AutomationId="Space_DupSearch"
+                                AutomationProperties.Name="{l:T Duplicates_Search}"
+                                PlaceholderText="{l:T Duplicates_Search}"
+                                Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                        <ui:TextBox.Icon>
+                            <ui:SymbolIcon Symbol="Search20" />
+                        </ui:TextBox.Icon>
+                    </ui:TextBox>
+                </WrapPanel>
+            </DockPanel>
+
+            <!-- Pre-scan, running, empty or failed state -->
+            <Border Style="{StaticResource Card}" Padding="32,36" Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
+                <StackPanel MaxWidth="560" HorizontalAlignment="Center">
+                    <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Files}}" />
+                    <TextBlock Style="{StaticResource Title}" FontSize="22" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
+                    <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+                    <ProgressBar Width="280" Height="4" Margin="0,18,0,0"
+                                 Maximum="100"
+                                 IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                 Value="{Binding ProgressPercent, Mode=OneWay}"
+                                 Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="{l:T Duplicates_SafetyNote}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                        <Button Style="{StaticResource Primary}" Padding="28,10"
+                                Visibility="{Binding CanStart, Converter={StaticResource Visible}}"
+                                Command="{Binding StartCommand}"
+                                Content="{Binding StartText}" />
+                        <Button Style="{StaticResource Outline}" Padding="24,10"
+                                Visibility="{Binding IsScanning, Converter={StaticResource Visible}}"
+                                Command="{Binding CancelCommand}"
+                                Content="{l:T Space_Cancel}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Results -->
+            <StackPanel Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
+                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                        Visibility="{Binding HasWarning, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Warning20" Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{Binding WarningText}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                        Visibility="{Binding HasInvalidGroups, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldError20" Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{Binding InvalidGroupsBannerText}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <DockPanel Margin="0,0,0,12">
+                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource Outline}" Padding="10,5" Margin="0,0,6,0"
+                                AutomationProperties.AutomationId="Space_DupKeepOldest"
+                                Command="{Binding KeepOldestCommand}"
+                                Content="{l:T Duplicates_KeepOldest}" />
+                        <Button Style="{StaticResource Outline}" Padding="10,5" Margin="0,0,6,0"
+                                AutomationProperties.AutomationId="Space_DupKeepNewest"
+                                Command="{Binding KeepNewestCommand}"
+                                Content="{l:T Duplicates_KeepNewest}" />
+                        <Button Style="{StaticResource Link}" Padding="8,4" Margin="0,0,8,0"
+                                Visibility="{Binding HasSelection, Converter={StaticResource Visible}}"
+                                Command="{Binding ClearSelectionCommand}"
+                                Content="{l:T LargeFiles_ClearSelection}" />
+                        <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding CountText}" />
+                    </WrapPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource Display}" Margin="0,0,16,0" Text="{Binding TotalWastedText}" />
+                        <StackPanel VerticalAlignment="Center" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Secondary}" Text="{Binding SummaryMetaText}" />
+                            <WrapPanel Margin="0,6,0,0">
+                                <c:Chip Margin="0,0,8,4" Tone="Neutral" Text="{Binding SkippedSummaryText}"
+                                        Visibility="{Binding HasSkippedSummary, Converter={StaticResource Visible}}" />
+                                <c:Chip Margin="0,0,8,4" Tone="Good" Text="{Binding HardLinkSummaryText}"
+                                        Visibility="{Binding HasHardLinkSummary, Converter={StaticResource Visible}}" />
+                                <c:Chip Margin="0,0,8,4" Tone="Warn" Text="{Binding TruncatedWarningText}"
+                                        Visibility="{Binding HasTruncatedWarning, Converter={StaticResource Visible}}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </WrapPanel>
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Secondary}" Margin="4,18" Text="{l:T Palette_Empty}"
+                           Visibility="{Binding IsFilteredEmpty, Converter={StaticResource Visible}}" />
+
+                <ItemsControl Focusable="False" ItemsSource="{Binding Shown}"
+                              Visibility="{Binding HasMatches, Converter={StaticResource Visible}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <Border Padding="18,12" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource LineBrush}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource Mono}" VerticalAlignment="Center" Margin="0,0,12,0" Text="{Binding ShortHashText}" />
+                                                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding SelectedText}" />
+                                            </StackPanel>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding RepresentativeName}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <c:Chip Text="{Binding CopiesText}" Tone="Brand" Margin="0,0,6,0" />
+                                                <c:Chip Text="{Binding CategoryLabel}" Tone="Neutral" Margin="0,0,6,0" />
+                                                <c:Chip Text="{Binding EachSizeText}" Tone="Neutral" Margin="0,0,6,0" />
+                                                <c:Chip Text="{Binding WastedSizeText}" Tone="Good" Margin="0,0,6,0" />
+                                                <c:Chip Text="{l:T Duplicates_KeepOneBadge}" Tone="Warn"
+                                                        Visibility="{Binding IsAllSelected, Converter={StaticResource Visible}}" />
+                                            </WrapPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Line}" Padding="18,10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <CheckBox VerticalAlignment="Center" Margin="-6,0,10,0"
+                                                                  IsChecked="{Binding IsChecked}"
+                                                                  AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                                  AutomationProperties.Name="{Binding Title}" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <WrapPanel VerticalAlignment="Center">
+                                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                                                <c:Chip Text="{l:T Duplicates_KeptBadge}" Tone="Good" Margin="0,0,6,0"
+                                                                        Visibility="{Binding IsMarkedKept, Converter={StaticResource Visible}}" />
+                                                                <c:Chip Text="{l:T LargeFiles_HardLinkBadge}" Tone="Warn"
+                                                                        Visibility="{Binding HasExternalHardLinks, Converter={StaticResource Visible}}" />
+                                                            </WrapPanel>
+                                                            <TextBlock Style="{StaticResource Mono}" Margin="0,2,0,0" Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" />
+                                                        <Button Grid.Column="3" Style="{StaticResource Outline}" Padding="10,5" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding DataContext.CanReveal, ElementName=DuplicatesRoot, Converter={StaticResource Visible}}"
+                                                                AutomationProperties.AutomationId="{Binding OpenLocationAutomationId}"
+                                                                AutomationProperties.Name="{Binding OpenLocationName}"
+                                                                ToolTip="{l:T Space_Reveal}"
+                                                                Command="{Binding DataContext.RevealFileCommand, ElementName=DuplicatesRoot}"
+                                                                CommandParameter="{Binding}">
+                                                            <ui:SymbolIcon Symbol="FolderOpen20" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource Caption}" Margin="4,12,0,0" Text="{l:T Duplicates_SafetyNote}" />
+            </StackPanel>
             </StackPanel>
         </StackPanel>
     </StackPanel>

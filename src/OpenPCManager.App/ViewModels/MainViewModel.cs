@@ -103,7 +103,8 @@ public sealed partial class MainViewModel : ObservableObject
         Func<HashSet<string>>? listMachineContextMenuBackups = null,
         LargeFileSession? largeFileSession = null,
         Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary>? executeUserFileRecycle = null,
-        Action<string>? revealFile = null)
+        Action<string>? revealFile = null,
+        DuplicateFileSession? duplicateFileSession = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -181,13 +182,26 @@ public sealed partial class MainViewModel : ObservableObject
                 OnRealCleanFinished);
         }
 
+        DuplicateFilesViewModel? duplicatesVm = null;
+        if (duplicateFileSession is not null)
+        {
+            duplicatesVm = new DuplicateFilesViewModel(
+                duplicateFileSession,
+                Overlay,
+                () => spaceVm?.SelectedRoot?.Path,
+                executeUserFileRecycle,
+                revealFile,
+                OnRealCleanFinished);
+        }
+
         spaceVm = new(
             spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
             spaceRoots ?? [],
             () => Navigate(Page.Cleanup),
             pickSpaceFolder,
             revealFolder,
-            largeFilesVm);
+            largeFilesVm,
+            duplicatesVm);
         Space = spaceVm;
         Popups = new(
             Overlay,
@@ -224,6 +238,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Space.LargeFiles.Session.Changed += OnLargeFilesChanged;
         }
+        if (Space.Duplicates is not null)
+        {
+            Space.Duplicates.Session.Changed += OnDuplicatesChanged;
+        }
         if (_popupEngine is not null)
         {
             _popupEngine.Changed += OnPopupsChanged;
@@ -257,6 +275,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (Space.LargeFiles is not null)
         {
             Space.LargeFiles.Session.Changed -= OnLargeFilesChanged;
+        }
+        if (Space.Duplicates is not null)
+        {
+            Space.Duplicates.Session.Changed -= OnDuplicatesChanged;
         }
         if (_popupEngine is not null)
         {
@@ -305,6 +327,23 @@ public sealed partial class MainViewModel : ObservableObject
 
         Loc.Use();
         Space.LargeFiles.Refresh();
+        Space.Refresh();
+    }
+
+    private void OnDuplicatesChanged()
+    {
+        if (Space.Duplicates is null)
+        {
+            return;
+        }
+
+        if (Space.Duplicates.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        {
+            return;
+        }
+
+        Loc.Use();
+        Space.Duplicates.Refresh();
         Space.Refresh();
     }
 

@@ -36,6 +36,7 @@ public partial class App : Application
     private ScanSession _scan = null!;
     private SpaceSession _space = null!;
     private LargeFileSession _largeFiles = null!;
+    private DuplicateFileSession _duplicates = null!;
     private PopupEngine _popupEngine = null!;
     private PopupMonitor? _popupMonitor;
     private TrayHost? _trayHost;
@@ -47,6 +48,7 @@ public partial class App : Application
     private Task? _scanning;
     private Task? _spaceScanning;
     private Task? _largeFilesScanning;
+    private Task? _duplicatesScanning;
     private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
     private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
@@ -114,6 +116,7 @@ public partial class App : Application
             _args.Remove("open");
             _args.Remove("step");
             _args.Remove("min-mb");
+            _args.Remove("min-kb");
         }
 
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
@@ -158,6 +161,12 @@ public partial class App : Application
         _largeFiles = new LargeFileSession((root, minBytes, progress, cancel) =>
             new LargeFileScanner(new FileReader(), TimeProvider.System, protectedPrefixes)
                 .Scan(root, new LargeFileScanOptions(minBytes), cancel, progress));
+        _duplicates = new DuplicateFileSession((root, minBytes, progress, cancel) =>
+        {
+            var reader = new FileReader();
+            return new DuplicateFileScanner(reader, reader, TimeProvider.System, protectedPrefixes)
+                .Scan(root, new DuplicateFileScanOptions(minBytes), cancel, progress);
+        });
         var recycleMover = new RecycleBinMover(protectedPrefixes);
         CleanScope? recycleScope = null;
         if (_testSpaceRoot is not null && FileCleaner.TryCreateTestScope(_testSpaceRoot, out var validatedRecycleScope))
@@ -230,6 +239,28 @@ public partial class App : Application
                 _largeFilesScanning = _largeFiles.StartAsync(spaceRoots[0].Path, minBytes);
             }
         }
+        else if (_args.GetValueOrDefault("open") == "dupscan")
+        {
+            var spaceRoots = SpaceRoots();
+            if (spaceRoots.Count > 0)
+            {
+                var minBytes = DuplicateFileSession.DefaultMinBytes;
+                if (_args.TryGetValue("min-kb", out var minKbText)
+                    && long.TryParse(minKbText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minKb)
+                    && minKb > 0)
+                {
+                    minBytes = minKb * 1024L;
+                }
+                else if (_args.TryGetValue("min-mb", out var minMbText)
+                    && long.TryParse(minMbText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minMb)
+                    && minMb > 0)
+                {
+                    minBytes = minMb * 1024L * 1024L;
+                }
+
+                _duplicatesScanning = _duplicates.StartAsync(spaceRoots[0].Path, minBytes);
+            }
+        }
 
         ShowCurrent();
         if (isInteractive && _settings.ShowTrayIcon)
@@ -244,6 +275,7 @@ public partial class App : Application
         _scan?.Cancel();
         _space?.Cancel();
         _largeFiles?.Cancel();
+        _duplicates?.Cancel();
         _popupMonitor?.Stop();
         _popupMonitor?.Dispose();
         _popupEngine?.FlushSaves();
@@ -673,6 +705,12 @@ public partial class App : Application
                     await _largeFilesScanning;
                 }
 
+                if (_duplicatesScanning is not null)
+                {
+                    _main?.Space.SelectTabCommand.Execute(SpaceTab.Duplicates);
+                    await _duplicatesScanning;
+                }
+
                 _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
                 {
                     SaveScreenshot(next, target);
@@ -694,7 +732,7 @@ public partial class App : Application
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
             _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups,
-            _largeFiles, _executeUserFileRecycle, RevealFileInExplorer);
+            _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates);
 
     private void SaveSettingsQuietly()
     {

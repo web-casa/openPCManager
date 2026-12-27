@@ -1038,7 +1038,7 @@
   <data name="Impact_app.zoom.logs" xml:space="preserve"><value>僅記錄檔與當機報告，不含聊天記錄與錄製檔案。</value></data>
   <data name="Nav_Space" xml:space="preserve"><value>空間分析</value></data>
   <data name="Title_Space" xml:space="preserve"><value>空間分析</value></data>
-  <data name="Sub_Space" xml:space="preserve"><value>檢視磁碟空間分佈與大檔案。略過連結，不開啟雲端預留位置檔案。</value></data>
+  <data name="Sub_Space" xml:space="preserve"><value>檢視磁碟空間分佈、大檔案與重複檔案。略過連結，不開啟雲端預留位置檔案。</value></data>
   <data name="Status_SpaceIdle" xml:space="preserve"><value>分析大目錄（唯讀）</value></data>
   <data name="Status_SpaceScanned" xml:space="preserve"><value>已分析 {0}</value></data>
   <data name="Space_RootUser" xml:space="preserve"><value>使用者目錄</value></data>
@@ -1306,4 +1306,34 @@
   <data name="RecycleReason_Unreadable" xml:space="preserve"><value>無法讀取</value></data>
   <data name="History_RecycledLargeFiles" xml:space="preserve"><value>大檔案移至資源回收筒</value></data>
   <data name="History_RecycledDuplicates" xml:space="preserve"><value>重複檔案移至資源回收筒</value></data>
+  <data name="Space_TabDuplicates" xml:space="preserve"><value>重複檔案</value></data>
+  <data name="Duplicates_Search" xml:space="preserve"><value>搜尋檔案名稱或資料夾</value></data>
+  <data name="Duplicates_Start" xml:space="preserve"><value>掃描重複檔案</value></data>
+  <data name="Duplicates_Again" xml:space="preserve"><value>重新掃描</value></data>
+  <data name="Duplicates_IdleTitle" xml:space="preserve"><value>尋找重複檔案</value></data>
+  <data name="Duplicates_IdleMessage" xml:space="preserve"><value>依檔案大小、XxHash3 首尾局部指紋與完整 SHA-256 三階段比對精準識別重複檔案；預設不會勾選任何項目。</value></data>
+  <data name="Duplicates_RunningTitle" xml:space="preserve"><value>正在掃描重複檔案…</value></data>
+  <data name="Duplicates_EmptyTitle" xml:space="preserve"><value>未發現重複檔案</value></data>
+  <data name="Duplicates_EmptyMessage" xml:space="preserve"><value>此位置未發現大於或等於 {0} 的重複檔案。</value></data>
+  <data name="Duplicates_ProgressWalking" xml:space="preserve"><value>正在遍歷：{0} 個資料夾 · {1} 個檔案</value></data>
+  <data name="Duplicates_ProgressPartial" xml:space="preserve"><value>正在比對局部指紋：{0} / {1}</value></data>
+  <data name="Duplicates_ProgressFull" xml:space="preserve"><value>正在驗證 SHA-256：{0} / {1} · 已找到 {2} 組</value></data>
+  <data name="Duplicates_SummaryMeta" xml:space="preserve"><value>可節省空間 · 共 {0} 組（{1} 個檔案）≥ {2}</value></data>
+  <data name="Duplicates_ListCount" xml:space="preserve"><value>列出 {0} 組</value></data>
+  <data name="Duplicates_FilteredCount" xml:space="preserve"><value>顯示 {0} / {1} 組</value></data>
+  <data name="Duplicates_TruncatedNote" xml:space="preserve"><value>僅顯示前 {0} 組（共 {1} 組）</value></data>
+  <data name="Duplicates_SkippedChanged" xml:space="preserve"><value>掃描中變動略過 {0} 個</value></data>
+  <data name="Duplicates_HardLinksDedup" xml:space="preserve"><value>已排除 {0} 個硬連結</value></data>
+  <data name="Duplicates_KeepOldest" xml:space="preserve"><value>保留最早</value></data>
+  <data name="Duplicates_KeepNewest" xml:space="preserve"><value>保留最新</value></data>
+  <data name="Duplicates_CopiesChip" xml:space="preserve"><value>{0} 份副本</value></data>
+  <data name="Duplicates_EachSize" xml:space="preserve"><value>每份 {0}</value></data>
+  <data name="Duplicates_WastedSize" xml:space="preserve"><value>多餘 {0}</value></data>
+  <data name="Duplicates_GroupSelected" xml:space="preserve"><value>已選 {0} / {1}</value></data>
+  <data name="Duplicates_KeptBadge" xml:space="preserve"><value>保留</value></data>
+  <data name="Duplicates_KeepOneBadge" xml:space="preserve"><value>至少保留 1 份</value></data>
+  <data name="Duplicates_KeepOneViolation" xml:space="preserve"><value>每組至少保留 1 份副本</value></data>
+  <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>有 {0} 組重複檔案被全部勾選。請為每組取消勾選至少 1 份副本後再移至資源回收筒。</value></data>
+  <data name="Duplicates_SafetyNote" xml:space="preserve"><value>自動略過系統、程式、瀏覽器設定檔、聊天紀錄與備份資料夾，硬連結不會被誤判為重複。每組至少保留 1 份副本，選取的檔案僅移至 Windows 資源回收筒。</value></data>
+  <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>每組重複檔案至少保留 1 份不被更動。移動前會逐項複核檔案身分、大小與修改時間，僅移至 Windows 資源回收筒。</value></data>
 </root>
