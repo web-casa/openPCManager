@@ -1,0 +1,166 @@
+using System.ComponentModel;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace OpenPCManager.Cli;
+
+/// <summary>
+/// Read-only local stdio MCP server exposing safe system diagnostics and cleanup-plan proposals.
+/// Exposes zero write, delete, recycle, elevation, approval, or network-listening capabilities.
+/// </summary>
+public static class PcctlMcpServer
+{
+    public const string ServerName = "openpcmanager-pcctl";
+    public const string ServerVersion = "0.3.0";
+
+    public const string Instructions =
+        "openPCManager read-only local diagnostics server. All tools only read local status or propose " +
+        "cleanup plans; they cannot delete, modify, recycle, elevate, or approve anything. User names and " +
+        "full file paths are redacted by default. To act on a cleanup plan, save the proposed JSON to a " +
+        "file and ask the user to open and approve it in the openPCManager desktop app.";
+
+    public static McpServerOptions CreateOptions(ReadOnlyPcctlService service)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+
+        return new McpServerOptions
+        {
+            ServerInfo = new Implementation
+            {
+                Name = ServerName,
+                Version = ServerVersion,
+            },
+            ServerInstructions = Instructions,
+            ToolCollection =
+            [
+                McpServerTool.Create(
+                    () => ToResult(service.GetSystemHealth()),
+                    ReadOnlyOptions(
+                        "get_system_health",
+                        "Get System Health",
+                        "Reads current security checks (antivirus, firewall, Defender, UAC, SmartScreen, updates) and resource usage.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    () => ToResult(service.ListCleanRules()),
+                    ReadOnlyOptions(
+                        "list_clean_rules",
+                        "List Clean Rules",
+                        "Lists all active built-in cleanup rules with risk level, minimum age, action, and tokenized locations.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    ([Description("Maximum number of recent scans to return (1-50).")] int limit = 10) =>
+                        ToResult(service.ListRecentScans(limit)),
+                    ReadOnlyOptions(
+                        "list_recent_scans",
+                        "List Recent Scans",
+                        "Lists valid, non-expired cleanup scan snapshots for the current user, newest first.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (CancellationToken cancel) => ToResult(service.RunCleanScan(cancel)),
+                    ReadOnlyOptions(
+                        "run_clean_scan",
+                        "Run Clean Scan",
+                        "Runs a read-only cleanup scan, stores the snapshot locally, and returns a redacted summary.",
+                        idempotent: false)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Scan UUID from run_clean_scan or list_recent_scans.")] string scanId,
+                        [Description("Candidate id (e.g. c-0123456789) from the scan result.")] string candidateId,
+                        [Description("When true, returns tokenized paths with username redacted. Defaults to false (null paths).")] bool includePaths = false,
+                        [Description("Maximum number of files to return (0-500).")] int limit = 50) =>
+                        ToResult(service.InspectCleanCandidate(scanId, candidateId, includePaths, limit)),
+                    ReadOnlyOptions(
+                        "inspect_clean_candidate",
+                        "Inspect Clean Candidate",
+                        "Inspects files belonging to one cleanup candidate from a stored scan. Paths are omitted by default.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Scan UUID from run_clean_scan or list_recent_scans.")] string scanId,
+                        [Description("Optional target space to free in GB.")] decimal? freeGb = null,
+                        [Description("Optional review candidate ids to include explicitly. Protected items are always refused.")] string[]? includeCandidateIds = null,
+                        [Description("When true, excludes rules that require network re-downloads.")] bool offline = false) =>
+                        ToResult(service.ProposeCleanPlan(scanId, freeGb, includeCandidateIds, offline)),
+                    ReadOnlyOptions(
+                        "propose_clean_plan",
+                        "Propose Clean Plan",
+                        "Builds a read-only cleanup plan JSON matching pcctl.schema.json. Cannot approve or execute cleaning.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Optional filter: 'all', 'currentUser', or 'machine'.")] string? scope = null,
+                        [Description("Maximum number of startup items to return (1-500).")] int limit = 100) =>
+                        ToResult(service.ListStartupItems(scope, limit)),
+                    ReadOnlyOptions(
+                        "list_startup_items",
+                        "List Startup Items",
+                        "Lists startup entries without exposing raw command lines, file locations, or scheduled task paths.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Optional case-insensitive filter matching app name or publisher.")] string? query = null,
+                        [Description("Maximum number of installed applications to return (1-500).")] int limit = 100) =>
+                        ToResult(service.ListInstalledApps(query, limit)),
+                    ReadOnlyOptions(
+                        "list_installed_apps",
+                        "List Installed Apps",
+                        "Lists installed desktop and Store apps without exposing install folders or uninstall commands.",
+                        idempotent: true)),
+            ],
+        };
+    }
+
+    public static async Task RunStdioAsync(ReadOnlyPcctlService service, CancellationToken cancel = default)
+    {
+        var options = CreateOptions(service);
+        await using var transport = new StdioServerTransport(options, loggerFactory: null);
+        await using var server = McpServer.Create(transport, options, loggerFactory: null);
+        await server.RunAsync(cancel).ConfigureAwait(false);
+    }
+
+    public static async Task RunStreamAsync(
+        ReadOnlyPcctlService service,
+        Stream input,
+        Stream output,
+        CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+
+        var options = CreateOptions(service);
+        await using var transport = new StreamServerTransport(input, output, ServerName, loggerFactory: null);
+        await using var server = McpServer.Create(transport, options, loggerFactory: null);
+        await server.RunAsync(cancel).ConfigureAwait(false);
+    }
+
+    private static McpServerToolCreateOptions ReadOnlyOptions(string name, string title, string description, bool idempotent) =>
+        new()
+        {
+            Name = name,
+            Title = title,
+            Description = description,
+            ReadOnly = true,
+            Destructive = false,
+            Idempotent = idempotent,
+            OpenWorld = false,
+        };
+
+    private static CallToolResult ToResult(PcctlResult result) =>
+        result.Ok
+            ? new CallToolResult
+            {
+                Content = [new TextContentBlock { Text = result.JsonPayload ?? "{}" }],
+            }
+            : new CallToolResult
+            {
+                IsError = true,
+                Content = [new TextContentBlock { Text = result.ErrorMessage ?? "Request failed." }],
+            };
+}

@@ -1,6 +1,9 @@
 using System.Security.Principal;
+using System.Text;
 using OpenPCManager.Cli;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 using OpenPCManager.Windows;
 
 using var cancel = new CancellationTokenSource();
@@ -9,14 +12,36 @@ Console.CancelKeyPress += (_, e) =>
     e.Cancel = true;
     cancel.Cancel();
 };
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+// Never emit a UTF-8 BOM onto stdout, which breaks strict JSON-RPC framing in MCP stdio mode.
+Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
-var runner = new CliRunner(
-    new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System),
-    new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System, FileReader.KnownFolder),
-    RuleCatalog.All,
-    WindowsIdentity.GetCurrent().User?.Value ?? "unknown",
-    Environment.UserName,
-    Console.Out,
-    Console.Error);
+var userId = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
+var userName = Environment.UserName;
+var scanner = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
+var store = new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System, FileReader.KnownFolder);
+
+if (args is ["mcp"])
+{
+    var service = new ReadOnlyPcctlService(
+        scanner,
+        store,
+        RuleCatalog.All,
+        userId,
+        userName,
+        new SecurityReader(),
+        new SystemMeter(),
+        (IStartupReader)new StartupManager(),
+        (IInstalledAppReader)new InstalledAppManager(),
+        TimeProvider.System);
+    await PcctlMcpServer.RunStdioAsync(service, cancel.Token);
+    return CliRunner.Ok;
+}
+
+if (args is ["mcp", ..])
+{
+    Console.Error.WriteLine("pcctl mcp takes no arguments (stdio transport only).");
+    return CliRunner.BadArguments;
+}
+
+var runner = new CliRunner(scanner, store, RuleCatalog.All, userId, userName, Console.Out, Console.Error);
 return runner.Run(args, cancel.Token);

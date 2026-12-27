@@ -54,6 +54,43 @@ public sealed class SnapshotStore(string folder, TimeProvider clock, Func<string
             ? snapshot
             : null;
 
+    /// <summary>Lists valid, non-expired scans belonging to <paramref name="userId"/>, newest first.</summary>
+    public IReadOnlyList<ScanSnapshot> ListFor(string userId, IReadOnlyList<ScanRule> rules, int maxCount = 20)
+    {
+        var limit = Math.Clamp(maxCount, 1, 50);
+        try
+        {
+            if (!Directory.Exists(folder))
+            {
+                return [];
+            }
+
+            var snapshots = new List<ScanSnapshot>();
+            foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+            {
+                var stem = Path.GetFileNameWithoutExtension(file);
+                if (!Guid.TryParseExact(stem, "N", out var scanId))
+                {
+                    continue;
+                }
+
+                if (LoadFor(scanId, userId, rules) is { } snapshot)
+                {
+                    snapshots.Add(snapshot);
+                }
+            }
+
+            return snapshots
+                .OrderByDescending(s => s.StartedAt)
+                .Take(limit)
+                .ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     // Valid JSON can still be an incomplete or edited scan: nothing may be missing, enums must be
     // known, a rule or path appears once, link counts are non-negative and every file is below its candidate's folder.
     private static bool IsWellFormed(ScanSnapshot snapshot) =>

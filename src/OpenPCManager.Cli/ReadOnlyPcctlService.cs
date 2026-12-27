@@ -1,0 +1,412 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
+
+namespace OpenPCManager.Cli;
+
+public sealed record PcctlResult(bool Ok, int ExitCode, string? JsonPayload, string? ErrorMessage);
+
+/// <summary>
+/// Strictly read-only query and proposal engine shared by <c>pcctl</c> CLI commands and the
+/// stdio MCP server. Holds no mutation, deletion, recycling, elevation, or approval capability.
+/// </summary>
+public sealed class ReadOnlyPcctlService(
+    Scanner scanner,
+    SnapshotStore store,
+    IReadOnlyList<ScanRule> rules,
+    string userId,
+    string userName,
+    ISecurityReader? securityReader = null,
+    ISystemMeter? systemMeter = null,
+    IStartupReader? startupReader = null,
+    IInstalledAppReader? installedAppReader = null,
+    TimeProvider? clock = null)
+{
+    public const int SchemaVersion = 1;
+    public const int Ok = 0, Partial = 1, BadArguments = 2, Failed = 3;
+
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    public PcctlResult RunCleanScan(CancellationToken cancel = default) => Guard(() =>
+    {
+        var snapshot = scanner.Scan(rules, userId, ScanRules.Version, cancel);
+        store.Save(snapshot);
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "scan",
+            snapshot.ScanId,
+            snapshot.StartedAt,
+            snapshot.Status,
+            snapshot.RulesVersion,
+            snapshot.Bytes,
+            snapshot.ReclaimableBytes,
+            Candidates = snapshot.Candidates.Select(c => Summary(snapshot.ScanId, c)),
+            Skipped = snapshot.Skipped.GroupBy(s => s.Reason).OrderBy(g => g.Key).Select(g => new { Reason = g.Key, Count = g.Count() }),
+        });
+        var exitCode = snapshot.Status == ScanStatus.Complete ? Ok : Partial;
+        return new PcctlResult(true, exitCode, payload, null);
+    });
+
+    public PcctlResult ListRecentScans(int limit = 10) => Guard(() =>
+    {
+        if (limit is < 1 or > 50)
+        {
+            return Bad("limit must be between 1 and 50.");
+        }
+
+        var scans = store.ListFor(userId, rules, limit);
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "recent_scans",
+            Scans = scans.Select(s => new
+            {
+                s.ScanId,
+                s.StartedAt,
+                s.Status,
+                s.RulesVersion,
+                s.Bytes,
+                s.ReclaimableBytes,
+                CandidateCount = s.Candidates.Count,
+            }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult InspectCleanCandidate(string scanId, string candidateId, bool includePaths = false, int limit = 50) => Guard(() =>
+    {
+        if (limit is < 0 or > 500)
+        {
+            return Bad("limit must be between 0 and 500.");
+        }
+
+        if (Find(scanId) is not { } snapshot)
+        {
+            return Bad("No such scan. Run 'pcctl scan' again.");
+        }
+
+        var candidate = snapshot.Candidates.FirstOrDefault(c => ScanCandidate.PublicId(snapshot.ScanId, c.Rule.Id) == candidateId);
+        if (candidate is null)
+        {
+            return Bad("No such candidate in this scan.");
+        }
+
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "candidate",
+            snapshot.ScanId,
+            snapshot.Status,
+            Candidate = Summary(snapshot.ScanId, candidate),
+            Files = candidate.Files.OrderByDescending(f => f.Facts.Bytes).Take(limit).Select(f => new
+            {
+                Path = includePaths ? Shown(candidate, f.Path) : null,
+                f.Facts.Bytes,
+                f.Facts.ModifiedUtc,
+                f.FreesSpace,
+            }),
+        });
+        var exitCode = snapshot.Status == ScanStatus.Complete ? Ok : Partial;
+        return new PcctlResult(true, exitCode, payload, null);
+    });
+
+    public PcctlResult ProposeCleanPlan(
+        string scanId,
+        decimal? freeGb = null,
+        IReadOnlyList<string>? includeCandidateIds = null,
+        bool offline = false) => Guard(() =>
+    {
+        if (freeGb is { } g && (g <= 0 || g > 1_000_000))
+        {
+            return Bad("--free-gb must be a number above zero.");
+        }
+
+        if (Find(scanId) is not { } snapshot)
+        {
+            return Bad("No such scan. Run 'pcctl scan' again.");
+        }
+
+        var all = snapshot.Candidates.ToDictionary(c => ScanCandidate.PublicId(snapshot.ScanId, c.Rule.Id));
+        var included = (includeCandidateIds ?? [])
+            .Select(id => id.Trim())
+            .Where(id => id.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        foreach (var id in included)
+        {
+            if (!all.TryGetValue(id, out var wanted) || wanted.Rule.Risk == Risk.Protected || (offline && wanted.Rule.NeedsNetwork))
+            {
+                return Bad($"'{id}' cannot be included.");
+            }
+        }
+
+        // Only low-risk items are proposed by themselves; anything else has to be named.
+        var chosen = all.Where(p => p.Value.Rule.Risk == Risk.Low && !(offline && p.Value.Rule.NeedsNetwork) || included.Contains(p.Key)).ToList();
+        // Over the chosen set as a whole: a file linked into a candidate that is left out stays.
+        var bytes = ScanCandidate.Reclaimable(chosen.Select(p => p.Value));
+        long? goalBytes = freeGb is { } goal ? (long)(goal * 1024 * 1024 * 1024) : null;
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "plan",
+            snapshot.ScanId,
+            snapshot.RulesVersion,
+            CandidateIds = chosen.Select(p => p.Key),
+            ExpectedBytes = bytes,
+            GoalBytes = goalBytes,
+            ShortfallBytes = goalBytes is { } wantedBytes ? Math.Max(0, wantedBytes - bytes) : (long?)null,
+            CouldAlsoInclude = all.Where(p => p.Value.Rule.Risk == Risk.Review && !included.Contains(p.Key) && !(offline && p.Value.Rule.NeedsNetwork))
+                .Select(p => Summary(snapshot.ScanId, p.Value)),
+            Approval = "pcctl cannot approve or clean. Save this output to a file to open it in openPCManager, which checks it again on this PC. This version of the app only previews.",
+        });
+        var exitCode = snapshot.Status == ScanStatus.Complete ? Ok : Partial;
+        return new PcctlResult(true, exitCode, payload, null);
+    });
+
+    public PcctlResult ListCleanRules() => Guard(() =>
+    {
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "clean_rules",
+            RulesVersion = ScanRules.Version,
+            rules.Count,
+            Rules = rules.Select(r => new
+            {
+                RuleId = r.Id,
+                r.Risk,
+                r.NeedsNetwork,
+                r.Action,
+                r.MinAgeDays,
+                Locations = r.Targets.Select(t => t.Root).Distinct().ToList(),
+            }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetSystemHealth() => Guard(() =>
+    {
+        if (securityReader is null || systemMeter is null)
+        {
+            return new PcctlResult(false, Failed, null, "System health readers are unavailable in this environment.");
+        }
+
+        var facts = securityReader.Read();
+        var checks = SecurityEvaluator.Evaluate(facts);
+        var sample = systemMeter.Sample();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "system_health",
+            CheckedAt = _clock.GetUtcNow(),
+            SecurityChecks = checks.Select(c => new
+            {
+                c.Id,
+                c.State,
+                c.Detail,
+                Argument = RedactText(c.Argument),
+            }),
+            RecentThreatCount = facts.Threats?.Count ?? 0,
+            Resources = new
+            {
+                sample.CpuPercent,
+                MemoryUsedBytes = sample.MemoryUsed,
+                MemoryTotalBytes = sample.MemoryTotal,
+                DiskUsedBytes = sample.DiskUsed,
+                DiskTotalBytes = sample.DiskTotal,
+                NetworkDownBytesPerSec = sample.DownPerSecond,
+                NetworkUpBytesPerSec = sample.UpPerSecond,
+            },
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult ListStartupItems(string? scope = null, int limit = 100) => Guard(() =>
+    {
+        if (startupReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Startup reader is unavailable in this environment.");
+        }
+
+        if (limit is < 1 or > 500)
+        {
+            return Bad("limit must be between 1 and 500.");
+        }
+
+        StartupScope? scopeFilter;
+        var normalizedScope = (scope ?? "").Trim();
+        if (normalizedScope.Length == 0 || normalizedScope.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            scopeFilter = null;
+        }
+        else if (normalizedScope.Equals("currentUser", StringComparison.OrdinalIgnoreCase))
+        {
+            scopeFilter = StartupScope.CurrentUser;
+        }
+        else if (normalizedScope.Equals("machine", StringComparison.OrdinalIgnoreCase))
+        {
+            scopeFilter = StartupScope.Machine;
+        }
+        else
+        {
+            return Bad("scope must be 'all', 'currentUser', or 'machine'.");
+        }
+
+        var entries = startupReader.ListAll();
+        var filtered = scopeFilter is { } s
+            ? entries.Where(e => e.Scope == s).ToList()
+            : entries;
+        var shown = filtered
+            .OrderBy(e => e.Scope)
+            .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .Select(e => new
+            {
+                e.Id,
+                Name = RedactText(e.Name),
+                e.Source,
+                e.Scope,
+                e.State,
+                e.IsProtected,
+                e.RequiresElevation,
+            })
+            .ToList();
+
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "startup_items",
+            TotalCount = filtered.Count,
+            ShownCount = shown.Count,
+            Items = shown,
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult ListInstalledApps(string? query = null, int limit = 100) => Guard(() =>
+    {
+        if (installedAppReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Installed apps reader is unavailable in this environment.");
+        }
+
+        if (limit is < 1 or > 500)
+        {
+            return Bad("limit must be between 1 and 500.");
+        }
+
+        var all = installedAppReader.ListAll();
+        var trimmed = (query ?? "").Trim();
+        IEnumerable<InstalledSoftware> filtered = all;
+        if (trimmed.Length > 0)
+        {
+            filtered = filtered.Where(a =>
+                a.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+                || a.Publisher.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var filteredList = filtered.ToList();
+        var shown = filteredList
+            .OrderByDescending(a => a.EstimatedBytes)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .Select(a => new
+            {
+                a.Id,
+                Name = RedactText(a.Name),
+                Publisher = RedactText(a.Publisher),
+                a.Version,
+                a.Kind,
+                a.Scope,
+                a.EstimatedBytes,
+                a.InstalledOn,
+                a.IsProtected,
+            })
+            .ToList();
+
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "installed_apps",
+            TotalCount = filteredList.Count,
+            ShownCount = shown.Count,
+            Apps = shown,
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public string RedactText(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
+        return userName.Length == 0
+            ? value
+            : value.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static object Summary(Guid scanId, ScanCandidate c) => new
+    {
+        Id = ScanCandidate.PublicId(scanId, c.Rule.Id),
+        RuleId = c.Rule.Id,
+        c.Rule.Risk,
+        c.Rule.NeedsNetwork,
+        Location = c.Rule.Root,
+        Locations = c.Rule.Targets.Select(t => t.Root).Distinct(),
+        Files = c.Files.Count,
+        c.Bytes,
+        c.ReclaimableBytes,
+    };
+
+    // The rule's own token stands in for the user's folder, and the user name is blanked below it.
+    // The token is left alone: a user called "App" must not turn %LocalAppData% into nonsense.
+    private string Shown(ScanCandidate candidate, string path)
+    {
+        var known = candidate.BaseOf(path)!;
+        var shown = known.Token + path[known.Path.Length..];
+        // Folder names the rule spells out are ours, not the user's; wildcards and all below are not.
+        var written = candidate.Rule.Targets
+            .Select(t => string.Join('\\', t.Root.Split('\\').TakeWhile(p => p.IndexOfAny(['*', '?']) < 0)))
+            .Where(prefix => shown.StartsWith(prefix + "\\", StringComparison.OrdinalIgnoreCase))
+            .Select(prefix => prefix.Length)
+            .Append(known.Token.Length)
+            .Max();
+        return userName.Length == 0
+            ? shown
+            : shown[..written] + shown[written..].Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private ScanSnapshot? Find(string? scanIdText) =>
+        Guid.TryParse(scanIdText, out var id) ? store.LoadFor(id, userId, rules) : null;
+
+    private static PcctlResult Guard(Func<PcctlResult> action)
+    {
+        try
+        {
+            return action();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // File error messages can include full paths, so only the exception type name is returned.
+            return new PcctlResult(false, Failed, null, $"Failed: {e.GetType().Name}");
+        }
+    }
+
+    private static PcctlResult Bad(string message) => new(false, BadArguments, null, message);
+
+    private static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
+}

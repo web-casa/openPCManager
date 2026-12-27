@@ -7,6 +7,9 @@
     <RootNamespace>OpenPCManager.Cli</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
     <ProjectReference Include="..\OpenPCManager.Windows\OpenPCManager.Windows.csproj" />
   </ItemGroup>
