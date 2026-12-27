@@ -1,13 +1,13 @@
 # 清理规则与审核记录
 
-最后更新：2026-12-26。当前共 27 条：8 条自写，19 条来自 Winapp2。规则版本 `2`。
+最后更新：2026-12-27。当前共 64 条：17 条自写，47 条来自 Winapp2。规则版本 `4`。
 
 ## 原则
 
 - 只开放缓存和日志。聊天记录、登录状态、书签、历史、设置、扩展、源代码和收到的文件一律不碰。
 - 只扫描当前用户的 `%LocalAppData%`、`%AppData%`、`%UserProfile%` 下面的目录。紧跟其后的第一层目录名要么不带通配符，要么通配符前至少有 4 个固定字符。
 - “低风险”默认勾选；“需确认”不默认勾选。风险和是否需要重新下载由本项目判断，不采用规则文件里的 `Default`。
-- 一条规则里只要有一行读不懂（注册表项、排除项、其他变量、未知的键），整条停用。
+- 支持 `ExcludeKey` 的 `FILE` 与 `PATH` 排除规则（在 `Scanner.Scan` 与 `Scanner.Reaches` 双层生效），并同样校验目录和通配符安全；出现 `REG`、其他变量或读不懂的行仍整条停用。
 - 按读规则文件和已知的目录结构判断。**各软件的实际目录内容没有逐一在装有该软件的电脑上核对。**
 
 ## Winapp2 条目
@@ -31,6 +31,30 @@
 | JetBrains IDE Logs | 低 | 全部 | |
 | pip / Yarn / pnpm / Cargo / Electron / Bun / Deno | 需确认，需联网 | 全部 | |
 | Go Build Cache | 需确认，可离线 | 全部 | |
+| Vivaldi / Brave / Opera / Opera GX / Arc / LibreWolf Caches | 低 | `*Cache*`、`Shared Dictionary\cache`、`shader-cache` | LevelDB、数据库日志、Service Worker、blob_storage、头像与通知状态 |
+| AMD | 低 | `%LocalAppData%\AMD\*Cache`、`qmlcache`、`vkcache`、`cn\*.log`、`LocalLow\AMD\DxCache` | QtWebEngine 网络状态/历史、系统目录、`%LocalAppData%\Setup`（通用名）及安装包 |
+| Intel Shader Cache | 低 | `LocalLow\Intel\ShaderCache` | 系统账户与 `ProgramData` 目录 |
+| Steam | 低 | `SteamVR\Logs`、`%LocalAppData%\Steam\htmlcache` | `ProgramFiles` 下 Steam 本体、日志与 `userdata` |
+| Epic Games Launcher | 低 | 日志、崩溃报告、`BrowserCache`/`WebCache*` | `ProgramData` 服务日志 |
+| Battle.net | 低 | `*Cache`、`BrowserCaches\common`、错误与日志 | `CachedData.db`、遥测、`ProgramData` |
+| EA App | 低 | `*Cache`、`qmlcache`、`Logs`、`Web Cache` | QtWebEngine 状态/配额、`OfflineTelemetry`、系统目录 |
+| Riot Client | 低 | 崩溃报告、`Logs` | `riot-client-ux`、Cookies |
+| Docker Desktop Cache | 需确认 | 全部 | |
+| Docker Desktop Logs | 低 | 全部 | |
+| Flutter Pub Cache / Composer | 需确认，需联网 | `Pub\Cache`、`Composer\{files,repo,vcs}` | Composer `*-old.phar` |
+| GitHub Desktop | 低 | 全部 | |
+| Microsoft Visual Studio | 需确认 | `ComponentModelCache`、`MEFCacheBackup`、`ProjectAssemblies`、`TextMateCache`、`SettingsLogs`、WebView2 崩溃报告、`websiteCache` | 扩展缓存、系统账户与 `ProgramFiles` |
+| Postman | 低 | `*Cache`、日志、`GPUCache`、`webrtc_event_logs` | `postman_user_cookies` 分区 |
+| Android Studio | 低 | `.AndroidStudio2.3\system\{log,tmp}` | `.gradle\*.log` |
+| Spotify | 需确认 | `%AppData%\Spotify\*.log`、`%LocalAppData%\Spotify`（含 `ExcludeKey1=PATH\|%LocalAppData%\Spotify\Storage\*\|*`） | `users\*`、商店版；因 `FileKey9` 范围较宽，标记为需确认且默认不勾选 |
+| OBS Studio | 需确认 | 崩溃转储、日志、`profiler_data`、`obs-browser`（含 `ExcludeKey1=FILE\|%AppData%\obs-studio\plugin_config\obs-browser\|LocalPrefs.json`） | `node-server`、`ProgramData`；因 `obs-browser` 可能含浏览器源登录态，标记为需确认且默认不勾选 |
+| Notion | 需确认 | `*Cache`、`logs`、`notion-updater` | `DIPS*` |
+| GIMP | 低 | `CrashLog`、`tmp` | `recently-used.xbel`、`webkit`、`documents`、缩略图 |
+| Kingsoft Office (WPS) | 低 | 安装/更新/OfficeSpace 日志、`cache\http*`、`WebCache\http*` | `*.bak`、`backup`、`ProgramFiles` |
+| VLC Media Player | 低 | `crashdump*` | 媒体库/播放列表临时文件、封面、商店版与 `ProgramFiles` |
+| Zoom | 低 | `Logs`、`Reports` | `data` 数据库/下载、WebviewCache 状态、安装包 |
+
+v0.2 M1 同时新增 9 条自写规则（均为纯缓存/日志目录）：`dev.uv.cache`、`dev.poetry.cache`、`dev.windsurf.cache`、`dev.zed.logs`、`app.qqnt.logs`、`app.dingtalk.logs`、`app.feishu.logs`、`app.bilibili.cache`、`app.neteasemusic.cache`。
 
 ## 看过但不开放
 
@@ -41,7 +65,7 @@
 | Maven Repository | 仓库里可能有只在本机安装过、无法重新下载的产物 |
 | Playwright Browsers、Cypress | 删掉后工具不能用，要手动重装，不算垃圾 |
 | JetBrains IDE Caches | 是否连带本地历史没有确认 |
-| Telegram、Zoom、Spotify、Postman、Notion、Docker Desktop | 混有数据库日志、下载目录或离线内容，或收益小，以后再审 |
+| Telegram | 混有数据库日志、下载目录或离线内容，以后再审 |
 
 ## 增加一条规则
 

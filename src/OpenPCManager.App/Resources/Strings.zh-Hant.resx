@@ -962,4 +962,78 @@
   <data name="Classic_CheckedAtLive" xml:space="preserve"><value>檢查時間 {0}</value></data>
   <data name="Classic_AllGoodHeading" xml:space="preserve"><value>目前狀態良好</value></data>
   <data name="Classic_AllGoodNote" xml:space="preserve"><value>以下為各模組即時概覽，隨時可以點選檢視或處理</value></data>
+  <data name="Item_dev.uv.cache" xml:space="preserve"><value>uv 快取</value></data>
+  <data name="Impact_dev.uv.cache" xml:space="preserve"><value>下次執行或安裝相依套件時會重新下載。</value></data>
+  <data name="Item_dev.poetry.cache" xml:space="preserve"><value>Poetry 快取</value></data>
+  <data name="Impact_dev.poetry.cache" xml:space="preserve"><value>下次安裝相依套件時會重新下載。</value></data>
+  <data name="Item_dev.windsurf.cache" xml:space="preserve"><value>Windsurf 快取</value></data>
+  <data name="Impact_dev.windsurf.cache" xml:space="preserve"><value>請先關閉 Windsurf。不含設定與擴充功能。</value></data>
+  <data name="Item_dev.zed.logs" xml:space="preserve"><value>Zed 記錄檔</value></data>
+  <data name="Impact_dev.zed.logs" xml:space="preserve"><value>僅記錄檔；若準備回報問題請先保留。</value></data>
+  <data name="Item_app.qqnt.logs" xml:space="preserve"><value>QQ 記錄檔</value></data>
+  <data name="Impact_app.qqnt.logs" xml:space="preserve"><value>僅記錄檔，不含聊天記錄與收到的檔案。</value></data>
+  <data name="Item_app.dingtalk.logs" xml:space="preserve"><value>釘釘記錄檔</value></data>
+  <data name="Impact_app.dingtalk.logs" xml:space="preserve"><value>僅記錄檔，不含聊天記錄與收到的檔案。</value></data>
+  <data name="Item_app.feishu.logs" xml:space="preserve"><value>飛書記錄檔</value></data>
+  <data name="Impact_app.feishu.logs" xml:space="preserve"><value>僅記錄檔，不含聊天記錄與收到的檔案。</value></data>
+  <data name="Item_app.bilibili.cache" xml:space="preserve"><value>嗶哩嗶哩快取</value></data>
+  <data name="Impact_app.bilibili.cache" xml:space="preserve"><value>快取圖片與暫存資料會在需要時重新下載。</value></data>
+  <data name="Item_app.neteasemusic.cache" xml:space="preserve"><value>網易雲音樂快取</value></data>
+  <data name="Impact_app.neteasemusic.cache" xml:space="preserve"><value>快取的影音與封面會在下次播放時重新下載。</value></data>
+  <data name="Item_browser.vivaldi.cache" xml:space="preserve"><value>Vivaldi 快取</value></data>
+  <data name="Impact_browser.vivaldi.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_browser.brave.cache" xml:space="preserve"><value>Brave 快取</value></data>
+  <data name="Impact_browser.brave.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_browser.opera.cache" xml:space="preserve"><value>Opera 快取</value></data>
+  <data name="Impact_browser.opera.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_browser.operagx.cache" xml:space="preserve"><value>Opera GX 快取</value></data>
+  <data name="Impact_browser.operagx.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_browser.arc.cache" xml:space="preserve"><value>Arc 快取</value></data>
+  <data name="Impact_browser.arc.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_browser.librewolf.cache" xml:space="preserve"><value>LibreWolf 快取</value></data>
+  <data name="Impact_browser.librewolf.cache" xml:space="preserve"><value>首次開啟網頁會稍慢，登入狀態保留。</value></data>
+  <data name="Item_gpu.amd.cache" xml:space="preserve"><value>AMD 著色器與應用程式快取</value></data>
+  <data name="Impact_gpu.amd.cache" xml:space="preserve"><value>驅動程式會重新產生，首次啟動遊戲可能短暫卡頓。</value></data>
+  <data name="Item_gpu.intel.cache" xml:space="preserve"><value>Intel 著色器快取</value></data>
+  <data name="Impact_gpu.intel.cache" xml:space="preserve"><value>驅動程式會重新產生，首次啟動遊戲可能短暫卡頓。</value></data>
+  <data name="Item_game.steam.cache" xml:space="preserve"><value>Steam 網頁快取與 VR 記錄檔</value></data>
+  <data name="Impact_game.steam.cache" xml:space="preserve"><value>不含遊戲本體、存檔與擷圖。</value></data>
+  <data name="Item_game.epic.cache" xml:space="preserve"><value>Epic 遊戲啟動器快取與記錄檔</value></data>
+  <data name="Impact_game.epic.cache" xml:space="preserve"><value>不含遊戲本體與存檔。</value></data>
+  <data name="Item_game.battlenet.cache" xml:space="preserve"><value>Battle.net 快取與記錄檔</value></data>
+  <data name="Impact_game.battlenet.cache" xml:space="preserve"><value>不含遊戲本體與登入狀態。</value></data>
+  <data name="Item_game.ea.cache" xml:space="preserve"><value>EA App 快取與記錄檔</value></data>
+  <data name="Impact_game.ea.cache" xml:space="preserve"><value>不含遊戲本體與存檔。</value></data>
+  <data name="Item_game.riot.logs" xml:space="preserve"><value>Riot 用戶端記錄檔與當機報告</value></data>
+  <data name="Impact_game.riot.logs" xml:space="preserve"><value>不含遊戲本體與登入狀態。</value></data>
+  <data name="Item_dev.docker.cache" xml:space="preserve"><value>Docker Desktop 快取</value></data>
+  <data name="Impact_dev.docker.cache" xml:space="preserve"><value>請先關閉 Docker Desktop。不含映像檔、容器與資料卷。</value></data>
+  <data name="Item_dev.docker.logs" xml:space="preserve"><value>Docker Desktop 記錄檔</value></data>
+  <data name="Impact_dev.docker.logs" xml:space="preserve"><value>僅記錄檔；若準備回報問題請先保留。</value></data>
+  <data name="Item_dev.flutter.pubcache" xml:space="preserve"><value>Flutter pub 快取</value></data>
+  <data name="Impact_dev.flutter.pubcache" xml:space="preserve"><value>下次執行 pub get 會重新下載相依套件，全域工具需重新啟用。</value></data>
+  <data name="Item_dev.composer.cache" xml:space="preserve"><value>Composer 快取</value></data>
+  <data name="Impact_dev.composer.cache" xml:space="preserve"><value>下次安裝相依套件時會重新下載。</value></data>
+  <data name="Item_dev.githubdesktop.cache" xml:space="preserve"><value>GitHub Desktop 快取與記錄檔</value></data>
+  <data name="Impact_dev.githubdesktop.cache" xml:space="preserve"><value>不含本機儲存庫與登入狀態。</value></data>
+  <data name="Item_dev.visualstudio.cache" xml:space="preserve"><value>Visual Studio 快取與記錄檔</value></data>
+  <data name="Impact_dev.visualstudio.cache" xml:space="preserve"><value>請先關閉 Visual Studio。不含專案與設定。</value></data>
+  <data name="Item_dev.postman.cache" xml:space="preserve"><value>Postman 快取與記錄檔</value></data>
+  <data name="Impact_dev.postman.cache" xml:space="preserve"><value>不含集合與登入狀態。</value></data>
+  <data name="Item_dev.androidstudio.logs" xml:space="preserve"><value>Android Studio 記錄檔與暫存檔</value></data>
+  <data name="Impact_dev.androidstudio.logs" xml:space="preserve"><value>僅記錄檔與暫存檔，不含專案與 SDK。</value></data>
+  <data name="Item_app.spotify.cache" xml:space="preserve"><value>Spotify 快取與記錄檔</value></data>
+  <data name="Impact_app.spotify.cache" xml:space="preserve"><value>已排除 Storage 離線子目錄。串流快取會重新下載，清理前請確認。</value></data>
+  <data name="Item_app.obs.cache" xml:space="preserve"><value>OBS Studio 記錄檔、當機報告與瀏覽器快取</value></data>
+  <data name="Impact_app.obs.cache" xml:space="preserve"><value>已排除 LocalPrefs.json。若瀏覽器來源保存了登入狀態，請先確認。</value></data>
+  <data name="Item_app.notion.cache" xml:space="preserve"><value>Notion 快取與記錄檔</value></data>
+  <data name="Impact_app.notion.cache" xml:space="preserve"><value>請先關閉 Notion。開啟雲端頁面時會重新載入。</value></data>
+  <data name="Item_app.gimp.temp" xml:space="preserve"><value>GIMP 當機記錄檔與暫存檔</value></data>
+  <data name="Impact_app.gimp.temp" xml:space="preserve"><value>僅暫存檔與當機記錄檔，不含影像與筆刷。</value></data>
+  <data name="Item_app.wps.cache" xml:space="preserve"><value>WPS Office 網頁快取與記錄檔</value></data>
+  <data name="Impact_app.wps.cache" xml:space="preserve"><value>僅網頁快取與安裝記錄檔，不含文件與備份。</value></data>
+  <data name="Item_app.vlc.logs" xml:space="preserve"><value>VLC 當機傾印</value></data>
+  <data name="Impact_app.vlc.logs" xml:space="preserve"><value>以往的當機傾印將無法再供檢視。</value></data>
+  <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom 記錄檔與報告</value></data>
+  <data name="Impact_app.zoom.logs" xml:space="preserve"><value>僅記錄檔與當機報告，不含聊天記錄與錄製檔案。</value></data>
 </root>

@@ -6,7 +6,7 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public static class ScanRules
 {
-    public const string Version = "3";
+    public const string Version = "4";
 
     /// <summary>
     /// Whether a folder name directly below a known folder says enough: plain, or with a wildcard
@@ -25,6 +25,22 @@ public static class ScanRules
         new("dev.npm.cache", Risk.Review, true, @"%LocalAppData%\npm-cache\_cacache"),
         new("dev.gradle.cache", Risk.Review, true, @"%UserProfile%\.gradle\caches"),
         new("dev.nuget.packages", Risk.Review, true, @"%UserProfile%\.nuget\packages"),
+        // Modern dev & Chinese-app caches/logs added in v0.2 M1 (strictly cache/log folders only).
+        new("dev.uv.cache", Risk.Review, true, @"%LocalAppData%\uv\cache"),
+        new("dev.poetry.cache", Risk.Review, true, @"%LocalAppData%\pypoetry\Cache"),
+        new("dev.windsurf.cache", Risk.Review, false,
+        [
+            new(@"%AppData%\Windsurf\Cache"),
+            new(@"%AppData%\Windsurf\CachedData"),
+            new(@"%AppData%\Windsurf\Code Cache"),
+            new(@"%AppData%\Windsurf\GPUCache"),
+        ], 0),
+        new("dev.zed.logs", Risk.Low, false, @"%LocalAppData%\Zed\logs"),
+        new("app.qqnt.logs", Risk.Low, false, @"%AppData%\QQ\Logs"),
+        new("app.dingtalk.logs", Risk.Low, false, @"%AppData%\DingTalk\log"),
+        new("app.feishu.logs", Risk.Low, false, @"%AppData%\LarkShell\sdk_storage\log"),
+        new("app.bilibili.cache", Risk.Low, false, @"%LocalAppData%\bilibili\Cache"),
+        new("app.neteasemusic.cache", Risk.Low, false, @"%LocalAppData%\NetEase\CloudMusic\Cache\Cache"),
     ];
 
     // Every profile's caches, and nothing that holds sign-ins, history or what sites have stored.

@@ -962,4 +962,78 @@
   <data name="Classic_CheckedAtLive" xml:space="preserve"><value>Geprüft um {0}</value></data>
   <data name="Classic_AllGoodHeading" xml:space="preserve"><value>Alles sieht gut aus</value></data>
   <data name="Classic_AllGoodNote" xml:space="preserve"><value>Live-Übersicht aller Module. Öffnen Sie ein Modul zur Prüfung oder Bereinigung.</value></data>
+  <data name="Item_dev.uv.cache" xml:space="preserve"><value>uv-Cache</value></data>
+  <data name="Impact_dev.uv.cache" xml:space="preserve"><value>Pakete werden beim nächsten Aufruf oder Installieren erneut heruntergeladen.</value></data>
+  <data name="Item_dev.poetry.cache" xml:space="preserve"><value>Poetry-Cache</value></data>
+  <data name="Impact_dev.poetry.cache" xml:space="preserve"><value>Pakete werden bei der nächsten Installation erneut heruntergeladen.</value></data>
+  <data name="Item_dev.windsurf.cache" xml:space="preserve"><value>Windsurf-Cache</value></data>
+  <data name="Impact_dev.windsurf.cache" xml:space="preserve"><value>Windsurf zuerst schließen. Einstellungen und Erweiterungen bleiben erhalten.</value></data>
+  <data name="Item_dev.zed.logs" xml:space="preserve"><value>Zed-Protokolle</value></data>
+  <data name="Impact_dev.zed.logs" xml:space="preserve"><value>Nur Protokolle; behalten, falls ein Problem gemeldet werden soll.</value></data>
+  <data name="Item_app.qqnt.logs" xml:space="preserve"><value>QQ-Protokolle</value></data>
+  <data name="Impact_app.qqnt.logs" xml:space="preserve"><value>Nur Protokolle. Chats und empfangene Dateien bleiben erhalten.</value></data>
+  <data name="Item_app.dingtalk.logs" xml:space="preserve"><value>DingTalk-Protokolle</value></data>
+  <data name="Impact_app.dingtalk.logs" xml:space="preserve"><value>Nur Protokolle. Chats und empfangene Dateien bleiben erhalten.</value></data>
+  <data name="Item_app.feishu.logs" xml:space="preserve"><value>Feishu-/Lark-Protokolle</value></data>
+  <data name="Impact_app.feishu.logs" xml:space="preserve"><value>Nur Protokolle. Chats und empfangene Dateien bleiben erhalten.</value></data>
+  <data name="Item_app.bilibili.cache" xml:space="preserve"><value>Bilibili-Cache</value></data>
+  <data name="Impact_app.bilibili.cache" xml:space="preserve"><value>Zwischengespeicherte Bilder und Daten werden erneut heruntergeladen.</value></data>
+  <data name="Item_app.neteasemusic.cache" xml:space="preserve"><value>NetEase-Cloud-Music-Cache</value></data>
+  <data name="Impact_app.neteasemusic.cache" xml:space="preserve"><value>Zwischengespeicherte Titel und Cover werden beim Abspielen erneut geladen.</value></data>
+  <data name="Item_browser.vivaldi.cache" xml:space="preserve"><value>Vivaldi-Cache</value></data>
+  <data name="Impact_browser.vivaldi.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_browser.brave.cache" xml:space="preserve"><value>Brave-Cache</value></data>
+  <data name="Impact_browser.brave.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_browser.opera.cache" xml:space="preserve"><value>Opera-Cache</value></data>
+  <data name="Impact_browser.opera.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_browser.operagx.cache" xml:space="preserve"><value>Opera-GX-Cache</value></data>
+  <data name="Impact_browser.operagx.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_browser.arc.cache" xml:space="preserve"><value>Arc-Cache</value></data>
+  <data name="Impact_browser.arc.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_browser.librewolf.cache" xml:space="preserve"><value>LibreWolf-Cache</value></data>
+  <data name="Impact_browser.librewolf.cache" xml:space="preserve"><value>Seiten laden beim ersten Mal etwas langsamer. Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_gpu.amd.cache" xml:space="preserve"><value>AMD-Shader- und App-Cache</value></data>
+  <data name="Impact_gpu.amd.cache" xml:space="preserve"><value>Der Treiber erstellt ihn neu; Spiele können beim ersten Start kurz ruckeln.</value></data>
+  <data name="Item_gpu.intel.cache" xml:space="preserve"><value>Intel-Shader-Cache</value></data>
+  <data name="Impact_gpu.intel.cache" xml:space="preserve"><value>Der Treiber erstellt ihn neu; Spiele können beim ersten Start kurz ruckeln.</value></data>
+  <data name="Item_game.steam.cache" xml:space="preserve"><value>Steam-Web-Cache und VR-Protokolle</value></data>
+  <data name="Impact_game.steam.cache" xml:space="preserve"><value>Spiele, Spielstände und Screenshots bleiben erhalten.</value></data>
+  <data name="Item_game.epic.cache" xml:space="preserve"><value>Epic-Games-Launcher-Cache und -Protokolle</value></data>
+  <data name="Impact_game.epic.cache" xml:space="preserve"><value>Spiele und Spielstände bleiben erhalten.</value></data>
+  <data name="Item_game.battlenet.cache" xml:space="preserve"><value>Battle.net-Cache und -Protokolle</value></data>
+  <data name="Impact_game.battlenet.cache" xml:space="preserve"><value>Spiele und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_game.ea.cache" xml:space="preserve"><value>EA-App-Cache und -Protokolle</value></data>
+  <data name="Impact_game.ea.cache" xml:space="preserve"><value>Spiele und Spielstände bleiben erhalten.</value></data>
+  <data name="Item_game.riot.logs" xml:space="preserve"><value>Riot-Client-Protokolle und Absturzberichte</value></data>
+  <data name="Impact_game.riot.logs" xml:space="preserve"><value>Spiele und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_dev.docker.cache" xml:space="preserve"><value>Docker-Desktop-Cache</value></data>
+  <data name="Impact_dev.docker.cache" xml:space="preserve"><value>Docker Desktop zuerst schließen. Images, Container und Volumes bleiben erhalten.</value></data>
+  <data name="Item_dev.docker.logs" xml:space="preserve"><value>Docker-Desktop-Protokolle</value></data>
+  <data name="Impact_dev.docker.logs" xml:space="preserve"><value>Nur Protokolle; behalten, falls ein Problem gemeldet werden soll.</value></data>
+  <data name="Item_dev.flutter.pubcache" xml:space="preserve"><value>Flutter-pub-Cache</value></data>
+  <data name="Impact_dev.flutter.pubcache" xml:space="preserve"><value>Pakete werden beim nächsten pub get erneut geladen; globale Tools müssen neu aktiviert werden.</value></data>
+  <data name="Item_dev.composer.cache" xml:space="preserve"><value>Composer-Cache</value></data>
+  <data name="Impact_dev.composer.cache" xml:space="preserve"><value>Pakete werden bei der nächsten Installation erneut heruntergeladen.</value></data>
+  <data name="Item_dev.githubdesktop.cache" xml:space="preserve"><value>GitHub-Desktop-Cache und -Protokolle</value></data>
+  <data name="Impact_dev.githubdesktop.cache" xml:space="preserve"><value>Repositories und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_dev.visualstudio.cache" xml:space="preserve"><value>Visual-Studio-Cache und -Protokolle</value></data>
+  <data name="Impact_dev.visualstudio.cache" xml:space="preserve"><value>Visual Studio zuerst schließen. Projekte und Einstellungen bleiben erhalten.</value></data>
+  <data name="Item_dev.postman.cache" xml:space="preserve"><value>Postman-Cache und -Protokolle</value></data>
+  <data name="Impact_dev.postman.cache" xml:space="preserve"><value>Sammlungen und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Item_dev.androidstudio.logs" xml:space="preserve"><value>Android-Studio-Protokolle und -Temp</value></data>
+  <data name="Impact_dev.androidstudio.logs" xml:space="preserve"><value>Nur Protokolle und temporäre Dateien; Projekte und SDKs bleiben erhalten.</value></data>
+  <data name="Item_app.spotify.cache" xml:space="preserve"><value>Spotify-Cache und -Protokolle</value></data>
+  <data name="Impact_app.spotify.cache" xml:space="preserve"><value>Offline-Unterordner in Storage sind ausgenommen. Streams werden erneut geladen; vorab prüfen.</value></data>
+  <data name="Item_app.obs.cache" xml:space="preserve"><value>OBS-Studio-Protokolle, Abstürze und Browser-Cache</value></data>
+  <data name="Impact_app.obs.cache" xml:space="preserve"><value>LocalPrefs.json ist ausgenommen. Bei angemeldeten Browser-Quellen vorab prüfen.</value></data>
+  <data name="Item_app.notion.cache" xml:space="preserve"><value>Notion-Cache und -Protokolle</value></data>
+  <data name="Impact_app.notion.cache" xml:space="preserve"><value>Notion zuerst schließen. Cloud-Seiten werden beim Öffnen neu geladen.</value></data>
+  <data name="Item_app.gimp.temp" xml:space="preserve"><value>GIMP-Absturzprotokolle und -Temp</value></data>
+  <data name="Impact_app.gimp.temp" xml:space="preserve"><value>Nur temporäre Dateien und Absturzprotokolle; Bilder und Pinsel bleiben erhalten.</value></data>
+  <data name="Item_app.wps.cache" xml:space="preserve"><value>WPS-Office-Web-Cache und -Protokolle</value></data>
+  <data name="Impact_app.wps.cache" xml:space="preserve"><value>Nur Web-Cache und Installationsprotokolle; Dokumente und Backups bleiben erhalten.</value></data>
+  <data name="Item_app.vlc.logs" xml:space="preserve"><value>VLC-Absturzabbilder</value></data>
+  <data name="Impact_app.vlc.logs" xml:space="preserve"><value>Frühere Absturzabbilder können nicht mehr untersucht werden.</value></data>
+  <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom-Protokolle und -Berichte</value></data>
+  <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Nur Protokolle und Absturzberichte. Chats und Aufzeichnungen bleiben erhalten.</value></data>
 </root>

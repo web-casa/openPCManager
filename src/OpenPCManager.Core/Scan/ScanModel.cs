@@ -10,14 +10,22 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public sealed record ScanTarget(string Root, string Pattern = "*", bool Recurse = true);
 
+/// <summary>
+/// One exclusion inside a rule (corresponding to Winapp2 <c>ExcludeKey</c> <c>FILE</c>/<c>PATH</c>).
+/// Excluded files are skipped during scanning and rejected by <see cref="Scanner.Reaches"/>.
+/// </summary>
+public sealed record ScanExclude(string Root, string Pattern, bool IsPath = false);
+
 public enum CleanAction { Delete, Quarantine }
 
 /// <summary>What one kind of finding covers. Two rules with the same content are equal.</summary>
 [method: JsonConstructor]
-public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnlyList<ScanTarget> Targets, int MinAgeDays, CleanAction Action = CleanAction.Delete)
+public sealed record ScanRule(
+    string Id, Risk Risk, bool NeedsNetwork, IReadOnlyList<ScanTarget> Targets, int MinAgeDays,
+    CleanAction Action = CleanAction.Delete, IReadOnlyList<ScanExclude>? Excludes = null)
 {
-    public ScanRule(string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true, CleanAction Action = CleanAction.Delete)
-        : this(Id, Risk, NeedsNetwork, [new ScanTarget(Root, Pattern, Recurse)], MinAgeDays, Action)
+    public ScanRule(string Id, Risk Risk, bool NeedsNetwork, string Root, string Pattern = "*", int MinAgeDays = 0, bool Recurse = true, CleanAction Action = CleanAction.Delete, IReadOnlyList<ScanExclude>? Excludes = null)
+        : this(Id, Risk, NeedsNetwork, [new ScanTarget(Root, Pattern, Recurse)], MinAgeDays, Action, Excludes)
     {
     }
 
@@ -25,10 +33,11 @@ public sealed record ScanRule(string Id, Risk Risk, bool NeedsNetwork, IReadOnly
     [JsonIgnore]
     public string Root => Targets[0].Root;
 
-    // A stored scan is compared with the rules of this build, so the places count, not the list object.
+    // A stored scan is compared with the rules of this build, so the places and excludes count, not the list object.
     public bool Equals(ScanRule? other) =>
         other is not null && Id == other.Id && Risk == other.Risk && NeedsNetwork == other.NeedsNetwork
-        && MinAgeDays == other.MinAgeDays && Action == other.Action && Targets.SequenceEqual(other.Targets);
+        && MinAgeDays == other.MinAgeDays && Action == other.Action && Targets.SequenceEqual(other.Targets)
+        && (Excludes ?? []).SequenceEqual(other.Excludes ?? []);
 
     public override int GetHashCode() => HashCode.Combine(Id, Risk, NeedsNetwork, MinAgeDays, Action);
 }

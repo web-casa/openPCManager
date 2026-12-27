@@ -28,7 +28,9 @@ public static partial class Winapp2Rules
             if (entries[choice.Entry].ToList() is [var entry] && Unsupported(entry) is null)
             {
                 var targets = entry.FileKeys.Select(Target).ToList();
-                rules.Add(new(choice.Id, choice.Risk, choice.NeedsNetwork, targets, 0));
+                var excludes = ParseExcludes(entry);
+                rules.Add(new(choice.Id, choice.Risk, choice.NeedsNetwork, targets, 0,
+                    Excludes: excludes.Count > 0 ? excludes : null));
             }
         }
 
@@ -47,6 +49,7 @@ public static partial class Winapp2Rules
             var understood = value.Length > 0 && key switch
             {
                 _ when FileKey().IsMatch(key) => IsFileKey(value),
+                _ when ExcludeKey().IsMatch(key) => TryParseExcludeKey(value, out _),
                 _ when Detect().IsMatch(key) => true,
                 "Section" or "LangSecRef" or "Default" or "Warning" => true,
                 _ => false,
@@ -58,6 +61,68 @@ public static partial class Winapp2Rules
         }
 
         return entry.FileKeys.Count > 0 ? null : "no FileKey";
+    }
+
+    private static List<ScanExclude> ParseExcludes(CleanerEntry entry)
+    {
+        var list = new List<ScanExclude>();
+        var lines = entry.RawText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var line in lines.Skip(1))
+        {
+            var split = line.IndexOf('=');
+            if (split <= 0)
+            {
+                continue;
+            }
+
+            var key = line[..split].Trim();
+            var value = line[(split + 1)..].Trim();
+            if (ExcludeKey().IsMatch(key) && TryParseExcludeKey(value, out var exclude) && exclude is not null)
+            {
+                list.Add(exclude);
+            }
+        }
+
+        return list;
+    }
+
+    private static bool TryParseExcludeKey(string value, out ScanExclude? exclude)
+    {
+        exclude = null;
+        var parts = value.Split('|').Select(p => p.Trim()).ToArray();
+        if (parts.Length != 3)
+        {
+            return false;
+        }
+
+        var kind = parts[0].ToUpperInvariant();
+        if (kind is not ("FILE" or "PATH"))
+        {
+            return false;
+        }
+
+        var root = parts[1].TrimEnd('\\');
+        var pattern = parts[2];
+        var folders = root.Split('\\');
+        if (folders.Length < 2
+            || !Tokens.Contains(folders[0], StringComparer.OrdinalIgnoreCase)
+            || !ScanRules.NamesEnough(folders[1])
+            || !folders.Skip(1).All(f => f.Length > 0 && f is not ("." or "..") && f.IndexOfAny(['/', ':', '%']) < 0)
+            || pattern.Length == 0
+            || pattern.IndexOfAny(['\\', '/', ':', '"', '<', '>', '%']) >= 0)
+        {
+            return false;
+        }
+
+        var normalizedPattern = string.Join(';', pattern.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => p == "*.*" ? "*" : p));
+        if (normalizedPattern.Length == 0)
+        {
+            return false;
+        }
+
+        exclude = new ScanExclude(root, normalizedPattern, IsPath: kind == "PATH");
+        return true;
     }
 
     // path|patterns or path|patterns|flag, below one of the current user's folders.
@@ -89,6 +154,9 @@ public static partial class Winapp2Rules
 
     [GeneratedRegex(@"^FileKey\d+$")]
     private static partial Regex FileKey();
+
+    [GeneratedRegex(@"^ExcludeKey\d+$")]
+    private static partial Regex ExcludeKey();
 
     [GeneratedRegex(@"^Detect(File)?\d*$")]
     private static partial Regex Detect();

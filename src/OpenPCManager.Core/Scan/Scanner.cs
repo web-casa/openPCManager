@@ -10,7 +10,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
         IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default,
         IProgress<ScanProgress>? progress = null)
     {
-        var walk = new Walk(reader, clock.GetUtcNow(), progress, cancel);
+        var walk = new Walk(reader, folder, clock.GetUtcNow(), progress, cancel);
         foreach (var rule in rules)
         {
             if (cancel.IsCancellationRequested)
@@ -70,13 +70,55 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
         // may start with the empty names of a network path.
         static bool Plain(string name) => name.TrimEnd(' ', '.').Length > 0 && name.IndexOfAny(['/', ':']) < 0;
 
-        return rule.Targets.Any(target => Expand(target.Root, folder)?.Split('\\') is { } place
+        var matched = rule.Targets.Any(target => Expand(target.Root, folder)?.Split('\\') is { } place
             && (target.Recurse ? names.Length > place.Length : names.Length == place.Length + 1)
             && place.Zip(names).All(p => p.First.IndexOfAny(Wildcards) < 0
                 ? p.First.Equals(p.Second, StringComparison.OrdinalIgnoreCase)
                 : Plain(p.Second) && FileSystemName.MatchesSimpleExpression(p.First, p.Second))
             && names.Skip(place.Length).All(Plain)
             && Patterns(target).Any(p => FileSystemName.MatchesSimpleExpression(p, names[^1])));
+        return matched && !IsExcluded(rule, folder, file);
+    }
+
+    public static bool IsExcluded(ScanRule rule, Func<string, string?> folder, string file)
+    {
+        if (rule.Excludes is not { Count: > 0 } excludes)
+        {
+            return false;
+        }
+
+        var names = file.Split('\\');
+        static bool Plain(string name) => name.TrimEnd(' ', '.').Length > 0 && name.IndexOfAny(['/', ':']) < 0;
+
+        foreach (var exclude in excludes)
+        {
+            if (Expand(exclude.Root, folder)?.Split('\\') is not { } place)
+            {
+                continue;
+            }
+
+            var depthOk = exclude.IsPath ? names.Length > place.Length : names.Length == place.Length + 1;
+            if (!depthOk)
+            {
+                continue;
+            }
+
+            var prefixMatch = place.Zip(names).All(p => p.First.IndexOfAny(Wildcards) < 0
+                ? p.First.Equals(p.Second, StringComparison.OrdinalIgnoreCase)
+                : Plain(p.Second) && FileSystemName.MatchesSimpleExpression(p.First, p.Second));
+            if (!prefixMatch || !names.Skip(place.Length).All(Plain))
+            {
+                continue;
+            }
+
+            var patterns = exclude.Pattern.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (patterns.Any(p => p == "*" || FileSystemName.MatchesSimpleExpression(p, names[^1])))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static readonly char[] Wildcards = ['*', '?'];
@@ -87,7 +129,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
     /// <summary>One target of a rule, with its path still possibly holding wildcards.</summary>
     private sealed record Place(ScanTarget Target, ScanBase Base, string Path);
 
-    private sealed class Walk(IFileReader reader, DateTimeOffset now, IProgress<ScanProgress>? progress, CancellationToken cancel)
+    private sealed class Walk(IFileReader reader, Func<string, string?> folder, DateTimeOffset now, IProgress<ScanProgress>? progress, CancellationToken cancel)
     {
         private const int ReportEvery = 500;
         private int _seen;
@@ -220,6 +262,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
                             break;
                         case EntryKind.File when patterns.Any(p => FileSystemName.MatchesSimpleExpression(p, entry.Name))
                             && (rule.MinAgeDays == 0 || entry.ModifiedUtc <= oldEnough)
+                            && !IsExcluded(rule, folder, path)
                             && !_paths.Contains(path):
                             if (Try(path, () => reader.Identify(path)) is { } facts
                                 && (rule.MinAgeDays == 0 || facts.ModifiedUtc <= oldEnough))

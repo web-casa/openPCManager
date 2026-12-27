@@ -258,6 +258,9 @@ public sealed class RuleTests : IDisposable
     {
         var real = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
 
+        Assert.Equal(17, ScanRules.Default.Count);
+        Assert.Equal(47, RuleCatalog.Choices.Count);
+        Assert.Equal(64, RuleCatalog.All.Count);
         Assert.Equal(ScanRules.Default.Count + RuleCatalog.Choices.Count, RuleCatalog.All.Count);
         Assert.Equal(RuleCatalog.All.Count, RuleCatalog.All.Select(r => r.Id).Distinct().Count());
         Assert.All(RuleCatalog.All.SelectMany(r => r.Targets), t => Assert.NotNull(real.Expand(t.Root)));
@@ -299,7 +302,12 @@ public sealed class RuleTests : IDisposable
 
     [Theory]
     [InlineData(@"RegKey1=HKCU\Software\App")]
-    [InlineData(@"ExcludeKey1=FILE|%LocalAppData%\App\|keep.db")]
+    [InlineData(@"ExcludeKey1=REG|HKCU\Software\App")]
+    [InlineData(@"ExcludeKey1=FILE|%ProgramFiles%\App\|keep.db")]
+    [InlineData(@"ExcludeKey1=PATH|%LocalAppData%\App\..\x\|*")]
+    [InlineData(@"ExcludeKey1=FILE|%LocalAppData%\*|keep.db")]
+    [InlineData(@"ExcludeKey1=FILE|%LocalAppData%\App\|keep\db")]
+    [InlineData(@"ExcludeKey1=FILE|%LocalAppData%\App|")]
     [InlineData("SpecialDetect=DET_CHROME")]
     [InlineData("DetectOS=10.0|")]
     [InlineData("SomethingNew=1")]
@@ -333,6 +341,63 @@ public sealed class RuleTests : IDisposable
         Assert.Equal(new ScanTarget(@"%LocalAppData%\App", "*", false), Assert.Single(Winapp2Rules.Read(Entry, [choice])).Targets[0]);
     }
 
+    [Fact]
+    public void Exclude_keys_keep_matching_files_and_folders_out_of_scan_and_reaches()
+    {
+        const string Ini =
+            "[App *]\n" +
+            "DetectFile=%LocalAppData%\\App\n" +
+            "FileKey1=%LocalAppData%\\App|*|REMOVESELF\n" +
+            "ExcludeKey1=FILE|%LocalAppData%\\App\\|keep.db\n" +
+            "ExcludeKey2=PATH|%LocalAppData%\\App\\Storage\\*\\|*.*\n";
+        var rule = Assert.Single(Winapp2Rules.Read(Ini, [new("App", "app", Risk.Low, false)]));
+        Assert.Equal(2, rule.Excludes!.Count);
+        Assert.Equal(new ScanExclude(@"%LocalAppData%\App", "keep.db", false), rule.Excludes[0]);
+        Assert.Equal(new ScanExclude(@"%LocalAppData%\App\Storage\*", "*", true), rule.Excludes[1]);
+
+        var drop = Write(@"local\App\drop.bin");
+        var keep = Write(@"local\App\keep.db");
+        var subKeep = Write(@"local\App\sub\keep.db");
+        var storage = Write(@"local\App\Storage\offline\track.dat");
+        var storageDirect = Write(@"local\App\Storage\index.dat");
+
+        Assert.Equal(
+            [
+                @"local\App\drop.bin",
+                @"local\App\Storage\index.dat",
+                @"local\App\sub\keep.db",
+            ],
+            Found(Scan(rule)));
+
+        Assert.True(OpenPCManager.Core.Scan.Scanner.Reaches(rule, Folder, drop));
+        Assert.False(OpenPCManager.Core.Scan.Scanner.Reaches(rule, Folder, keep));
+        Assert.True(OpenPCManager.Core.Scan.Scanner.Reaches(rule, Folder, subKeep));
+        Assert.False(OpenPCManager.Core.Scan.Scanner.Reaches(rule, Folder, storage));
+        Assert.True(OpenPCManager.Core.Scan.Scanner.Reaches(rule, Folder, storageDirect));
+    }
+
+    [Fact]
+    public void Shipped_spotify_and_obs_rules_enforce_their_upstream_excludes()
+    {
+        var spotify = RuleCatalog.All.Single(r => r.Id == "app.spotify.cache");
+        var obs = RuleCatalog.All.Single(r => r.Id == "app.obs.cache");
+        Assert.Equal(Risk.Review, spotify.Risk);
+        Assert.Equal(Risk.Review, obs.Risk);
+
+        var spotifyCache = Write(@"local\Spotify\Data\aa\cachefile");
+        var spotifyOffline = Write(@"local\Spotify\Storage\01\song.enc");
+        var obsCache = Write(@"roaming\obs-studio\plugin_config\obs-browser\Cache\a");
+        var obsPrefs = Write(@"roaming\obs-studio\plugin_config\obs-browser\LocalPrefs.json");
+
+        Assert.Equal([@"local\Spotify\Data\aa\cachefile"], Found(Scan(spotify)));
+        Assert.False(OpenPCManager.Core.Scan.Scanner.Reaches(spotify, Folder, spotifyOffline));
+        Assert.True(OpenPCManager.Core.Scan.Scanner.Reaches(spotify, Folder, spotifyCache));
+
+        Assert.Equal([@"roaming\obs-studio\plugin_config\obs-browser\Cache\a"], Found(Scan(obs)));
+        Assert.False(OpenPCManager.Core.Scan.Scanner.Reaches(obs, Folder, obsPrefs));
+        Assert.True(OpenPCManager.Core.Scan.Scanner.Reaches(obs, Folder, obsCache));
+    }
+
     // What people would miss. No shipped rule may ever list any of it.
     [Fact]
     public void No_rule_reaches_chats_sign_ins_bookmarks_or_work()
@@ -344,12 +409,16 @@ public sealed class RuleTests : IDisposable
             @"profile\Documents\project\main.cs",
             @"roaming\Tencent\WeChat\All Users\config\config.data",
             @"roaming\Tencent\WXWork\Data\1\Cache\File\2026-12\report.docx",
+            @"roaming\QQ\nt_qq\global\nt_data\msg.db",
+            @"roaming\DingTalk\globalStorage\chat.db",
+            @"roaming\LarkShell\sdk_storage\db\messages.db",
             @"roaming\Code\User\settings.json",
             @"roaming\Code\User\History\a\entry.ts",
             @"roaming\Code\Local Storage\leveldb\000003.log",
             @"roaming\Code\Cookies",
             @"roaming\Code\Backups\workspace\untitled",
             @"roaming\Cursor\User\settings.json",
+            @"roaming\Windsurf\User\settings.json",
             @"roaming\discord\Local Storage\leveldb\000003.log",
             @"roaming\discord\Network\Cookies",
             @"roaming\Slack\storage\root-state.json",
@@ -363,7 +432,29 @@ public sealed class RuleTests : IDisposable
             @"local\Microsoft\Edge\User Data\Default\Service Worker\CacheStorage\a",
             @"local\Google\Chrome\User Data\Profile 1\History",
             @"local\Google\Chrome\User Data\Profile 1\IndexedDB\a",
+            @"local\BraveSoftware\Brave-Browser\User Data\Default\Login Data",
+            @"local\Vivaldi\User Data\Default\Bookmarks",
+            @"roaming\Opera Software\Opera Stable\Default\Cookies",
+            @"roaming\Opera Software\Opera GX Stable\Default\History",
+            @"local\Packages\TheBrowserCompany.Arc_ttt1ap7aakyb4\LocalCache\Local\Arc\User Data\Default\Login Data",
+            @"roaming\librewolf\Profiles\x.default\places.sqlite",
             @"local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\Default\Cookies",
+            @"local\Spotify\Storage\00\offline.bnk",
+            @"roaming\Spotify\prefs",
+            @"roaming\obs-studio\plugin_config\obs-browser\LocalPrefs.json",
+            @"roaming\obs-studio\basic\scenes\Untitled.json",
+            @"roaming\Kingsoft\office6\backup\draft.docx",
+            @"roaming\Kingsoft\office6\draft.bak",
+            @"roaming\Notion\notion.db",
+            @"roaming\Zoom\data\zoommeeting.db",
+            @"roaming\vlc\ml.xspf",
+            @"profile\.gimp-2.10\brushes\mine.gbr",
+            @"profile\source\repos\MyApp\MyApp.sln",
+            @"profile\.AndroidStudio2.3\config\options\other.xml",
+            @"local\uv\config\uv.toml",
+            @"roaming\pypoetry\config.toml",
+            @"roaming\Docker Desktop\settings-store.json",
+            @"roaming\Postman\partitions\postman_user_cookies\Network\Cookies",
             @"profile\.cargo\bin\tool.exe",
             @"profile\.gradle\gradle.properties",
             @"profile\.nuget\NuGet\NuGet.Config",
@@ -374,12 +465,24 @@ public sealed class RuleTests : IDisposable
         [
             @"local\Microsoft\Edge\User Data\Profile 2\Code Cache\js\a",
             @"local\Mozilla\Firefox\Profiles\x.default\cache2\entries\a",
+            @"local\BraveSoftware\Brave-Browser\User Data\Default\Cache\a",
+            @"roaming\Opera Software\Opera Stable\Default\Cache\a",
             @"roaming\Code\CachedData\a",
+            @"roaming\Windsurf\CachedData\a",
             @"roaming\discord\Cache\a",
             @"roaming\Tencent\WeChat\Log\a.log",
+            @"roaming\QQ\Logs\a.log",
             @"local\D3DSCache\a",
             @"profile\AppData\LocalLow\NVIDIA\DXCache\a",
+            @"profile\AppData\LocalLow\AMD\DxCache\a",
+            @"profile\AppData\LocalLow\Intel\ShaderCache\a",
+            @"local\Steam\htmlcache\a",
+            @"local\uv\cache\a",
             @"local\pnpm\store\a",
+            @"local\Pub\Cache\a",
+            @"local\Spotify\Data\aa\cachefile",
+            @"roaming\obs-studio\logs\a.txt",
+            @"roaming\Kingsoft\office6\OfficeSpace\log\a.log",
         ];
         foreach (var file in precious.Concat(caches))
         {

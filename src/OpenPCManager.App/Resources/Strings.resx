@@ -962,4 +962,78 @@
   <data name="Classic_CheckedAtLive" xml:space="preserve"><value>Checked at {0}</value></data>
   <data name="Classic_AllGoodHeading" xml:space="preserve"><value>Everything looks good</value></data>
   <data name="Classic_AllGoodNote" xml:space="preserve"><value>Live overview of your PC modules. Open any module to inspect or tidy up.</value></data>
+  <data name="Item_dev.uv.cache" xml:space="preserve"><value>uv cache</value></data>
+  <data name="Impact_dev.uv.cache" xml:space="preserve"><value>Packages are downloaded again on the next uv run or install.</value></data>
+  <data name="Item_dev.poetry.cache" xml:space="preserve"><value>Poetry cache</value></data>
+  <data name="Impact_dev.poetry.cache" xml:space="preserve"><value>Packages are downloaded again on the next install.</value></data>
+  <data name="Item_dev.windsurf.cache" xml:space="preserve"><value>Windsurf cache</value></data>
+  <data name="Impact_dev.windsurf.cache" xml:space="preserve"><value>Close Windsurf first. Settings and extensions are not included.</value></data>
+  <data name="Item_dev.zed.logs" xml:space="preserve"><value>Zed logs</value></data>
+  <data name="Impact_dev.zed.logs" xml:space="preserve"><value>Only logs; keep them if you are about to report a problem.</value></data>
+  <data name="Item_app.qqnt.logs" xml:space="preserve"><value>QQ logs</value></data>
+  <data name="Impact_app.qqnt.logs" xml:space="preserve"><value>Logs only. Chats and received files are not included.</value></data>
+  <data name="Item_app.dingtalk.logs" xml:space="preserve"><value>DingTalk logs</value></data>
+  <data name="Impact_app.dingtalk.logs" xml:space="preserve"><value>Logs only. Chats and received files are not included.</value></data>
+  <data name="Item_app.feishu.logs" xml:space="preserve"><value>Feishu / Lark logs</value></data>
+  <data name="Impact_app.feishu.logs" xml:space="preserve"><value>Logs only. Chats and received files are not included.</value></data>
+  <data name="Item_app.bilibili.cache" xml:space="preserve"><value>Bilibili cache</value></data>
+  <data name="Impact_app.bilibili.cache" xml:space="preserve"><value>Cached images and temporary data are downloaded again.</value></data>
+  <data name="Item_app.neteasemusic.cache" xml:space="preserve"><value>NetEase Cloud Music cache</value></data>
+  <data name="Impact_app.neteasemusic.cache" xml:space="preserve"><value>Cached tracks and artwork are downloaded again when played.</value></data>
+  <data name="Item_browser.vivaldi.cache" xml:space="preserve"><value>Vivaldi cache</value></data>
+  <data name="Impact_browser.vivaldi.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.brave.cache" xml:space="preserve"><value>Brave cache</value></data>
+  <data name="Impact_browser.brave.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.opera.cache" xml:space="preserve"><value>Opera cache</value></data>
+  <data name="Impact_browser.opera.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.operagx.cache" xml:space="preserve"><value>Opera GX cache</value></data>
+  <data name="Impact_browser.operagx.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.arc.cache" xml:space="preserve"><value>Arc cache</value></data>
+  <data name="Impact_browser.arc.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_browser.librewolf.cache" xml:space="preserve"><value>LibreWolf cache</value></data>
+  <data name="Impact_browser.librewolf.cache" xml:space="preserve"><value>Pages load a little slower the first time. You stay signed in.</value></data>
+  <data name="Item_gpu.amd.cache" xml:space="preserve"><value>AMD shader and app cache</value></data>
+  <data name="Impact_gpu.amd.cache" xml:space="preserve"><value>The driver builds it again; a game may stutter the first time.</value></data>
+  <data name="Item_gpu.intel.cache" xml:space="preserve"><value>Intel shader cache</value></data>
+  <data name="Impact_gpu.intel.cache" xml:space="preserve"><value>The driver builds it again; a game may stutter the first time.</value></data>
+  <data name="Item_game.steam.cache" xml:space="preserve"><value>Steam web cache and VR logs</value></data>
+  <data name="Impact_game.steam.cache" xml:space="preserve"><value>Games, saves and screenshots are not included.</value></data>
+  <data name="Item_game.epic.cache" xml:space="preserve"><value>Epic Games Launcher cache and logs</value></data>
+  <data name="Impact_game.epic.cache" xml:space="preserve"><value>Games and saves are not included.</value></data>
+  <data name="Item_game.battlenet.cache" xml:space="preserve"><value>Battle.net cache and logs</value></data>
+  <data name="Impact_game.battlenet.cache" xml:space="preserve"><value>Games and sign-ins are not included.</value></data>
+  <data name="Item_game.ea.cache" xml:space="preserve"><value>EA App cache and logs</value></data>
+  <data name="Impact_game.ea.cache" xml:space="preserve"><value>Games and saves are not included.</value></data>
+  <data name="Item_game.riot.logs" xml:space="preserve"><value>Riot Client logs and crash reports</value></data>
+  <data name="Impact_game.riot.logs" xml:space="preserve"><value>Games and sign-ins are not included.</value></data>
+  <data name="Item_dev.docker.cache" xml:space="preserve"><value>Docker Desktop cache</value></data>
+  <data name="Impact_dev.docker.cache" xml:space="preserve"><value>Close Docker Desktop first. Images, containers and volumes are not included.</value></data>
+  <data name="Item_dev.docker.logs" xml:space="preserve"><value>Docker Desktop logs</value></data>
+  <data name="Impact_dev.docker.logs" xml:space="preserve"><value>Only logs; keep them if you are about to report a problem.</value></data>
+  <data name="Item_dev.flutter.pubcache" xml:space="preserve"><value>Flutter pub cache</value></data>
+  <data name="Impact_dev.flutter.pubcache" xml:space="preserve"><value>Packages are downloaded again on the next pub get; global tools must be reactivated.</value></data>
+  <data name="Item_dev.composer.cache" xml:space="preserve"><value>Composer cache</value></data>
+  <data name="Impact_dev.composer.cache" xml:space="preserve"><value>Packages are downloaded again on the next install.</value></data>
+  <data name="Item_dev.githubdesktop.cache" xml:space="preserve"><value>GitHub Desktop cache and logs</value></data>
+  <data name="Impact_dev.githubdesktop.cache" xml:space="preserve"><value>Repositories and sign-ins are not included.</value></data>
+  <data name="Item_dev.visualstudio.cache" xml:space="preserve"><value>Visual Studio cache and logs</value></data>
+  <data name="Impact_dev.visualstudio.cache" xml:space="preserve"><value>Close Visual Studio first. Projects and settings are not included.</value></data>
+  <data name="Item_dev.postman.cache" xml:space="preserve"><value>Postman cache and logs</value></data>
+  <data name="Impact_dev.postman.cache" xml:space="preserve"><value>Collections and sign-ins are not included.</value></data>
+  <data name="Item_dev.androidstudio.logs" xml:space="preserve"><value>Android Studio logs and temp</value></data>
+  <data name="Impact_dev.androidstudio.logs" xml:space="preserve"><value>Only logs and temp files; projects and SDKs are not included.</value></data>
+  <data name="Item_app.spotify.cache" xml:space="preserve"><value>Spotify cache and logs</value></data>
+  <data name="Impact_app.spotify.cache" xml:space="preserve"><value>Offline Storage subfolders are excluded. Streamed music is downloaded again; review before cleaning.</value></data>
+  <data name="Item_app.obs.cache" xml:space="preserve"><value>OBS Studio logs, crashes and browser cache</value></data>
+  <data name="Impact_app.obs.cache" xml:space="preserve"><value>LocalPrefs.json is excluded. Review first if browser sources keep sign-ins.</value></data>
+  <data name="Item_app.notion.cache" xml:space="preserve"><value>Notion cache and logs</value></data>
+  <data name="Impact_app.notion.cache" xml:space="preserve"><value>Close Notion first. Cloud pages are reloaded when opened.</value></data>
+  <data name="Item_app.gimp.temp" xml:space="preserve"><value>GIMP crash logs and temp</value></data>
+  <data name="Impact_app.gimp.temp" xml:space="preserve"><value>Only temp files and crash logs; images and brushes are not included.</value></data>
+  <data name="Item_app.wps.cache" xml:space="preserve"><value>WPS Office web cache and logs</value></data>
+  <data name="Impact_app.wps.cache" xml:space="preserve"><value>Only web cache and setup logs; documents and backups are not included.</value></data>
+  <data name="Item_app.vlc.logs" xml:space="preserve"><value>VLC crash dumps</value></data>
+  <data name="Impact_app.vlc.logs" xml:space="preserve"><value>Past crash dumps can no longer be examined.</value></data>
+  <data name="Item_app.zoom.logs" xml:space="preserve"><value>Zoom logs and reports</value></data>
+  <data name="Impact_app.zoom.logs" xml:space="preserve"><value>Logs and crash reports only. Chats and recordings are not included.</value></data>
 </root>
