@@ -17,6 +17,7 @@ Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false
 
 var userId = WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
 var userName = Environment.UserName;
+var activeRules = RuleCatalog.LoadActive();
 var scanner = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
 var store = new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System, FileReader.KnownFolder);
 
@@ -25,14 +26,15 @@ if (args is ["mcp"])
     var service = new ReadOnlyPcctlService(
         scanner,
         store,
-        RuleCatalog.All,
+        activeRules.Rules,
         userId,
         userName,
         new SecurityReader(),
         new SystemMeter(),
         (IStartupReader)new StartupManager(),
         (IInstalledAppReader)new InstalledAppManager(),
-        TimeProvider.System);
+        TimeProvider.System,
+        activeRules.RulesVersion);
     await PcctlMcpServer.RunStdioAsync(service, cancel.Token);
     return CliRunner.Ok;
 }
@@ -43,5 +45,5 @@ if (args is ["mcp", ..])
     return CliRunner.BadArguments;
 }
 
-var runner = new CliRunner(scanner, store, RuleCatalog.All, userId, userName, Console.Out, Console.Error);
+var runner = new CliRunner(scanner, store, activeRules.Rules, userId, userName, Console.Out, Console.Error, activeRules.RulesVersion);
 return runner.Run(args, cancel.Token);

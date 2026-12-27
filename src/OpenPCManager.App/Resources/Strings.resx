@@ -1336,4 +1336,31 @@
   <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>{0} group(s) have every copy selected. Uncheck at least one copy in each group to continue.</value></data>
   <data name="Duplicates_SafetyNote" xml:space="preserve"><value>System, program, browser profile, chat and backup folders are skipped, and hard links are never treated as duplicates. At least one copy in every group is always protected, and selected files move strictly to the Windows Recycle Bin.</value></data>
   <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>At least one copy in each duplicate group stays untouched. Each selected file's identity, size and modified time are re-checked before moving strictly to the Windows Recycle Bin.</value></data>
+  <data name="Settings_RulePackSection" xml:space="preserve"><value>Cleanup rules</value></data>
+  <data name="Settings_RulePackTitle" xml:space="preserve"><value>Signed rule pack</value></data>
+  <data name="Settings_RulePackBuiltIn" xml:space="preserve"><value>Using built-in rules v{0} ({1} rules). Signature verification is always enforced.</value></data>
+  <data name="Settings_RulePackActive" xml:space="preserve"><value>Active signed pack v{0} (rev {1}, {2} total rules).</value></data>
+  <data name="Settings_RulePackFallback" xml:space="preserve"><value>Fell back to built-in rules v{0}: {1}</value></data>
+  <data name="Settings_ImportRulePack" xml:space="preserve"><value>Import offline…</value></data>
+  <data name="Settings_ResetRulePack" xml:space="preserve"><value>Reset to built-in</value></data>
+  <data name="Settings_AllowOnlineRuleCheck" xml:space="preserve"><value>Allow manual online rule checks</value></data>
+  <data name="Settings_AllowOnlineRuleCheckNote" xml:space="preserve"><value>Off by default (pure offline). Even when enabled, updates are checked only when you click Check now.</value></data>
+  <data name="Settings_CheckRuleUpdates" xml:space="preserve"><value>Check now</value></data>
+  <data name="Settings_CheckingRuleUpdates" xml:space="preserve"><value>Checking…</value></data>
+  <data name="RulePackMsg_Ok" xml:space="preserve"><value>Verified and activated rule pack v{0} (rev {1}).</value></data>
+  <data name="RulePackMsg_BuiltIn" xml:space="preserve"><value>Reset to built-in rules.</value></data>
+  <data name="RulePackMsg_UpToDate" xml:space="preserve"><value>Signed rule pack is already up to date.</value></data>
+  <data name="RulePackMsg_InvalidFormat" xml:space="preserve"><value>Rejected: invalid rule pack format.</value></data>
+  <data name="RulePackMsg_TooLarge" xml:space="preserve"><value>Rejected: rule pack exceeds size limit.</value></data>
+  <data name="RulePackMsg_UntrustedKey" xml:space="preserve"><value>Rejected: signing key is not trusted.</value></data>
+  <data name="RulePackMsg_InvalidSignature" xml:space="preserve"><value>Rejected: signature verification failed.</value></data>
+  <data name="RulePackMsg_Expired" xml:space="preserve"><value>Rejected: rule pack has expired.</value></data>
+  <data name="RulePackMsg_FutureDated" xml:space="preserve"><value>Rejected: rule pack timestamp is in the future.</value></data>
+  <data name="RulePackMsg_Downgrade" xml:space="preserve"><value>Rejected: rule pack is older than the current rules.</value></data>
+  <data name="RulePackMsg_UnsupportedContent" xml:space="preserve"><value>Rejected: pack contains unsupported or restricted rule fields.</value></data>
+  <data name="RulePackMsg_UnsafeTarget" xml:space="preserve"><value>Rejected: pack targets a sensitive or disallowed directory.</value></data>
+  <data name="RulePackMsg_NetworkDisabled" xml:space="preserve"><value>Online rule checks are turned off.</value></data>
+  <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>Could not reach the rule pack feed. Kept existing rules.</value></data>
+  <data name="RulePackMsg_Busy" xml:space="preserve"><value>Wait for the current scan or action to finish first.</value></data>
+  <data name="RulePackMsg_IoError" xml:space="preserve"><value>Could not read or save the rule pack file.</value></data>
 </root>

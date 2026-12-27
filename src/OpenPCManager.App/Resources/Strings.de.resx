@@ -1336,4 +1336,31 @@
   <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>In {0} Gruppe(n) sind alle Kopien ausgewählt. Heben Sie die Auswahl für mindestens eine Kopie pro Gruppe auf.</value></data>
   <data name="Duplicates_SafetyNote" xml:space="preserve"><value>System-, Programm-, Browserprofil-, Chat- und Sicherungsordner werden übersprungen; Hardlinks gelten nicht als Duplikate. Mindestens eine Kopie pro Gruppe bleibt geschützt, und ausgewählte Dateien werden nur in den Windows-Papierkorb verschoben.</value></data>
   <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>Mindestens eine Kopie jeder Duplikatgruppe bleibt erhalten. Identität, Größe und Änderungszeit jeder ausgewählten Datei werden vor dem Verschieben in den Windows-Papierkorb erneut geprüft.</value></data>
+  <data name="Settings_RulePackSection" xml:space="preserve"><value>Bereinigungsregeln</value></data>
+  <data name="Settings_RulePackTitle" xml:space="preserve"><value>Signiertes Regelpaket</value></data>
+  <data name="Settings_RulePackBuiltIn" xml:space="preserve"><value>Integrierte Regeln v{0} aktiv ({1} Regeln). Signaturprüfung ist immer aktiv.</value></data>
+  <data name="Settings_RulePackActive" xml:space="preserve"><value>Signiertes Regelpaket v{0} aktiv (Rev. {1}, {2} Regeln gesamt).</value></data>
+  <data name="Settings_RulePackFallback" xml:space="preserve"><value>Auf integrierte Regeln v{0} zurückgesetzt: {1}</value></data>
+  <data name="Settings_ImportRulePack" xml:space="preserve"><value>Offline importieren…</value></data>
+  <data name="Settings_ResetRulePack" xml:space="preserve"><value>Auf integriert zurücksetzen</value></data>
+  <data name="Settings_AllowOnlineRuleCheck" xml:space="preserve"><value>Manuelle Online-Regelprüfung erlauben</value></data>
+  <data name="Settings_AllowOnlineRuleCheckNote" xml:space="preserve"><value>Standardmäßig aus (nur offline). Auch aktiviert wird nur beim Klick auf „Jetzt prüfen“ per HTTPS abgefragt.</value></data>
+  <data name="Settings_CheckRuleUpdates" xml:space="preserve"><value>Jetzt prüfen</value></data>
+  <data name="Settings_CheckingRuleUpdates" xml:space="preserve"><value>Prüfe…</value></data>
+  <data name="RulePackMsg_Ok" xml:space="preserve"><value>Signatur gültig: Regelpaket v{0} (Rev. {1}) aktiviert.</value></data>
+  <data name="RulePackMsg_BuiltIn" xml:space="preserve"><value>Auf integrierte Regeln zurückgesetzt.</value></data>
+  <data name="RulePackMsg_UpToDate" xml:space="preserve"><value>Das signierte Regelpaket ist bereits aktuell.</value></data>
+  <data name="RulePackMsg_InvalidFormat" xml:space="preserve"><value>Abgelehnt: ungültiges Regelpaketformat.</value></data>
+  <data name="RulePackMsg_TooLarge" xml:space="preserve"><value>Abgelehnt: Regelpaket überschreitet das Größenlimit.</value></data>
+  <data name="RulePackMsg_UntrustedKey" xml:space="preserve"><value>Abgelehnt: Signaturschlüssel ist nicht vertrauenswürdig.</value></data>
+  <data name="RulePackMsg_InvalidSignature" xml:space="preserve"><value>Abgelehnt: Signaturprüfung fehlgeschlagen.</value></data>
+  <data name="RulePackMsg_Expired" xml:space="preserve"><value>Abgelehnt: Regelpaket ist abgelaufen.</value></data>
+  <data name="RulePackMsg_FutureDated" xml:space="preserve"><value>Abgelehnt: Ausstellungszeit liegt in der Zukunft.</value></data>
+  <data name="RulePackMsg_Downgrade" xml:space="preserve"><value>Abgelehnt: Regelpaket ist älter als die aktuellen Regeln.</value></data>
+  <data name="RulePackMsg_UnsupportedContent" xml:space="preserve"><value>Abgelehnt: Paket enthält nicht unterstützte oder gesperrte Felder.</value></data>
+  <data name="RulePackMsg_UnsafeTarget" xml:space="preserve"><value>Abgelehnt: Paket zielt auf ein sensibles oder unzulässiges Verzeichnis.</value></data>
+  <data name="RulePackMsg_NetworkDisabled" xml:space="preserve"><value>Online-Regelprüfung ist deaktiviert.</value></data>
+  <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>Regelpaket konnte nicht geladen werden. Bestehende Regeln bleiben aktiv.</value></data>
+  <data name="RulePackMsg_Busy" xml:space="preserve"><value>Bitte warten, bis der aktuelle Vorgang abgeschlossen ist.</value></data>
+  <data name="RulePackMsg_IoError" xml:space="preserve"><value>Regelpaketdatei konnte nicht gelesen oder gespeichert werden.</value></data>
 </root>

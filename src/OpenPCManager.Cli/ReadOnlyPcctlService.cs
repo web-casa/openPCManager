@@ -23,12 +23,14 @@ public sealed class ReadOnlyPcctlService(
     ISystemMeter? systemMeter = null,
     IStartupReader? startupReader = null,
     IInstalledAppReader? installedAppReader = null,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null,
+    string? rulesVersion = null)
 {
     public const int SchemaVersion = 1;
     public const int Ok = 0, Partial = 1, BadArguments = 2, Failed = 3;
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly string _rulesVersion = string.IsNullOrWhiteSpace(rulesVersion) ? ScanRules.Version : rulesVersion;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -39,7 +41,7 @@ public sealed class ReadOnlyPcctlService(
 
     public PcctlResult RunCleanScan(CancellationToken cancel = default) => Guard(() =>
     {
-        var snapshot = scanner.Scan(rules, userId, ScanRules.Version, cancel);
+        var snapshot = scanner.Scan(rules, userId, _rulesVersion, cancel);
         store.Save(snapshot);
         var payload = Serialize(new
         {
@@ -181,7 +183,7 @@ public sealed class ReadOnlyPcctlService(
         {
             SchemaVersion,
             Kind = "clean_rules",
-            RulesVersion = ScanRules.Version,
+            RulesVersion = _rulesVersion,
             rules.Count,
             Rules = rules.Select(r => new
             {

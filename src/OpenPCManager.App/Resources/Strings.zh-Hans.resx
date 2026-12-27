@@ -1336,4 +1336,31 @@
   <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>有 {0} 组重复文件被全部勾选。请为每组取消勾选至少 1 份副本后再移至回收站。</value></data>
   <data name="Duplicates_SafetyNote" xml:space="preserve"><value>自动跳过系统、程序、浏览器配置、聊天记录与备份目录，硬链接不会被误判为重复。每组至少保留 1 份副本，选中文件仅移入 Windows 回收站。</value></data>
   <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>每组重复文件至少保留 1 份不被改动。移动前会逐项复核文件身份、大小与修改时间，仅移入 Windows 回收站。</value></data>
+  <data name="Settings_RulePackSection" xml:space="preserve"><value>清理规则库</value></data>
+  <data name="Settings_RulePackTitle" xml:space="preserve"><value>签名规则包</value></data>
+  <data name="Settings_RulePackBuiltIn" xml:space="preserve"><value>当前使用内置规则 v{0}（共 {1} 条），始终强制执行签名校验。</value></data>
+  <data name="Settings_RulePackActive" xml:space="preserve"><value>已启用签名规则包 v{0}（修订 {1}，共 {2} 条规则）。</value></data>
+  <data name="Settings_RulePackFallback" xml:space="preserve"><value>已回退到内置规则 v{0}：{1}</value></data>
+  <data name="Settings_ImportRulePack" xml:space="preserve"><value>离线导入…</value></data>
+  <data name="Settings_ResetRulePack" xml:space="preserve"><value>恢复内置</value></data>
+  <data name="Settings_AllowOnlineRuleCheck" xml:space="preserve"><value>允许手动在线检查规则更新</value></data>
+  <data name="Settings_AllowOnlineRuleCheckNote" xml:space="preserve"><value>默认关闭（纯离线）。即使开启，也仅在点击“立即检查”时发起 HTTPS 请求。</value></data>
+  <data name="Settings_CheckRuleUpdates" xml:space="preserve"><value>立即检查</value></data>
+  <data name="Settings_CheckingRuleUpdates" xml:space="preserve"><value>检查中…</value></data>
+  <data name="RulePackMsg_Ok" xml:space="preserve"><value>验签通过，已启用规则包 v{0}（修订 {1}）。</value></data>
+  <data name="RulePackMsg_BuiltIn" xml:space="preserve"><value>已恢复使用内置规则。</value></data>
+  <data name="RulePackMsg_UpToDate" xml:space="preserve"><value>当前签名规则包已是最新。</value></data>
+  <data name="RulePackMsg_InvalidFormat" xml:space="preserve"><value>已拒绝：规则包格式无效。</value></data>
+  <data name="RulePackMsg_TooLarge" xml:space="preserve"><value>已拒绝：规则包超出大小上限。</value></data>
+  <data name="RulePackMsg_UntrustedKey" xml:space="preserve"><value>已拒绝：签名公钥不受信任。</value></data>
+  <data name="RulePackMsg_InvalidSignature" xml:space="preserve"><value>已拒绝：签名校验失败。</value></data>
+  <data name="RulePackMsg_Expired" xml:space="preserve"><value>已拒绝：规则包已过期。</value></data>
+  <data name="RulePackMsg_FutureDated" xml:space="preserve"><value>已拒绝：规则包签发时间在未来。</value></data>
+  <data name="RulePackMsg_Downgrade" xml:space="preserve"><value>已拒绝：规则包版本低于当前规则（防回滚）。</value></data>
+  <data name="RulePackMsg_UnsupportedContent" xml:space="preserve"><value>已拒绝：规则包包含不支持或受限制的字段。</value></data>
+  <data name="RulePackMsg_UnsafeTarget" xml:space="preserve"><value>已拒绝：规则包指向敏感或不允许的目录。</value></data>
+  <data name="RulePackMsg_NetworkDisabled" xml:space="preserve"><value>未开启在线规则检查。</value></data>
+  <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>无法获取在线规则包，已保留现有规则。</value></data>
+  <data name="RulePackMsg_Busy" xml:space="preserve"><value>请等待当前扫描或操作完成后再试。</value></data>
+  <data name="RulePackMsg_IoError" xml:space="preserve"><value>无法读取或保存规则包文件。</value></data>
 </root>

@@ -1336,4 +1336,31 @@
   <data name="Duplicates_KeepOneBanner" xml:space="preserve"><value>有 {0} 組重複檔案被全部勾選。請為每組取消勾選至少 1 份副本後再移至資源回收筒。</value></data>
   <data name="Duplicates_SafetyNote" xml:space="preserve"><value>自動略過系統、程式、瀏覽器設定檔、聊天紀錄與備份資料夾，硬連結不會被誤判為重複。每組至少保留 1 份副本，選取的檔案僅移至 Windows 資源回收筒。</value></data>
   <data name="Duplicates_ConfirmRecycleNote" xml:space="preserve"><value>每組重複檔案至少保留 1 份不被更動。移動前會逐項複核檔案身分、大小與修改時間，僅移至 Windows 資源回收筒。</value></data>
+  <data name="Settings_RulePackSection" xml:space="preserve"><value>清理規則庫</value></data>
+  <data name="Settings_RulePackTitle" xml:space="preserve"><value>簽章規則套件</value></data>
+  <data name="Settings_RulePackBuiltIn" xml:space="preserve"><value>目前使用內建規則 v{0}（共 {1} 條），始終強制執行簽章驗證。</value></data>
+  <data name="Settings_RulePackActive" xml:space="preserve"><value>已啟用簽章規則套件 v{0}（修訂 {1}，共 {2} 條規則）。</value></data>
+  <data name="Settings_RulePackFallback" xml:space="preserve"><value>已退回內建規則 v{0}：{1}</value></data>
+  <data name="Settings_ImportRulePack" xml:space="preserve"><value>離線匯入…</value></data>
+  <data name="Settings_ResetRulePack" xml:space="preserve"><value>恢復內建</value></data>
+  <data name="Settings_AllowOnlineRuleCheck" xml:space="preserve"><value>允許手動線上檢查規則更新</value></data>
+  <data name="Settings_AllowOnlineRuleCheckNote" xml:space="preserve"><value>預設關閉（純離線）。即使開啟，也僅在點擊「立即檢查」時發起 HTTPS 請求。</value></data>
+  <data name="Settings_CheckRuleUpdates" xml:space="preserve"><value>立即檢查</value></data>
+  <data name="Settings_CheckingRuleUpdates" xml:space="preserve"><value>檢查中…</value></data>
+  <data name="RulePackMsg_Ok" xml:space="preserve"><value>驗簽通過，已啟用規則套件 v{0}（修訂 {1}）。</value></data>
+  <data name="RulePackMsg_BuiltIn" xml:space="preserve"><value>已恢復使用內建規則。</value></data>
+  <data name="RulePackMsg_UpToDate" xml:space="preserve"><value>目前簽章規則套件已是最新。</value></data>
+  <data name="RulePackMsg_InvalidFormat" xml:space="preserve"><value>已拒絕：規則套件格式無效。</value></data>
+  <data name="RulePackMsg_TooLarge" xml:space="preserve"><value>已拒絕：規則套件超出大小上限。</value></data>
+  <data name="RulePackMsg_UntrustedKey" xml:space="preserve"><value>已拒絕：簽章公鑰不受信任。</value></data>
+  <data name="RulePackMsg_InvalidSignature" xml:space="preserve"><value>已拒絕：簽章驗證失敗。</value></data>
+  <data name="RulePackMsg_Expired" xml:space="preserve"><value>已拒絕：規則套件已過期。</value></data>
+  <data name="RulePackMsg_FutureDated" xml:space="preserve"><value>已拒絕：規則套件簽發時間在未來。</value></data>
+  <data name="RulePackMsg_Downgrade" xml:space="preserve"><value>已拒絕：規則套件版本低於目前規則（防降版）。</value></data>
+  <data name="RulePackMsg_UnsupportedContent" xml:space="preserve"><value>已拒絕：規則套件包含不支援或受限制的欄位。</value></data>
+  <data name="RulePackMsg_UnsafeTarget" xml:space="preserve"><value>已拒絕：規則套件指向敏感或不允許的目錄。</value></data>
+  <data name="RulePackMsg_NetworkDisabled" xml:space="preserve"><value>未開啟線上規則檢查。</value></data>
+  <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>無法取得線上規則套件，已保留現有規則。</value></data>
+  <data name="RulePackMsg_Busy" xml:space="preserve"><value>請等待目前掃描或操作完成後再試。</value></data>
+  <data name="RulePackMsg_IoError" xml:space="preserve"><value>無法讀取或儲存規則套件檔案。</value></data>
 </root>

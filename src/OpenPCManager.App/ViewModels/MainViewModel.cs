@@ -104,7 +104,12 @@ public sealed partial class MainViewModel : ObservableObject
         LargeFileSession? largeFileSession = null,
         Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary>? executeUserFileRecycle = null,
         Action<string>? revealFile = null,
-        DuplicateFileSession? duplicateFileSession = null)
+        DuplicateFileSession? duplicateFileSession = null,
+        Func<ActiveRuleSet>? getActiveRules = null,
+        Func<string?>? pickRulePackFile = null,
+        Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? importRulePack = null,
+        Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? checkRuleUpdatesAsync = null,
+        Func<(RulePackStatus Status, ActiveRuleSet Active)>? resetRulePack = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -113,6 +118,11 @@ public sealed partial class MainViewModel : ObservableObject
         _popupEngine = popupEngine;
         _onTrayVisibilityChanged = onTrayVisibilityChanged;
         _saveSettingsNow = saveSettingsNow;
+        _getActiveRules = getActiveRules;
+        _pickRulePackFile = pickRulePackFile;
+        _importRulePack = importRulePack;
+        _checkRuleUpdatesAsync = checkRuleUpdatesAsync;
+        _resetRulePack = resetRulePack;
         Scan = new(session);
         Snapshot = snapshot;
         _settings = settings;
@@ -253,6 +263,11 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly PopupEngine? _popupEngine;
     private readonly Action<bool>? _onTrayVisibilityChanged;
     private readonly Action? _saveSettingsNow;
+    private readonly Func<ActiveRuleSet>? _getActiveRules;
+    private readonly Func<string?>? _pickRulePackFile;
+    private readonly Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? _importRulePack;
+    private readonly Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? _checkRuleUpdatesAsync;
+    private readonly Func<(RulePackStatus Status, ActiveRuleSet Active)>? _resetRulePack;
     private readonly NavItem _cleanupModule;
     private readonly NavItem _spaceModule;
     private readonly NavItem _boostModule;
@@ -514,6 +529,152 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
     }
+
+    public bool AllowOnlineRuleCheck
+    {
+        get => _settings.AllowOnlineRuleCheck;
+        set
+        {
+            if (value != _settings.AllowOnlineRuleCheck)
+            {
+                _settings.AllowOnlineRuleCheck = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CanCheckRuleUpdates));
+                CheckRuleUpdatesCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRulePackMessage))]
+    public partial string RulePackMessage { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanImportRulePack))]
+    [NotifyPropertyChangedFor(nameof(CanCheckRuleUpdates))]
+    [NotifyPropertyChangedFor(nameof(CheckRuleUpdatesText))]
+    public partial bool IsCheckingRuleUpdates { get; private set; }
+
+    public bool HasRulePackMessage => RulePackMessage.Length > 0;
+
+    public bool HasActiveRulePack => _getActiveRules?.Invoke().ActivePack is not null;
+
+    public bool CanImportRulePack => _importRulePack is not null && !IsCheckingRuleUpdates;
+
+    public bool CanCheckRuleUpdates => _checkRuleUpdatesAsync is not null && AllowOnlineRuleCheck && !IsCheckingRuleUpdates;
+
+    public string CheckRuleUpdatesText => Loc.Get(IsCheckingRuleUpdates ? "Settings_CheckingRuleUpdates" : "Settings_CheckRuleUpdates");
+
+    public string RulePackStatusText
+    {
+        get
+        {
+            if (_getActiveRules?.Invoke() is not { } active)
+            {
+                return Loc.Format("Settings_RulePackBuiltIn", ScanRules.Version, RuleCatalogCountFallback());
+            }
+
+            if (active.ActivePack is { } pack)
+            {
+                return Loc.Format("Settings_RulePackActive", pack.RulesVersion, pack.Revision, active.Rules.Count);
+            }
+
+            return active.FallbackStatus is not RulePackStatus.BuiltIn and not RulePackStatus.Ok
+                ? Loc.Format("Settings_RulePackFallback", active.RulesVersion, Loc.Get("RulePackMsg_" + active.FallbackStatus))
+                : Loc.Format("Settings_RulePackBuiltIn", active.RulesVersion, active.Rules.Count);
+        }
+    }
+
+    private static int RuleCatalogCountFallback() => ScanRules.Default.Count;
+
+    [RelayCommand(CanExecute = nameof(CanImportRulePack))]
+    private void ImportRulePack()
+    {
+        if (_importRulePack is null)
+        {
+            return;
+        }
+
+        if (Scan.IsScanning || Overlay.IsRunning)
+        {
+            RulePackMessage = Loc.Get("RulePackMsg_Busy");
+            return;
+        }
+
+        var path = _pickRulePackFile?.Invoke();
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        var (status, active) = _importRulePack(path);
+        RulePackMessage = FormatRulePackStatus(status, active);
+        NotifyRulePackChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCheckRuleUpdates))]
+    private async Task CheckRuleUpdatesAsync()
+    {
+        if (_checkRuleUpdatesAsync is null)
+        {
+            return;
+        }
+
+        if (Scan.IsScanning || Overlay.IsRunning)
+        {
+            RulePackMessage = Loc.Get("RulePackMsg_Busy");
+            return;
+        }
+
+        IsCheckingRuleUpdates = true;
+        ImportRulePackCommand.NotifyCanExecuteChanged();
+        CheckRuleUpdatesCommand.NotifyCanExecuteChanged();
+        try
+        {
+            var (status, active) = await _checkRuleUpdatesAsync(AllowOnlineRuleCheck, CancellationToken.None);
+            RulePackMessage = FormatRulePackStatus(status, active);
+        }
+        finally
+        {
+            IsCheckingRuleUpdates = false;
+            ImportRulePackCommand.NotifyCanExecuteChanged();
+            CheckRuleUpdatesCommand.NotifyCanExecuteChanged();
+            NotifyRulePackChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void ResetRulePack()
+    {
+        if (_resetRulePack is null)
+        {
+            return;
+        }
+
+        if (Scan.IsScanning || Overlay.IsRunning)
+        {
+            RulePackMessage = Loc.Get("RulePackMsg_Busy");
+            return;
+        }
+
+        var (status, active) = _resetRulePack();
+        RulePackMessage = FormatRulePackStatus(status, active);
+        NotifyRulePackChanged();
+    }
+
+    private void NotifyRulePackChanged()
+    {
+        OnPropertyChanged(nameof(RulePackStatusText));
+        OnPropertyChanged(nameof(HasActiveRulePack));
+        OnPropertyChanged(nameof(CanImportRulePack));
+        OnPropertyChanged(nameof(CanCheckRuleUpdates));
+    }
+
+    private static string FormatRulePackStatus(RulePackStatus status, ActiveRuleSet active) =>
+        status == RulePackStatus.Ok && active.ActivePack is { } pack
+            ? Loc.Format("RulePackMsg_Ok", pack.RulesVersion, pack.Revision)
+            : Loc.Get("RulePackMsg_" + status);
 
     public HealthSnapshot Snapshot { get; private set; }
     public NavItem Home { get; }

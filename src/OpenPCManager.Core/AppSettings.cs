@@ -35,6 +35,9 @@ public sealed class AppSettings
     /// <summary>Whether approved popup-blocking rules actively close matching popups.</summary>
     public bool PopupBlockingEnabled { get; set; } = true;
 
+    /// <summary>Whether manual online rule-pack update checks are allowed. Off (offline-only) by default.</summary>
+    public bool AllowOnlineRuleCheck { get; set; } = false;
+
     public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", "zh-Hant", "de", PseudoText.Code];
 
     /// <summary>Drops values this version does not understand, keeping the rest.</summary>

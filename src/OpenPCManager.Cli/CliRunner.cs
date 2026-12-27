@@ -9,13 +9,13 @@ namespace OpenPCManager.Cli;
 /// </summary>
 public sealed class CliRunner(
     Scanner scanner, SnapshotStore store, IReadOnlyList<ScanRule> rules, string userId, string userName,
-    TextWriter output, TextWriter error)
+    TextWriter output, TextWriter error, string? rulesVersion = null)
 {
     public const int SchemaVersion = ReadOnlyPcctlService.SchemaVersion;
     public const int Ok = ReadOnlyPcctlService.Ok, Partial = ReadOnlyPcctlService.Partial,
         BadArguments = ReadOnlyPcctlService.BadArguments, Failed = ReadOnlyPcctlService.Failed;
 
-    private readonly ReadOnlyPcctlService _service = new(scanner, store, rules, userId, userName);
+    private readonly ReadOnlyPcctlService _service = new(scanner, store, rules, userId, userName, rulesVersion: rulesVersion);
 
     private const string Usage = """
         pcctl scan

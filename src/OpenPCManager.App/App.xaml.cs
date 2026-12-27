@@ -34,6 +34,8 @@ public partial class App : Application
     private Page _page = Page.Home;
     private MainViewModel? _main;
     private ScanSession _scan = null!;
+    private RulePackStore _rulePackStore = null!;
+    private ActiveRuleSet _activeRules = new(RuleCatalog.All, ScanRules.Version, null);
     private SpaceSession _space = null!;
     private LargeFileSession _largeFiles = null!;
     private DuplicateFileSession _duplicates = null!;
@@ -147,12 +149,16 @@ public partial class App : Application
             }
 
             _testSpaceRoot = testScope.AllowedRoot;
+            _rulePackStore = new RulePackStore(Path.Combine(_testSpaceRoot, "rules", "active-pack.opcm-rules.json"));
+            _activeRules = _rulePackStore.LoadActive();
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateTestScanSession(testScope);
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: false);
         }
         else
         {
             _runtimeEnv = RuntimeEnvironmentDetector.Detect(allowHelper: true);
+            _rulePackStore = new RulePackStore(RulePackStore.DefaultPath);
+            _activeRules = _rulePackStore.LoadActive();
             (_scan, _openPlan, _executeClean, _journal, _quarantine, _maxExecutableRisk, _isTestRoot) = CreateRealScanSession();
         }
         _space = new SpaceSession((root, progress, cancel) =>
@@ -294,7 +300,7 @@ public partial class App : Application
     /// Creates a test session pinned strictly to a validated <c>--scan-root</c> directory inside
     /// the trusted temp folder carrying <c>.openpcmanager-test-root</c>.
     /// </summary>
-    private static (ScanSession, Func<string, PlanFileResult>,
+    private (ScanSession, Func<string, PlanFileResult>,
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>?,
         OperationJournal?, QuarantineStore?, Risk, bool) CreateTestScanSession(CleanScope scope)
     {
@@ -330,9 +336,9 @@ public partial class App : Application
 
         var engine = new CleanupEngine(cleaner, folder, journal, quarantine, scope, TimeProvider.System, Risk.Review);
         Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary> executeClean =
-            (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
+            (approval, progress, cancel) => engine.Execute(approval, _activeRules.Rules, cancel, progress);
 
-        return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine, Risk.Review, true);
+        return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), executeClean, journal, quarantine, Risk.Review, true);
     }
 
     /// <summary>
@@ -357,7 +363,7 @@ public partial class App : Application
 
         try
         {
-            var lowRiskRules = RuleCatalog.All.Where(r => r.Risk == Risk.Low).ToList();
+            var lowRiskRules = _activeRules.Rules.Where(r => r.Risk == Risk.Low).ToList();
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "openPCManager");
             var journalDir = Path.Combine(appData, "journal");
             var quarantineDir = Path.Combine(appData, "quarantine");
@@ -442,9 +448,9 @@ public partial class App : Application
 
             var engine = new CleanupEngine(cleaner, FileReader.KnownFolder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
             Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary> executeClean =
-                (approval, progress, cancel) => engine.Execute(approval, RuleCatalog.All, cancel, progress);
+                (approval, progress, cancel) => engine.Execute(approval, _activeRules.Rules, cancel, progress);
 
-            return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), executeClean, journal, quarantine, Risk.Low, false);
+            return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), executeClean, journal, quarantine, Risk.Low, false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -480,15 +486,16 @@ public partial class App : Application
             _listMachineContextMenuBackups = null;
             _uninstallDiffEngine = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
-            return (session, path => PlanFile.Open(path, store, RuleCatalog.All, user), null, null, null, Risk.Low, false);
+            return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
         }
     }
 
-    private static ScanSession BuildScanSession(Func<string, string?> folder, SnapshotStore store, string user) =>
+    private ScanSession BuildScanSession(Func<string, string?> folder, SnapshotStore store, string user) =>
         new((progress, cancel) =>
         {
+            var active = _activeRules;
             var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
-                .Scan(RuleCatalog.All, user, ScanRules.Version, cancel, progress);
+                .Scan(active.Rules, user, active.RulesVersion, cancel, progress);
             try
             {
                 store.Save(snapshot);
@@ -500,6 +507,99 @@ public partial class App : Application
 
             return snapshot;
         });
+
+    private bool IsRulePackBusy() =>
+        _scan.Phase == ScanPhase.Scanning || (_main?.Overlay.IsRunning ?? false);
+
+    private string? PickRulePackFile()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "openPCManager Rule Pack (*.opcm-rules.json;*.json)|*.opcm-rules.json;*.json",
+            CheckFileExists = true,
+            DereferenceLinks = false,
+        };
+        return dialog.ShowDialog(_window) == true ? dialog.FileName : null;
+    }
+
+    private (RulePackStatus Status, ActiveRuleSet Active) ImportRulePack(string sourcePath)
+    {
+        if (IsRulePackBusy())
+        {
+            return (RulePackStatus.Busy, _activeRules);
+        }
+
+        var (status, next) = _rulePackStore.ImportFile(sourcePath);
+        if (status == RulePackStatus.Ok)
+        {
+            ApplyActiveRuleSet(next);
+        }
+
+        return (status, _activeRules);
+    }
+
+    private async Task<(RulePackStatus Status, ActiveRuleSet Active)> CheckRuleUpdatesAsync(bool allowOnline, CancellationToken cancel)
+    {
+        if (IsRulePackBusy())
+        {
+            return (RulePackStatus.Busy, _activeRules);
+        }
+
+        var (status, next) = await _rulePackStore.CheckOnlineAsync(allowOnline, cancel: cancel);
+        if (status == RulePackStatus.Ok)
+        {
+            ApplyActiveRuleSet(next);
+        }
+
+        return (status, _activeRules);
+    }
+
+    private (RulePackStatus Status, ActiveRuleSet Active) ResetRulePack()
+    {
+        if (IsRulePackBusy())
+        {
+            return (RulePackStatus.Busy, _activeRules);
+        }
+
+        var next = _rulePackStore.ResetToBuiltIn();
+        ApplyActiveRuleSet(next);
+        return (next.FallbackStatus == RulePackStatus.IoError ? RulePackStatus.IoError : RulePackStatus.BuiltIn, _activeRules);
+    }
+
+    private void ApplyActiveRuleSet(ActiveRuleSet next)
+    {
+        _activeRules = next;
+        // Rebuild CleanScope & CleanupEngine in real-user mode so newly verified low-risk rules match scope.
+        if (_testSpaceRoot is null && _executeClean is not null)
+        {
+            try
+            {
+                var lowRiskRules = _activeRules.Rules.Where(r => r.Risk == Risk.Low).ToList();
+                var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "openPCManager");
+                var journalDir = Path.Combine(appData, "journal");
+                var quarantineDir = Path.Combine(appData, "quarantine");
+                var startupBackupsDir = Path.Combine(appData, "startup-backups");
+                var leftoverBackupsDir = Path.Combine(appData, "leftover-backups");
+                var hardeningBackupsDir = Path.Combine(appData, "hardening-backups");
+                var contextMenuBackupsDir = Path.Combine(appData, "contextmenu-backups");
+                var scope = FileCleaner.CreateRealUserScope(lowRiskRules, journalDir, quarantineDir,
+                    startupBackupsDir: startupBackupsDir, leftoverBackupsDir: leftoverBackupsDir,
+                    hardeningBackupsDir: hardeningBackupsDir, contextMenuBackupsDir: contextMenuBackupsDir);
+                var cleaner = new FileCleaner();
+                var journal = cleaner.CreateOperationJournal(journalDir, scope);
+                var quarantine = cleaner.CreateQuarantineStore(quarantineDir, TimeProvider.System, scope);
+                var engine = new CleanupEngine(cleaner, FileReader.KnownFolder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
+                _journal = journal;
+                _quarantine = quarantine;
+                _executeClean = (approval, progress, cancel) => engine.Execute(approval, _activeRules.Rules, cancel, progress);
+                Rebuild();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                _executeClean = null;
+            }
+        }
+    }
 
     /// <summary>Builds a fresh window so language, theme and interface changes apply everywhere.</summary>
     private void ShowCurrent()
@@ -732,7 +832,8 @@ public partial class App : Application
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
             _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups,
-            _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates);
+            _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates,
+            () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack);
 
     private void SaveSettingsQuietly()
     {

@@ -37,6 +37,87 @@ public static partial class Winapp2Rules
         return rules;
     }
 
+    /// <summary>
+    /// Strict whole-pack Winapp2 parser for signed rule packs. Rejects the entire pack if any
+    /// section is duplicated, unreferenced, or contains any unsupported key or malformed target.
+    /// </summary>
+    public static bool TryReadStrict(
+        string text,
+        IReadOnlyList<RulePackChoice> choices,
+        out IReadOnlyList<ScanRule> rules,
+        out string? error)
+    {
+        rules = [];
+        error = null;
+        if (string.IsNullOrWhiteSpace(text) || choices is null || choices.Count == 0)
+        {
+            error = "Empty rule pack INI or choices.";
+            return false;
+        }
+
+        var rawSectionCount = text
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Count(l => l[0] != ';' && l[0] != '#' && l.StartsWith('[') && l.EndsWith(']'));
+        if (rawSectionCount != choices.Count)
+        {
+            error = "INI raw section count does not match declared rule choices.";
+            return false;
+        }
+
+        var parsed = new Winapp2Parser().Parse(text);
+        if (parsed.Count == 0)
+        {
+            error = "No Winapp2 sections found.";
+            return false;
+        }
+
+        var byName = new Dictionary<string, CleanerEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in parsed)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Name) || !byName.TryAdd(entry.Name.Trim(), entry))
+            {
+                error = $"Duplicate section '{entry.Name}'.";
+                return false;
+            }
+
+            if (Unsupported(entry) is { } badLine)
+            {
+                error = $"Unsupported line in '{entry.Name}': {badLine}";
+                return false;
+            }
+        }
+
+        if (byName.Count != choices.Count)
+        {
+            error = "INI section count does not match declared rule choices.";
+            return false;
+        }
+
+        var built = new List<ScanRule>(choices.Count);
+        foreach (var choice in choices)
+        {
+            if (!byName.TryGetValue(choice.Entry.Trim(), out var entry))
+            {
+                error = $"Missing section '{choice.Entry}'.";
+                return false;
+            }
+
+            var targets = entry.FileKeys.Select(Target).ToList();
+            var excludes = ParseExcludes(entry);
+            built.Add(new ScanRule(
+                choice.Id,
+                choice.Risk,
+                choice.NeedsNetwork,
+                targets,
+                choice.MinAgeDays,
+                choice.Action,
+                excludes.Count > 0 ? excludes : null));
+        }
+
+        rules = built;
+        return true;
+    }
+
     /// <summary>The first line that keeps an entry from being used, or null when all of it is understood.</summary>
     public static string? Unsupported(CleanerEntry entry)
     {

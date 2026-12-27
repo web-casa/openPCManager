@@ -74,9 +74,29 @@ public static class RuleCatalog
     private static readonly Lazy<IReadOnlyList<ScanRule>> Everything =
         new(() => [.. ScanRules.Default, .. Winapp2Rules.Read(ReviewedText(), Choices)]);
 
+    private static readonly Lazy<HashSet<string>> CoreIds =
+        new(() => ScanRules.Default.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Core rule ids shipped in <see cref="ScanRules.Default"/>; signed packs can never override these.</summary>
+    public static IReadOnlySet<string> CoreProtectedRuleIds => CoreIds.Value;
+
     /// <summary>
     /// Every rule, all of them scanned on every PC: a folder that is not there gives nothing. The
     /// entries' own installed-program checks are not used, as they could only hide files.
     /// </summary>
     public static IReadOnlyList<ScanRule> All => Everything.Value;
+
+    /// <summary>Merges a cryptographically verified rule pack on top of the immutable built-in core rules.</summary>
+    public static IReadOnlyList<ScanRule> MergeWithPack(VerifiedRulePack pack)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        var packIds = pack.PackRules.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var retainedBuiltIn = All
+            .Where(r => CoreProtectedRuleIds.Contains(r.Id) || !packIds.Contains(r.Id));
+        return [.. retainedBuiltIn, .. pack.PackRules];
+    }
+
+    /// <summary>Loads the active verified rule pack from disk, falling back to built-in rules on any error.</summary>
+    public static ActiveRuleSet LoadActive(string? storePath = null, TimeProvider? clock = null) =>
+        new RulePackStore(storePath, clock: clock).LoadActive();
 }
