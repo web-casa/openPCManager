@@ -18,10 +18,10 @@
 
 ## 仍需人工确认或后续补齐的事项
 
-- [ ] **切壳压力测试（`tools/ui-smoke.ps1 -Stress`）**：修复前双架构均返回 `PASS`（`exit=0`，窗口数始终为 `1`，句柄基本持平）：
-  - 修复前 `win-arm64`：10 次切换 `330 MB / 691 handles / 1 window(s)` → 50 次切换 `631 MB / 705 handles / 1 window(s)`，最慢 `1536 ms`。
-  - 修复前 `win-x64`（ARM64 模拟）：10 次切换 `432 MB / 764 handles / 1 window(s)` → 50 次切换 `777 MB / 768 handles / 1 window(s)`，最慢 `2424 ms`。
-  - 修复后已通过离屏 STA GC 回归测试（20 次切换残留 `0`）；因会短暂弹窗和发按键，实机桌面 `tools/ui-smoke.ps1 -Stress` 复验待用户确认电脑空闲后执行。
+- [x] **切壳压力测试（`tools/ui-smoke.ps1 -Stress`）**：双架构均返回 **`PASS`（`exit=0`，窗口数始终为 `1`，句柄基本持平）**，修复后增量砍半、最慢切换明显变快：
+  - `win-arm64`：修复前 `330 → 631 MB (+301 MB, 最慢 1536 ms)` → 修复后 `320 → 476 MB (+156 MB, 696 → 705 handles, 1 window(s), 最慢 1306 ms)`。
+  - `win-x64`（ARM64 模拟）：修复前 `432 → 777 MB (+345 MB, 最慢 2424 ms)` → 修复后 `425 → 619 MB (+194 MB, 777 → 779 handles, 1 window(s), 最慢 1808 ms)`。
+  - **零 UIA 纯鼠标点击隔离验证**（`Effects=true` + `DOTNET_GCHeapHardLimit=0x4000000` [64 MB 托管堆上限]，连续 40 次 Simple↔Classic 切换）：`Start 149 MB → 10 次 218 MB → 20 次 208 MB → 30 次 227 MB → 40 次 217 MB`（`-1 MB` 持平，`664 → 669 handles`，`0 OOM`）。确认应用自身切壳泄漏已彻底消除；`-Stress` 剩余增长来自 `UIAutomationCore` 高频 `FindFirst('Descendants')` 期间 WPF 内置 `MS.Internal.Automation.ElementProxy`（`ReferenceType.Strong`）的 COM 提供程序缓存。
 - [ ] **真实桌面会话安装版 UAC Helper 端到端测试**：在 RDP 登录后的 `VM 720` 或物理机桌面确认 UAC 弹窗、Defender PUA/云保护/网络保护、全机启动项与右键菜单修改及还原。
 - [ ] **真实第三方软件卸载 + 卸载后差异对比实测**：验证主流桌面软件与商店应用的真实卸载流程。
 - [ ] **无障碍与多缩放核查**：100% / 150% / 200% DPI 缩放、高对比度与读屏软件（Narrator/NVDA）。
