@@ -6,6 +6,7 @@ using System.Text.Json;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
@@ -214,6 +215,29 @@ public sealed class ApprovedLeftoverChange
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to add or remove a popup blocking rule.</summary>
+public sealed class ApprovedPopupRuleChange
+{
+    private int _consumed;
+
+    internal ApprovedPopupRuleChange(
+        PopupRuleChangeRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public PopupRuleChangeRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -234,6 +258,7 @@ public sealed class ApprovalGate
     private HelperActionProposal? _pendingHelperAction;
     private UninstallProposal? _pendingUninstall;
     private LeftoverProposal? _pendingLeftover;
+    private PopupRuleProposal? _pendingPopupRule;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -606,6 +631,46 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposePopupRuleChange(PopupRuleChangeRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!IsValidPopupRuleRequest(request))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingPopupRule = new(copy, HashPopupRuleChange(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedPopupRuleChange? ApprovePopupRuleChange(PopupRuleChangeRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingPopupRule;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !IsValidPopupRuleRequest(request))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashPopupRuleChange(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedPopupRuleChange(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -672,6 +737,7 @@ public sealed class ApprovalGate
         _pendingHelperAction = null;
         _pendingUninstall = null;
         _pendingLeftover = null;
+        _pendingPopupRule = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -724,6 +790,35 @@ public sealed class ApprovalGate
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { ordered, isRestore })));
     }
 
+    internal static string HashPopupRuleChange(PopupRuleChangeRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Kind = request.Kind.ToString(),
+            request.RuleId,
+            Image = (request.ImageName ?? "").Trim().ToLowerInvariant(),
+            Path = (request.ExecutablePath ?? "").Trim().ToLowerInvariant(),
+            Class = (request.WindowClass ?? "").Trim().ToLowerInvariant(),
+        })));
+
+    private static bool IsValidPopupRuleRequest(PopupRuleChangeRequest? request)
+    {
+        if (request is null || !Enum.IsDefined(request.Kind) || !PopupPolicy.IsValidRuleId(request.RuleId))
+        {
+            return false;
+        }
+
+        if (request.Kind == PopupRuleChangeKind.Add)
+        {
+            return !string.IsNullOrWhiteSpace(request.ImageName)
+                && !string.IsNullOrWhiteSpace(request.ExecutablePath)
+                && Path.IsPathFullyQualified(request.ExecutablePath)
+                && request.RuleId == PopupPolicy.MakeRuleId(request.ExecutablePath, request.WindowClass)
+                && !PopupPolicy.IsProtectedRuleTarget(request.ImageName, request.ExecutablePath, request.WindowClass);
+        }
+
+        return true;
+    }
+
     private static bool HasProtected(OperationPlan plan, ScanSnapshot? snapshot) =>
         plan.Entries.Any(e =>
             e.Risk == Risk.Protected
@@ -746,4 +841,5 @@ public sealed class ApprovalGate
     private sealed record HelperActionProposal(HelperRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record UninstallProposal(string AppId, string AppName, string ExpectedCommandOrPackage, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record LeftoverProposal(ReadOnlyCollection<string> ItemIds, bool IsRestore, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record PopupRuleProposal(PopupRuleChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

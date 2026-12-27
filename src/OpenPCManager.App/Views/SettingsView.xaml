@@ -89,6 +89,28 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <Border Style="{StaticResource Setting}">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="Desktop24" />
+                        <ui:ToggleSwitch DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Settings_ShowTray"
+                                         AutomationProperties.Name="{l:T Settings_ShowTray}" IsChecked="{Binding ShowTrayIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_ShowTray}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{l:T Settings_ShowTrayNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Setting}">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="PanelRight24" />
+                        <ui:ToggleSwitch DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Settings_MinimizeToTray"
+                                         AutomationProperties.Name="{l:T Settings_MinimizeToTray}" IsChecked="{Binding MinimizeToTray}" IsEnabled="{Binding ShowTrayIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_MinimizeToTray}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{l:T Settings_MinimizeToTrayNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
             </StackPanel>
         </Border>
 

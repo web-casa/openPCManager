@@ -7,6 +7,7 @@ using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
@@ -37,6 +38,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished)? _pendingHelperAction;
     private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished)? _pendingUninstall;
     private (IReadOnlyList<string> ItemIds, bool IsRestore, Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> Action, Action? OnFinished)? _pendingLeftover;
+    private (PopupRuleChangeRequest Request, string DisplayName, Func<ApprovedPopupRuleChange, PopupRuleChangeResult> Action, Action? OnFinished)? _pendingPopupRule;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -134,6 +136,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingUninstall is not null ? Loc.Get("Uninstall_ConfirmNote")
         : _pendingLeftover is { IsRestore: true } ? Loc.Get("Leftovers_RestoreConfirmNote")
         : _pendingLeftover is not null ? Loc.Get("Leftovers_RemoveConfirmNote")
+        : _pendingPopupRule is { Request.Kind: PopupRuleChangeKind.Add } ? Loc.Get("Popups_ConfirmAddNote")
+        : _pendingPopupRule is not null ? Loc.Get("Popups_ConfirmRemoveNote")
         : Loc.Get("Result_Note");
 
     /// <summary>The sky over the dialog clears once the work is done.</summary>
@@ -544,6 +548,45 @@ public sealed partial class OverlayViewModel : ObservableObject
         PlanId = Loc.Format("Confirm_PlanId", "leftover-restore");
         Lines = [new ResultLine(backup.Name, "")];
         Summary = Loc.Format("Leftovers_RestoreSummary", backup.Name);
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes adding or removing a popup blocking rule via a one-time capability.</summary>
+    public void RequestPopupRuleChange(
+        PopupRuleChangeRequest request,
+        string displayName,
+        Func<ApprovedPopupRuleChange, PopupRuleChangeResult> executeAction,
+        Action? onFinished = null)
+    {
+        if (IsRunning || request is null)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposePopupRuleChange(request))
+        {
+            return;
+        }
+
+        _pendingPopupRule = (request, displayName, executeAction, onFinished);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", request.Kind == PopupRuleChangeKind.Add ? "popup-block" : "popup-remove");
+        Lines = [new ResultLine(displayName, request.WindowClass ?? Loc.Get("Popups_ScopeProcess"))];
+        Summary = Loc.Format(
+            request.Kind == PopupRuleChangeKind.Add ? "Popups_ConfirmAddSummary" : "Popups_ConfirmRemoveSummary",
+            displayName);
         NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
@@ -1005,6 +1048,56 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingPopupRule is { } popupJob)
+        {
+            ClearPending();
+            var approvedRule = _gate.ApprovePopupRuleChange(popupJob.Request);
+            if (approvedRule is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Popups_Applying");
+            try
+            {
+                var run = Task.Run(() => popupJob.Action(approvedRule));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = false;
+                IsFailedResult = !result.Succeeded;
+                Summary = result.Succeeded
+                    ? Loc.Format(result.Kind == PopupRuleChangeKind.Add ? "Popups_ResultAdded" : "Popups_ResultRemoved", result.DisplayName)
+                    : Loc.Get("Popups_ResultFailed");
+                Lines = [new ResultLine(result.DisplayName, "")];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                popupJob.OnFinished?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Popups_ResultFailed");
+                popupJob.OnFinished?.Invoke();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -1156,6 +1249,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingHelperAction = null;
         _pendingUninstall = null;
         _pendingLeftover = null;
+        _pendingPopupRule = null;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

@@ -8,11 +8,13 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using OpenPCManager.App.ViewModels;
+using OpenPCManager.App.Views;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
@@ -31,6 +33,13 @@ public partial class App : Application
     private MainViewModel? _main;
     private ScanSession _scan = null!;
     private SpaceSession _space = null!;
+    private PopupEngine _popupEngine = null!;
+    private PopupMonitor? _popupMonitor;
+    private TrayHost? _trayHost;
+    private TrayFlyoutWindow? _trayFlyout;
+    private TrayViewModel? _trayVm;
+    private bool _isRebuilding;
+    private bool _isExiting;
     private string? _testSpaceRoot;
     private Task? _scanning;
     private Task? _spaceScanning;
@@ -123,6 +132,41 @@ public partial class App : Application
         }
         _space = new SpaceSession((root, progress, cancel) =>
             new SpaceScanner(new FileReader(), TimeProvider.System).Scan(root, cancel, progress));
+        var rulePath = _testSpaceRoot is not null
+            ? Path.Combine(_testSpaceRoot, "popup-rules.json")
+            : PopupRuleStore.DefaultPath;
+        var isInteractive = !_args.ContainsKey("screenshot") && _testSpaceRoot is null;
+        if (isInteractive)
+        {
+            _popupMonitor = new PopupMonitor();
+            _popupEngine = new PopupEngine(
+                new PopupRuleStore(rulePath),
+                _popupMonitor,
+                Environment.ProcessId,
+                ProcessManager.GetAncestorPids(Environment.ProcessId),
+                TimeProvider.System)
+            {
+                BlockingEnabled = _settings.PopupBlockingEnabled,
+            };
+            _popupMonitor.WindowObserved += w => _popupEngine.HandleObserved(w);
+            if (_settings.PopupMonitorEnabled)
+            {
+                _popupMonitor.Start();
+            }
+        }
+        else
+        {
+            _popupEngine = new PopupEngine(
+                new PopupRuleStore(rulePath),
+                new NoOpPopupCloser(),
+                Environment.ProcessId,
+                ProcessManager.GetAncestorPids(Environment.ProcessId),
+                TimeProvider.System)
+            {
+                BlockingEnabled = _settings.PopupBlockingEnabled,
+            };
+        }
+
         // For screenshots of a finished scan.
         if (_args.GetValueOrDefault("open") is "scan" or "preview")
         {
@@ -138,14 +182,28 @@ public partial class App : Application
         }
 
         ShowCurrent();
+        if (isInteractive && _settings.ShowTrayIcon)
+        {
+            ApplyTrayVisibility(true);
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _isExiting = true;
         _scan?.Cancel();
         _space?.Cancel();
+        _popupMonitor?.Stop();
+        _popupMonitor?.Dispose();
+        _trayFlyout?.Close();
+        _trayHost?.Dispose();
         _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
         base.OnExit(e);
+    }
+
+    private sealed class NoOpPopupCloser : IPopupWindowCloser
+    {
+        public bool TryCloseWindow(nint handle, int expectedPid, string expectedExecutablePath) => false;
     }
 
     /// <summary>
@@ -344,7 +402,21 @@ public partial class App : Application
         ApplyEffects(dark);
 
         Window next;
-        if (_settings.Shell is null)
+        if (_args.GetValueOrDefault("open") == "tray" && _args.ContainsKey("screenshot"))
+        {
+            _main?.Detach();
+            _main = NewMain(_settings, _page);
+            var trayVm = new TrayViewModel(
+                new SystemMeter(),
+                () => _main.Snapshot,
+                () => (_settings.PopupMonitorEnabled, _popupEngine.TotalRecordedCount, _popupEngine.TotalBlockedCount),
+                _ => { },
+                () => { },
+                () => { });
+            var flyout = new TrayFlyoutWindow(trayVm) { StayOpenForScreenshot = true };
+            next = flyout;
+        }
+        else if (_settings.Shell is null)
         {
             next = new ChooseShellWindow(NewMain, choice =>
             {
@@ -356,10 +428,15 @@ public partial class App : Application
         {
             _main?.Detach();
             _main = NewMain(_settings, _page);
-            next = new MainWindow { DataContext = _main };
+            next = new MainWindow
+            {
+                DataContext = _main,
+                ShouldMinimizeToTray = () => !_isRebuilding && !_isExiting && _settings.ShowTrayIcon && _settings.MinimizeToTray,
+            };
         }
 
         if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h]
+            && next is not TrayFlyoutWindow
             && double.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
             && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var height)
             && double.IsFinite(width) && double.IsFinite(height) && width > 0 && height > 0)
@@ -378,8 +455,11 @@ public partial class App : Application
         }
 
         var (fitted, floor) = WindowFit.Fit(new Size(next.Width, next.Height), new Size(next.MinWidth, next.MinHeight), area);
-        (next.MinWidth, next.MinHeight) = (floor.Width, floor.Height);
-        (next.Width, next.Height) = (fitted.Width, fitted.Height);
+        if (next is not TrayFlyoutWindow)
+        {
+            (next.MinWidth, next.MinHeight) = (floor.Width, floor.Height);
+            (next.Width, next.Height) = (fitted.Width, fitted.Height);
+        }
 
         if (_window is { IsLoaded: true } old)
         {
@@ -433,7 +513,11 @@ public partial class App : Application
         var previous = _window;
         _window = next;
         next.Show();
+        _isRebuilding = true;
         previous?.Close();
+        _isRebuilding = false;
+        _trayHost?.UpdateMenuTexts();
+        _trayHost?.UpdateTooltip(Loc.Get("AppName"));
 
         if (_args.TryGetValue("screenshot", out var target))
         {
@@ -473,7 +557,106 @@ public partial class App : Application
             _runtimeEnv, _readPuaBackup, _executePua, _executeMachineStartup, _readStartupBackup,
             _installedAppReader, _executeUninstall, _leftoverReader, _executeLeftoverRemove, _executeLeftoverRestore, _loadLeftoverBackups,
             _executeMachineLeftover, _loadAdminLeftoverBackups,
-            _space, SpaceRoots(), _testSpaceRoot is null ? PickSpaceFolder : null, RevealInExplorer);
+            _space, SpaceRoots(), _testSpaceRoot is null ? PickSpaceFolder : null, RevealInExplorer,
+            _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly);
+
+    private void SaveSettingsQuietly()
+    {
+        if (!_args.ContainsKey("screenshot"))
+        {
+            _store.Save(SettingsToSave());
+        }
+    }
+
+    private void ApplyTrayVisibility(bool show)
+    {
+        if (_args.ContainsKey("screenshot") || _testSpaceRoot is not null)
+        {
+            return;
+        }
+
+        if (show)
+        {
+            if (_trayHost is null)
+            {
+                _trayHost = new TrayHost(
+                    Loc.Get("AppName"),
+                    ToggleTrayFlyout,
+                    ShowMainWindow,
+                    OpenPageFromTray,
+                    ExitFromTray);
+            }
+        }
+        else
+        {
+            _trayFlyout?.Hide();
+            _trayHost?.Dispose();
+            _trayHost = null;
+        }
+    }
+
+    private void ToggleTrayFlyout()
+    {
+        if (_trayFlyout is { IsVisible: true })
+        {
+            _trayFlyout.Hide();
+            return;
+        }
+
+        if (_trayVm is null)
+        {
+            _trayVm = new TrayViewModel(
+                new SystemMeter(),
+                () => _main?.Snapshot ?? HealthSnapshot.Sample,
+                () => (_settings.PopupMonitorEnabled, _popupEngine.TotalRecordedCount, _popupEngine.TotalBlockedCount),
+                OpenPageFromTray,
+                ShowMainWindow,
+                ExitFromTray);
+        }
+
+        _trayFlyout ??= new TrayFlyoutWindow(_trayVm);
+        _trayFlyout.PositionNearTray();
+        _trayFlyout.Show();
+        _trayFlyout.Activate();
+    }
+
+    private void ShowMainWindow()
+    {
+        _trayFlyout?.Hide();
+        if (_window is null)
+        {
+            ShowCurrent();
+        }
+
+        if (_window is not null)
+        {
+            if (!_window.IsVisible)
+            {
+                _window.Show();
+            }
+
+            if (_window.WindowState == WindowState.Minimized)
+            {
+                _window.WindowState = WindowState.Normal;
+            }
+
+            _window.Activate();
+        }
+    }
+
+    private void OpenPageFromTray(Page page)
+    {
+        _trayFlyout?.Hide();
+        ShowMainWindow();
+        _main?.NavigateCommand.Execute(page);
+    }
+
+    private void ExitFromTray()
+    {
+        _isExiting = true;
+        _trayFlyout?.Hide();
+        Shutdown();
+    }
 
     private IReadOnlyList<SpaceRootOption> SpaceRoots()
     {
@@ -599,6 +782,10 @@ public partial class App : Application
         Language = _settings.Language == _switched.Language ? _saved.Language : _settings.Language,
         LargeText = _settings.LargeText,
         Effects = _settings.Effects,
+        ShowTrayIcon = _settings.ShowTrayIcon,
+        MinimizeToTray = _settings.MinimizeToTray,
+        PopupMonitorEnabled = _settings.PopupMonitorEnabled,
+        PopupBlockingEnabled = _settings.PopupBlockingEnabled,
     };
 
     private static void SaveScreenshot(Window window, string path)

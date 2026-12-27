@@ -36,7 +36,8 @@
 
     <StackPanel MaxWidth="1040" Margin="36,18,36,36">
         <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
-        <v:SpaceView l:Motion.Enter="True" Visibility="{Binding IsSpace, Converter={StaticResource Visible}}" />
+        <v:PopupsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsPopups, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:SpaceView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSpace, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
         <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
 

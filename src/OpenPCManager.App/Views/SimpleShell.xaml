@@ -54,6 +54,7 @@
                 <StackPanel DockPanel.Dock="Top">
                     <ContentControl Focusable="False" Content="{Binding Home}" ContentTemplate="{StaticResource NavTemplate}" />
                     <ContentControl Focusable="False" Content="{Binding Security}" ContentTemplate="{StaticResource NavTemplate}" />
+                    <ContentControl Focusable="False" Content="{Binding PopupsItem}" ContentTemplate="{StaticResource NavTemplate}" />
                     <Rectangle Height="1" Margin="14,8" Fill="{DynamicResource LineBrush}" />
                     <ItemsControl Focusable="False" ItemsSource="{Binding Modules}" ItemTemplate="{StaticResource NavTemplate}" />
                 </StackPanel>

@@ -1077,4 +1077,60 @@
   <data name="Space_OtherItems" xml:space="preserve"><value>Other {0} items</value></data>
   <data name="Space_OtherShort" xml:space="preserve"><value>Other items</value></data>
   <data name="Space_FilesCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Nav_Popups" xml:space="preserve"><value>Popup guard</value></data>
+  <data name="Title_Popups" xml:space="preserve"><value>Popup guard</value></data>
+  <data name="Sub_Popups" xml:space="preserve"><value>Observe popup sources with evidence first. Nothing is blocked until you approve a rule.</value></data>
+  <data name="Settings_ShowTray" xml:space="preserve"><value>Show system tray icon</value></data>
+  <data name="Settings_ShowTrayNote" xml:space="preserve"><value>Provides a quick panel for live metrics, cleanup, space map and popup guard.</value></data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve"><value>Minimize to tray when closing</value></data>
+  <data name="Settings_MinimizeToTrayNote" xml:space="preserve"><value>Keeps the app running in the tray instead of exiting. Off by default.</value></data>
+  <data name="Tray_ScoreLabel" xml:space="preserve"><value>Health score {0}</value></data>
+  <data name="Tray_DiskFree" xml:space="preserve"><value>C: Free</value></data>
+  <data name="Tray_PopupActive" xml:space="preserve"><value>Popup guard on · {0} recorded, {1} blocked</value></data>
+  <data name="Tray_PopupPaused" xml:space="preserve"><value>Popup guard paused</value></data>
+  <data name="Tray_OpenMain" xml:space="preserve"><value>Open main window</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Popups_ScanNow" xml:space="preserve"><value>Scan open windows</value></data>
+  <data name="Popups_ClearLog" xml:space="preserve"><value>Clear log</value></data>
+  <data name="Popups_StatRecorded" xml:space="preserve"><value>Recorded</value></data>
+  <data name="Popups_StatBlocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Popups_StatRules" xml:space="preserve"><value>Active rules</value></data>
+  <data name="Popups_MonitorToggle" xml:space="preserve"><value>Monitor popup windows</value></data>
+  <data name="Popups_MonitorNote" xml:space="preserve"><value>Uses user-mode window events only. No drivers and no DLL injection.</value></data>
+  <data name="Popups_BlockingToggle" xml:space="preserve"><value>Enable approved block rules</value></data>
+  <data name="Popups_BlockingNote" xml:space="preserve"><value>Only sends a gentle close request (WM_CLOSE) to windows matching rules you confirmed.</value></data>
+  <data name="Popups_SafetyNote" xml:space="preserve"><value>Protected OS, shell, security, self and large main application windows are never blocked or force-killed.</value></data>
+  <data name="Popups_RulesHeading" xml:space="preserve"><value>Approved block rules</value></data>
+  <data name="Popups_RulesEmpty" xml:space="preserve"><value>No blocking rules yet. Review a recorded event below before adding one.</value></data>
+  <data name="Popups_RemoveRule" xml:space="preserve"><value>Remove</value></data>
+  <data name="Popups_ScopeProcess" xml:space="preserve"><value>App popups</value></data>
+  <data name="Popups_ScopeClass" xml:space="preserve"><value>Class: {0}</value></data>
+  <data name="Popups_BlockedCount" xml:space="preserve"><value>{0} blocked</value></data>
+  <data name="Popups_LogHeading" xml:space="preserve"><value>Recent popup log</value></data>
+  <data name="Popups_LogEmpty" xml:space="preserve"><value>No suspected popup windows recorded yet.</value></data>
+  <data name="Popups_BlockAction" xml:space="preserve"><value>Block popups</value></data>
+  <data name="Popups_AlreadyBlocked" xml:space="preserve"><value>Covered by rule</value></data>
+  <data name="Popups_Untitled" xml:space="preserve"><value>(Untitled window)</value></data>
+  <data name="Popups_ConfirmAddSummary" xml:space="preserve"><value>Block popups from {0}</value></data>
+  <data name="Popups_ConfirmRemoveSummary" xml:space="preserve"><value>Remove block rule for {0}</value></data>
+  <data name="Popups_ConfirmAddNote" xml:space="preserve"><value>Future small popup windows from this app will receive a normal close request (WM_CLOSE). Large main windows are skipped and you can remove this rule anytime.</value></data>
+  <data name="Popups_ConfirmRemoveNote" xml:space="preserve"><value>This app's popups will only be recorded again, not closed automatically.</value></data>
+  <data name="Popups_Applying" xml:space="preserve"><value>Updating popup rule…</value></data>
+  <data name="Popups_ResultAdded" xml:space="preserve"><value>Added block rule for {0}</value></data>
+  <data name="Popups_ResultRemoved" xml:space="preserve"><value>Removed block rule for {0}</value></data>
+  <data name="Popups_ResultFailed" xml:space="preserve"><value>Could not update popup rule.</value></data>
+  <data name="Popups_Action_Recorded" xml:space="preserve"><value>Recorded</value></data>
+  <data name="Popups_Action_Blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Popups_Action_CloseSkippedProtected" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Popups_Action_CloseFailed" xml:space="preserve"><value>Close failed</value></data>
+  <data name="Popups_Conf_None" xml:space="preserve"><value>None</value></data>
+  <data name="Popups_Conf_Low" xml:space="preserve"><value>Low</value></data>
+  <data name="Popups_Conf_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Popups_Conf_High" xml:space="preserve"><value>High</value></data>
+  <data name="Popups_Signal_corner_toast" xml:space="preserve"><value>Corner overlay</value></data>
+  <data name="Popups_Signal_topmost" xml:space="preserve"><value>Always on top</value></data>
+  <data name="Popups_Signal_borderless_popup" xml:space="preserve"><value>Borderless popup</value></data>
+  <data name="Popups_Signal_tool_window" xml:space="preserve"><value>Tool window</value></data>
+  <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>Ad/news keyword</value></data>
+  <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>Matched rule</value></data>
 </root>

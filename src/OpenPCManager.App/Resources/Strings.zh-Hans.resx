@@ -1077,4 +1077,60 @@
   <data name="Space_OtherItems" xml:space="preserve"><value>其余 {0} 项</value></data>
   <data name="Space_OtherShort" xml:space="preserve"><value>其余项目</value></data>
   <data name="Space_FilesCount" xml:space="preserve"><value>{0} 个文件</value></data>
+  <data name="Nav_Popups" xml:space="preserve"><value>弹窗守护</value></data>
+  <data name="Title_Popups" xml:space="preserve"><value>弹窗守护</value></data>
+  <data name="Sub_Popups" xml:space="preserve"><value>默认只记录弹窗来源与特征证据，经您确认后才加入进程级拦截规则。</value></data>
+  <data name="Settings_ShowTray" xml:space="preserve"><value>显示系统托盘图标</value></data>
+  <data name="Settings_ShowTrayNote" xml:space="preserve"><value>提供实时状态、清理、空间地图和弹窗守护的快捷面板。</value></data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve"><value>关闭窗口时最小化到托盘</value></data>
+  <data name="Settings_MinimizeToTrayNote" xml:space="preserve"><value>关闭主窗口后在托盘后台运行；默认关闭，点 × 直接退出。</value></data>
+  <data name="Tray_ScoreLabel" xml:space="preserve"><value>健康评分 {0}</value></data>
+  <data name="Tray_DiskFree" xml:space="preserve"><value>C 盘可用</value></data>
+  <data name="Tray_PopupActive" xml:space="preserve"><value>弹窗守护运行中 · 记录 {0} / 拦截 {1}</value></data>
+  <data name="Tray_PopupPaused" xml:space="preserve"><value>弹窗守护已暂停</value></data>
+  <data name="Tray_OpenMain" xml:space="preserve"><value>打开主界面</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>退出</value></data>
+  <data name="Popups_ScanNow" xml:space="preserve"><value>检测当前弹窗</value></data>
+  <data name="Popups_ClearLog" xml:space="preserve"><value>清空记录</value></data>
+  <data name="Popups_StatRecorded" xml:space="preserve"><value>已记录</value></data>
+  <data name="Popups_StatBlocked" xml:space="preserve"><value>已拦截</value></data>
+  <data name="Popups_StatRules" xml:space="preserve"><value>拦截规则</value></data>
+  <data name="Popups_MonitorToggle" xml:space="preserve"><value>监听新弹窗窗口</value></data>
+  <data name="Popups_MonitorNote" xml:space="preserve"><value>仅使用用户态窗口事件，不装驱动、不注入 DLL。</value></data>
+  <data name="Popups_BlockingToggle" xml:space="preserve"><value>启用已批准的拦截规则</value></data>
+  <data name="Popups_BlockingNote" xml:space="preserve"><value>仅对您确认过的规则发送普通关闭请求（WM_CLOSE）。</value></data>
+  <data name="Popups_SafetyNote" xml:space="preserve"><value>系统组件、外壳、安全软件、本程序及大型主窗口永不拦截或强杀。</value></data>
+  <data name="Popups_RulesHeading" xml:space="preserve"><value>已批准的拦截规则</value></data>
+  <data name="Popups_RulesEmpty" xml:space="preserve"><value>暂无拦截规则。可在下方核对记录后手动添加。</value></data>
+  <data name="Popups_RemoveRule" xml:space="preserve"><value>移除</value></data>
+  <data name="Popups_ScopeProcess" xml:space="preserve"><value>应用弹窗</value></data>
+  <data name="Popups_ScopeClass" xml:space="preserve"><value>类名：{0}</value></data>
+  <data name="Popups_BlockedCount" xml:space="preserve"><value>已拦 {0} 次</value></data>
+  <data name="Popups_LogHeading" xml:space="preserve"><value>近期弹窗记录</value></data>
+  <data name="Popups_LogEmpty" xml:space="preserve"><value>暂未记录到疑似弹窗窗口。</value></data>
+  <data name="Popups_BlockAction" xml:space="preserve"><value>拦截此类弹窗</value></data>
+  <data name="Popups_AlreadyBlocked" xml:space="preserve"><value>已加入规则</value></data>
+  <data name="Popups_Untitled" xml:space="preserve"><value>（无标题窗口）</value></data>
+  <data name="Popups_ConfirmAddSummary" xml:space="preserve"><value>拦截来自 {0} 的弹窗</value></data>
+  <data name="Popups_ConfirmRemoveSummary" xml:space="preserve"><value>移除 {0} 的弹窗拦截规则</value></data>
+  <data name="Popups_ConfirmAddNote" xml:space="preserve"><value>后续来自该程序的小型弹窗会收到正常关闭请求（WM_CLOSE），大型主窗口会被跳过，您可随时移除此规则。</value></data>
+  <data name="Popups_ConfirmRemoveNote" xml:space="preserve"><value>移除后该程序的弹窗将恢复为仅记录，不再自动关闭。</value></data>
+  <data name="Popups_Applying" xml:space="preserve"><value>正在更新拦截规则…</value></data>
+  <data name="Popups_ResultAdded" xml:space="preserve"><value>已添加 {0} 的拦截规则</value></data>
+  <data name="Popups_ResultRemoved" xml:space="preserve"><value>已移除 {0} 的拦截规则</value></data>
+  <data name="Popups_ResultFailed" xml:space="preserve"><value>更新拦截规则失败。</value></data>
+  <data name="Popups_Action_Recorded" xml:space="preserve"><value>已记录</value></data>
+  <data name="Popups_Action_Blocked" xml:space="preserve"><value>已拦截</value></data>
+  <data name="Popups_Action_CloseSkippedProtected" xml:space="preserve"><value>已跳过</value></data>
+  <data name="Popups_Action_CloseFailed" xml:space="preserve"><value>关闭失败</value></data>
+  <data name="Popups_Conf_None" xml:space="preserve"><value>无</value></data>
+  <data name="Popups_Conf_Low" xml:space="preserve"><value>低可疑</value></data>
+  <data name="Popups_Conf_Medium" xml:space="preserve"><value>中可疑</value></data>
+  <data name="Popups_Conf_High" xml:space="preserve"><value>高可疑</value></data>
+  <data name="Popups_Signal_corner_toast" xml:space="preserve"><value>角落浮窗</value></data>
+  <data name="Popups_Signal_topmost" xml:space="preserve"><value>置顶窗口</value></data>
+  <data name="Popups_Signal_borderless_popup" xml:space="preserve"><value>无边框弹窗</value></data>
+  <data name="Popups_Signal_tool_window" xml:space="preserve"><value>工具浮窗</value></data>
+  <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>广告/资讯特征</value></data>
+  <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>命中规则</value></data>
 </root>

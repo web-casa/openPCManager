@@ -6,6 +6,7 @@ using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
@@ -14,7 +15,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
+public enum Page { Home, Security, Popups, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -78,11 +79,19 @@ public sealed partial class MainViewModel : ObservableObject
         SpaceSession? spaceSession = null,
         IReadOnlyList<SpaceRootOption>? spaceRoots = null,
         Func<string?>? pickSpaceFolder = null,
-        Action<string>? revealFolder = null)
+        Action<string>? revealFolder = null,
+        PopupEngine? popupEngine = null,
+        IPopupMonitor? popupMonitor = null,
+        Action<bool>? onTrayVisibilityChanged = null,
+        Action? saveSettingsNow = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
         IsInstalledBuild = env.IsInstalledBuild;
+        _uiContext = SynchronizationContext.Current;
+        _popupEngine = popupEngine;
+        _onTrayVisibilityChanged = onTrayVisibilityChanged;
+        _saveSettingsNow = saveSettingsNow;
         Scan = new(session);
         Snapshot = snapshot;
         _settings = settings;
@@ -117,6 +126,7 @@ public sealed partial class MainViewModel : ObservableObject
         Home = new(Page.Home, SymbolRegular.Home24, Art.Check, Loc.Get("Nav_Home"), "");
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
         Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Art.Security, Loc.Get("Nav_Security"), "");
+        PopupsItem = new(Page.Popups, SymbolRegular.Window24, Art.Security, Loc.Get("Nav_Popups"), "");
         HistoryItem = new(Page.History, SymbolRegular.History24, Art.History, Loc.Get("Nav_History"), "");
         SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Art.Settings, Loc.Get("Nav_Settings"), "");
 
@@ -132,6 +142,14 @@ public sealed partial class MainViewModel : ObservableObject
             () => Navigate(Page.Cleanup),
             pickSpaceFolder,
             revealFolder);
+        Popups = new(
+            Overlay,
+            popupEngine,
+            popupMonitor,
+            () => _settings.PopupMonitorEnabled,
+            value => { _settings.PopupMonitorEnabled = value; _saveSettingsNow?.Invoke(); },
+            () => _settings.PopupBlockingEnabled,
+            value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); });
         if (Space.Session.Snapshot is { } existingSpace)
         {
             _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(existingSpace.Root.Bytes));
@@ -155,9 +173,17 @@ public sealed partial class MainViewModel : ObservableObject
 
         session.Changed += OnScanChanged;
         Space.Session.Changed += OnSpaceChanged;
+        if (_popupEngine is not null)
+        {
+            _popupEngine.Changed += OnPopupsChanged;
+        }
         Navigate(start);
     }
 
+    private readonly SynchronizationContext? _uiContext;
+    private readonly PopupEngine? _popupEngine;
+    private readonly Action<bool>? _onTrayVisibilityChanged;
+    private readonly Action? _saveSettingsNow;
     private readonly NavItem _cleanupModule;
     private readonly NavItem _spaceModule;
     private readonly NavItem _boostModule;
@@ -169,12 +195,29 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ScanViewModel Scan { get; }
     public SpaceViewModel Space { get; }
+    public PopupsViewModel Popups { get; }
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
     {
         Scan.Session.Changed -= OnScanChanged;
         Space.Session.Changed -= OnSpaceChanged;
+        if (_popupEngine is not null)
+        {
+            _popupEngine.Changed -= OnPopupsChanged;
+        }
+    }
+
+    private void OnPopupsChanged()
+    {
+        if (_uiContext is not null)
+        {
+            _uiContext.Post(_ => { Loc.Use(); Popups.Refresh(); }, null);
+        }
+        else
+        {
+            Popups.Refresh();
+        }
     }
 
     private void OnSpaceChanged()
@@ -326,10 +369,40 @@ public sealed partial class MainViewModel : ObservableObject
         set { if (value != _settings.Effects) { _settings.Effects = value; _rebuild(); } }
     }
 
+    public bool ShowTrayIcon
+    {
+        get => _settings.ShowTrayIcon;
+        set
+        {
+            if (value != _settings.ShowTrayIcon)
+            {
+                _settings.ShowTrayIcon = value;
+                _saveSettingsNow?.Invoke();
+                _onTrayVisibilityChanged?.Invoke(value);
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool MinimizeToTray
+    {
+        get => _settings.MinimizeToTray;
+        set
+        {
+            if (value != _settings.MinimizeToTray)
+            {
+                _settings.MinimizeToTray = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public HealthSnapshot Snapshot { get; private set; }
     public NavItem Home { get; }
     public NavItem CheckTab { get; }
     public NavItem Security { get; }
+    public NavItem PopupsItem { get; }
     public NavItem HistoryItem { get; }
     public NavItem SettingsItem { get; }
     public IReadOnlyList<NavItem> Modules { get; }
@@ -370,7 +443,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Cleanup or Page.Space or Page.Plans
+        CurrentPage is Page.Security or Page.Popups or Page.Cleanup or Page.Space or Page.Plans
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -383,6 +456,7 @@ public sealed partial class MainViewModel : ObservableObject
         : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History
             ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
+    public bool IsPopups => CurrentPage == Page.Popups;
     public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
@@ -399,7 +473,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHistory => CurrentPage == Page.History;
     public bool IsScrolling => !IsWorkbench && !IsReport && !IsHome && !IsWizard;
 
-    private IEnumerable<NavItem> AllItems => [Home, Security, .. Modules, HistoryItem, SettingsItem];
+    private IEnumerable<NavItem> AllItems => [Home, Security, PopupsItem, .. Modules, HistoryItem, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
     [
         new(ShellMode.Simple, Loc.Get("Shell_Simple")),
@@ -467,6 +541,7 @@ public sealed partial class MainViewModel : ObservableObject
         var highlight = page switch
         {
             Page.Plans => Page.Cleanup,
+            Page.Popups when IsClassic => Page.Security,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };

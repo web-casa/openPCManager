@@ -41,7 +41,14 @@
     </UserControl.Resources>
     <StackPanel DataContext="{Binding Cockpit}">
         <c:PageHeader Title="{l:T Title_Security}" Subtitle="{l:T Sub_Security}" Margin="0,0,0,20">
-            <Button Style="{StaticResource Outline}" AutomationProperties.AutomationId="Cockpit_Refresh" Command="{Binding RefreshCommand}" Content="{l:T Cockpit_Refresh}" />
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="Cockpit_Popups"
+                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{x:Static l:Pages.Popups}"
+                        Content="{l:T Nav_Popups}" />
+                <Button Style="{StaticResource Outline}" AutomationProperties.AutomationId="Cockpit_Refresh" Command="{Binding RefreshCommand}" Content="{l:T Cockpit_Refresh}" />
+            </StackPanel>
         </c:PageHeader>
 
         <!-- The answer first: one sentence, then one segment per check. -->

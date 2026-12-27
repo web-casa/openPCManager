@@ -23,6 +23,18 @@ public sealed class AppSettings
     /// <summary>Culture name, or null to follow Windows.</summary>
     public string? Language { get; set; }
 
+    /// <summary>Whether to display the system tray icon and quick panel.</summary>
+    public bool ShowTrayIcon { get; set; } = true;
+
+    /// <summary>When closing the main window, hide to tray instead of exiting. Off by default.</summary>
+    public bool MinimizeToTray { get; set; } = false;
+
+    /// <summary>Whether the popup guard listens for newly shown popup windows.</summary>
+    public bool PopupMonitorEnabled { get; set; } = true;
+
+    /// <summary>Whether approved popup-blocking rules actively close matching popups.</summary>
+    public bool PopupBlockingEnabled { get; set; } = true;
+
     public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", "zh-Hant", "de", PseudoText.Code];
 
     /// <summary>Drops values this version does not understand, keeping the rest.</summary>

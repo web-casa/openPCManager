@@ -1077,4 +1077,60 @@
   <data name="Space_OtherItems" xml:space="preserve"><value>Weitere {0} Einträge</value></data>
   <data name="Space_OtherShort" xml:space="preserve"><value>Weitere Einträge</value></data>
   <data name="Space_FilesCount" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="Nav_Popups" xml:space="preserve"><value>Popup-Schutz</value></data>
+  <data name="Title_Popups" xml:space="preserve"><value>Popup-Schutz</value></data>
+  <data name="Sub_Popups" xml:space="preserve"><value>Popup-Quellen zuerst mit Belegen protokollieren. Nichts wird blockiert, bis Sie eine Regel bestätigen.</value></data>
+  <data name="Settings_ShowTray" xml:space="preserve"><value>Infobereichssymbol anzeigen</value></data>
+  <data name="Settings_ShowTrayNote" xml:space="preserve"><value>Bietet ein Schnellfeld für Kennzahlen, Bereinigung, Speicherkarte und Popup-Schutz.</value></data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve"><value>Beim Schließen in den Infobereich minimieren</value></data>
+  <data name="Settings_MinimizeToTrayNote" xml:space="preserve"><value>Läuft im Hintergrund weiter statt zu beenden. Standardmäßig aus.</value></data>
+  <data name="Tray_ScoreLabel" xml:space="preserve"><value>Gesundheitswert {0}</value></data>
+  <data name="Tray_DiskFree" xml:space="preserve"><value>C: Frei</value></data>
+  <data name="Tray_PopupActive" xml:space="preserve"><value>Popup-Schutz aktiv · {0} erfasst, {1} blockiert</value></data>
+  <data name="Tray_PopupPaused" xml:space="preserve"><value>Popup-Schutz pausiert</value></data>
+  <data name="Tray_OpenMain" xml:space="preserve"><value>Hauptfenster öffnen</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>Beenden</value></data>
+  <data name="Popups_ScanNow" xml:space="preserve"><value>Offene Fenster prüfen</value></data>
+  <data name="Popups_ClearLog" xml:space="preserve"><value>Protokoll leeren</value></data>
+  <data name="Popups_StatRecorded" xml:space="preserve"><value>Erfasst</value></data>
+  <data name="Popups_StatBlocked" xml:space="preserve"><value>Blockiert</value></data>
+  <data name="Popups_StatRules" xml:space="preserve"><value>Aktive Regeln</value></data>
+  <data name="Popups_MonitorToggle" xml:space="preserve"><value>Popup-Fenster überwachen</value></data>
+  <data name="Popups_MonitorNote" xml:space="preserve"><value>Nutzt nur Benutzermodus-Fensterereignisse. Keine Treiber, keine DLL-Injektion.</value></data>
+  <data name="Popups_BlockingToggle" xml:space="preserve"><value>Genehmigte Blockierregeln anwenden</value></data>
+  <data name="Popups_BlockingNote" xml:space="preserve"><value>Sendet nur eine reguläre Schließen-Anfrage (WM_CLOSE) an bestätigte Regeln.</value></data>
+  <data name="Popups_SafetyNote" xml:space="preserve"><value>System-, Shell-, Sicherheits-, eigene und große Hauptfenster werden niemals blockiert oder beendet.</value></data>
+  <data name="Popups_RulesHeading" xml:space="preserve"><value>Genehmigte Blockierregeln</value></data>
+  <data name="Popups_RulesEmpty" xml:space="preserve"><value>Noch keine Regeln vorhanden. Prüfen Sie unten einen Eintrag, bevor Sie eine Regel hinzufügen.</value></data>
+  <data name="Popups_RemoveRule" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Popups_ScopeProcess" xml:space="preserve"><value>App-Popups</value></data>
+  <data name="Popups_ScopeClass" xml:space="preserve"><value>Klasse: {0}</value></data>
+  <data name="Popups_BlockedCount" xml:space="preserve"><value>{0} blockiert</value></data>
+  <data name="Popups_LogHeading" xml:space="preserve"><value>Letzte Popup-Ereignisse</value></data>
+  <data name="Popups_LogEmpty" xml:space="preserve"><value>Noch keine verdächtigen Popup-Fenster erfasst.</value></data>
+  <data name="Popups_BlockAction" xml:space="preserve"><value>Popups blockieren</value></data>
+  <data name="Popups_AlreadyBlocked" xml:space="preserve"><value>Durch Regel abgedeckt</value></data>
+  <data name="Popups_Untitled" xml:space="preserve"><value>(Unbenanntes Fenster)</value></data>
+  <data name="Popups_ConfirmAddSummary" xml:space="preserve"><value>Popups von {0} blockieren</value></data>
+  <data name="Popups_ConfirmRemoveSummary" xml:space="preserve"><value>Regel für {0} entfernen</value></data>
+  <data name="Popups_ConfirmAddNote" xml:space="preserve"><value>Künftige kleine Popup-Fenster dieser App erhalten eine normale Schließen-Anfrage (WM_CLOSE). Große Hauptfenster bleiben unberührt; die Regel kann jederzeit entfernt werden.</value></data>
+  <data name="Popups_ConfirmRemoveNote" xml:space="preserve"><value>Popups dieser App werden künftig nur noch protokolliert und nicht mehr automatisch geschlossen.</value></data>
+  <data name="Popups_Applying" xml:space="preserve"><value>Popup-Regel wird aktualisiert…</value></data>
+  <data name="Popups_ResultAdded" xml:space="preserve"><value>Regel für {0} hinzugefügt</value></data>
+  <data name="Popups_ResultRemoved" xml:space="preserve"><value>Regel für {0} entfernt</value></data>
+  <data name="Popups_ResultFailed" xml:space="preserve"><value>Popup-Regel konnte nicht aktualisiert werden.</value></data>
+  <data name="Popups_Action_Recorded" xml:space="preserve"><value>Erfasst</value></data>
+  <data name="Popups_Action_Blocked" xml:space="preserve"><value>Blockiert</value></data>
+  <data name="Popups_Action_CloseSkippedProtected" xml:space="preserve"><value>Übersprungen</value></data>
+  <data name="Popups_Action_CloseFailed" xml:space="preserve"><value>Schließen fehlgeschlagen</value></data>
+  <data name="Popups_Conf_None" xml:space="preserve"><value>Keine</value></data>
+  <data name="Popups_Conf_Low" xml:space="preserve"><value>Niedrig</value></data>
+  <data name="Popups_Conf_Medium" xml:space="preserve"><value>Mittel</value></data>
+  <data name="Popups_Conf_High" xml:space="preserve"><value>Hoch</value></data>
+  <data name="Popups_Signal_corner_toast" xml:space="preserve"><value>Eck-Einblendung</value></data>
+  <data name="Popups_Signal_topmost" xml:space="preserve"><value>Immer im Vordergrund</value></data>
+  <data name="Popups_Signal_borderless_popup" xml:space="preserve"><value>Rahmenloses Popup</value></data>
+  <data name="Popups_Signal_tool_window" xml:space="preserve"><value>Werkzeugfenster</value></data>
+  <data name="Popups_Signal_ad_hint" xml:space="preserve"><value>Werbe-/News-Hinweis</value></data>
+  <data name="Popups_Signal_matched_rule" xml:space="preserve"><value>Regel-Treffer</value></data>
 </root>

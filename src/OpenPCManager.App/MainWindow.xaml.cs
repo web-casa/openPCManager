@@ -43,10 +43,19 @@ public partial class MainWindow
                 // Request cooperative stop instead of killing an in-flight delete or quarantine commit.
                 main.Overlay.CancelRunCommand.Execute(null);
                 e.Cancel = true;
+                return;
+            }
+
+            if (ShouldMinimizeToTray?.Invoke() == true)
+            {
+                e.Cancel = true;
+                Hide();
             }
         };
         Closed += (_, _) => _focusedBefore = null;
     }
+
+    public Func<bool>? ShouldMinimizeToTray { get; set; }
 
     private IInputElement? _focusedBefore;
 

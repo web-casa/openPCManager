@@ -1,0 +1,124 @@
+<Window x:Class="OpenPCManager.App.Views.TrayFlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:l="clr-namespace:OpenPCManager.App"
+        xmlns:c="clr-namespace:OpenPCManager.App.Controls"
+        Title="{l:T AppName}"
+        Width="356"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Foreground="{DynamicResource InkBrush}"
+        TextElement.Foreground="{DynamicResource InkBrush}"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        PreviewKeyDown="HandleKeyDown">
+    <Grid Background="Transparent">
+        <Border Margin="10" CornerRadius="14" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.18" Color="Black" />
+            </Border.Effect>
+            <StackPanel>
+                <!-- Compact sky header with live score -->
+                <Grid Height="104">
+                    <c:SkyScene Weather="{Binding Weather}" Radius="13,13,0,0" Shade="0.78" Veil="0.45" />
+                    <DockPanel Margin="18,12" TextElement.Foreground="White">
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock FontSize="36" FontWeight="Light" HorizontalAlignment="Right" LineStackingStrategy="BlockLineHeight" LineHeight="40" Text="{Binding Score}" />
+                            <TextBlock FontSize="11.5" HorizontalAlignment="Right" Margin="0,2,0,0" Opacity="0.92" Text="{Binding WeatherText}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="14.5" FontWeight="SemiBold" Text="{l:T AppName}" />
+                            <TextBlock FontSize="12" Margin="0,4,0,0" Opacity="0.92" Text="{Binding ScoreTitle}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+
+                <!-- Live meter strip -->
+                <Grid Margin="14,12,14,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Margin="0,0,4,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Meter_Cpu}" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource InkBrush}" Text="{Binding CpuText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Margin="2,0,2,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Meter_Memory}" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource InkBrush}" Text="{Binding MemoryText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Margin="4,0,0,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Tray_DiskFree}" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource InkBrush}" Text="{Binding DiskFreeText}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Popup guard status bar -->
+                <Button Style="{StaticResource Flat}" Margin="14,10,14,0" Padding="12,9" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static l:Pages.Popups}">
+                    <Border CornerRadius="8" Padding="10,8" Margin="-12,-9" Background="{DynamicResource BrandSoftBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Window24" FontSize="18" Foreground="{DynamicResource BrandInkBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight16" FontSize="14" Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontSize="12.5" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PopupStatusText}" />
+                        </DockPanel>
+                    </Border>
+                </Button>
+
+                <!-- 2x2 quick actions -->
+                <UniformGrid Rows="2" Columns="2" Margin="11,10,11,8">
+                    <Button Style="{StaticResource Outline}" Margin="3" Padding="10,9" HorizontalContentAlignment="Left"
+                            Command="{Binding OpenPageCommand}" CommandParameter="{x:Static l:Pages.Cleanup}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Broom24" FontSize="16" Margin="0,0,8,0" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontSize="13" Text="{l:T Nav_Cleanup}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Outline}" Margin="3" Padding="10,9" HorizontalContentAlignment="Left"
+                            Command="{Binding OpenPageCommand}" CommandParameter="{x:Static l:Pages.Space}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="DataPie24" FontSize="16" Margin="0,0,8,0" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontSize="13" Text="{l:T Nav_Space}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Outline}" Margin="3" Padding="10,9" HorizontalContentAlignment="Left"
+                            Command="{Binding OpenPageCommand}" CommandParameter="{x:Static l:Pages.Popups}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Window24" FontSize="16" Margin="0,0,8,0" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontSize="13" Text="{l:T Nav_Popups}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Outline}" Margin="3" Padding="10,9" HorizontalContentAlignment="Left"
+                            Command="{Binding OpenPageCommand}" CommandParameter="{x:Static l:Pages.Boost}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Rocket24" FontSize="16" Margin="0,0,8,0" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontSize="13" Text="{l:T Nav_Boost}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+
+                <!-- Footer -->
+                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="14,8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="10,4" FontSize="12.5"
+                                Command="{Binding ExitCommand}" Content="{l:T Tray_Exit}" />
+                        <Button Style="{StaticResource Link}" Padding="8,4" FontSize="12.5" HorizontalAlignment="Left"
+                                Command="{Binding ShowMainCommand}" Content="{l:T Tray_OpenMain}" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
