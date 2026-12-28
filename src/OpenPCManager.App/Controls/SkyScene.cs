@@ -1,9 +1,11 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Theming;
 
 namespace OpenPCManager.App.Controls;
 
@@ -81,8 +83,17 @@ public sealed class SkyScene : Grid
         set => SetValue(VeilProperty, value);
     }
 
-    /// <summary>What darkens the picture behind text: deep blue by day, near black at night.</summary>
-    public static Color Tint => Palette.IsDark ? Color.FromRgb(0x08, 0x12, 0x20) : Color.FromRgb(0x06, 0x40, 0xA6);
+    /// <summary>What darkens the picture behind text, sourced from the active theme style.</summary>
+    public static Color Tint
+    {
+        get
+        {
+            var tokens = Palette.IsDark ? Palette.ActiveStyle.Dark : Palette.ActiveStyle.Light;
+            return (Color)ColorConverter.ConvertFromString(tokens.SkyTint);
+        }
+    }
+
+    public static void ClearCache() => Cache.Clear();
 
     protected override void OnInitialized(EventArgs e)
     {
@@ -143,7 +154,11 @@ public sealed class SkyScene : Grid
             return;
         }
 
-        var next = Load(Weather, Palette.IsDark);
+        var style = Palette.ActiveStyle;
+        var dark = Palette.IsDark;
+        ApplyFallbackBackground(style.Artwork, dark);
+
+        var next = Load(style, Weather, dark);
         if (ReferenceEquals(_front.Source, next))
         {
             return;
@@ -151,23 +166,113 @@ public sealed class SkyScene : Grid
 
         _back.Source = _front.Source;
         _front.Source = next;
-        if (_back.Source is not null)
+        if (_back.Source is not null && next is not null)
         {
             Motion.Play(_front, OpacityProperty, 0, 1, Motion.Sky);
         }
     }
 
-    private static BitmapImage Load(Weather weather, bool dark)
+    private void ApplyFallbackBackground(ThemeArtworkSet artwork, bool dark)
     {
-        var name = $"{weather.ToString().ToLowerInvariant()}-{(dark ? "night" : "day")}";
-        if (!Cache.TryGetValue(name, out var image))
+        var startHex = dark ? artwork.FallbackDarkStart : artwork.FallbackLightStart;
+        var endHex = dark ? artwork.FallbackDarkEnd : artwork.FallbackLightEnd;
+        var start = (Color)ColorConverter.ConvertFromString(startHex);
+        var end = (Color)ColorConverter.ConvertFromString(endHex);
+        var gradient = new LinearGradientBrush(start, end, new Point(0, 0), new Point(1, 1));
+        gradient.Freeze();
+        Background = gradient;
+    }
+
+    private static BitmapImage? Load(ThemeStyleDefinition style, Weather weather, bool dark)
+    {
+        var fileStem = $"{weather.ToString().ToLowerInvariant()}-{(dark ? "night" : "day")}";
+        var cacheKey = $"{style.Id}|{fileStem}";
+        if (Cache.TryGetValue(cacheKey, out var cached))
         {
-            image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/Assets/Sky/{name}.jpg"));
-            image.Freeze();
-            Cache[name] = image;
+            return cached;
         }
 
-        return image;
+        BitmapImage? loaded = null;
+        if (!string.IsNullOrWhiteSpace(style.Artwork.ExternalFolder))
+        {
+            loaded = TryLoadExternal(style.Artwork.ExternalFolder, fileStem);
+        }
+        else if (!string.IsNullOrWhiteSpace(style.Artwork.PackFolder))
+        {
+            loaded = TryLoadPack(style.Artwork.PackFolder, fileStem);
+        }
+
+        if (loaded is not null)
+        {
+            Cache[cacheKey] = loaded;
+        }
+
+        return loaded;
+    }
+
+    private static BitmapImage? TryLoadPack(string packFolder, string fileStem)
+    {
+        foreach (var ext in new[] { ".jpg", ".png" })
+        {
+            try
+            {
+                var uri = new Uri($"pack://application:,,,/openPCManager;component/{packFolder.Trim('/')}/{fileStem}{ext}");
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = uri;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch (Exception e) when (e is IOException or NotSupportedException or UriFormatException)
+            {
+            }
+        }
+
+        return null;
+    }
+
+    private static BitmapImage? TryLoadExternal(string externalFolder, string fileStem)
+    {
+        try
+        {
+            var dirFull = Path.GetFullPath(externalFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            foreach (var ext in new[] { ".jpg", ".png" })
+            {
+                var candidate = Path.GetFullPath(Path.Combine(externalFolder, fileStem + ext));
+                if (!candidate.StartsWith(dirFull, StringComparison.OrdinalIgnoreCase) || !File.Exists(candidate))
+                {
+                    continue;
+                }
+
+                if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+
+                var info = new FileInfo(candidate);
+                if (info.Length <= 0 || info.Length > ThemeStyleRegistry.MaxArtworkFileBytes)
+                {
+                    continue;
+                }
+
+                using var fs = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.StreamSource = fs;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+        }
+
+        return null;
     }
 
     private static Image Picture() => new()

@@ -26,6 +26,7 @@ using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Theming;
 using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
@@ -154,13 +155,14 @@ public partial class App : Application
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
     private readonly Dictionary<string, string> _args = [];
-    private (ShellMode? Shell, AppTheme Theme, string? Language) _saved;
-    private (ShellMode? Shell, AppTheme Theme, string? Language) _switched;
+    private (ShellMode? Shell, AppTheme Theme, string? Language, string ThemeStyle) _saved;
+    private (ShellMode? Shell, AppTheme Theme, string? Language, string ThemeStyle) _switched;
     private bool? _appliedDark;
     private bool? _appliedHighContrast;
     private bool? _appliedGlassEnabled;
     private bool? _appliedEffectsDark;
     private string? _appliedLanguage;
+    private string? _appliedThemeStyle;
     private bool _languageInitialized;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -181,17 +183,19 @@ public partial class App : Application
             _args.Remove("step");
             _args.Remove("min-mb");
             _args.Remove("min-kb");
+            _args.Remove("style");
         }
 
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
         _settings = _store.Load();
-        _saved = (_settings.Shell, _settings.Theme, _settings.Language);
+        _saved = (_settings.Shell, _settings.Theme, _settings.Language, _settings.ThemeStyle);
         if (_args.TryGetValue("shell", out var shell) && Enum.TryParse<ShellMode>(shell, true, out var mode)) _settings.Shell = mode;
         if (_args.TryGetValue("theme", out var theme) && Enum.TryParse<AppTheme>(theme, true, out var look)) _settings.Theme = look;
+        if (_args.TryGetValue("style", out var styleArg) && ThemeStyleRegistry.IsValidId(styleArg)) _settings.ThemeStyle = styleArg;
         if (_args.TryGetValue("lang", out var lang)) _settings.Language = lang;
         if (_args.TryGetValue("page", out var page) && Enum.TryParse<Page>(page, true, out var start)) _page = start;
         _settings.Sanitize();
-        _switched = (_settings.Shell, _settings.Theme, _settings.Language);
+        _switched = (_settings.Shell, _settings.Theme, _settings.Language, _settings.ThemeStyle);
 
         if (_args.TryGetValue("scan-root", out var rawRoot))
         {
@@ -818,19 +822,25 @@ public partial class App : Application
             || (_settings.Theme == AppTheme.System
                 && ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.CapturedMotion or SystemTheme.Glow);
         var highContrast = SystemParameters.HighContrast;
-        var themeOrContrastChanged = _appliedDark != dark || _appliedHighContrast != highContrast;
+        var activeStyle = ThemeStyleRegistry.Resolve(
+            _settings.ThemeStyle,
+            _isTestRoot ? null : ThemeStyleRegistry.DefaultExternalThemesDirectory);
+        var themeOrContrastChanged = _appliedDark != dark
+            || _appliedHighContrast != highContrast
+            || !string.Equals(_appliedThemeStyle, activeStyle.Id, StringComparison.Ordinal);
         if (themeOrContrastChanged)
         {
+            OpenPCManager.App.Controls.SkyScene.ClearCache();
+            Palette.Apply(Resources, dark, highContrast, activeStyle);
             ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
-
             ApplicationAccentColorManager.Apply(Palette.Brand(dark), dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
-            Palette.Apply(Resources, dark, highContrast);
             _appliedDark = dark;
             _appliedHighContrast = highContrast;
+            _appliedThemeStyle = activeStyle.Id;
         }
         else if (highContrast)
         {
-            Palette.Apply(Resources, dark, highContrast: true);
+            Palette.Apply(Resources, dark, highContrast: true, activeStyle);
         }
         ApplyEffects(dark);
 
@@ -1701,6 +1711,7 @@ public partial class App : Application
     {
         Shell = _settings.Shell == _switched.Shell ? _saved.Shell ?? _settings.Shell : _settings.Shell,
         Theme = _settings.Theme == _switched.Theme ? _saved.Theme : _settings.Theme,
+        ThemeStyle = _settings.ThemeStyle == _switched.ThemeStyle ? _saved.ThemeStyle : _settings.ThemeStyle,
         Language = _settings.Language == _switched.Language ? _saved.Language : _settings.Language,
         LargeText = _settings.LargeText,
         Effects = _settings.Effects,

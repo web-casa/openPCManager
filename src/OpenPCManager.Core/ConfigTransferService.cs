@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Theming;
 
 namespace OpenPCManager.Core;
 
@@ -838,12 +839,20 @@ public static partial class ConfigTransferService
             warnings.Add($"Clamped desktopMonitor.opacity to {opacity:0.##}.");
         }
 
+        var themeStyle = settings.ThemeStyle;
+        if (themeStyle is not null && !ThemeStyleRegistry.IsValidId(themeStyle))
+        {
+            warnings.Add($"Ignored invalid themeStyle '{themeStyle}'.");
+            themeStyle = ThemeStyleRegistry.DefaultId;
+        }
+
         return settings with
         {
             Language = language,
             LowDiskReminderThresholdGb = lowDisk,
             PeriodicReminderDays = periodic,
             DesktopMonitor = monitor with { Opacity = opacity },
+            ThemeStyle = themeStyle ?? ThemeStyleRegistry.DefaultId,
         };
     }
 

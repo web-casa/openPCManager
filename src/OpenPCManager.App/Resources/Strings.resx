@@ -5837,4 +5837,34 @@ Only import files downloaded from the official release page.</value>
   <data name="Explain_Prot_UserData" xml:space="preserve">
     <value>Notes, projects &amp; local data</value>
   </data>
+  <data name="Settings_ThemeStyle" xml:space="preserve">
+    <value>Theme style</value>
+  </data>
+  <data name="Settings_ThemeStyleNote" xml:space="preserve">
+    <value>Palette colors and sky artwork. Supports custom theme packs.</value>
+  </data>
+  <data name="ThemeStyle_SkyBlue_Name" xml:space="preserve">
+    <value>Sky Blue</value>
+  </data>
+  <data name="ThemeStyle_SkyBlue_Desc" xml:space="preserve">
+    <value>Classic mountain sky</value>
+  </data>
+  <data name="ThemeStyle_Emerald_Name" xml:space="preserve">
+    <value>Emerald</value>
+  </data>
+  <data name="ThemeStyle_Emerald_Desc" xml:space="preserve">
+    <value>Calm mint &amp; jade</value>
+  </data>
+  <data name="ThemeStyle_Amber_Name" xml:space="preserve">
+    <value>Sunset Amber</value>
+  </data>
+  <data name="ThemeStyle_Amber_Desc" xml:space="preserve">
+    <value>Warm dusk palette</value>
+  </data>
+  <data name="ThemeStyle_Violet_Name" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
+    <value>Lavender &amp; indigo</value>
+  </data>
 </root>

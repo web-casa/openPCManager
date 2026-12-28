@@ -1,51 +1,15 @@
 using System.Windows;
 using System.Windows.Media;
+using OpenPCManager.Core.Theming;
 
 namespace OpenPCManager.App;
 
 /// <summary>
-/// Every colour in the app. Neutrals lean towards the brand blue, so surfaces and text belong to the
-/// same sky as the illustrations. Names starting with an upper-case WPF-UI key restyle its controls.
+/// Every colour in the app. Colours are sourced from the active <see cref="ThemeStyleDefinition"/>
+/// (built-in or validated external pack). Names starting with an upper-case WPF-UI key restyle its controls.
 /// </summary>
 public static class Palette
 {
-    // Name, light, dark.
-    private static readonly (string Key, string Light, string Dark)[] Colors =
-    [
-        ("Ground", "#F2F6FB", "#0B1422"),
-        ("Surface", "#FFFFFF", "#121F32"),
-        ("Raised", "#F7FAFD", "#182840"),
-        ("Ink", "#0E1B2C", "#E8EFF8"),
-        ("InkSoft", "#4F6078", "#A3B5CC"),
-        ("Line", "#DDE6F0", "#20324C"),
-        ("Hover", "#0C1458B8", "#12A9CBFF"),
-        ("Selected", "#181769D2", "#267DB4FF"),
-        // An outline around the selection, only for high contrast, where a tint cannot be seen.
-        ("SelectedLine", "#00000000", "#00000000"),
-
-        ("Brand", "#1769D2", "#1F6FDB"),
-        // Text on a brand fill.
-        ("OnBrand", "#FFFFFF", "#FFFFFF"),
-        ("BrandInk", "#1257B5", "#86B9FF"),
-        ("BrandSoft", "#E4EFFC", "#17315A"),
-
-        ("Good", "#1E9E34", "#4CC38A"),
-        ("GoodInk", "#12702A", "#6FD6A3"),
-        ("GoodSoft", "#E1F4E5", "#123429"),
-        ("Warn", "#C98600", "#F0B64A"),
-        ("WarnInk", "#8A5200", "#F5C878"),
-        ("WarnSoft", "#FCF0DA", "#3A2D14"),
-        ("Danger", "#D13438", "#FF8A8A"),
-        ("DangerInk", "#B3262B", "#FFA9A9"),
-        ("DangerSoft", "#FCE7E7", "#40201F"),
-
-        // Disk map, from "leave alone" to "can go".
-        ("Used", "#A9B8CB", "#4C607C"),
-        ("Review", "#86B7F2", "#3C73BC"),
-        ("Clean", "#1769D2", "#69AAFF"),
-        ("Free", "#E1E9F3", "#1C2D47"),
-    ];
-
     private static readonly (string Key, string From)[] ControlKeys =
     [
         ("ApplicationBackgroundBrush", "Ground"),
@@ -63,22 +27,43 @@ public static class Palette
 
     public static bool IsDark { get; private set; }
 
+    public static ThemeStyleDefinition ActiveStyle { get; private set; } = ThemeStyleRegistry.Default;
+
     public static Color Brand(bool dark) => Get("Brand", dark);
 
     public static Color Get(string key, bool dark)
     {
-        var (_, light, night) = Colors.Single(c => c.Key == key);
-        return (Color)ColorConverter.ConvertFromString(dark ? night : light);
+        var tokens = dark ? ActiveStyle.Dark : ActiveStyle.Light;
+        if (tokens.TryGetValue(key, out var hex))
+        {
+            return (Color)ColorConverter.ConvertFromString(hex);
+        }
+
+        var fallback = dark ? ThemeStyleRegistry.Default.Dark : ThemeStyleRegistry.Default.Light;
+        if (fallback.TryGetValue(key, out var fbHex))
+        {
+            return (Color)ColorConverter.ConvertFromString(fbHex);
+        }
+
+        throw new KeyNotFoundException($"Unknown palette color key '{key}'.");
     }
 
-    public static void Apply(ResourceDictionary target, bool dark) => Apply(target, dark, SystemParameters.HighContrast);
+    public static void Apply(ResourceDictionary target, bool dark) =>
+        Apply(target, dark, SystemParameters.HighContrast, ActiveStyle);
 
-    public static void Apply(ResourceDictionary target, bool dark, bool highContrast)
+    public static void Apply(ResourceDictionary target, bool dark, bool highContrast) =>
+        Apply(target, dark, highContrast, ActiveStyle);
+
+    public static void Apply(ResourceDictionary target, bool dark, bool highContrast, ThemeStyleDefinition? style)
     {
+        ActiveStyle = style ?? ThemeStyleRegistry.Default;
         IsDark = dark;
-        foreach (var (key, _, _) in Colors)
+
+        var tokens = dark ? ActiveStyle.Dark : ActiveStyle.Light;
+        foreach (var (key, hex) in tokens.EnumeratePaletteEntries())
         {
-            target[key + "Brush"] = Freeze(highContrast ? Contrast(key) : Get(key, dark));
+            var color = highContrast ? Contrast(key) : (Color)ColorConverter.ConvertFromString(hex);
+            target[key + "Brush"] = Freeze(color);
         }
 
         foreach (var (key, from) in ControlKeys)

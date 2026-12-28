@@ -5,6 +5,7 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Recovery;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
+using OpenPCManager.Core.Theming;
 using Xunit;
 
 namespace OpenPCManager.Tests;
@@ -265,5 +266,75 @@ public sealed class V060Tests
         Assert.False(vm.Current.IsSelected);
         Assert.False(vm.CanExcludeCurrentRule);
         Assert.DoesNotContain("browser.edge.cache", session.Chosen);
+    }
+
+    [Fact]
+    public void ThemeStyleRegistry_BuiltInThemesHaveValidHexTokens()
+    {
+        Assert.True(ThemeStyleRegistry.BuiltIn.Count >= 4);
+        foreach (var theme in ThemeStyleRegistry.BuiltIn)
+        {
+            Assert.True(ThemeStyleRegistry.IsValidId(theme.Id));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.PreviewPrimaryHex));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.PreviewSecondaryHex));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.PreviewSurfaceHex));
+            Assert.True(theme.Light.AllHexValid(), $"Invalid Light token in {theme.Id}");
+            Assert.True(theme.Dark.AllHexValid(), $"Invalid Dark token in {theme.Id}");
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.Artwork.FallbackLightStart));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.Artwork.FallbackLightEnd));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.Artwork.FallbackDarkStart));
+            Assert.True(ThemeStyleRegistry.IsValidHex(theme.Artwork.FallbackDarkEnd));
+        }
+
+        Assert.Equal("sky-blue", ThemeStyleRegistry.Resolve("nonexistent-theme").Id);
+    }
+
+    [Fact]
+    public void ThemeStyleRegistry_ExternalPackRejectsInvalidAndLoadsValidPack()
+    {
+        var tempDir = Directory.CreateTempSubdirectory("opcm-themes-");
+        try
+        {
+            var validTokens = ThemeStyleRegistry.Default.Light;
+            var validDark = ThemeStyleRegistry.Default.Dark;
+
+            var badDir = Path.Combine(tempDir.FullName, "bad-id");
+            Directory.CreateDirectory(badDir);
+            File.WriteAllText(Path.Combine(badDir, "theme.json"),
+                System.Text.Json.JsonSerializer.Serialize(new ExternalThemePackManifest(
+                    "../evil", "Evil", "Bad", "#112233", "#445566", "#FFFFFF", validTokens, validDark)));
+
+            var mismatchDir = Path.Combine(tempDir.FullName, "folder-a");
+            Directory.CreateDirectory(mismatchDir);
+            File.WriteAllText(Path.Combine(mismatchDir, "theme.json"),
+                System.Text.Json.JsonSerializer.Serialize(new ExternalThemePackManifest(
+                    "folder-b", "Mismatch", "Bad", "#112233", "#445566", "#FFFFFF", validTokens, validDark)));
+
+            var goodDir = Path.Combine(tempDir.FullName, "ocean-teal");
+            Directory.CreateDirectory(goodDir);
+            File.WriteAllText(Path.Combine(goodDir, "theme.json"),
+                System.Text.Json.JsonSerializer.Serialize(new ExternalThemePackManifest(
+                    "ocean-teal", "Ocean Teal", "Custom pack", "#0E7490", "#22D3EE", "#F0F9FF", validTokens, validDark)));
+
+            var loaded = ThemeStyleRegistry.LoadExternalPacks(tempDir.FullName);
+            var single = Assert.Single(loaded);
+            Assert.Equal("ocean-teal", single.Id);
+            Assert.False(single.IsBuiltIn);
+            Assert.Equal(goodDir, single.Artwork.ExternalFolder);
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AppSettings_ThemeStyleSanitizesInvalidIds()
+    {
+        var s = new AppSettings { ThemeStyle = "../../hack" }.Sanitize();
+        Assert.Equal(ThemeStyleRegistry.DefaultId, s.ThemeStyle);
+
+        var ok = new AppSettings { ThemeStyle = "emerald-forest" }.Sanitize();
+        Assert.Equal("emerald-forest", ok.ThemeStyle);
     }
 }

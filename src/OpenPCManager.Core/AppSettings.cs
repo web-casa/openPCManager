@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using OpenPCManager.Core.Theming;
+
 namespace OpenPCManager.Core;
 
 public enum ShellMode { Simple, Classic }
@@ -13,6 +15,9 @@ public sealed class AppSettings
     public ShellMode? Shell { get; set; }
 
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>Theme style pack identifier (built-in or external folder name under themes/).</summary>
+    public string ThemeStyle { get; set; } = ThemeStyleRegistry.DefaultId;
 
     /// <summary>Larger text in the classic interface.</summary>
     public bool LargeText { get; set; }
@@ -69,6 +74,7 @@ public sealed class AppSettings
     {
         if (Shell is { } shell && !Enum.IsDefined(shell)) Shell = null;
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.System;
+        if (!ThemeStyleRegistry.IsValidId(ThemeStyle)) ThemeStyle = ThemeStyleRegistry.DefaultId;
         if (Language is not null && !Languages.Contains(Language)) Language = null;
         LowDiskReminderThresholdGb = Math.Clamp(LowDiskReminderThresholdGb, 5, 200);
         PeriodicReminderDays = Math.Clamp(PeriodicReminderDays, 0, 90);

@@ -184,8 +184,8 @@
     <Style x:Key="OnSky" TargetType="Button" BasedOn="{StaticResource Primary}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingOnBrand}" />
         <Setter Property="Background" Value="White" />
-        <Setter Property="Foreground" Value="#1257B5" />
-        <Setter Property="c:Hover.Fill" Value="#1F1769D2" />
+        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+        <Setter Property="c:Hover.Fill" Value="{DynamicResource HoverBrush}" />
     </Style>
     <Style x:Key="OnSkyGlass" TargetType="Button" BasedOn="{StaticResource Primary}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingOnBrand}" />

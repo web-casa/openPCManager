@@ -5838,4 +5838,34 @@ SHA-256：{2}
   <data name="Explain_Prot_UserData" xml:space="preserve">
     <value>筆記、專案與個人資料</value>
   </data>
+  <data name="Settings_ThemeStyle" xml:space="preserve">
+    <value>主題風格</value>
+  </data>
+  <data name="Settings_ThemeStyleNote" xml:space="preserve">
+    <value>個人化配色與頂部背景圖，支援擴充自訂主題包。</value>
+  </data>
+  <data name="ThemeStyle_SkyBlue_Name" xml:space="preserve">
+    <value>晴空蔚藍</value>
+  </data>
+  <data name="ThemeStyle_SkyBlue_Desc" xml:space="preserve">
+    <value>經典山水晴空</value>
+  </data>
+  <data name="ThemeStyle_Emerald_Name" xml:space="preserve">
+    <value>森嶼青嵐</value>
+  </data>
+  <data name="ThemeStyle_Emerald_Desc" xml:space="preserve">
+    <value>清新薄荷青綠</value>
+  </data>
+  <data name="ThemeStyle_Amber_Name" xml:space="preserve">
+    <value>暮光暖橘</value>
+  </data>
+  <data name="ThemeStyle_Amber_Desc" xml:space="preserve">
+    <value>溫暖日落暮色</value>
+  </data>
+  <data name="ThemeStyle_Violet_Name" xml:space="preserve">
+    <value>星夜幻紫</value>
+  </data>
+  <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
+    <value>淺紫與深靛夜色</value>
+  </data>
 </root>

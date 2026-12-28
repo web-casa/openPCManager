@@ -21,6 +21,7 @@ using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Theming;
 using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
@@ -58,6 +59,16 @@ public sealed record Choice<T>(T Value, string Label)
     // UI Automation and screen readers use this as the list item's name.
     public override string ToString() => Label;
 }
+
+public sealed record ThemeStyleOption(
+    string Id,
+    string Name,
+    string Description,
+    System.Windows.Media.Brush PrimaryBrush,
+    System.Windows.Media.Brush SecondaryBrush,
+    System.Windows.Media.Brush SurfaceBrush,
+    bool IsSelected,
+    string AutomationId);
 
 /// <summary>Shared by both interfaces; neither has its own data or rules.</summary>
 public sealed partial class MainViewModel : ObservableObject
@@ -1263,6 +1274,49 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get => _settings.Theme;
         set { if (value != _settings.Theme) { _settings.Theme = value; _rebuild(); } }
+    }
+
+    public IReadOnlyList<ThemeStyleOption> ThemeStyles
+    {
+        get
+        {
+            var externalDir = IsRealHome ? ThemeStyleRegistry.DefaultExternalThemesDirectory : null;
+            var currentId = ThemeStyleRegistry.Resolve(_settings.ThemeStyle, externalDir).Id;
+            return ThemeStyleRegistry.GetAll(externalDir)
+                .Select(def => new ThemeStyleOption(
+                    Id: def.Id,
+                    Name: def.NameKey.Length > 0 ? Loc.Get(def.NameKey) : def.FallbackName,
+                    Description: def.DescriptionKey.Length > 0 ? Loc.Get(def.DescriptionKey) : def.FallbackDescription,
+                    PrimaryBrush: ParseFrozenBrush(def.PreviewPrimaryHex),
+                    SecondaryBrush: ParseFrozenBrush(def.PreviewSecondaryHex),
+                    SurfaceBrush: ParseFrozenBrush(def.PreviewSurfaceHex),
+                    IsSelected: string.Equals(def.Id, currentId, StringComparison.OrdinalIgnoreCase),
+                    AutomationId: $"Settings_ThemeStyle_{def.Id}"))
+                .ToList();
+        }
+    }
+
+    [RelayCommand]
+    private void SelectThemeStyle(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !ThemeStyleRegistry.IsValidId(id))
+        {
+            return;
+        }
+
+        if (!string.Equals(_settings.ThemeStyle, id, StringComparison.OrdinalIgnoreCase))
+        {
+            _settings.ThemeStyle = id;
+            _rebuild();
+        }
+    }
+
+    private static System.Windows.Media.SolidColorBrush ParseFrozenBrush(string hex)
+    {
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+        var brush = new System.Windows.Media.SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     public string SelectedLanguage

@@ -1,6 +1,8 @@
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Scan;
 
+using OpenPCManager.Core.Theming;
+
 namespace OpenPCManager.Core;
 
 /// <summary>Options controlling what is included and redacted when building a portable config bundle.</summary>
@@ -69,9 +71,10 @@ public sealed record ExportedSettings(
     bool CleanupReminderEnabled = false,
     int LowDiskReminderThresholdGb = 20,
     int PeriodicReminderDays = 14,
-    ExportedDesktopMonitorSettings? DesktopMonitor = null)
+    ExportedDesktopMonitorSettings? DesktopMonitor = null,
+    string? ThemeStyle = null)
 {
-    public const int PortableFieldCount = 21;
+    public const int PortableFieldCount = 22;
 
     public static ExportedSettings FromAppSettings(AppSettings source)
     {
@@ -80,6 +83,7 @@ public sealed record ExportedSettings(
         {
             Shell = source.Shell,
             Theme = source.Theme,
+            ThemeStyle = source.ThemeStyle,
             LargeText = source.LargeText,
             Effects = source.Effects,
             Language = source.Language,
@@ -108,7 +112,8 @@ public sealed record ExportedSettings(
             CleanupReminderEnabled: safe.CleanupReminderEnabled,
             LowDiskReminderThresholdGb: safe.LowDiskReminderThresholdGb,
             PeriodicReminderDays: safe.PeriodicReminderDays,
-            DesktopMonitor: ExportedDesktopMonitorSettings.FromSettings(safe.DesktopMonitor));
+            DesktopMonitor: ExportedDesktopMonitorSettings.FromSettings(safe.DesktopMonitor),
+            ThemeStyle: safe.ThemeStyle);
     }
 
     /// <summary>Applies portable settings onto <paramref name="target"/> while preserving machine-local state.</summary>
@@ -117,6 +122,7 @@ public sealed record ExportedSettings(
         ArgumentNullException.ThrowIfNull(target);
         target.Shell = Shell;
         target.Theme = Theme;
+        target.ThemeStyle = ThemeStyleRegistry.IsValidId(ThemeStyle) ? ThemeStyle! : ThemeStyleRegistry.DefaultId;
         target.LargeText = LargeText;
         target.Effects = Effects;
         target.Language = Language;

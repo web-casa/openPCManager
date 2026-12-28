@@ -11,7 +11,7 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="WPF-UI" />
-    <Resource Include="Assets\AppIcon.ico;Assets\Icons\*.png;Assets\Sky\*.jpg;Assets\Steps\*.jpg" />
+    <Resource Include="Assets\AppIcon.ico;Assets\Icons\*.png;Assets\Sky\*.jpg;Assets\Steps\*.jpg;Assets\Themes\**\*.jpg;Assets\Themes\**\*.png" />
     <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
     <ProjectReference Include="..\OpenPCManager.Windows\OpenPCManager.Windows.csproj" />
