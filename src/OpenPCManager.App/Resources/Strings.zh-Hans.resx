@@ -4632,4 +4632,475 @@ SHA-256：{2}
   <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
     <value>当前构建未配置在线哈希信誉查询端点（本地哈希计算与数字签名校验完全可用）。</value>
   </data>
+  <data name="Boost_DetailSignature" xml:space="preserve">
+    <value>数字签名</value>
+  </data>
+  <data name="Boost_DetailParent" xml:space="preserve">
+    <value>父进程</value>
+  </data>
+  <data name="Boost_DetailPath" xml:space="preserve">
+    <value>可执行文件路径</value>
+  </data>
+  <data name="Boost_DetailCommandLine" xml:space="preserve">
+    <value>启动命令行</value>
+  </data>
+  <data name="Boost_DetailsUnavailable" xml:space="preserve">
+    <value>无法读取详情（进程已退出或权限不足）。</value>
+  </data>
+  <data name="Cockpit_TabOverview" xml:space="preserve">
+    <value>安全概览</value>
+  </data>
+  <data name="Cockpit_TabAdvanced" xml:space="preserve">
+    <value>Defender 高级策略</value>
+  </data>
+  <data name="MultiAv_PickYaraRules" xml:space="preserve">
+    <value>选择规则</value>
+  </data>
+  <data name="MultiAv_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="DefAdv_Title" xml:space="preserve">
+    <value>Defender 高级安全策略</value>
+  </data>
+  <data name="DefAdv_Subtitle" xml:space="preserve">
+    <value>查看排除项、配置攻击面减少 (ASR)、受控文件夹访问 (CFA)，并通过高权限 Helper 审计事件与持久化项。</value>
+  </data>
+  <data name="DefAdv_TabExclusions" xml:space="preserve">
+    <value>排除项</value>
+  </data>
+  <data name="DefAdv_TabAsr" xml:space="preserve">
+    <value>ASR 规则</value>
+  </data>
+  <data name="DefAdv_TabCfa" xml:space="preserve">
+    <value>受控文件夹</value>
+  </data>
+  <data name="DefAdv_TabEvents" xml:space="preserve">
+    <value>事件与持久化</value>
+  </data>
+  <data name="DefAdv_PortableReadOnlyBanner" xml:space="preserve">
+    <value>便携版对 Defender 策略保持只读；如需修改或回滚，请使用安装版。</value>
+  </data>
+  <data name="DefAdv_Unavailable" xml:space="preserve">
+    <value>无法在此电脑读取 Defender 高级状态。</value>
+  </data>
+  <data name="DefAdv_AccessDenied" xml:space="preserve">
+    <value>读取 Defender 策略被拒绝，部分字段需要管理员权限。</value>
+  </data>
+  <data name="DefAdv_Add" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="DefAdv_Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="DefAdv_Browse" xml:space="preserve">
+    <value>浏览</value>
+  </data>
+  <data name="DefAdv_Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="DefAdv_Rollback" xml:space="preserve">
+    <value>回滚</value>
+  </data>
+  <data name="DefAdv_FilterAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="DefAdv_SearchPlaceholder" xml:space="preserve">
+    <value>搜索排除项、规则或事件...</value>
+  </data>
+  <data name="DefAdv_KpiAsrActive" xml:space="preserve">
+    <value>已启用 ASR 规则</value>
+  </data>
+  <data name="DefAdv_KpiEvents" xml:space="preserve">
+    <value>安全事件</value>
+  </data>
+  <data name="DefAdv_KindPath" xml:space="preserve">
+    <value>路径</value>
+  </data>
+  <data name="DefAdv_KindProcess" xml:space="preserve">
+    <value>进程</value>
+  </data>
+  <data name="DefAdv_KindExtension" xml:space="preserve">
+    <value>扩展名</value>
+  </data>
+  <data name="DefAdv_KindIp" xml:space="preserve">
+    <value>IP 地址</value>
+  </data>
+  <data name="DefAdv_RiskLow" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="DefAdv_RiskMedium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="DefAdv_RiskHigh" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="DefAdv_RiskCritical" xml:space="preserve">
+    <value>严重</value>
+  </data>
+  <data name="DefAdv_ModeOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="DefAdv_ModeBlock" xml:space="preserve">
+    <value>阻止</value>
+  </data>
+  <data name="DefAdv_ModeAudit" xml:space="preserve">
+    <value>审计</value>
+  </data>
+  <data name="DefAdv_ModeWarn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="DefAdv_CfaModeTitle" xml:space="preserve">
+    <value>受控文件夹访问模式</value>
+  </data>
+  <data name="DefAdv_CfaFolders" xml:space="preserve">
+    <value>受保护的文件夹</value>
+  </data>
+  <data name="DefAdv_CfaApps" xml:space="preserve">
+    <value>允许的应用</value>
+  </data>
+  <data name="DefAdv_CfaFolderPlaceholder" xml:space="preserve">
+    <value>C:\要保护的文件夹路径</value>
+  </data>
+  <data name="DefAdv_CfaAppPlaceholder" xml:space="preserve">
+    <value>C:\允许的应用路径.exe</value>
+  </data>
+  <data name="DefAdv_EventsSection" xml:space="preserve">
+    <value>近期 Defender 事件</value>
+  </data>
+  <data name="DefAdv_EventAsrBlock" xml:space="preserve">
+    <value>ASR 阻止</value>
+  </data>
+  <data name="DefAdv_EventAsrAudit" xml:space="preserve">
+    <value>ASR 审计</value>
+  </data>
+  <data name="DefAdv_EventCfaBlock" xml:space="preserve">
+    <value>CFA 阻止</value>
+  </data>
+  <data name="DefAdv_EventCfaAudit" xml:space="preserve">
+    <value>CFA 稽核</value>
+  </data>
+  <data name="DefAdv_EventConfigChange" xml:space="preserve">
+    <value>策略变更</value>
+  </data>
+  <data name="DefAdv_PersistIfeo" xml:space="preserve">
+    <value>IFEO 调试器劫持</value>
+  </data>
+  <data name="DefAdv_PersistExtensions" xml:space="preserve">
+    <value>浏览器扩展</value>
+  </data>
+  <data name="DefAdv_PersistRootCerts" xml:space="preserve">
+    <value>根证书</value>
+  </data>
+  <data name="DefAdv_CertSelfSigned" xml:space="preserve">
+    <value>自签名</value>
+  </data>
+  <data name="DefAdv_CertExpired" xml:space="preserve">
+    <value>已过期</value>
+  </data>
+  <data name="DefAdv_CertThirdParty" xml:space="preserve">
+    <value>第三方</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveExclusion" xml:space="preserve">
+    <value>移除 Defender 排除项：{0}</value>
+  </data>
+  <data name="DefAdv_ConfirmSetAsr" xml:space="preserve">
+    <value>将 ASR 规则「{0}」设为 {1}</value>
+  </data>
+  <data name="DefAdv_ConfirmSetCfa" xml:space="preserve">
+    <value>将受控文件夹访问模式设为 {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmAddCfaFolder" xml:space="preserve">
+    <value>添加受控保护文件夹：{0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveCfaFolder" xml:space="preserve">
+    <value>移除受控保护文件夹：{0}</value>
+  </data>
+  <data name="DefAdv_ConfirmAddCfaApp" xml:space="preserve">
+    <value>在受控文件夹访问中放行应用：{0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveCfaApp" xml:space="preserve">
+    <value>从受控文件夹访问白名单移除应用：{0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRollback" xml:space="preserve">
+    <value>回滚 Defender 策略备份：{0}</value>
+  </data>
+  <data name="Network_ColAction" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="Network_GentleClose" xml:space="preserve">
+    <value>温和关闭</value>
+  </data>
+  <data name="Network_GentleCloseTip" xml:space="preserve">
+    <value>通过确认后温和关闭窗口（绝不强制结束进程）。</value>
+  </data>
+  <data name="Network_CloseProtected" xml:space="preserve">
+    <value>受保护的系统或关键进程。</value>
+  </data>
+  <data name="Network_CloseOtherUser" xml:space="preserve">
+    <value>进程属于其他用户或会话。</value>
+  </data>
+  <data name="Runtime_UrlRejected" xml:space="preserve">
+    <value>仅允许打开微软官方 HTTPS 下载链接。</value>
+  </data>
+  <data name="Runtime_WinGetUnavailable" xml:space="preserve">
+    <value>当前电脑未检测到可用的 WinGet。</value>
+  </data>
+  <data name="Space_OpenFolder" xml:space="preserve">
+    <value>打开文件夹</value>
+  </data>
+  <data name="Space_TabSimilarImages" xml:space="preserve">
+    <value>相似图片</value>
+  </data>
+  <data name="Space_ExtBreakdownHeading" xml:space="preserve">
+    <value>文件类型分布</value>
+  </data>
+  <data name="Space_ExtSummary" xml:space="preserve">
+    <value>{1} 个文件，共 {0} 种扩展名</value>
+  </data>
+  <data name="Space_ExtNoExtension" xml:space="preserve">
+    <value>（无扩展名）</value>
+  </data>
+  <data name="Space_ExtCategoryImage" xml:space="preserve">
+    <value>图片</value>
+  </data>
+  <data name="Space_ExtCategoryAudio" xml:space="preserve">
+    <value>音频</value>
+  </data>
+  <data name="Space_ExtCategoryCode" xml:space="preserve">
+    <value>代码与文本</value>
+  </data>
+  <data name="SimilarImages_CopiesChip" xml:space="preserve">
+    <value>{0} 张相似</value>
+  </data>
+  <data name="SimilarImages_Reclaimable" xml:space="preserve">
+    <value>最多可释放 {0}</value>
+  </data>
+  <data name="SimilarImages_GroupSelected" xml:space="preserve">
+    <value>已选 {0}/{1}</value>
+  </data>
+  <data name="SimilarImages_KeepBest" xml:space="preserve">
+    <value>保留最佳</value>
+  </data>
+  <data name="SimilarImages_KeepOneBanner" xml:space="preserve">
+    <value>每组至少保留 1 张未勾选图片；移除的文件进入 Windows 回收站。</value>
+  </data>
+  <data name="SimilarImages_KeepOneTip" xml:space="preserve">
+    <value>每组至少必须保留一张未勾选的图片。</value>
+  </data>
+  <data name="SimilarImages_SafetyNote" xml:space="preserve">
+    <value>扫描后默认勾选 0 项。仅对本地常规图片计算感知哈希，跳过链接与云端占位文件。</value>
+  </data>
+  <data name="SimilarImages_Search" xml:space="preserve">
+    <value>搜索文件名或目录...</value>
+  </data>
+  <data name="SimilarImages_IdleMessage" xml:space="preserve">
+    <value>选择目录后开始扫描，使用 dHash/aHash 对视觉相似图片进行分组。</value>
+  </data>
+  <data name="SimilarImages_EmptyMessage" xml:space="preserve">
+    <value>在当前相似度阈值下未发现相似图片组。</value>
+  </data>
+  <data name="SimilarImages_SummaryMeta" xml:space="preserve">
+    <value>{0} 组 · {1} 张图片（{2}）</value>
+  </data>
+  <data name="SimilarImages_ListCount" xml:space="preserve">
+    <value>当前显示 {0} 组</value>
+  </data>
+  <data name="SimilarImages_TruncatedNote" xml:space="preserve">
+    <value>仅显示前 {0} 组（共 {1} 组）。</value>
+  </data>
+  <data name="SimilarImages_SkippedUnsupported" xml:space="preserve">
+    <value>已跳过 {0} 张不支持或无法读取的图片。</value>
+  </data>
+  <data name="SimilarImages_ThresholdStrict" xml:space="preserve">
+    <value>严格（≤3 位）</value>
+  </data>
+  <data name="SimilarImages_ThresholdBalanced" xml:space="preserve">
+    <value>均衡（≤6 位）</value>
+  </data>
+  <data name="SimilarImages_ThresholdLoose" xml:space="preserve">
+    <value>宽松（≤10 位）</value>
+  </data>
+  <data name="Toolbox_OpenRuntime" xml:space="preserve">
+    <value>官方运行库</value>
+  </data>
+  <data name="Toolbox_TabHosts" xml:space="preserve">
+    <value>Hosts 编辑</value>
+  </data>
+  <data name="Toolbox_ByokTitle" xml:space="preserve">
+    <value>可选哈希声誉查询（自备密钥 · DPAPI 加密）</value>
+  </data>
+  <data name="Toolbox_ByokNote" xml:space="preserve">
+    <value>默认关闭。密钥仅使用 Windows DPAPI（当前用户）本地加密保存，不会导出或写入日志；仅在勾选联网后发送 SHA-256 哈希。</value>
+  </data>
+  <data name="Toolbox_ByokEnable" xml:space="preserve">
+    <value>启用自定义查询</value>
+  </data>
+  <data name="Toolbox_ByokProviderHint" xml:space="preserve">
+    <value>服务商名称</value>
+  </data>
+  <data name="Toolbox_ByokKeyHint" xml:space="preserve">
+    <value>可选 API 密钥（经 DPAPI 加密保存）</value>
+  </data>
+  <data name="Toolbox_ByokSave" xml:space="preserve">
+    <value>保存配置</value>
+  </data>
+  <data name="Toolbox_ByokSaved" xml:space="preserve">
+    <value>已安全保存哈希声誉查询配置。</value>
+  </data>
+  <data name="Toolbox_ByokSaveFailed" xml:space="preserve">
+    <value>无效的 HTTPS 接口地址。</value>
+  </data>
+  <data name="Toolbox_ByokCleared" xml:space="preserve">
+    <value>已清除哈希声誉查询配置。</value>
+  </data>
+  <data name="Toolbox_EnvCleanBtn" xml:space="preserve">
+    <value>清理重复/失效</value>
+  </data>
+  <data name="Toolbox_EnvApplyBtn" xml:space="preserve">
+    <value>应用修改</value>
+  </data>
+  <data name="Toolbox_EnvBackupsTitle" xml:space="preserve">
+    <value>PATH 备份记录</value>
+  </data>
+  <data name="Toolbox_EnvNoIssues" xml:space="preserve">
+    <value>没有可清理的重复或失效 PATH 项。</value>
+  </data>
+  <data name="Toolbox_EnvCleanSummary" xml:space="preserve">
+    <value>移除 {0} 个重复或失效 PATH 项</value>
+  </data>
+  <data name="Toolbox_EnvApplySummary" xml:space="preserve">
+    <value>更新环境变量 PATH</value>
+  </data>
+  <data name="Toolbox_EnvRestoreSummary" xml:space="preserve">
+    <value>恢复 PATH 备份：{0}</value>
+  </data>
+  <data name="Toolbox_EnvConfirmNote" xml:space="preserve">
+    <value>修改 PATH 前将自动创建备份，并在写入后回读校验。</value>
+  </data>
+  <data name="Toolbox_EnvSavedOk" xml:space="preserve">
+    <value>PATH 已更新并通过校验。</value>
+  </data>
+  <data name="Toolbox_EnvSaveFailed" xml:space="preserve">
+    <value>PATH 更新失败或被拒绝。</value>
+  </data>
+  <data name="Toolbox_EnvBackupId" xml:space="preserve">
+    <value>备份编号</value>
+  </data>
+  <data name="Toolbox_HostsTitle" xml:space="preserve">
+    <value>结构化 Hosts 编辑器</value>
+  </data>
+  <data name="Toolbox_HostsNote" xml:space="preserve">
+    <value>所有修改仅保存在内存中，点击保存并经确认后由高权限 Helper 自动备份快照并原子写入。</value>
+  </data>
+  <data name="Toolbox_HostsAllowCritical" xml:space="preserve">
+    <value>允许修改关键域名（Windows 更新 / Defender / 微软 / GitHub / 银行）</value>
+  </data>
+  <data name="Toolbox_HostsCommentHint" xml:space="preserve">
+    <value>备注（可选）</value>
+  </data>
+  <data name="Toolbox_HostsToggle" xml:space="preserve">
+    <value>启用/停用</value>
+  </data>
+  <data name="Toolbox_HostsWarningChip" xml:space="preserve">
+    <value>关键域名</value>
+  </data>
+  <data name="Toolbox_HostsCriticalBlocked" xml:space="preserve">
+    <value>已阻止保存：启用项涉及关键域名。如确需修改请勾选上方允许框。</value>
+  </data>
+  <data name="Toolbox_HostsSaveBtn" xml:space="preserve">
+    <value>保存 Hosts</value>
+  </data>
+  <data name="Toolbox_HostsSaveSummary" xml:space="preserve">
+    <value>创建快照并保存 Windows hosts 文件</value>
+  </data>
+  <data name="Toolbox_HostsRestoreSummary" xml:space="preserve">
+    <value>恢复 hosts 快照：{0}</value>
+  </data>
+  <data name="Toolbox_HostsConfirmNote" xml:space="preserve">
+    <value>写入 hosts 前会在 ProgramData 受保护目录创建时间戳快照。</value>
+  </data>
+  <data name="Toolbox_HostsSnapshots" xml:space="preserve">
+    <value>已保存的 hosts 快照</value>
+  </data>
+  <data name="Toolbox_HostsSavedOk" xml:space="preserve">
+    <value>Hosts 已保存并生成备份快照。</value>
+  </data>
+  <data name="Toolbox_HostsSaveFailed" xml:space="preserve">
+    <value>Hosts 更新失败或被拒绝。</value>
+  </data>
+  <data name="Uninstall_TabInstalled" xml:space="preserve">
+    <value>已安装软件</value>
+  </data>
+  <data name="Uninstall_TabUpdates" xml:space="preserve">
+    <value>软件更新 (WinGet)</value>
+  </data>
+  <data name="Uninstall_TabRuntimes" xml:space="preserve">
+    <value>官方运行库中心</value>
+  </data>
+  <data name="Uninstall_UpdatesHeading" xml:space="preserve">
+    <value>WinGet 常用软件更新</value>
+  </data>
+  <data name="Uninstall_UpdatesNote" xml:space="preserve">
+    <value>默认完全离线，仅在点击检查时调用 WinGet。所有升级经确认门控执行，绝不默认静默接受许可协议。</value>
+  </data>
+  <data name="Uninstall_UpgradeBtn" xml:space="preserve">
+    <value>升级</value>
+  </data>
+  <data name="Uninstall_RuntimesHeading" xml:space="preserve">
+    <value>微软官方运行库与依赖中心</value>
+  </data>
+  <data name="Uninstall_RuntimesNote" xml:space="preserve">
+    <value>绝不下载散装 DLL；通过 WinGet 安装微软官方运行库，或打开官方 HTTPS 下载页面。</value>
+  </data>
+  <data name="Uninstall_RuntimesSearch" xml:space="preserve">
+    <value>搜索运行库...</value>
+  </data>
+  <data name="Uninstall_OfficialLink" xml:space="preserve">
+    <value>官方下载</value>
+  </data>
+  <data name="Uninstall_InstallBtn" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="Uninstall_PrivateDll" xml:space="preserve">
+    <value>应用私有 DLL</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmInstall" xml:space="preserve">
+    <value>通过 WinGet 安装：{0}</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmUpgrade" xml:space="preserve">
+    <value>通过 WinGet 升级：{0}</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmNote" xml:space="preserve">
+    <value>将直接调用 winget（不附加静默同意协议参数），请确认信任该软件包发布者。</value>
+  </data>
+  <data name="Uninstall_WinGetRunning" xml:space="preserve">
+    <value>正在执行 WinGet 操作...</value>
+  </data>
+  <data name="Uninstall_WinGetDoneOk" xml:space="preserve">
+    <value>{0} 的 WinGet 操作已完成。</value>
+  </data>
+  <data name="SimilarImages_Progress" xml:space="preserve">
+    <value>已扫描 {0} 个文件 · 已计算 {1} 张图片哈希</value>
+  </data>
+  <data name="SimilarImages_Start" xml:space="preserve">
+    <value>开始扫描相似图片</value>
+  </data>
+  <data name="SimilarImages_Again" xml:space="preserve">
+    <value>重新扫描</value>
+  </data>
+  <data name="SimilarImages_IdleTitle" xml:space="preserve">
+    <value>查找视觉相似的图片</value>
+  </data>
+  <data name="SimilarImages_EmptyTitle" xml:space="preserve">
+    <value>未发现相似图片</value>
+  </data>
+  <data name="SimilarImages_RunningTitle" xml:space="preserve">
+    <value>正在扫描图片…</value>
+  </data>
+  <data name="Toolbox_HostsActive" xml:space="preserve">
+    <value>已启用</value>
+  </data>
+  <data name="Toolbox_HostsDisabled" xml:space="preserve">
+    <value>已停用</value>
+  </data>
 </root>

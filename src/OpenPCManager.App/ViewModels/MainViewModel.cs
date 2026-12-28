@@ -162,7 +162,24 @@ public sealed partial class MainViewModel : ObservableObject
         Func<string, string?>? pickFile = null,
         IEngineSetupManager? engineSetupManager = null,
         IMultiEngineOrchestrator? multiEngineOrchestrator = null,
-        IAppUpdateChecker? appUpdateChecker = null)
+        IAppUpdateChecker? appUpdateChecker = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeDefenderPolicy = null,
+        IProcessDetailInspector? processDetailInspector = null,
+        ISimilarImageScanner? similarImageScanner = null,
+        IExtensionStatsAnalyzer? extensionStatsAnalyzer = null,
+        Func<int, bool>? isCurrentUserProcess = null,
+        IReadOnlySet<int>? ancestorPids = null,
+        Func<int, DateTime?>? getProcessStartTimeUtc = null,
+        WinGetActionEngine? winGetActionEngine = null,
+        Action<string>? copyText = null,
+        Action<string>? openOfficialUrl = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineEnvPath = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeHosts = null,
+        UserEnvPathEngine? userEnvPathEngine = null,
+        Func<IReadOnlyList<EnvPathBackupRecord>>? loadMachineEnvBackups = null,
+        IHostsEditorManager? hostsEditorManager = null,
+        IHashReputationConfigStore? hashReputationStore = null,
+        Func<IHashReputationConfigStore, IHashReputationClient>? refreshHashReputationClient = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -190,14 +207,23 @@ public sealed partial class MainViewModel : ObservableObject
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
             hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader,
             defenderEventLogReader, persistenceAuditor,
-            engineSetupManager, multiEngineOrchestrator, pickFile, settings, saveSettingsNow);
+            engineSetupManager, multiEngineOrchestrator, pickFile, settings, saveSettingsNow,
+            executeDefenderPolicy);
         ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
             hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
             listUserContextMenuBackups, listMachineContextMenuBackups, contextMenuExtendedManager);
         Services = new(Overlay, thirdPartyServiceManager, executeThirdPartyService, env.IsInstalledBuild, () => Navigate(Page.More));
         Toolbox = new(Overlay, executeRepairAction, env.IsInstalledBuild,
             peAnalyzer, peSignatureInspector, fileLockFinder, fileHashVerifier, hashReputationClient, envPathManager,
-            pickFile, () => Navigate(Page.More));
+            pickFile, () => Navigate(Page.More),
+            openOfficialRuntimes: runtimeId => { Uninstall?.OpenOfficialRuntimes(runtimeId); Navigate(Page.Uninstall); },
+            executeMachineEnvPath: executeMachineEnvPath,
+            executeHosts: executeHosts,
+            userEnvPathEngine: userEnvPathEngine,
+            hostsEditorManager: hostsEditorManager,
+            hashReputationStore: hashReputationStore,
+            createHashReputationClient: refreshHashReputationClient,
+            loadMachineEnvBackups: loadMachineEnvBackups);
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -232,9 +258,15 @@ public sealed partial class MainViewModel : ObservableObject
 
         ClassicTabs = [CheckTab, Security, .. Modules, MoreItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
-        Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
+        Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors, processDetailInspector);
         Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
         Leftovers = new(Overlay, leftoverReader, executeLeftoverRemove, executeLeftoverRestore, loadLeftoverBackups, executeMachineLeftover, loadAdminLeftoverBackups);
+        Action<RuntimeWinGetCommand, Action>? dispatchWinGet = winGetActionEngine is null
+            ? null
+            : (cmd, onDone) => Overlay.RequestWinGetAction(
+                new WinGetActionRequest(cmd.IsUpgrade ? WinGetActionKind.Upgrade : WinGetActionKind.Install, cmd.PackageId, cmd.DisplayName),
+                winGetActionEngine.ExecuteAsync,
+                onFinished: onDone);
         Uninstall = new(
             Overlay, env.IsElevated, installedAppReader, executeUninstall,
             () => { Leftovers.Load(); Navigate(Page.Leftovers); },
@@ -244,7 +276,10 @@ public sealed partial class MainViewModel : ObservableObject
             () => { Leftovers.Load(); if (IsRealHome) RefreshHealth(); },
             loadIcon: null,
             zombieDetector: zombieDetector,
-            winGetService: winGetService);
+            winGetService: winGetService,
+            requestWinGetAction: dispatchWinGet,
+            copyText: copyText,
+            openOfficialUrl: openOfficialUrl);
         SpaceViewModel? spaceVm = null;
         LargeFilesViewModel? largeFilesVm = null;
         if (largeFileSession is not null)
@@ -270,6 +305,18 @@ public sealed partial class MainViewModel : ObservableObject
                 OnRealCleanFinished);
         }
 
+        SimilarImagesViewModel? similarImagesVm = null;
+        if (similarImageScanner is not null)
+        {
+            similarImagesVm = new SimilarImagesViewModel(
+                Overlay,
+                () => spaceVm?.SelectedRoot?.Path,
+                similarImageScanner,
+                executeUserFileRecycle,
+                revealFile,
+                OnRealCleanFinished);
+        }
+
         spaceVm = new(
             spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
             spaceRoots ?? [],
@@ -277,7 +324,9 @@ public sealed partial class MainViewModel : ObservableObject
             pickSpaceFolder,
             revealFolder,
             largeFilesVm,
-            duplicatesVm);
+            duplicatesVm,
+            similarImagesVm,
+            extensionStatsAnalyzer);
         Space = spaceVm;
         Popups = new(
             Overlay,
@@ -288,7 +337,8 @@ public sealed partial class MainViewModel : ObservableObject
             () => _settings.PopupBlockingEnabled,
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); },
             pickWindowAfterDelay);
-        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader, wifiReader);
+        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader, wifiReader,
+            executeProcessClose, isCurrentUserProcess, ancestorPids, Environment.ProcessId, getProcessStartTimeUtc);
         Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore, powerDiagReader);
         SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
         Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
@@ -360,6 +410,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
     {
+        Cockpit.CancelPendingOperations();
+        if (Space.SimilarImages is { IsScanning: true } similar)
+        {
+            similar.CancelCommand.Execute(null);
+        }
+
         Scan.Session.Changed -= OnScanChanged;
         Space.Session.Changed -= OnSpaceChanged;
         if (Space.LargeFiles is not null)
@@ -624,7 +680,7 @@ public sealed partial class MainViewModel : ObservableObject
         var bundle = ConfigTransferService.BuildBundle(
             _settings,
             cleanupExclusions: exclusions,
-            appVersion: "0.6.0",
+            appVersion: "0.5.1",
             userName: Environment.UserName,
             userProfilePath: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         if (ConfigTransferService.SaveToFileAtomic(dlg.FileName, bundle, out var err))

@@ -22,11 +22,14 @@ using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
 using OpenPCManager.Core.Tidy;
+using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
+using OpenPCManager.Core.Updates;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
 
@@ -107,6 +110,39 @@ public partial class App : Application
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeSystemCacheClean;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeThirdPartyService;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeRepairAction;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineEnvPath;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeHosts;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeDefenderPolicy;
+    private Func<IReadOnlyList<EnvPathBackupRecord>>? _loadMachineEnvBackups;
+    private ProcessManager? _processManager;
+    private IProcessDetailInspector? _processDetailInspector;
+    private ISimilarImageScanner? _similarImageScanner;
+    private IExtensionStatsAnalyzer? _extensionStatsAnalyzer;
+    private IThirdPartyServiceManager? _thirdPartyServiceManager;
+    private IExtendedSystemEstimator? _extendedSystemEstimator;
+    private HardwareHistoryStore? _hardwareHistoryStore;
+    private IFirewallReadOnlyReader? _firewallReader;
+    private IDefenderAdvancedReader? _defenderAdvancedReader;
+    private IContextMenuExtendedManager? _contextMenuExtendedManager;
+    private IZombieUninstallerDetector? _zombieDetector;
+    private IWinGetService? _winGetService;
+    private WinGetActionEngine? _winGetActionEngine;
+    private IDefenderEventLogReader? _defenderEventLogReader;
+    private IPersistenceAuditor? _persistenceAuditor;
+    private IPowerDiagReader? _powerDiagReader;
+    private IWifiTracerouteReader? _wifiReader;
+    private IPeDependencyAnalyzer? _peAnalyzer;
+    private IPeSignatureInspector? _peSignatureInspector;
+    private IFileLockFinder? _fileLockFinder;
+    private IFileHashVerifier? _fileHashVerifier;
+    private DpapiHashReputationStore? _hashReputationStore;
+    private HashReputationClient? _hashReputationClient;
+    private IEnvPathManager? _envPathManager;
+    private UserEnvPathEngine? _userEnvPathEngine;
+    private IHostsEditorManager? _hostsEditorManager;
+    private IEngineSetupManager? _engineSetupManager;
+    private IMultiEngineOrchestrator? _multiEngineOrchestrator;
+    private IAppUpdateChecker? _appUpdateChecker;
     private TidyScanner? _tidyScanner;
     private IFileReader? _tidyFileReader;
     private Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? _executeTidyRecycle;
@@ -123,6 +159,8 @@ public partial class App : Application
     private bool? _appliedHighContrast;
     private bool? _appliedGlassEnabled;
     private bool? _appliedEffectsDark;
+    private string? _appliedLanguage;
+    private bool _languageInitialized;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -229,6 +267,49 @@ public partial class App : Application
         }
         _networkReader = new NetworkDiagnosticsManager();
         _hardwareReader = new HardwareReader();
+        _extensionStatsAnalyzer = new ExtensionStatsAnalyzer();
+        if (_testSpaceRoot is null)
+        {
+            _thirdPartyServiceManager = new ThirdPartyServiceManager();
+            _extendedSystemEstimator = new ExtendedSystemEstimator();
+            _hardwareHistoryStore = new HardwareHistoryStore(HardwareHistoryStore.DefaultPath);
+            _firewallReader = new FirewallAuditor();
+            _defenderAdvancedReader = new DefenderAdvancedReader();
+            _contextMenuExtendedManager = new ContextMenuExtendedManager();
+            _zombieDetector = new ZombieUninstallerDetector();
+            _winGetService = new WinGetManager();
+            _winGetActionEngine = new WinGetActionEngine(_winGetService, TimeProvider.System, _journal);
+            _defenderEventLogReader = new DefenderEventLogReader();
+            _persistenceAuditor = new PersistenceAuditor();
+            _powerDiagReader = new PowerDiagReader();
+            _wifiReader = new WifiTracerouteReader();
+            _peAnalyzer = new PeDependencyAnalyzer();
+            _peSignatureInspector = new PeSignatureInspector();
+            _fileLockFinder = new FileLockFinder();
+            _fileHashVerifier = new FileHashVerifier();
+            _hashReputationStore = new DpapiHashReputationStore();
+            _hashReputationClient = BuildHashReputationClient(_hashReputationStore);
+            var envMgr = new EnvPathManager();
+            _envPathManager = envMgr;
+            _userEnvPathEngine = _executeClean is not null && _journal is not null
+                ? new UserEnvPathEngine(
+                    envMgr,
+                    raw => Environment.SetEnvironmentVariable("Path", raw, EnvironmentVariableTarget.User),
+                    () => Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.User) ?? "",
+                    UserEnvPathEngine.DefaultBackupPath,
+                    TimeProvider.System,
+                    _journal)
+                : null;
+            // Hosts snapshots must point to TrustedHostsBackupDir so they align with Helper Ops 20/21.
+            _hostsEditorManager = new HostsEditorManager(
+                HostsEditorManager.DefaultHostsFilePath,
+                WindowsHelperBackend.TrustedHostsBackupDir);
+            _engineSetupManager = new EngineSetupManager();
+            _multiEngineOrchestrator = BuildMultiEngineOrchestrator(_engineSetupManager);
+            _appUpdateChecker = new AppUpdateChecker();
+            _processDetailInspector = new ProcessDetailInspector();
+            _similarImageScanner = new SimilarImageScanner();
+        }
         // Fail closed: only wire mutating network fixes when the session initialized cleanly with an OperationJournal.
         if (_testSpaceRoot is null && _executeClean is not null && _journal is not null)
         {
@@ -361,6 +442,10 @@ public partial class App : Application
         _trayFlyout?.Close();
         _desktopMonitor?.Close();
         _trayHost?.Dispose();
+        (_hashReputationClient as IDisposable)?.Dispose();
+        _hashReputationClient = null;
+        (_fileHashVerifier as IDisposable)?.Dispose();
+        _fileHashVerifier = null;
         _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
         base.OnExit(e);
     }
@@ -457,6 +542,7 @@ public partial class App : Application
             try { leftoverBackups.PurgeExpired(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             var processManager = new ProcessManager();
+            _processManager = processManager;
             var boostEngine = new BoostEngine(processManager, Environment.ProcessId, ProcessManager.GetAncestorPids(Environment.ProcessId), TimeProvider.System);
             var startupManager = new StartupManager();
             var startupEngine = new StartupEngine(startupManager, startupManager, startupBackups, TimeProvider.System);
@@ -515,6 +601,10 @@ public partial class App : Application
                 _executeSystemCacheClean = (approval, cancel) => helperEngine.ExecuteSystemCacheClean(approval, cancel);
                 _executeThirdPartyService = (approval, cancel) => helperEngine.ExecuteThirdPartyServiceHelper(approval, cancel);
                 _executeRepairAction = (approval, cancel) => helperEngine.ExecuteRepairActionHelper(approval, cancel);
+                _executeMachineEnvPath = (approval, cancel) => helperEngine.ExecuteMachineEnvPathHelper(approval, cancel);
+                _executeHosts = (approval, cancel) => helperEngine.ExecuteHostsHelper(approval, cancel);
+                _executeDefenderPolicy = (approval, cancel) => helperEngine.ExecuteDefenderPolicyHelper(approval, cancel);
+                _loadMachineEnvBackups = WindowsHelperBackend.TryReadTrustedMachineEnvPathBackups;
             }
             try
             {
@@ -574,6 +664,11 @@ public partial class App : Application
             _executeSystemCacheClean = null;
             _executeThirdPartyService = null;
             _executeRepairAction = null;
+            _executeMachineEnvPath = null;
+            _executeHosts = null;
+            _executeDefenderPolicy = null;
+            _loadMachineEnvBackups = null;
+            _processManager = null;
             _executeTidyRecycle = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
@@ -737,7 +832,21 @@ public partial class App : Application
         ApplyEffects(dark);
 
         Window next;
-        if (_args.GetValueOrDefault("open") == "tray" && _args.ContainsKey("screenshot"))
+        var canReuseMainWindow = _window is MainWindow existingMain
+            && existingMain.IsLoaded
+            && _settings.Shell is not null
+            && _languageInitialized
+            && string.Equals(_appliedLanguage, _settings.Language, StringComparison.Ordinal)
+            && _args.GetValueOrDefault("open") != "tray";
+
+        if (canReuseMainWindow && _window is MainWindow reuseWindow)
+        {
+            _main?.Detach();
+            _main = NewMain(_settings, _page);
+            reuseWindow.DataContext = _main;
+            next = reuseWindow;
+        }
+        else if (_args.GetValueOrDefault("open") == "tray" && _args.ContainsKey("screenshot"))
         {
             _main?.Detach();
             _main = NewMain(_settings, _page);
@@ -791,13 +900,13 @@ public partial class App : Application
         }
 
         var (fitted, floor) = WindowFit.Fit(new Size(next.Width, next.Height), new Size(next.MinWidth, next.MinHeight), area);
-        if (next is not TrayFlyoutWindow && next is not DesktopMonitorWindow)
+        if (next is not TrayFlyoutWindow && next is not DesktopMonitorWindow && !ReferenceEquals(_window, next))
         {
             (next.MinWidth, next.MinHeight) = (floor.Width, floor.Height);
             (next.Width, next.Height) = (fitted.Width, fitted.Height);
         }
 
-        if (_window is { IsLoaded: true } old)
+        if (_window is { IsLoaded: true } old && !ReferenceEquals(old, next))
         {
             next.WindowStartupLocation = WindowStartupLocation.Manual;
             next.Left = WindowFit.Position(old.Left + (old.ActualWidth - next.Width) / 2, next.Width,
@@ -842,6 +951,22 @@ public partial class App : Application
             {
                 _main.Tidy.SelectTabCommand.Execute(TidyTab.BrokenShortcuts);
             }
+            else if (open == "defadv")
+            {
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.DefenderAdvanced);
+            }
+            else if (open == "runtimes")
+            {
+                _main.Uninstall.SelectTabCommand.Execute(UninstallTab.Runtimes);
+            }
+            else if (open == "hosts")
+            {
+                _main.Toolbox.SelectTabCommand.Execute(ToolboxTab.Hosts);
+            }
+            else if (open == "simimg")
+            {
+                _main.Space.SelectTabCommand.Execute(SpaceTab.SimilarImages);
+            }
         }
 
         if (_main is not null && _args.ContainsKey("screenshot"))
@@ -883,8 +1008,11 @@ public partial class App : Application
         }
 
         var previous = _window;
+        var reused = ReferenceEquals(previous, next);
         _window = next;
-        if (next is MainWindow)
+        _appliedLanguage = _settings.Language;
+        _languageInitialized = true;
+        if (!reused && next is MainWindow)
         {
             next.Closed += (_, _) =>
             {
@@ -901,7 +1029,7 @@ public partial class App : Application
                 if (!_isExiting)
                 {
                     _trayFlyout?.Close();
-        _desktopMonitor?.Close();
+                    _desktopMonitor?.Close();
                     _trayFlyout = null;
                     _trayVm = null;
                     _trayHost?.Dispose();
@@ -919,10 +1047,19 @@ public partial class App : Application
             _trayVm = null;
         }
 
-        next.Show();
-        _isRebuilding = true;
-        previous?.Close();
-        _isRebuilding = false;
+        if (!reused)
+        {
+            next.Show();
+            _isRebuilding = true;
+            if (previous is not null)
+            {
+                previous.Close();
+                previous.Content = null;
+                previous.DataContext = null;
+            }
+
+            _isRebuilding = false;
+        }
         _trayHost?.UpdateMenuTexts();
         _trayHost?.UpdateTooltip(Loc.Get("AppName"));
 
@@ -991,42 +1128,107 @@ public partial class App : Application
             _tidyScanner, _tidyFileReader, _executeTidyRecycle,
             _defaultShortcutRoots, _testSpaceRoot is null ? PickSpaceFolder : null,
             _testSpaceRoot is not null ? _testSpaceRoot : null,
-            _testSpaceRoot is null ? new ThirdPartyServiceManager() : null,
+            _testSpaceRoot is null ? _thirdPartyServiceManager : null,
             _executeThirdPartyService,
-            _testSpaceRoot is null ? new ExtendedSystemEstimator() : null,
-            _testSpaceRoot is null ? new HardwareHistoryStore(HardwareHistoryStore.DefaultPath) : null,
-            _testSpaceRoot is null ? new FirewallAuditor() : null,
-            _testSpaceRoot is null ? new DefenderAdvancedReader() : null,
-            _testSpaceRoot is null ? new ContextMenuExtendedManager() : null,
+            _testSpaceRoot is null ? _extendedSystemEstimator : null,
+            _testSpaceRoot is null ? _hardwareHistoryStore : null,
+            _testSpaceRoot is null ? _firewallReader : null,
+            _testSpaceRoot is null ? _defenderAdvancedReader : null,
+            _testSpaceRoot is null ? _contextMenuExtendedManager : null,
             _testSpaceRoot is null ? PickWindowAfterDelayAsync : null,
-            _testSpaceRoot is null ? new ZombieUninstallerDetector() : null,
-            _testSpaceRoot is null ? new WinGetManager() : null,
-            _testSpaceRoot is null ? new DefenderEventLogReader() : null,
-            _testSpaceRoot is null ? new PersistenceAuditor() : null,
-            _testSpaceRoot is null ? new PowerDiagReader() : null,
-            _testSpaceRoot is null ? new WifiTracerouteReader() : null,
+            _testSpaceRoot is null ? _zombieDetector : null,
+            _testSpaceRoot is null ? _winGetService : null,
+            _testSpaceRoot is null ? _defenderEventLogReader : null,
+            _testSpaceRoot is null ? _persistenceAuditor : null,
+            _testSpaceRoot is null ? _powerDiagReader : null,
+            _testSpaceRoot is null ? _wifiReader : null,
             _executeRepairAction,
-            _testSpaceRoot is null ? new PeDependencyAnalyzer() : null,
-            _testSpaceRoot is null ? new PeSignatureInspector() : null,
-            _testSpaceRoot is null ? new FileLockFinder() : null,
-            _testSpaceRoot is null ? new FileHashVerifier() : null,
-            _testSpaceRoot is null ? new HashReputationClient() : null,
-            _testSpaceRoot is null ? new EnvPathManager() : null,
+            _testSpaceRoot is null ? _peAnalyzer : null,
+            _testSpaceRoot is null ? _peSignatureInspector : null,
+            _testSpaceRoot is null ? _fileLockFinder : null,
+            _testSpaceRoot is null ? _fileHashVerifier : null,
+            _testSpaceRoot is null ? _hashReputationClient : null,
+            _testSpaceRoot is null ? _envPathManager : null,
             _testSpaceRoot is null ? PickLocalFile : null,
-            _testSpaceRoot is null ? new EngineSetupManager() : null,
-            _testSpaceRoot is null ? BuildMultiEngineOrchestrator() : null,
-            _testSpaceRoot is null ? new AppUpdateChecker() : null);
+            _testSpaceRoot is null ? _engineSetupManager : null,
+            _testSpaceRoot is null ? _multiEngineOrchestrator : null,
+            _testSpaceRoot is null ? _appUpdateChecker : null,
+            _executeDefenderPolicy,
+            _testSpaceRoot is null ? _processDetailInspector : null,
+            _testSpaceRoot is null ? _similarImageScanner : null,
+            _extensionStatsAnalyzer,
+            _processManager is not null ? _processManager.IsCurrentUserProcess : null,
+            _testSpaceRoot is null ? ProcessManager.GetAncestorPids(Environment.ProcessId) : null,
+            _processManager is not null ? _processManager.TryGetProcessStartTimeUtc : null,
+            _testSpaceRoot is null ? _winGetActionEngine : null,
+            CopyTextToClipboard,
+            OpenOfficialRuntimeUrl,
+            _executeMachineEnvPath,
+            _executeHosts,
+            _testSpaceRoot is null ? _userEnvPathEngine : null,
+            _loadMachineEnvBackups,
+            _testSpaceRoot is null ? _hostsEditorManager : null,
+            _testSpaceRoot is null ? _hashReputationStore : null,
+            _testSpaceRoot is null ? RefreshHashReputationClient : null);
 
-    private MultiEngineScanOrchestrator BuildMultiEngineOrchestrator()
+    private static HashReputationClient BuildHashReputationClient(IHashReputationConfigStore store)
     {
-        var setup = new EngineSetupManager();
+        var creds = store.LoadCredentials();
+        return creds.Enabled && creds.EndpointBaseUri is not null
+            ? new HashReputationClient(creds.EndpointBaseUri, creds.ApiKey, creds.ProviderName ?? "HashOnlyLookup")
+            : new HashReputationClient();
+    }
+
+    private IHashReputationClient RefreshHashReputationClient(IHashReputationConfigStore store)
+    {
+        var next = BuildHashReputationClient(store);
+        var prev = _hashReputationClient;
+        _hashReputationClient = next;
+        prev?.Dispose();
+        return next;
+    }
+
+    private static void CopyTextToClipboard(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static void OpenOfficialRuntimeUrl(string url)
+    {
+        if (!RuntimeCatalogViewModel.IsAllowedOfficialUrl(url))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private MultiEngineScanOrchestrator BuildMultiEngineOrchestrator(IEngineSetupManager setup)
+    {
         return new MultiEngineScanOrchestrator(
         [
             new DefenderEngineAdapter(_defenderScanner),
             new LokiRsEngineAdapter(setupManager: setup),
             new SylvodeSdEngineAdapter(setupManager: setup),
             new ClamAvEngineAdapter(setupManager: setup),
-            new YaraXEngineAdapter(setupManager: setup),
+            new YaraXEngineAdapter(setupManager: setup, rulesPathProvider: () => _settings.YaraXRulesPath),
             new PeHeuristicEngineAdapter(),
         ]);
     }
@@ -1478,6 +1680,7 @@ public partial class App : Application
         PopupBlockingEnabled = _settings.PopupBlockingEnabled,
         AllowOnlineRuleCheck = _settings.AllowOnlineRuleCheck,
         MultiEngineScanEnabled = _settings.MultiEngineScanEnabled,
+        YaraXRulesPath = _settings.YaraXRulesPath,
         AllowOnlineUpdateCheck = _settings.AllowOnlineUpdateCheck,
         CleanupReminderEnabled = _settings.CleanupReminderEnabled,
         LowDiskReminderThresholdGb = _settings.LowDiskReminderThresholdGb,

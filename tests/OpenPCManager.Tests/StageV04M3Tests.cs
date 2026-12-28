@@ -156,13 +156,18 @@ public sealed class StageV04M3Tests : IDisposable
             "WebCasa.openPCManager.locale.zh-CN.yaml",
         ];
 
+        var propsText = File.ReadAllText(Path.Combine(repoRoot, "Directory.Build.props"));
+        var versionMatch = System.Text.RegularExpressions.Regex.Match(propsText, @"<Version>([^<]+)</Version>");
+        Assert.True(versionMatch.Success, "Missing <Version> in Directory.Build.props");
+        var expectedVersion = versionMatch.Groups[1].Value.Trim();
+
         foreach (var file in files)
         {
             var path = Path.Combine(wingetDir, file);
             Assert.True(File.Exists(path), $"Missing winget manifest: {path}");
             var text = File.ReadAllText(path);
             Assert.Contains("PackageIdentifier: WebCasa.openPCManager", text);
-            Assert.Contains("PackageVersion: 0.4.0", text);
+            Assert.Contains($"PackageVersion: {expectedVersion}", text);
             Assert.DoesNotContain("BEGIN PRIVATE KEY", text);
         }
 

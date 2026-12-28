@@ -4631,4 +4631,475 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
     <value>Online-Hash-Reputation ist in diesem Build nicht konfiguriert (lokale Hashes und Signaturprüfung sind verfügbar).</value>
   </data>
+  <data name="Boost_DetailSignature" xml:space="preserve">
+    <value>Signatur</value>
+  </data>
+  <data name="Boost_DetailParent" xml:space="preserve">
+    <value>Übergeordneter Prozess</value>
+  </data>
+  <data name="Boost_DetailPath" xml:space="preserve">
+    <value>Ausführbarer Pfad</value>
+  </data>
+  <data name="Boost_DetailCommandLine" xml:space="preserve">
+    <value>Befehlszeile</value>
+  </data>
+  <data name="Boost_DetailsUnavailable" xml:space="preserve">
+    <value>Details nicht verfügbar (Prozess beendet oder Zugriff verweigert).</value>
+  </data>
+  <data name="Cockpit_TabOverview" xml:space="preserve">
+    <value>Sicherheitsübersicht</value>
+  </data>
+  <data name="Cockpit_TabAdvanced" xml:space="preserve">
+    <value>Defender Erweitert</value>
+  </data>
+  <data name="MultiAv_PickYaraRules" xml:space="preserve">
+    <value>Regeln wählen</value>
+  </data>
+  <data name="MultiAv_Clear" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="DefAdv_Title" xml:space="preserve">
+    <value>Erweiterte Defender-Sicherheit</value>
+  </data>
+  <data name="DefAdv_Subtitle" xml:space="preserve">
+    <value>Ausschlüsse prüfen, ASR und überwachten Ordnerzugriff (CFA) verwalten sowie Ereignisse und Persistenz über den Helper prüfen.</value>
+  </data>
+  <data name="DefAdv_TabExclusions" xml:space="preserve">
+    <value>Ausschlüsse</value>
+  </data>
+  <data name="DefAdv_TabAsr" xml:space="preserve">
+    <value>ASR-Regeln</value>
+  </data>
+  <data name="DefAdv_TabCfa" xml:space="preserve">
+    <value>Ordnerzugriff</value>
+  </data>
+  <data name="DefAdv_TabEvents" xml:space="preserve">
+    <value>Ereignisse &amp; Persistenz</value>
+  </data>
+  <data name="DefAdv_PortableReadOnlyBanner" xml:space="preserve">
+    <value>Portable Versionen sind für Defender-Richtlinien schreibgeschützt. Zum Ändern die installierte Version nutzen.</value>
+  </data>
+  <data name="DefAdv_Unavailable" xml:space="preserve">
+    <value>Erweiterter Defender-Status konnte nicht gelesen werden.</value>
+  </data>
+  <data name="DefAdv_AccessDenied" xml:space="preserve">
+    <value>Zugriff beim Lesen der Defender-Richtlinie verweigert.</value>
+  </data>
+  <data name="DefAdv_Add" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="DefAdv_Apply" xml:space="preserve">
+    <value>Anwenden</value>
+  </data>
+  <data name="DefAdv_Browse" xml:space="preserve">
+    <value>Durchsuchen</value>
+  </data>
+  <data name="DefAdv_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="DefAdv_Rollback" xml:space="preserve">
+    <value>Zurücksetzen</value>
+  </data>
+  <data name="DefAdv_FilterAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="DefAdv_SearchPlaceholder" xml:space="preserve">
+    <value>Ausschlüsse, Regeln oder Ereignisse suchen...</value>
+  </data>
+  <data name="DefAdv_KpiAsrActive" xml:space="preserve">
+    <value>Aktive ASR-Regeln</value>
+  </data>
+  <data name="DefAdv_KpiEvents" xml:space="preserve">
+    <value>Sicherheitsereignisse</value>
+  </data>
+  <data name="DefAdv_KindPath" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="DefAdv_KindProcess" xml:space="preserve">
+    <value>Prozess</value>
+  </data>
+  <data name="DefAdv_KindExtension" xml:space="preserve">
+    <value>Erweiterung</value>
+  </data>
+  <data name="DefAdv_KindIp" xml:space="preserve">
+    <value>IP-Adresse</value>
+  </data>
+  <data name="DefAdv_RiskLow" xml:space="preserve">
+    <value>Niedrig</value>
+  </data>
+  <data name="DefAdv_RiskMedium" xml:space="preserve">
+    <value>Mittel</value>
+  </data>
+  <data name="DefAdv_RiskHigh" xml:space="preserve">
+    <value>Hoch</value>
+  </data>
+  <data name="DefAdv_RiskCritical" xml:space="preserve">
+    <value>Kritisch</value>
+  </data>
+  <data name="DefAdv_ModeOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="DefAdv_ModeBlock" xml:space="preserve">
+    <value>Blockieren</value>
+  </data>
+  <data name="DefAdv_ModeAudit" xml:space="preserve">
+    <value>Überwachen</value>
+  </data>
+  <data name="DefAdv_ModeWarn" xml:space="preserve">
+    <value>Warnen</value>
+  </data>
+  <data name="DefAdv_CfaModeTitle" xml:space="preserve">
+    <value>Modus für überwachten Ordnerzugriff</value>
+  </data>
+  <data name="DefAdv_CfaFolders" xml:space="preserve">
+    <value>Geschützte Ordner</value>
+  </data>
+  <data name="DefAdv_CfaApps" xml:space="preserve">
+    <value>Zugelassene Apps</value>
+  </data>
+  <data name="DefAdv_CfaFolderPlaceholder" xml:space="preserve">
+    <value>C:\Pfad\Zum\Ordner</value>
+  </data>
+  <data name="DefAdv_CfaAppPlaceholder" xml:space="preserve">
+    <value>C:\Pfad\Zur\App.exe</value>
+  </data>
+  <data name="DefAdv_EventsSection" xml:space="preserve">
+    <value>Aktuelle Defender-Ereignisse</value>
+  </data>
+  <data name="DefAdv_EventAsrBlock" xml:space="preserve">
+    <value>ASR-Blockierung</value>
+  </data>
+  <data name="DefAdv_EventAsrAudit" xml:space="preserve">
+    <value>ASR-Überwachung</value>
+  </data>
+  <data name="DefAdv_EventCfaBlock" xml:space="preserve">
+    <value>CFA-Blockierung</value>
+  </data>
+  <data name="DefAdv_EventCfaAudit" xml:space="preserve">
+    <value>CFA-Überwachung</value>
+  </data>
+  <data name="DefAdv_EventConfigChange" xml:space="preserve">
+    <value>Richtlinienänderung</value>
+  </data>
+  <data name="DefAdv_PersistIfeo" xml:space="preserve">
+    <value>IFEO-Debugger</value>
+  </data>
+  <data name="DefAdv_PersistExtensions" xml:space="preserve">
+    <value>Browser-Erweiterungen</value>
+  </data>
+  <data name="DefAdv_PersistRootCerts" xml:space="preserve">
+    <value>Stammzertifikate</value>
+  </data>
+  <data name="DefAdv_CertSelfSigned" xml:space="preserve">
+    <value>Selbstsigniert</value>
+  </data>
+  <data name="DefAdv_CertExpired" xml:space="preserve">
+    <value>Abgelaufen</value>
+  </data>
+  <data name="DefAdv_CertThirdParty" xml:space="preserve">
+    <value>Drittanbieter</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveExclusion" xml:space="preserve">
+    <value>Defender-Ausschluss entfernen: {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmSetAsr" xml:space="preserve">
+    <value>ASR-Regel '{0}' auf {1} setzen</value>
+  </data>
+  <data name="DefAdv_ConfirmSetCfa" xml:space="preserve">
+    <value>CFA-Modus auf {0} setzen</value>
+  </data>
+  <data name="DefAdv_ConfirmAddCfaFolder" xml:space="preserve">
+    <value>Geschützten CFA-Ordner hinzufügen: {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveCfaFolder" xml:space="preserve">
+    <value>Geschützten CFA-Ordner entfernen: {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmAddCfaApp" xml:space="preserve">
+    <value>App in CFA zulassen: {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRemoveCfaApp" xml:space="preserve">
+    <value>Zugelassene App aus CFA entfernen: {0}</value>
+  </data>
+  <data name="DefAdv_ConfirmRollback" xml:space="preserve">
+    <value>Defender-Sicherung wiederherstellen: {0}</value>
+  </data>
+  <data name="Network_ColAction" xml:space="preserve">
+    <value>Aktion</value>
+  </data>
+  <data name="Network_GentleClose" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="Network_GentleCloseTip" xml:space="preserve">
+    <value>Schließt das Fenster nach Bestätigung regulär (kein Force-Kill).</value>
+  </data>
+  <data name="Network_CloseProtected" xml:space="preserve">
+    <value>Geschützter System- oder kritischer Prozess.</value>
+  </data>
+  <data name="Network_CloseOtherUser" xml:space="preserve">
+    <value>Prozess gehört zu einem anderen Benutzer oder einer anderen Sitzung.</value>
+  </data>
+  <data name="Runtime_UrlRejected" xml:space="preserve">
+    <value>Nur offizielle Microsoft-HTTPS-Links sind erlaubt.</value>
+  </data>
+  <data name="Runtime_WinGetUnavailable" xml:space="preserve">
+    <value>WinGet ist auf diesem PC nicht verfügbar.</value>
+  </data>
+  <data name="Space_OpenFolder" xml:space="preserve">
+    <value>Ordner öffnen</value>
+  </data>
+  <data name="Space_TabSimilarImages" xml:space="preserve">
+    <value>Ähnliche Bilder</value>
+  </data>
+  <data name="Space_ExtBreakdownHeading" xml:space="preserve">
+    <value>Dateitypen-Übersicht</value>
+  </data>
+  <data name="Space_ExtSummary" xml:space="preserve">
+    <value>{0} Erweiterungen in {1} Dateien</value>
+  </data>
+  <data name="Space_ExtNoExtension" xml:space="preserve">
+    <value>(ohne Erweiterung)</value>
+  </data>
+  <data name="Space_ExtCategoryImage" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="Space_ExtCategoryAudio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Space_ExtCategoryCode" xml:space="preserve">
+    <value>Code &amp; Text</value>
+  </data>
+  <data name="SimilarImages_CopiesChip" xml:space="preserve">
+    <value>{0} ähnlich</value>
+  </data>
+  <data name="SimilarImages_Reclaimable" xml:space="preserve">
+    <value>Bis zu {0} freigebbar</value>
+  </data>
+  <data name="SimilarImages_GroupSelected" xml:space="preserve">
+    <value>{0}/{1} ausgewählt</value>
+  </data>
+  <data name="SimilarImages_KeepBest" xml:space="preserve">
+    <value>Beste behalten</value>
+  </data>
+  <data name="SimilarImages_KeepOneBanner" xml:space="preserve">
+    <value>Jede Gruppe behält mindestens 1 Bild. Entfernte Dateien gehen in den Papierkorb.</value>
+  </data>
+  <data name="SimilarImages_KeepOneTip" xml:space="preserve">
+    <value>Mindestens ein Bild pro Gruppe muss abgewählt bleiben.</value>
+  </data>
+  <data name="SimilarImages_SafetyNote" xml:space="preserve">
+    <value>Standardmäßig ist nichts markiert. Nur lokale Bilder werden geprüft.</value>
+  </data>
+  <data name="SimilarImages_Search" xml:space="preserve">
+    <value>Dateiname oder Ordner suchen...</value>
+  </data>
+  <data name="SimilarImages_IdleMessage" xml:space="preserve">
+    <value>Ordner wählen und starten, um ähnliche Bilder per dHash/aHash zu gruppieren.</value>
+  </data>
+  <data name="SimilarImages_EmptyMessage" xml:space="preserve">
+    <value>Keine ähnlichen Bildgruppen unter diesem Schwellenwert gefunden.</value>
+  </data>
+  <data name="SimilarImages_SummaryMeta" xml:space="preserve">
+    <value>{0} Gruppen · {1} Bilder ({2})</value>
+  </data>
+  <data name="SimilarImages_ListCount" xml:space="preserve">
+    <value>{0} Gruppen angezeigt</value>
+  </data>
+  <data name="SimilarImages_TruncatedNote" xml:space="preserve">
+    <value>Zeige Top {0} von {1} Gruppen.</value>
+  </data>
+  <data name="SimilarImages_SkippedUnsupported" xml:space="preserve">
+    <value>{0} nicht unterstützte oder unlesbare Bilder übersprungen.</value>
+  </data>
+  <data name="SimilarImages_ThresholdStrict" xml:space="preserve">
+    <value>Streng (≤3 Bit)</value>
+  </data>
+  <data name="SimilarImages_ThresholdBalanced" xml:space="preserve">
+    <value>Ausgewogen (≤6 Bit)</value>
+  </data>
+  <data name="SimilarImages_ThresholdLoose" xml:space="preserve">
+    <value>Locker (≤10 Bit)</value>
+  </data>
+  <data name="Toolbox_OpenRuntime" xml:space="preserve">
+    <value>Offizielle Runtime</value>
+  </data>
+  <data name="Toolbox_TabHosts" xml:space="preserve">
+    <value>Hosts-Editor</value>
+  </data>
+  <data name="Toolbox_ByokTitle" xml:space="preserve">
+    <value>Optionale Hash-Reputation (BYOK · DPAPI-verschlüsselt)</value>
+  </data>
+  <data name="Toolbox_ByokNote" xml:space="preserve">
+    <value>Standardmäßig aus. API-Schlüssel werden lokal per DPAPI (CurrentUser) verschlüsselt. Nur SHA-256-Hashes werden bei Zustimmung gesendet.</value>
+  </data>
+  <data name="Toolbox_ByokEnable" xml:space="preserve">
+    <value>BYOK-Abfrage aktivieren</value>
+  </data>
+  <data name="Toolbox_ByokProviderHint" xml:space="preserve">
+    <value>Anbietername</value>
+  </data>
+  <data name="Toolbox_ByokKeyHint" xml:space="preserve">
+    <value>Optionaler API-Schlüssel (DPAPI-verschlüsselt)</value>
+  </data>
+  <data name="Toolbox_ByokSave" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Toolbox_ByokSaved" xml:space="preserve">
+    <value>BYOK-Konfiguration sicher gespeichert.</value>
+  </data>
+  <data name="Toolbox_ByokSaveFailed" xml:space="preserve">
+    <value>Ungültige HTTPS-Endpunkt-URL.</value>
+  </data>
+  <data name="Toolbox_ByokCleared" xml:space="preserve">
+    <value>BYOK-Konfiguration gelöscht.</value>
+  </data>
+  <data name="Toolbox_EnvCleanBtn" xml:space="preserve">
+    <value>Bereinigen</value>
+  </data>
+  <data name="Toolbox_EnvApplyBtn" xml:space="preserve">
+    <value>PATH anwenden</value>
+  </data>
+  <data name="Toolbox_EnvBackupsTitle" xml:space="preserve">
+    <value>PATH-Sicherungen</value>
+  </data>
+  <data name="Toolbox_EnvNoIssues" xml:space="preserve">
+    <value>Keine doppelten oder fehlenden PATH-Einträge.</value>
+  </data>
+  <data name="Toolbox_EnvCleanSummary" xml:space="preserve">
+    <value>{0} doppelte/fehlende PATH-Einträge entfernen</value>
+  </data>
+  <data name="Toolbox_EnvApplySummary" xml:space="preserve">
+    <value>PATH-Umgebungsvariable aktualisieren</value>
+  </data>
+  <data name="Toolbox_EnvRestoreSummary" xml:space="preserve">
+    <value>PATH-Sicherung wiederherstellen: {0}</value>
+  </data>
+  <data name="Toolbox_EnvConfirmNote" xml:space="preserve">
+    <value>Vor der Änderung wird automatisch eine Sicherung erstellt und anschließend geprüft.</value>
+  </data>
+  <data name="Toolbox_EnvSavedOk" xml:space="preserve">
+    <value>PATH aktualisiert und verifiziert.</value>
+  </data>
+  <data name="Toolbox_EnvSaveFailed" xml:space="preserve">
+    <value>PATH-Aktualisierung fehlgeschlagen oder abgelehnt.</value>
+  </data>
+  <data name="Toolbox_EnvBackupId" xml:space="preserve">
+    <value>Sicherungs-ID</value>
+  </data>
+  <data name="Toolbox_HostsTitle" xml:space="preserve">
+    <value>Strukturierter Hosts-Editor</value>
+  </data>
+  <data name="Toolbox_HostsNote" xml:space="preserve">
+    <value>Änderungen bleiben im Speicher, bis sie bestätigt über den Helper mit automatischem Snapshot gespeichert werden.</value>
+  </data>
+  <data name="Toolbox_HostsAllowCritical" xml:space="preserve">
+    <value>Änderung kritischer Domains erlauben (Update / Defender / Microsoft / GitHub / Bank)</value>
+  </data>
+  <data name="Toolbox_HostsCommentHint" xml:space="preserve">
+    <value>Kommentar (optional)</value>
+  </data>
+  <data name="Toolbox_HostsToggle" xml:space="preserve">
+    <value>Umschalten</value>
+  </data>
+  <data name="Toolbox_HostsWarningChip" xml:space="preserve">
+    <value>Kritisch</value>
+  </data>
+  <data name="Toolbox_HostsCriticalBlocked" xml:space="preserve">
+    <value>Speichern blockiert: aktive Einträge betreffen kritische Domains.</value>
+  </data>
+  <data name="Toolbox_HostsSaveBtn" xml:space="preserve">
+    <value>Hosts speichern</value>
+  </data>
+  <data name="Toolbox_HostsSaveSummary" xml:space="preserve">
+    <value>Windows-hosts-Datei mit Snapshot speichern</value>
+  </data>
+  <data name="Toolbox_HostsRestoreSummary" xml:space="preserve">
+    <value>Hosts-Snapshot wiederherstellen: {0}</value>
+  </data>
+  <data name="Toolbox_HostsConfirmNote" xml:space="preserve">
+    <value>Vor dem Schreiben wird ein Zeitstempel-Snapshot unter ProgramData erstellt.</value>
+  </data>
+  <data name="Toolbox_HostsSnapshots" xml:space="preserve">
+    <value>Gespeicherte Hosts-Snapshots</value>
+  </data>
+  <data name="Toolbox_HostsSavedOk" xml:space="preserve">
+    <value>Hosts-Datei gespeichert und Snapshot erstellt.</value>
+  </data>
+  <data name="Toolbox_HostsSaveFailed" xml:space="preserve">
+    <value>Hosts-Aktualisierung fehlgeschlagen oder abgelehnt.</value>
+  </data>
+  <data name="Uninstall_TabInstalled" xml:space="preserve">
+    <value>Installierte Apps</value>
+  </data>
+  <data name="Uninstall_TabUpdates" xml:space="preserve">
+    <value>Updates (WinGet)</value>
+  </data>
+  <data name="Uninstall_TabRuntimes" xml:space="preserve">
+    <value>Offizielle Runtimes</value>
+  </data>
+  <data name="Uninstall_UpdatesHeading" xml:space="preserve">
+    <value>WinGet-Software-Updates</value>
+  </data>
+  <data name="Uninstall_UpdatesNote" xml:space="preserve">
+    <value>Standardmäßig offline. Prüfungen nur auf Klick; Upgrades laufen über ApprovalGate ohne stille Zustimmung.</value>
+  </data>
+  <data name="Uninstall_UpgradeBtn" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="Uninstall_RuntimesHeading" xml:space="preserve">
+    <value>Offizieller Microsoft-Runtime-Katalog</value>
+  </data>
+  <data name="Uninstall_RuntimesNote" xml:space="preserve">
+    <value>Keine losen DLL-Downloads. Offizielle Pakete per WinGet oder Microsoft-HTTPS-Link beziehen.</value>
+  </data>
+  <data name="Uninstall_RuntimesSearch" xml:space="preserve">
+    <value>Runtimes suchen...</value>
+  </data>
+  <data name="Uninstall_OfficialLink" xml:space="preserve">
+    <value>Offizielle Seite</value>
+  </data>
+  <data name="Uninstall_InstallBtn" xml:space="preserve">
+    <value>Installieren</value>
+  </data>
+  <data name="Uninstall_PrivateDll" xml:space="preserve">
+    <value>App-eigene DLL</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmInstall" xml:space="preserve">
+    <value>Paket über WinGet installieren: {0}</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmUpgrade" xml:space="preserve">
+    <value>Paket über WinGet aktualisieren: {0}</value>
+  </data>
+  <data name="Uninstall_WinGetConfirmNote" xml:space="preserve">
+    <value>Führt winget ohne stille Lizenz-Flags aus. Bitte dem Herausgeber vertrauen.</value>
+  </data>
+  <data name="Uninstall_WinGetRunning" xml:space="preserve">
+    <value>WinGet-Vorgang läuft...</value>
+  </data>
+  <data name="Uninstall_WinGetDoneOk" xml:space="preserve">
+    <value>WinGet-Vorgang für {0} abgeschlossen.</value>
+  </data>
+  <data name="SimilarImages_Progress" xml:space="preserve">
+    <value>{0} Dateien gescannt · {1} Bilder gehasht</value>
+  </data>
+  <data name="SimilarImages_Start" xml:space="preserve">
+    <value>Ähnliche Bilder suchen</value>
+  </data>
+  <data name="SimilarImages_Again" xml:space="preserve">
+    <value>Erneut scannen</value>
+  </data>
+  <data name="SimilarImages_IdleTitle" xml:space="preserve">
+    <value>Visuell ähnliche Bilder finden</value>
+  </data>
+  <data name="SimilarImages_EmptyTitle" xml:space="preserve">
+    <value>Keine ähnlichen Bilder gefunden</value>
+  </data>
+  <data name="SimilarImages_RunningTitle" xml:space="preserve">
+    <value>Bilder werden gescannt...</value>
+  </data>
+  <data name="Toolbox_HostsActive" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="Toolbox_HostsDisabled" xml:space="preserve">
+    <value>Deaktiviert</value>
+  </data>
 </root>

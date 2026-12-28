@@ -44,6 +44,9 @@ public sealed class AppSettings
     /// <summary>Whether manual online app release update checks are allowed. Off (offline-only) by default.</summary>
     public bool AllowOnlineUpdateCheck { get; set; } = false;
 
+    /// <summary>Optional local path to a user-provided YARA-X rules file or folder. Null by default.</summary>
+    public string? YaraXRulesPath { get; set; }
+
     /// <summary>Whether optional read-only tray reminders for low disk space or periodic scans are enabled. Off by default.</summary>
     public bool CleanupReminderEnabled { get; set; } = false;
 

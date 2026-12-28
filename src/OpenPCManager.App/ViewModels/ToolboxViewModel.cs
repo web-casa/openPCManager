@@ -23,6 +23,7 @@ public enum ToolboxTab
     RegPreview,
     FileHash,
     EnvPath,
+    Hosts,
 }
 
 public sealed record PeDependencyRow(
@@ -33,7 +34,8 @@ public sealed record PeDependencyRow(
     string DetailText,
     string RecommendationText,
     string? WingetPackageId,
-    bool HasWingetId)
+    bool HasWingetId,
+    string? RuntimeHintId = null)
 {
     public string? WingetInstallCommand => HasWingetId ? $"winget install --id {WingetPackageId} -e" : null;
 }
@@ -62,28 +64,54 @@ public sealed record EnvPathRow(
     string IssueLabel,
     Tone IssueTone);
 
+public sealed record EnvPathBackupRow(
+    string BackupId,
+    string Label,
+    bool IsMachine);
+
+public sealed record HostsEntryViewRow(
+    int LineNumber,
+    bool Enabled,
+    string IpAddress,
+    string HostnamesText,
+    string InlineComment,
+    bool HasCriticalWarning,
+    string WarningsText,
+    Tone StatusTone,
+    string StatusLabel);
+
 /// <summary>
 /// Wave 3 diagnostic &amp; repair toolbox:
 /// 1. Read-only DLL &amp; PE dependency + signature + heuristic inspector (no loose DLL downloads).
 /// 2. Allow-listed Windows Repair Box (all actions routed strictly through ApprovalGate + Helper op 17).
 /// 3. Read-only File Lock Finder (Restart Manager, zero termination).
 /// 4. Pure read-only .reg safe preview (zero execution).
-/// 5. Streaming File Hash &amp; Signature verifier (+ opt-in SHA-256 hash-only lookup).
-/// 6. Read-only Environment PATH diagnostics.
+/// 5. Streaming File Hash &amp; Signature verifier (+ opt-in DPAPI BYOK SHA-256 hash-only lookup).
+/// 6. Environment PATH diagnostics, clean/edit, and backup restore (User via UserEnvPathEngine; Machine via Helper ops 18/19).
+/// 7. Structured Hosts Editor with critical-domain warnings &amp; snapshots (Helper ops 20/21).
 /// </summary>
 public sealed partial class ToolboxViewModel : ObservableObject
 {
     private readonly OverlayViewModel? _overlay;
     private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeRepairAction;
+    private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineEnvPath;
+    private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeHosts;
     private readonly bool _isInstalledBuild;
     private readonly IPeDependencyAnalyzer? _peAnalyzer;
     private readonly IPeSignatureInspector? _peSignatureInspector;
     private readonly IFileLockFinder? _fileLockFinder;
     private readonly IFileHashVerifier? _fileHashVerifier;
-    private readonly IHashReputationClient? _hashReputationClient;
+    private IHashReputationClient? _hashReputationClient;
+    private readonly IHashReputationConfigStore? _hashReputationStore;
+    private readonly Func<IHashReputationConfigStore, IHashReputationClient>? _createHashReputationClient;
     private readonly IEnvPathManager? _envPathManager;
+    private readonly UserEnvPathEngine? _userEnvPathEngine;
+    private readonly Func<IReadOnlyList<EnvPathBackupRecord>>? _loadMachineEnvBackups;
+    private readonly IHostsEditorManager? _hostsEditorManager;
+    private readonly Action<string?>? _openOfficialRuntimes;
     private readonly Func<string, string?>? _pickFile;
     private readonly Action _backToMore;
+    private HostsDocument? _hostsDocument;
 
     public ToolboxViewModel(
         OverlayViewModel? overlay,
@@ -96,24 +124,49 @@ public sealed partial class ToolboxViewModel : ObservableObject
         IHashReputationClient? hashReputationClient,
         IEnvPathManager? envPathManager,
         Func<string, string?>? pickFile,
-        Action backToMore)
+        Action backToMore,
+        Action<string?>? openOfficialRuntimes = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineEnvPath = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeHosts = null,
+        UserEnvPathEngine? userEnvPathEngine = null,
+        IHostsEditorManager? hostsEditorManager = null,
+        IHashReputationConfigStore? hashReputationStore = null,
+        Func<IHashReputationConfigStore, IHashReputationClient>? createHashReputationClient = null,
+        Func<IReadOnlyList<EnvPathBackupRecord>>? loadMachineEnvBackups = null)
     {
         _overlay = overlay;
         _executeRepairAction = executeRepairAction;
+        _executeMachineEnvPath = executeMachineEnvPath;
+        _executeHosts = executeHosts;
         _isInstalledBuild = isInstalledBuild;
         _peAnalyzer = peAnalyzer;
         _peSignatureInspector = peSignatureInspector;
         _fileLockFinder = fileLockFinder;
         _fileHashVerifier = fileHashVerifier;
         _hashReputationClient = hashReputationClient;
+        _hashReputationStore = hashReputationStore;
+        _createHashReputationClient = createHashReputationClient;
         _envPathManager = envPathManager;
+        _userEnvPathEngine = userEnvPathEngine;
+        _loadMachineEnvBackups = loadMachineEnvBackups;
+        _hostsEditorManager = hostsEditorManager;
+        _openOfficialRuntimes = openOfficialRuntimes;
         _pickFile = pickFile;
         _backToMore = backToMore;
 
         LoadRepairActions();
+        LoadByokConfig();
     }
 
     public bool CanExecuteElevated => _isInstalledBuild && _executeRepairAction is not null && _overlay is not null;
+    public bool CanExecuteMachineEnvPath => _isInstalledBuild && _executeMachineEnvPath is not null && _overlay is not null;
+    public bool CanExecuteUserEnvPath => _userEnvPathEngine is not null && _overlay is not null;
+    public bool CanEditActiveEnvScope => IsMachineEnvScope ? CanExecuteMachineEnvPath : CanExecuteUserEnvPath;
+    public bool ShowEnvPortableHint => IsMachineEnvScope && !CanExecuteMachineEnvPath;
+    public bool CanExecuteHosts => _isInstalledBuild && _executeHosts is not null && _overlay is not null;
+    public bool ShowHostsPortableHint => !CanExecuteHosts;
+    public bool CanOpenOfficialRuntimes => _openOfficialRuntimes is not null;
+    public bool CanConfigureByok => _hashReputationStore is not null;
     public bool ShowPortableHint => !CanExecuteElevated;
     public bool CanPickFile => _pickFile is not null;
     public bool IsHashReputationConfigured => _hashReputationClient?.IsConfigured == true;
@@ -126,6 +179,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsRegPreviewTab))]
     [NotifyPropertyChangedFor(nameof(IsFileHashTab))]
     [NotifyPropertyChangedFor(nameof(IsEnvPathTab))]
+    [NotifyPropertyChangedFor(nameof(IsHostsTab))]
     public partial ToolboxTab ActiveTab { get; set; } = ToolboxTab.DllPe;
 
     public bool IsDllPeTab => ActiveTab == ToolboxTab.DllPe;
@@ -134,6 +188,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
     public bool IsRegPreviewTab => ActiveTab == ToolboxTab.RegPreview;
     public bool IsFileHashTab => ActiveTab == ToolboxTab.FileHash;
     public bool IsEnvPathTab => ActiveTab == ToolboxTab.EnvPath;
+    public bool IsHostsTab => ActiveTab == ToolboxTab.Hosts;
 
     [ObservableProperty]
     public partial string StatusText { get; set; } = "";
@@ -250,8 +305,23 @@ public sealed partial class ToolboxViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasReputationText { get; set; }
 
+    // --- Tab 5 BYOK DPAPI config ---
+    [ObservableProperty]
+    public partial bool ByokEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial string ByokEndpointUrl { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string ByokProviderName { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool ByokHasSavedKey { get; set; }
+
     // --- Tab 6: Env & PATH ---
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditActiveEnvScope))]
+    [NotifyPropertyChangedFor(nameof(ShowEnvPortableHint))]
     public partial bool IsMachineEnvScope { get; set; }
 
     [ObservableProperty]
@@ -260,7 +330,39 @@ public sealed partial class ToolboxViewModel : ObservableObject
     [ObservableProperty]
     public partial int EnvIssueCount { get; set; }
 
+    [ObservableProperty]
+    public partial string EnvPathEditText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasEnvBackups { get; set; }
+
     public ObservableCollection<EnvPathRow> EnvPathEntries { get; } = [];
+    public ObservableCollection<EnvPathBackupRow> EnvBackups { get; } = [];
+
+    // --- Tab 7: Hosts Editor ---
+    [ObservableProperty]
+    public partial string NewHostsIp { get; set; } = "127.0.0.1";
+
+    [ObservableProperty]
+    public partial string NewHostsDomains { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string NewHostsComment { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool HostsHasUnsavedChanges { get; set; }
+
+    [ObservableProperty]
+    public partial bool HostsHasCriticalWarnings { get; set; }
+
+    [ObservableProperty]
+    public partial bool HostsAllowCriticalOverride { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasHostsSnapshots { get; set; }
+
+    public ObservableCollection<HostsEntryViewRow> HostsEntries { get; } = [];
+    public ObservableCollection<HostsSnapshotInfo> HostsSnapshots { get; } = [];
 
     [RelayCommand]
     private void BackToMore() => _backToMore();
@@ -272,6 +374,19 @@ public sealed partial class ToolboxViewModel : ObservableObject
         if (tab == ToolboxTab.EnvPath && EnvPathEntries.Count == 0 && _envPathManager is not null)
         {
             AnalyzeEnvPath();
+        }
+        else if (tab == ToolboxTab.Hosts && HostsEntries.Count == 0 && _hostsEditorManager is not null)
+        {
+            LoadHosts();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenOfficialRuntime(PeDependencyRow? row)
+    {
+        if (_openOfficialRuntimes is not null)
+        {
+            _openOfficialRuntimes(row?.RuntimeHintId);
         }
     }
 
@@ -410,7 +525,8 @@ public sealed partial class ToolboxViewModel : ObservableObject
                     detail,
                     dep.Status is PeDependencyStatus.Missing or PeDependencyStatus.BitnessMismatch ? rec.Guidance : rec.DisplayName,
                     rec.WingetPackageId,
-                    !string.IsNullOrWhiteSpace(rec.WingetPackageId)));
+                    !string.IsNullOrWhiteSpace(rec.WingetPackageId),
+                    rec.Id));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -688,6 +804,113 @@ public sealed partial class ToolboxViewModel : ObservableObject
         }
     }
 
+    public void SaveByokConfig(string? apiKey)
+    {
+        if (_hashReputationStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var normalizedUrl = string.IsNullOrWhiteSpace(ByokEndpointUrl) ? null : ByokEndpointUrl.Trim();
+            Uri? validatedUri = null;
+            if (ByokEnabled || normalizedUrl is not null)
+            {
+                if (!HashReputationConfigPolicy.TryValidateEndpointBaseUrl(normalizedUrl, out validatedUri, out var urlError))
+                {
+                    SetStatus(urlError ?? Loc.Get("Toolbox_ByokSaveFailed"));
+                    return;
+                }
+            }
+
+            var effectiveKey = apiKey;
+            if (effectiveKey is null && validatedUri is not null)
+            {
+                var existing = _hashReputationStore.LoadCredentials();
+                if (existing.EndpointBaseUri is { } prevUri
+                    && string.Equals(prevUri.Scheme, validatedUri.Scheme, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(prevUri.Host, validatedUri.Host, StringComparison.OrdinalIgnoreCase)
+                    && prevUri.Port == validatedUri.Port)
+                {
+                    effectiveKey = existing.ApiKey;
+                }
+            }
+
+            _hashReputationStore.Save(ByokEnabled, normalizedUrl, ByokProviderName, effectiveKey);
+            RebuildHashReputationClient();
+            LoadByokConfig();
+            SetStatus(Loc.Get("Toolbox_ByokSaved"));
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            SetStatus(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearByokConfig()
+    {
+        if (_hashReputationStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _hashReputationStore.Clear();
+            ByokEnabled = false;
+            ByokEndpointUrl = "";
+            ByokProviderName = "";
+            ByokHasSavedKey = false;
+            AllowHashLookupOnline = false;
+            HasReputationText = false;
+            RebuildHashReputationClient();
+            SetStatus(Loc.Get("Toolbox_ByokCleared"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(ex.Message);
+        }
+    }
+
+    private void LoadByokConfig()
+    {
+        if (_hashReputationStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var cfg = _hashReputationStore.Load();
+            ByokEnabled = cfg.Enabled;
+            ByokEndpointUrl = cfg.EndpointBaseUrl ?? "";
+            ByokProviderName = cfg.ProviderName ?? "";
+            ByokHasSavedKey = cfg.HasApiKey;
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private void RebuildHashReputationClient()
+    {
+        if (_hashReputationStore is null)
+        {
+            return;
+        }
+
+        // The factory/owner is responsible for disposing any prior App-level singleton instance.
+        if (_createHashReputationClient is not null)
+        {
+            _hashReputationClient = _createHashReputationClient(_hashReputationStore);
+        }
+
+        OnPropertyChanged(nameof(IsHashReputationConfigured));
+        OnPropertyChanged(nameof(IsHashReputationUnconfigured));
+    }
+
     [RelayCommand]
     private void SelectEnvScope(string scope)
     {
@@ -704,15 +927,344 @@ public sealed partial class ToolboxViewModel : ObservableObject
         }
 
         EnvPathEntries.Clear();
-        var diag = _envPathManager.Analyze(IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User);
+        var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
+        var diag = _envPathManager.Analyze(scope);
         EnvEntryCount = diag.Entries.Count;
         EnvIssueCount = diag.IssueCount;
+        EnvPathEditText = diag.RawPath;
         foreach (var e in diag.Entries)
         {
             var tone = e.HasIssues ? Tone.Warn : Tone.Good;
             var label = e.HasIssues ? e.Issues.ToString() : "OK";
             EnvPathEntries.Add(new EnvPathRow(e.Index, e.RawValue, e.ExpandedValue, label, tone));
         }
+
+        LoadEnvBackups();
+    }
+
+    [RelayCommand]
+    private void CleanEnvPath()
+    {
+        if (_envPathManager is null || !CanEditActiveEnvScope)
+        {
+            return;
+        }
+
+        var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
+        var diag = _envPathManager.Analyze(scope);
+        var cleaned = diag.Entries
+            .Where(e => !e.Issues.HasFlag(EnvPathEntryIssue.Duplicate) && !e.Issues.HasFlag(EnvPathEntryIssue.MissingDirectory))
+            .Select(e => e.RawValue)
+            .ToList();
+        var newRaw = string.Join(';', cleaned);
+        if (string.Equals(newRaw, diag.RawPath, StringComparison.Ordinal))
+        {
+            SetStatus(Loc.Get("Toolbox_EnvNoIssues"));
+            return;
+        }
+
+        ProposeEnvPathApply(newRaw, Loc.Format("Toolbox_EnvCleanSummary", diag.Entries.Count - cleaned.Count));
+    }
+
+    [RelayCommand]
+    private void ApplyEditedEnvPath()
+    {
+        if (!CanEditActiveEnvScope)
+        {
+            return;
+        }
+
+        var candidate = EnvPathEditText ?? "";
+        if (!HelperRequest.IsValidEnvPathValue(candidate))
+        {
+            SetStatus(Loc.Get("Toolbox_EnvSaveFailed"));
+            return;
+        }
+
+        ProposeEnvPathApply(candidate, Loc.Get("Toolbox_EnvApplySummary"));
+    }
+
+    [RelayCommand]
+    private void RestoreEnvBackup(EnvPathBackupRow? row)
+    {
+        if (row is null || _overlay is null)
+        {
+            return;
+        }
+
+        if (row.IsMachine)
+        {
+            if (!CanExecuteMachineEnvPath)
+            {
+                return;
+            }
+
+            var req = HelperRequest.RestoreMachineEnvPath(row.BackupId);
+            _overlay.RequestHelperAction(
+                req,
+                $"envpath-restore:{row.BackupId}",
+                Loc.Format("Toolbox_EnvRestoreSummary", row.BackupId),
+                [new ResultLine(row.Label, row.BackupId)],
+                "Toolbox_EnvConfirmNote",
+                _executeMachineEnvPath!,
+                onFinished: AnalyzeEnvPath);
+        }
+        else if (CanExecuteUserEnvPath)
+        {
+            var req = new UserEnvPathChangeRequest(NewRawPath: null, RestoreBackupId: row.BackupId);
+            _overlay.RequestUserEnvPathChange(
+                req,
+                Loc.Format("Toolbox_EnvRestoreSummary", row.BackupId),
+                [new ResultLine(row.Label, row.BackupId)],
+                _userEnvPathEngine!.Execute,
+                onFinished: AnalyzeEnvPath);
+        }
+    }
+
+    private void ProposeEnvPathApply(string newRaw, string summary)
+    {
+        if (_overlay is null || !HelperRequest.IsValidEnvPathValue(newRaw))
+        {
+            return;
+        }
+
+        if (IsMachineEnvScope)
+        {
+            if (!CanExecuteMachineEnvPath)
+            {
+                return;
+            }
+
+            var req = HelperRequest.ApplyMachineEnvPath(newRaw);
+            _overlay.RequestHelperAction(
+                req,
+                "envpath-machine",
+                summary,
+                [new ResultLine("HKLM\\...\\Environment\\Path", $"{newRaw.Length} chars")],
+                "Toolbox_EnvConfirmNote",
+                _executeMachineEnvPath!,
+                onFinished: AnalyzeEnvPath);
+        }
+        else if (CanExecuteUserEnvPath)
+        {
+            var req = new UserEnvPathChangeRequest(NewRawPath: newRaw, RestoreBackupId: null, Note: summary);
+            _overlay.RequestUserEnvPathChange(
+                req,
+                summary,
+                [new ResultLine("HKCU\\Environment\\Path", $"{newRaw.Length} chars")],
+                _userEnvPathEngine!.Execute,
+                onFinished: AnalyzeEnvPath);
+        }
+    }
+
+    private void LoadEnvBackups()
+    {
+        EnvBackups.Clear();
+        if (IsMachineEnvScope)
+        {
+            if (_loadMachineEnvBackups is not null)
+            {
+                try
+                {
+                    foreach (var r in _loadMachineEnvBackups().Where(x => x.Scope == EnvPathScope.Machine).OrderByDescending(x => x.CreatedAtUtc).Take(10))
+                    {
+                        EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? "Machine PATH"}", IsMachine: true));
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+        else if (_envPathManager is not null && _userEnvPathEngine is not null)
+        {
+            if (_envPathManager.TryLoadBackups(_userEnvPathEngine.BackupPath, out var records, out _))
+            {
+                foreach (var r in records.Where(x => x.Scope == EnvPathScope.User).OrderByDescending(x => x.CreatedAtUtc).Take(10))
+                {
+                    EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? "PATH"}", IsMachine: false));
+                }
+            }
+        }
+
+        HasEnvBackups = EnvBackups.Count > 0;
+    }
+
+    [RelayCommand]
+    public void LoadHosts()
+    {
+        if (_hostsEditorManager is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _hostsDocument = _hostsEditorManager.Load();
+            HostsHasUnsavedChanges = false;
+            HostsAllowCriticalOverride = false;
+            RefreshHostsView();
+
+            HostsSnapshots.Clear();
+            foreach (var snap in _hostsEditorManager.ListSnapshots().Take(15))
+            {
+                HostsSnapshots.Add(snap);
+            }
+
+            HasHostsSnapshots = HostsSnapshots.Count > 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void AddHostsEntry()
+    {
+        if (_hostsDocument is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var domains = (NewHostsDomains ?? "")
+                .Split([' ', '\t', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var comment = string.IsNullOrWhiteSpace(NewHostsComment) ? null : NewHostsComment.Trim();
+            _hostsDocument = HostsEditorManager.AddEntry(_hostsDocument, (NewHostsIp ?? "").Trim(), domains, comment, enabled: true);
+            HostsHasUnsavedChanges = true;
+            NewHostsDomains = "";
+            NewHostsComment = "";
+            SetStatus("");
+            RefreshHostsView();
+        }
+        catch (ArgumentException ex)
+        {
+            SetStatus(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleHostsEntry(HostsEntryViewRow? row)
+    {
+        if (row is null || _hostsDocument is null)
+        {
+            return;
+        }
+
+        _hostsDocument = HostsEditorManager.SetEntryEnabled(_hostsDocument, row.LineNumber, !row.Enabled);
+        HostsHasUnsavedChanges = true;
+        RefreshHostsView();
+    }
+
+    [RelayCommand]
+    private void RemoveHostsEntry(HostsEntryViewRow? row)
+    {
+        if (row is null || _hostsDocument is null)
+        {
+            return;
+        }
+
+        _hostsDocument = HostsEditorManager.RemoveEntryAt(_hostsDocument, row.LineNumber);
+        HostsHasUnsavedChanges = true;
+        RefreshHostsView();
+    }
+
+    [RelayCommand]
+    private void SaveHosts()
+    {
+        if (!CanExecuteHosts || _hostsDocument is null)
+        {
+            return;
+        }
+
+        var content = HostsEditorManager.Serialize(_hostsDocument);
+        var reparsed = HostsEditorManager.Parse(content);
+        if (reparsed.HasCriticalWarnings && !HostsAllowCriticalOverride)
+        {
+            SetStatus(Loc.Get("Toolbox_HostsCriticalBlocked"));
+            return;
+        }
+
+        var req = HelperRequest.SaveHostsFile(content, HostsAllowCriticalOverride);
+        if (!req.Validate(out var err))
+        {
+            SetStatus(err ?? Loc.Get("Toolbox_HostsSaveFailed"));
+            return;
+        }
+
+        _overlay!.RequestHelperAction(
+            req,
+            "hosts-save",
+            Loc.Get("Toolbox_HostsSaveSummary"),
+            [new ResultLine("hosts", $"{reparsed.EnabledEntryCount} active entries")],
+            "Toolbox_HostsConfirmNote",
+            _executeHosts!,
+            onFinished: LoadHosts);
+    }
+
+    [RelayCommand]
+    private void RestoreHostsSnapshot(HostsSnapshotInfo? snap)
+    {
+        if (!CanExecuteHosts || snap is null)
+        {
+            return;
+        }
+
+        var req = HelperRequest.RestoreHostsSnapshot(snap.SnapshotId, HostsAllowCriticalOverride);
+        if (!req.Validate(out var err))
+        {
+            SetStatus(err ?? Loc.Get("Toolbox_HostsSaveFailed"));
+            return;
+        }
+
+        _overlay!.RequestHelperAction(
+            req,
+            $"hosts-restore:{snap.SnapshotId}",
+            Loc.Format("Toolbox_HostsRestoreSummary", snap.SnapshotId),
+            [new ResultLine(snap.SnapshotId, $"{snap.SizeBytes} bytes")],
+            "Toolbox_HostsConfirmNote",
+            _executeHosts!,
+            onFinished: LoadHosts);
+    }
+
+    private void RefreshHostsView()
+    {
+        HostsEntries.Clear();
+        if (_hostsDocument is null)
+        {
+            HostsHasCriticalWarnings = false;
+            return;
+        }
+
+        var hasCritical = false;
+        foreach (var line in _hostsDocument.Lines.Where(l => l.Kind == HostsLineKind.Entry))
+        {
+            var hostsText = line.Hostnames is { Count: > 0 } ? string.Join(" ", line.Hostnames) : "";
+            var warningsText = line.Warnings is { Count: > 0 } ? string.Join("; ", line.Warnings) : "";
+            if (line.Enabled && line.HasCriticalDomainWarning)
+            {
+                hasCritical = true;
+            }
+
+            var tone = line.HasCriticalDomainWarning && line.Enabled ? Tone.Danger : line.Enabled ? Tone.Good : Tone.Neutral;
+            var label = line.HasCriticalDomainWarning && line.Enabled
+                ? Loc.Get("Toolbox_HostsWarningChip")
+                : line.Enabled ? Loc.Get("Toolbox_HostsActive") : Loc.Get("Toolbox_HostsDisabled");
+            HostsEntries.Add(new HostsEntryViewRow(
+                line.LineNumber,
+                line.Enabled,
+                line.IpAddress ?? "",
+                hostsText,
+                line.InlineComment ?? "",
+                line.HasCriticalDomainWarning && line.Enabled,
+                warningsText,
+                tone,
+                label));
+        }
+
+        HostsHasCriticalWarnings = hasCritical;
     }
 
     [RelayCommand]

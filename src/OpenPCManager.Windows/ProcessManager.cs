@@ -268,6 +268,72 @@ public sealed class ProcessManager : IProcessReader, IProcessCloser
         }
     }
 
+    public bool IsCurrentUserProcess(int pid)
+    {
+        if (pid <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            var currentUser = WindowsIdentity.GetCurrent().User;
+            if (currentUser is null)
+            {
+                return false;
+            }
+
+            int currentSession;
+            using (var self = Process.GetCurrentProcess())
+            {
+                currentSession = self.SessionId;
+            }
+
+            using var proc = Process.GetProcessById(pid);
+            if (proc.SessionId != currentSession)
+            {
+                return false;
+            }
+
+            var handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+            if (handle == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            try
+            {
+                return !IsCriticalProcess(handle) && BelongsToUser(handle, currentUser);
+            }
+            finally
+            {
+                CloseHandle(handle);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public DateTime? TryGetProcessStartTimeUtc(int pid)
+    {
+        if (pid <= 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var proc = Process.GetProcessById(pid);
+            return proc.StartTime.ToUniversalTime();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static bool BelongsToUser(IntPtr processHandle, SecurityIdentifier expected)
     {
         if (!OpenProcessToken(processHandle, TokenQuery, out var token))

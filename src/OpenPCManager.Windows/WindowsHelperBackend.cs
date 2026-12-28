@@ -55,6 +55,35 @@ public sealed class WindowsHelperBackend : IHelperBackend
     public static string TrustedDefenderBackupDir =>
         Path.Combine(TrustedPuaRootDir, "DefenderBackups");
 
+    public static IReadOnlyList<EnvPathBackupRecord> TryReadTrustedMachineEnvPathBackups()
+    {
+        var dir = TrustedEnvPathBackupDir;
+        var backupFile = Path.Combine(dir, "machine-path-backups.json");
+        try
+        {
+            if (!Directory.Exists(dir) || !File.Exists(backupFile))
+            {
+                return [];
+            }
+
+            EnsureTrustedBackupDirectory(dir, backupFile, forWrite: false);
+            var envManager = new EnvPathManager();
+            if (!envManager.TryLoadBackups(backupFile, out var records, out _))
+            {
+                return [];
+            }
+
+            return records
+                .Where(r => r.Scope == EnvPathScope.Machine)
+                .OrderByDescending(r => r.CreatedAtUtc)
+                .ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     public static HardeningBackupRecord? TryReadTrustedHardeningBackup(string id)
     {
         if (!HardeningCatalog.IsMachineHelperItem(id))

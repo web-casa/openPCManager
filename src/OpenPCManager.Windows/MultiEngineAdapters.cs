@@ -824,6 +824,7 @@ public sealed class YaraXEngineAdapter : IScanEngineAdapter
 
     private readonly string? _executablePathOverride;
     private readonly string? _rulesPath;
+    private readonly Func<string?>? _rulesPathProvider;
     private readonly TimeSpan _timeout;
     private readonly IEngineSetupManager _setupManager;
 
@@ -831,9 +832,11 @@ public sealed class YaraXEngineAdapter : IScanEngineAdapter
         string? rulesPath = null,
         string? executablePathOverride = null,
         TimeSpan? timeout = null,
-        IEngineSetupManager? setupManager = null)
+        IEngineSetupManager? setupManager = null,
+        Func<string?>? rulesPathProvider = null)
     {
         _rulesPath = rulesPath;
+        _rulesPathProvider = rulesPathProvider;
         _executablePathOverride = executablePathOverride;
         _timeout = timeout ?? DefaultTimeout;
         _setupManager = setupManager ?? new EngineSetupManager();
@@ -849,8 +852,9 @@ public sealed class YaraXEngineAdapter : IScanEngineAdapter
             return baseAvailability;
         }
 
-        if (string.IsNullOrWhiteSpace(_rulesPath)
-            || !ExternalEngineProcessRunner.TryValidateLocalScanTarget(_rulesPath, out var validRules, out _))
+        var activeRulesPath = _rulesPathProvider?.Invoke() ?? _rulesPath;
+        if (string.IsNullOrWhiteSpace(activeRulesPath)
+            || !ExternalEngineProcessRunner.TryValidateLocalScanTarget(activeRulesPath, out var validRules, out _))
         {
             return new EngineAvailability(
                 Kind,

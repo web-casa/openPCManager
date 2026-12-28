@@ -13,6 +13,8 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
+public enum CockpitTab { Overview, DefenderAdvanced }
+
 public sealed record CheckCard(
     SecurityCheck Check, string Name, string State, string Detail, SymbolRegular Icon, string? Settings,
     string? PuaActionLabel = null, string? PuaHint = null)
@@ -137,6 +139,7 @@ public sealed partial class CockpitViewModel : ObservableObject
     private readonly Func<string, string?>? _pickFile;
     private readonly AppSettings? _settings;
     private readonly Action? _saveSettingsNow;
+    private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeDefenderPolicy;
     private int _advSeq;
     private int _engineSeq;
     private CancellationTokenSource? _defenderScanCts;
@@ -144,6 +147,8 @@ public sealed partial class CockpitViewModel : ObservableObject
     private SecurityFacts? _lastFacts;
     private bool _loaded;
     private bool _multiEngineFallbackEnabled;
+
+    public DefenderAdvancedViewModel DefenderAdvanced { get; }
 
     public CockpitViewModel(
         ISecurityReader reader,
@@ -166,7 +171,8 @@ public sealed partial class CockpitViewModel : ObservableObject
         IMultiEngineOrchestrator? multiEngineOrchestrator = null,
         Func<string, string?>? pickFile = null,
         AppSettings? settings = null,
-        Action? saveSettingsNow = null)
+        Action? saveSettingsNow = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeDefenderPolicy = null)
     {
         _reader = reader;
         _meter = meter;
@@ -189,6 +195,131 @@ public sealed partial class CockpitViewModel : ObservableObject
         _pickFile = pickFile;
         _settings = settings;
         _saveSettingsNow = saveSettingsNow;
+        _executeDefenderPolicy = executeDefenderPolicy;
+
+        DefenderAdvanced = new DefenderAdvancedViewModel(
+            defenderAdvancedReader,
+            defenderEventLogReader,
+            persistenceAuditor,
+            dispatchPolicyAction: _executeDefenderPolicy is not null && _overlay is not null ? DispatchDefenderUiPolicy : null,
+            isInstalledBuild: isInstalledBuild,
+            pickFolder: pickScanFolder,
+            pickFile: pickFile);
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
+    [NotifyPropertyChangedFor(nameof(IsDefenderAdvancedTab))]
+    public partial CockpitTab ActiveTab { get; set; } = CockpitTab.Overview;
+
+    public bool IsOverviewTab => ActiveTab == CockpitTab.Overview;
+    public bool IsDefenderAdvancedTab => ActiveTab == CockpitTab.DefenderAdvanced;
+
+    [RelayCommand]
+    private void SelectTab(CockpitTab tab)
+    {
+        ActiveTab = tab;
+        if (tab == CockpitTab.DefenderAdvanced)
+        {
+            _ = DefenderAdvanced.RefreshAsync();
+        }
+    }
+
+    public string YaraXRulesPath
+    {
+        get => _settings?.YaraXRulesPath ?? "";
+        set
+        {
+            if (_settings is null || string.Equals(_settings.YaraXRulesPath, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _settings.YaraXRulesPath = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            _saveSettingsNow?.Invoke();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasYaraXRulesPath));
+        }
+    }
+
+    public bool HasYaraXRulesPath => !string.IsNullOrWhiteSpace(YaraXRulesPath);
+    public string PeScorerBadgeText => "IPeRiskScorer · pe-heuristic-v1 (EMBER2024 ready)";
+
+    [RelayCommand]
+    private void PickYaraXRulesFile()
+    {
+        if (_pickFile?.Invoke("YARA rules|*.yar;*.yara|All files|*.*") is { Length: > 0 } path
+            && Core.Tools.LocalFilePathGuard.TryValidateLocalRegularFile(path, out var safe, out _))
+        {
+            YaraXRulesPath = safe;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearYaraXRules() => YaraXRulesPath = "";
+
+    public void CancelPendingOperations()
+    {
+        try { _defenderScanCts?.Cancel(); } catch { }
+        try { _multiEngineScanCts?.Cancel(); } catch { }
+    }
+
+    private void DispatchDefenderUiPolicy(DefenderUiPolicyCommand cmd, Action onCompleted)
+    {
+        if (_executeDefenderPolicy is null || _overlay is null)
+        {
+            return;
+        }
+
+        DefenderPolicyActionKind? kind = cmd.Kind switch
+        {
+            DefenderUiPolicyCommand.KindSetAsrRuleMode => DefenderPolicyActionKind.SetAsrRule,
+            DefenderUiPolicyCommand.KindSetCfaMode => DefenderPolicyActionKind.SetCfaMode,
+            DefenderUiPolicyCommand.KindAddCfaProtectedFolder => DefenderPolicyActionKind.AddCfaProtectedFolder,
+            DefenderUiPolicyCommand.KindRemoveCfaProtectedFolder => DefenderPolicyActionKind.RemoveCfaProtectedFolder,
+            DefenderUiPolicyCommand.KindAddCfaAllowedApp => DefenderPolicyActionKind.AddCfaAllowedApp,
+            DefenderUiPolicyCommand.KindRemoveCfaAllowedApp => DefenderPolicyActionKind.RemoveCfaAllowedApp,
+            DefenderUiPolicyCommand.KindRemoveExclusion => DefenderPolicyActionKind.RemoveExclusion,
+            DefenderUiPolicyCommand.KindRollback => DefenderPolicyActionKind.RollbackBackup,
+            _ => null,
+        };
+        if (kind is not { } actionKind)
+        {
+            return;
+        }
+
+        var request = HelperRequest.ApplyDefenderPolicy(
+            actionKind,
+            target: cmd.Target,
+            modeValue: cmd.ModeValue,
+            exclusionKind: cmd.ExclusionKind,
+            backupId: cmd.BackupId);
+        if (!request.Validate(out _))
+        {
+            return;
+        }
+
+        var lines = new List<ResultLine> { new(cmd.Summary, cmd.Detail) };
+        _overlay.RequestHelperAction(
+            request,
+            $"defender:{actionKind}",
+            cmd.Summary,
+            lines,
+            "Services_ConfirmNote",
+            _executeDefenderPolicy,
+            onFinished: onCompleted,
+            onResult: response =>
+            {
+                if (response.BackupId is { Length: > 0 } bid)
+                {
+                    if (!string.IsNullOrWhiteSpace(cmd.Target))
+                    {
+                        DefenderAdvanced.SetBackupId(cmd.Target!, bid);
+                    }
+
+                    DefenderAdvanced.SetLastBackupId(bid);
+                }
+            });
     }
 
     [ObservableProperty]

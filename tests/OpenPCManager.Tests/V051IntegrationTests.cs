@@ -1,0 +1,442 @@
+using System.Reflection;
+using OpenPCManager.App.ViewModels;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Boost;
+using OpenPCManager.Core.Diagnostics;
+using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Tools;
+using OpenPCManager.Core.Uninstall;
+using OpenPCManager.Windows;
+using Xunit;
+
+namespace OpenPCManager.Tests;
+
+public sealed class V051IntegrationTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("opcm-v051-int-");
+
+    public void Dispose()
+    {
+        try
+        {
+            _root.Delete(recursive: true);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private sealed class StubSecurityReader : ISecurityReader
+    {
+        public SecurityFacts Read() => new();
+    }
+
+    private sealed class StubSystemMeter : ISystemMeter
+    {
+        public ResourceSample Sample() => new(0, 1, 2, 1, 2, 0, 0);
+    }
+
+    private sealed class FakeWinGetService : IWinGetService
+    {
+        public int InstallCalls { get; private set; }
+        public int UpgradeCalls { get; private set; }
+        public string? LastPackageId { get; private set; }
+
+        public WinGetAvailability GetAvailability() =>
+            new(WinGetAvailabilityStatus.Available, @"C:\Windows\System32\winget.exe");
+
+        public Task<WinGetCheckResult> CheckUpgradesAsync(CancellationToken cancel = default) =>
+            Task.FromResult(new WinGetCheckResult(true, [], 0, ""));
+
+        public Task<WinGetUpgradeResult> UpgradePackageAsync(string packageId, CancellationToken cancel = default) =>
+            UpgradePackageAsync(packageId, acceptPackageAgreements: false, acceptSourceAgreements: false, cancel);
+
+        public Task<WinGetUpgradeResult> UpgradePackageAsync(string packageId, bool acceptPackageAgreements, bool acceptSourceAgreements, CancellationToken cancel = default)
+        {
+            Assert.False(acceptPackageAgreements);
+            Assert.False(acceptSourceAgreements);
+            UpgradeCalls++;
+            LastPackageId = packageId;
+            return Task.FromResult(new WinGetUpgradeResult(true, packageId, 0, "ok", ""));
+        }
+
+        public Task<WinGetUpgradeResult> InstallPackageAsync(string packageId, bool acceptPackageAgreements, bool acceptSourceAgreements, CancellationToken cancel = default)
+        {
+            Assert.False(acceptPackageAgreements);
+            Assert.False(acceptSourceAgreements);
+            InstallCalls++;
+            LastPackageId = packageId;
+            return Task.FromResult(new WinGetUpgradeResult(true, packageId, 0, "ok", ""));
+        }
+    }
+
+    private sealed class FakeProcessReader(IReadOnlyList<ProcessInstance> items) : IProcessReader
+    {
+        public IReadOnlyList<ProcessInstance> ListCurrentUserProcesses() => items;
+    }
+
+    private sealed class FakeProcessDetailInspector(ProcessDetailInfo? info) : IProcessDetailInspector
+    {
+        public int Calls { get; private set; }
+        public int LastPid { get; private set; }
+
+        public ProcessDetailInfo? Inspect(int pid, CancellationToken cancel = default)
+        {
+            Calls++;
+            LastPid = pid;
+            return info;
+        }
+    }
+
+    private sealed class FakeEnvPathManager : IEnvPathManager
+    {
+        public string UserPath { get; set; } = @"C:\Existing;C:\Existing;C:\Missing";
+        public string MachinePath { get; set; } = @"C:\Windows\System32;C:\Windows\System32";
+
+        public EnvPathDiagnostics Analyze(EnvPathScope scope) =>
+            EnvPathManager.AnalyzeRaw(
+                scope,
+                scope == EnvPathScope.User ? UserPath : MachinePath,
+                s => s,
+                p => p.Contains("Existing", StringComparison.OrdinalIgnoreCase) || p.Contains("System32", StringComparison.OrdinalIgnoreCase));
+
+        public EnvPathBackupResult CreateBackup(EnvPathScope scope, string backupPath, string? note = null)
+        {
+            var mgr = new EnvPathManager(
+                s => s == EnvPathScope.User ? UserPath : MachinePath,
+                (s, v) => { if (s == EnvPathScope.User) UserPath = v; else MachinePath = v; });
+            return mgr.CreateBackup(scope, backupPath, note);
+        }
+
+        public bool TryLoadBackups(string backupPath, out IReadOnlyList<EnvPathBackupRecord> records, out string? error)
+        {
+            var mgr = new EnvPathManager(
+                s => s == EnvPathScope.User ? UserPath : MachinePath,
+                (s, v) => { if (s == EnvPathScope.User) UserPath = v; else MachinePath = v; });
+            return mgr.TryLoadBackups(backupPath, out records, out error);
+        }
+
+        public EnvPathRollbackResult Rollback(string backupPath, string backupId)
+        {
+            var mgr = new EnvPathManager(
+                s => s == EnvPathScope.User ? UserPath : MachinePath,
+                (s, v) => { if (s == EnvPathScope.User) UserPath = v; else MachinePath = v; });
+            return mgr.Rollback(backupPath, backupId);
+        }
+    }
+
+    private sealed class FakeHashConfigStore : IHashReputationConfigStore
+    {
+        public HashReputationCredentials Stored { get; set; } = HashReputationCredentials.Disabled;
+        public string? LastSavedKey { get; private set; }
+        public string? LastSavedUrl { get; private set; }
+        public bool LastSavedEnabled { get; private set; }
+
+        public HashReputationConfig Load() =>
+            new(Stored.Enabled, Stored.EndpointBaseUri?.AbsoluteUri, Stored.ProviderName, !string.IsNullOrEmpty(Stored.ApiKey));
+
+        public HashReputationCredentials LoadCredentials() => Stored;
+
+        public void Save(bool enabled, string? endpointBaseUrl, string? providerName, string? apiKey)
+        {
+            LastSavedEnabled = enabled;
+            LastSavedUrl = endpointBaseUrl;
+            LastSavedKey = apiKey;
+            Uri? uri = endpointBaseUrl is null ? null : new Uri(endpointBaseUrl);
+            Stored = new HashReputationCredentials(enabled, uri, providerName, apiKey);
+        }
+
+        public void Clear()
+        {
+            Stored = HashReputationCredentials.Disabled;
+            LastSavedKey = null;
+            LastSavedUrl = null;
+            LastSavedEnabled = false;
+        }
+    }
+
+    [Fact]
+    public async Task CockpitViewModel_DispatchDefenderPolicy_SetsLastBackupId_EvenWhenTargetIsNull()
+    {
+        var overlay = new OverlayViewModel();
+        HelperRequest? captured = null;
+        var cockpit = new CockpitViewModel(
+            new StubSecurityReader(),
+            new StubSystemMeter(),
+            overlay,
+            isInstalledBuild: true,
+            executeDefenderPolicy: (approved, _) =>
+            {
+                captured = approved.Request;
+                return new HelperResponse(HelperStatus.Succeeded, BackupId: "def-bak-cfa-01");
+            });
+
+        var dispatch = typeof(CockpitViewModel).GetMethod("DispatchDefenderUiPolicy", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+        // CFA mode change has Target == null; LastBackupId must still be recorded!
+        var cfaCmd = new DefenderUiPolicyCommand(
+            DefenderUiPolicyCommand.KindSetCfaMode,
+            Target: null,
+            ModeValue: 2,
+            ExclusionKind: null,
+            BackupId: null,
+            Summary: "Set CFA Audit",
+            Detail: "Audit");
+        dispatch.Invoke(cockpit, [cfaCmd, () => { }]);
+
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+
+        Assert.NotNull(captured);
+        Assert.Equal(HelperOperation.ApplyDefenderPolicy, captured!.Operation);
+        Assert.Equal(DefenderPolicyActionKind.SetCfaMode, captured.DefenderAction);
+        Assert.Equal("def-bak-cfa-01", cockpit.DefenderAdvanced.LastBackupId);
+
+        // ASR rule change has Target GUID; both per-target backup and LastBackupId should update.
+        const string asrGuid = "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550";
+        var asrCmd = new DefenderUiPolicyCommand(
+            DefenderUiPolicyCommand.KindSetAsrRuleMode,
+            Target: asrGuid,
+            ModeValue: 2,
+            ExclusionKind: null,
+            BackupId: null,
+            Summary: "Set ASR Audit",
+            Detail: asrGuid);
+        overlay.CloseCommand.Execute(null);
+        dispatch.Invoke(cockpit, [asrCmd, () => { }]);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+
+        Assert.Equal(DefenderPolicyActionKind.SetAsrRule, captured!.DefenderAction);
+        Assert.Equal(asrGuid, captured.DefenderTarget);
+    }
+
+    [Fact]
+    public void Toolbox_OpenOfficialRuntime_HandsOffToUninstallRuntimesTabAndHighlights()
+    {
+        var overlay = new OverlayViewModel();
+        var uninstall = new UninstallViewModel(overlay);
+        var firstRuntime = RuntimeDependencyCatalog.GetAllKnownRuntimes()[0];
+        var toolbox = new ToolboxViewModel(
+            overlay,
+            executeRepairAction: null,
+            isInstalledBuild: false,
+            peAnalyzer: null,
+            peSignatureInspector: null,
+            fileLockFinder: null,
+            fileHashVerifier: null,
+            hashReputationClient: null,
+            envPathManager: null,
+            pickFile: null,
+            backToMore: () => { },
+            openOfficialRuntimes: id => uninstall.OpenOfficialRuntimes(id));
+
+        var depRow = new PeDependencyRow(
+            "VCRUNTIME140.dll", "Import", "Missing", App.Controls.Tone.Danger,
+            "", firstRuntime.DisplayName, firstRuntime.WingetPackageId, true, firstRuntime.Id);
+        toolbox.OpenOfficialRuntimeCommand.Execute(depRow);
+
+        Assert.Equal(UninstallTab.Runtimes, uninstall.ActiveTab);
+        Assert.Equal(firstRuntime.Id, uninstall.Runtimes.HighlightedRuntimeId);
+        Assert.True(uninstall.Runtimes.SelectedRuntime?.IsHighlighted);
+    }
+
+    [Fact]
+    public void Toolbox_ByokSave_PreservesKeyOnlyForSameHost()
+    {
+        var store = new FakeHashConfigStore();
+        var toolbox = new ToolboxViewModel(
+            new OverlayViewModel(),
+            null, false, null, null, null, null, null, null, null, () => { },
+            hashReputationStore: store,
+            createHashReputationClient: _ => new HashReputationClient());
+
+        // Initial save with key on host A.
+        toolbox.ByokEnabled = true;
+        toolbox.ByokEndpointUrl = "https://host-a.example/api/v3/files";
+        toolbox.ByokProviderName = "TestProvider";
+        toolbox.SaveByokConfig("secret-key-123");
+        Assert.Equal("secret-key-123", store.LastSavedKey);
+
+        // Save with null key on SAME scheme/host/port -> preserves key.
+        toolbox.ByokEndpointUrl = "https://host-a.example/api/v3/other";
+        toolbox.SaveByokConfig(null);
+        Assert.Equal("secret-key-123", store.LastSavedKey);
+
+        // Save with null key on DIFFERENT host -> MUST NOT forward old key!
+        toolbox.ByokEndpointUrl = "https://host-b.example/api/v3/files";
+        toolbox.SaveByokConfig(null);
+        Assert.Null(store.LastSavedKey);
+
+        // Clear wipes everything.
+        toolbox.ClearByokConfigCommand.Execute(null);
+        Assert.False(store.LastSavedEnabled);
+        Assert.Null(store.Stored.ApiKey);
+    }
+
+    [Fact]
+    public async Task Overlay_WinGetActionAndUserEnvPath_RouteThroughApprovalGate()
+    {
+        var overlay = new OverlayViewModel();
+        var winget = new FakeWinGetService();
+        var engine = new WinGetActionEngine(winget);
+
+        overlay.RequestWinGetAction(
+            new WinGetActionRequest(WinGetActionKind.Install, "Microsoft.VCRedist.2015+.x64", "VC++ 2015-2022"),
+            engine.ExecuteAsync);
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+        Assert.Equal(1, winget.InstallCalls);
+        Assert.Equal("Microsoft.VCRedist.2015+.x64", winget.LastPackageId);
+        overlay.CloseCommand.Execute(null);
+
+        // UserEnvPathEngine backup-before-write + read-back verification.
+        var envMgr = new FakeEnvPathManager();
+        var backupFile = Path.Combine(_root.FullName, "user-path-backups.json");
+        var userEngine = new UserEnvPathEngine(
+            envMgr,
+            raw => envMgr.UserPath = raw,
+            () => envMgr.UserPath,
+            backupFile);
+
+        overlay.RequestUserEnvPathChange(
+            new UserEnvPathChangeRequest(@"C:\Existing", RestoreBackupId: null, Note: "clean"),
+            "Clean PATH",
+            [new ResultLine("PATH", "clean")],
+            userEngine.Execute);
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+        Assert.Equal(@"C:\Existing", envMgr.UserPath);
+        Assert.True(File.Exists(backupFile));
+    }
+
+    [Fact]
+    public void Toolbox_PortableBuild_BlocksMachineEnvPathAndHostsMutations()
+    {
+        var hostsPath = Path.Combine(_root.FullName, "hosts");
+        File.WriteAllText(hostsPath, "127.0.0.1 localhost\r\n");
+        var hostsMgr = new HostsEditorManager(hostsPath, Path.Combine(_root.FullName, "hosts-bak"));
+        var envMgr = new FakeEnvPathManager();
+
+        var toolbox = new ToolboxViewModel(
+            new OverlayViewModel(),
+            executeRepairAction: null,
+            isInstalledBuild: false,
+            peAnalyzer: null,
+            peSignatureInspector: null,
+            fileLockFinder: null,
+            fileHashVerifier: null,
+            hashReputationClient: null,
+            envPathManager: envMgr,
+            pickFile: null,
+            backToMore: () => { },
+            executeMachineEnvPath: null,
+            executeHosts: null,
+            userEnvPathEngine: null,
+            hostsEditorManager: hostsMgr);
+
+        Assert.False(toolbox.CanExecuteMachineEnvPath);
+        Assert.False(toolbox.CanExecuteHosts);
+        Assert.True(toolbox.ShowHostsPortableHint);
+
+        toolbox.SelectTabCommand.Execute(ToolboxTab.Hosts);
+        Assert.Single(toolbox.HostsEntries);
+        toolbox.SaveHostsCommand.Execute(null); // Must no-op on portable build.
+    }
+
+    [Fact]
+    public void Toolbox_HostsCriticalDomain_BlocksSaveWithoutExplicitOverride()
+    {
+        var overlay = new OverlayViewModel();
+        var hostsPath = Path.Combine(_root.FullName, "hosts");
+        File.WriteAllText(hostsPath, "127.0.0.1 localhost\r\n");
+        var hostsMgr = new HostsEditorManager(hostsPath, Path.Combine(_root.FullName, "hosts-bak"));
+        var helperCalls = 0;
+
+        var toolbox = new ToolboxViewModel(
+            overlay,
+            executeRepairAction: null,
+            isInstalledBuild: true,
+            peAnalyzer: null,
+            peSignatureInspector: null,
+            fileLockFinder: null,
+            fileHashVerifier: null,
+            hashReputationClient: null,
+            envPathManager: null,
+            pickFile: null,
+            backToMore: () => { },
+            executeHosts: (_, _) =>
+            {
+                helperCalls++;
+                return new HelperResponse(HelperStatus.Succeeded);
+            },
+            hostsEditorManager: hostsMgr);
+
+        toolbox.SelectTabCommand.Execute(ToolboxTab.Hosts);
+        toolbox.NewHostsIp = "0.0.0.0";
+        toolbox.NewHostsDomains = "windowsupdate.microsoft.com";
+        toolbox.AddHostsEntryCommand.Execute(null);
+
+        Assert.True(toolbox.HostsHasCriticalWarnings);
+        Assert.False(toolbox.HostsAllowCriticalOverride);
+
+        toolbox.SaveHostsCommand.Execute(null);
+        Assert.False(overlay.IsOpen);
+        Assert.Equal(0, helperCalls);
+
+        // Explicit opt-in override allows proposing through Overlay/ApprovalGate.
+        toolbox.HostsAllowCriticalOverride = true;
+        toolbox.SaveHostsCommand.Execute(null);
+        Assert.True(overlay.IsOpen);
+    }
+
+    [Fact]
+    public async Task BoostViewModel_ToggleDetails_LoadsProcessDetailInspectorLazily()
+    {
+        var proc = new ProcessInstance(4242, DateTime.UtcNow, "demoapp.exe", @"C:\Apps\Demo\demoapp.exe", 1024 * 1024, true);
+        var inspector = new FakeProcessDetailInspector(new ProcessDetailInfo(
+            4242, 1000, "demoapp.exe", @"C:\Apps\Demo\demoapp.exe", "demoapp.exe --sample",
+            "explorer.exe", "ValidMicrosoft", DateTimeOffset.UtcNow, 1024 * 1024, false));
+        var boost = new BoostViewModel(
+            new OverlayViewModel(),
+            new FakeProcessReader([proc]),
+            (_, _, _, _) => new ProcessCloseSummary(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, false, 0, 0, 0, []),
+            currentPid: 9999,
+            ancestors: _ => new HashSet<int>(),
+            detailInspector: inspector);
+
+        var row = Assert.Single(boost.Rows);
+        Assert.True(row.HasDetailsToggle);
+        Assert.Equal(0, inspector.Calls);
+
+        await boost.ToggleDetailsCommand.ExecuteAsync(row);
+        Assert.True(row.IsExpanded);
+        Assert.Equal(1, inspector.Calls);
+        Assert.Equal(4242, inspector.LastPid);
+        Assert.Equal("ValidMicrosoft", row.DetailsSignatureText);
+        Assert.Contains("explorer.exe", row.DetailsParentText);
+    }
+
+    [Fact]
+    public void AppSettings_YaraXRulesPath_RoundTripsThroughSettingsStore()
+    {
+        var path = Path.Combine(_root.FullName, "settings.json");
+        var store = new SettingsStore(path);
+        var expected = @"C:\Rules\custom.yar";
+        var saved = store.Save(new AppSettings { YaraXRulesPath = expected });
+        Assert.True(saved);
+        var loaded = store.Load();
+        Assert.Equal(expected, loaded.YaraXRulesPath);
+    }
+
+    private static async Task WaitUntilNotRunningAsync(OverlayViewModel overlay)
+    {
+        for (var i = 0; i < 200 && overlay.IsRunning; i++)
+        {
+            await Task.Delay(10);
+        }
+    }
+}

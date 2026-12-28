@@ -15,6 +15,7 @@ using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Tidy;
+using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.App.ViewModels;
@@ -49,6 +50,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (UserFileRecycleSource Source, IReadOnlyList<UserFileRecycleTarget> Targets, Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> Action, Action<UserFileRecycleSummary>? OnFinished)? _pendingUserFileRecycle;
     private (NetworkFixRequest Request, string Title, string Summary, Func<ApprovedNetworkFix, NetworkFixResult> Action, Action<NetworkFixResult>? OnFinished)? _pendingNetworkFix;
     private (TidyItemKind Kind, List<TidyRecycleTarget> Targets, Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary> Action, Action<TidyRecycleSummary>? OnFinished)? _pendingTidyRecycle;
+    private (WinGetActionRequest Request, Func<ApprovedWinGetAction, CancellationToken, Task<WinGetUpgradeResult>> Action, Action? OnFinished, Action<WinGetUpgradeResult>? OnResult)? _pendingWinGetAction;
+    private (UserEnvPathChangeRequest Request, Func<ApprovedUserEnvPathChange, UserEnvPathChangeResult> Action, Action? OnFinished, Action<UserEnvPathChangeResult>? OnResult)? _pendingUserEnvPath;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -158,6 +161,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingNetworkFix is { Request.Kind: NetworkFixKind.RestoreUserProxy } ? Loc.Get("Network_ConfirmRestoreProxyNote")
         : _pendingNetworkFix is not null ? Loc.Get("Network_ConfirmFlushDnsNote")
         : _pendingTidyRecycle is not null ? Loc.Get("Tidy_ConfirmRecycleNote")
+        : _pendingWinGetAction is not null ? Loc.Get("Uninstall_WinGetConfirmNote")
+        : _pendingUserEnvPath is not null ? Loc.Get("Toolbox_EnvConfirmNote")
         : Loc.Get("Result_Note");
 
     private bool _lastWasRecycle;
@@ -459,6 +464,88 @@ public sealed partial class OverlayViewModel : ObservableObject
         _alphaLowOnly = false;
         HasQuarantineWarning = false;
         PlanId = Loc.Format("Confirm_PlanId", planIdLabel);
+        Lines = lines;
+        Summary = summary;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes an explicit WinGet install or upgrade via a one-time capability (never auto-accepts agreements).</summary>
+    public void RequestWinGetAction(
+        WinGetActionRequest request,
+        Func<ApprovedWinGetAction, CancellationToken, Task<WinGetUpgradeResult>> executeAction,
+        Action? onFinished = null,
+        Action<WinGetUpgradeResult>? onResult = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(executeAction);
+        if (IsRunning || !WinGetPolicy.IsValidPackageId(request.PackageId))
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeWinGetAction(request))
+        {
+            return;
+        }
+
+        _pendingWinGetAction = (request, executeAction, onFinished, onResult);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", request.Kind == WinGetActionKind.Install ? "winget-install" : "winget-upgrade");
+        Lines = [new ResultLine(request.DisplayName, request.PackageId)];
+        Summary = Loc.Format(
+            request.Kind == WinGetActionKind.Install ? "Uninstall_WinGetConfirmInstall" : "Uninstall_WinGetConfirmUpgrade",
+            request.DisplayName);
+        NeedsNetwork = true;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes a current-user PATH edit or backup restore via a one-time capability.</summary>
+    public void RequestUserEnvPathChange(
+        UserEnvPathChangeRequest request,
+        string summary,
+        IReadOnlyList<ResultLine> lines,
+        Func<ApprovedUserEnvPathChange, UserEnvPathChangeResult> executeAction,
+        Action? onFinished = null,
+        Action<UserEnvPathChangeResult>? onResult = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(executeAction);
+        if (IsRunning || !UserEnvPathEngine.IsValidRequest(request))
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeUserEnvPathChange(request))
+        {
+            return;
+        }
+
+        _pendingUserEnvPath = (request, executeAction, onFinished, onResult);
+        _alphaLowOnly = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", request.RestoreBackupId is not null ? "envpath-restore" : "envpath-edit");
         Lines = lines;
         Summary = summary;
         NeedsNetwork = false;
@@ -1180,6 +1267,25 @@ public sealed partial class OverlayViewModel : ObservableObject
                         repairResult.RebootAdvised ? Loc.Get("Toolbox_RebootAdvised") : ""));
                 }
 
+                if (response.DefenderPolicyResult is { } defResult)
+                {
+                    lines.Add(new ResultLine(string.IsNullOrWhiteSpace(defResult.TargetId) ? defResult.Status.ToString() : defResult.TargetId, defResult.Status.ToString()));
+                }
+
+                if (response.HostsResult is { } hostsResult)
+                {
+                    lines.Add(new ResultLine(
+                        hostsResult.Succeeded ? Loc.Get("Toolbox_HostsSavedOk") : (hostsResult.Error ?? Loc.Get("Toolbox_HostsSaveFailed")),
+                        hostsResult.BackupSnapshot?.SnapshotId ?? ""));
+                }
+
+                if (response.EnvPathResult is { } envResult)
+                {
+                    lines.Add(new ResultLine(
+                        envResult.Succeeded ? Loc.Get("Toolbox_EnvSavedOk") : (envResult.Error ?? Loc.Get("Toolbox_EnvSaveFailed")),
+                        response.BackupId ?? ""));
+                }
+
                 Lines = lines;
                 SpaceDetail = "";
                 Warning = response.Status == HelperStatus.TamperProtected ? Loc.Get("Helper_TamperHint") : "";
@@ -1193,6 +1299,112 @@ public sealed partial class OverlayViewModel : ObservableObject
                 Loc.Use();
                 ShowIoFailed("Clean_IoFailed");
                 helperJob.OnFinished?.Invoke();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingWinGetAction is { } wingetJob)
+        {
+            ClearPending();
+            var approvedWinGet = _gate.ApproveWinGetAction(wingetJob.Request);
+            if (approvedWinGet is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Uninstall_WinGetRunning");
+            try
+            {
+                var run = wingetJob.Action(approvedWinGet, cts.Token);
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = result.Cancelled;
+                IsFailedResult = !result.Succeeded && !result.Cancelled;
+                Summary = result.Succeeded
+                    ? Loc.Format("Uninstall_WinGetDoneOk", wingetJob.Request.DisplayName)
+                    : result.Cancelled
+                        ? Loc.Get("DefenderScan_Cancelled")
+                        : Loc.Format("Uninstall_WinGetError", result.Detail ?? result.Error);
+                Lines = [new ResultLine(wingetJob.Request.DisplayName, result.PackageId)];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                wingetJob.OnResult?.Invoke(result);
+                wingetJob.OnFinished?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+                wingetJob.OnFinished?.Invoke();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
+        if (_pendingUserEnvPath is { } envJob)
+        {
+            ClearPending();
+            var approvedEnv = _gate.ApproveUserEnvPathChange(envJob.Request);
+            if (approvedEnv is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsRunning = true;
+            ProgressText = Loc.Get("Helper_Running");
+            try
+            {
+                var run = Task.Run(() => envJob.Action(approvedEnv));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = false;
+                IsFailedResult = !result.Succeeded;
+                Summary = result.Succeeded
+                    ? Loc.Get("Toolbox_EnvSavedOk")
+                    : (result.Error ?? Loc.Get("Toolbox_EnvSaveFailed"));
+                Lines = result.BackupId is { Length: > 0 } bid
+                    ? [new ResultLine(Loc.Get("Toolbox_EnvBackupId"), bid)]
+                    : [];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                envJob.OnResult?.Invoke(result);
+                envJob.OnFinished?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Clean_IoFailed");
+                envJob.OnFinished?.Invoke();
             }
             finally
             {
@@ -1795,6 +2007,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingUserFileRecycle = null;
         _pendingNetworkFix = null;
         _pendingTidyRecycle = null;
+        _pendingWinGetAction = null;
+        _pendingUserEnvPath = null;
         _lastWasRecycle = false;
     }
 

@@ -42,7 +42,7 @@ public abstract partial class TickPage(OverlayViewModel overlay, string actionKe
     private void Apply() => overlay.Request(new OperationPlan(Ticked));
 }
 
-public sealed class BoostRow : CheckRow
+public sealed partial class BoostRow : CheckRow
 {
     public BoostRow(BackgroundApp app, double largest, Action changed)
         : base(Text.App(app.Id), Loc.Format("Boost_Cpu", app.CpuPercent), Text.Gb(app.MemoryGb),
@@ -51,16 +51,43 @@ public sealed class BoostRow : CheckRow
         Share = app.MemoryGb / largest;
     }
 
-    public BoostRow(BackgroundAppGroup group, double largest, Action changed)
+    public BoostRow(BackgroundAppGroup group, double largest, Action changed, bool hasDetailInspector = false)
         : base(group.DisplayName, Loc.Format("Boost_Processes", group.ProcessCount), Text.Size(group.TotalWorkingSetBytes),
             [new PlanEntry(group.Id, ActionKind.CloseApp)], false, changed)
     {
         Group = group;
         Share = largest > 0 ? group.TotalWorkingSetBytes / largest : 0;
+        HasDetailsToggle = hasDetailInspector && group.Instances.Count > 0;
     }
 
     public BackgroundAppGroup? Group { get; }
     public double Share { get; }
+    public bool HasDetailsToggle { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DetailsToggleText))]
+    public partial bool IsExpanded { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsLoadingDetails { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLoadedDetails { get; set; }
+
+    [ObservableProperty]
+    public partial string DetailsSignatureText { get; set; } = "—";
+
+    [ObservableProperty]
+    public partial string DetailsPath { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string DetailsCommandLine { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string DetailsParentText { get; set; } = "";
+
+    public string DetailsToggleText => Loc.Get(IsExpanded ? "Uninstall_HideDetails" : "Uninstall_Details");
+    public string DetailsAutomationId => Group is { Instances.Count: > 0 } ? $"Boost_Details_{Group.Instances[0].Pid}" : "Boost_Details";
 }
 
 public sealed partial class BoostViewModel : ObservableObject
@@ -70,19 +97,22 @@ public sealed partial class BoostViewModel : ObservableObject
     private readonly Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? _executeClose;
     private readonly int _currentPid;
     private readonly Func<int, IReadOnlySet<int>>? _ancestors;
+    private readonly IProcessDetailInspector? _detailInspector;
 
     public BoostViewModel(
         OverlayViewModel overlay,
         IProcessReader? reader = null,
         Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? executeClose = null,
         int currentPid = 0,
-        Func<int, IReadOnlySet<int>>? ancestors = null)
+        Func<int, IReadOnlySet<int>>? ancestors = null,
+        IProcessDetailInspector? detailInspector = null)
     {
         _overlay = overlay;
         _reader = reader;
         _executeClose = executeClose;
         _currentPid = currentPid > 0 ? currentPid : Environment.ProcessId;
         _ancestors = ancestors;
+        _detailInspector = detailInspector;
         Load();
     }
 
@@ -128,7 +158,7 @@ public sealed partial class BoostViewModel : ObservableObject
             }
 
             var largest = groups.Select(g => (double)g.TotalWorkingSetBytes).DefaultIfEmpty(0).Max();
-            Rows = groups.Select(g => new BoostRow(g, largest, Update)).ToList();
+            Rows = groups.Select(g => new BoostRow(g, largest, Update, _detailInspector is not null)).ToList();
             Total = Text.Size(groups.Sum(g => g.TotalWorkingSetBytes));
             TotalNote = Loc.Format("Boost_Total", Rows.Count);
         }
@@ -138,6 +168,55 @@ public sealed partial class BoostViewModel : ObservableObject
 
     [RelayCommand]
     private void Refresh() => Load();
+
+    [RelayCommand]
+    private async Task ToggleDetailsAsync(BoostRow? row)
+    {
+        if (row is null || !row.HasDetailsToggle || _detailInspector is null || row.Group is not { Instances.Count: > 0 } group)
+        {
+            return;
+        }
+
+        row.IsExpanded = !row.IsExpanded;
+        if (!row.IsExpanded || row.HasLoadedDetails || row.IsLoadingDetails)
+        {
+            return;
+        }
+
+        var pid = group.Instances[0].Pid;
+        row.IsLoadingDetails = true;
+        try
+        {
+            var info = await Task.Run(() => _detailInspector.Inspect(pid));
+            if (info is null)
+            {
+                row.DetailsSignatureText = Loc.Get("Boost_DetailsUnavailable");
+                row.DetailsPath = "";
+                row.DetailsCommandLine = "";
+                row.DetailsParentText = "";
+            }
+            else
+            {
+                row.DetailsSignatureText = string.IsNullOrWhiteSpace(info.SignatureStatus) ? "—" : info.SignatureStatus;
+                row.DetailsPath = info.ExecutablePath ?? "";
+                row.DetailsCommandLine = info.CommandLine ?? "";
+                row.DetailsParentText = info.ParentPid > 0
+                    ? (string.IsNullOrWhiteSpace(info.ParentImageName) ? $"PID {info.ParentPid}" : $"{info.ParentImageName} (PID {info.ParentPid})")
+                    : "—";
+            }
+
+            row.HasLoadedDetails = true;
+        }
+        catch (Exception)
+        {
+            row.DetailsSignatureText = Loc.Get("Boost_DetailsUnavailable");
+            row.HasLoadedDetails = true;
+        }
+        finally
+        {
+            row.IsLoadingDetails = false;
+        }
+    }
 
     private void Update()
     {
@@ -685,6 +764,8 @@ public sealed partial class LeftoversViewModel : ObservableObject
     }
 }
 
+public enum UninstallTab { Installed, Updates, Runtimes }
+
 public enum UninstallKindFilter { All, Desktop, Store }
 
 public enum UninstallSortOrder { SizeDesc, NameAsc, InstallDateDesc }
@@ -851,6 +932,27 @@ public sealed partial class UninstallViewModel : ObservableObject
     private int _winGetSeq;
     private UninstallPreSnapshot? _activePreSnapshot;
 
+    public RuntimeCatalogViewModel Runtimes { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInstalledTab))]
+    [NotifyPropertyChangedFor(nameof(IsUpdatesTab))]
+    [NotifyPropertyChangedFor(nameof(IsRuntimesTab))]
+    public partial UninstallTab ActiveTab { get; set; } = UninstallTab.Installed;
+
+    public bool IsInstalledTab => ActiveTab == UninstallTab.Installed;
+    public bool IsUpdatesTab => ActiveTab == UninstallTab.Updates;
+    public bool IsRuntimesTab => ActiveTab == UninstallTab.Runtimes;
+
+    [RelayCommand]
+    private void SelectTab(UninstallTab tab) => ActiveTab = tab;
+
+    public void OpenOfficialRuntimes(string? runtimeId = null)
+    {
+        ActiveTab = UninstallTab.Runtimes;
+        Runtimes.HighlightRuntimeId(runtimeId);
+    }
+
     public UninstallViewModel(
         OverlayViewModel overlay,
         bool isElevated = false,
@@ -865,7 +967,10 @@ public sealed partial class UninstallViewModel : ObservableObject
         Action? onLeftoversChanged = null,
         Func<string?, ImageSource?>? loadIcon = null,
         IZombieUninstallerDetector? zombieDetector = null,
-        IWinGetService? winGetService = null)
+        IWinGetService? winGetService = null,
+        Action<RuntimeWinGetCommand, Action>? requestWinGetAction = null,
+        Action<string>? copyText = null,
+        Action<string>? openOfficialUrl = null)
     {
         _overlay = overlay;
         IsElevated = isElevated;
@@ -881,6 +986,7 @@ public sealed partial class UninstallViewModel : ObservableObject
         _loadIcon = loadIcon ?? AppIconLoader.Load;
         _zombieDetector = zombieDetector;
         _winGetService = winGetService;
+        Runtimes = new RuntimeCatalogViewModel(requestWinGetAction, winGetService, copyText, openOfficialUrl);
         KindFilters =
         [
             new(UninstallKindFilter.All, Loc.Get("Uninstall_FilterAll")),

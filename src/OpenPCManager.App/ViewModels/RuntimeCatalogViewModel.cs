@@ -126,6 +126,11 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
 
     public bool HasUpgrades => Upgrades.Count > 0;
     public bool HasRuntimes => Runtimes.Count > 0;
+    public bool HasUpgradesStatus => !string.IsNullOrWhiteSpace(UpgradesStatusText);
+    public bool HasStatusText => !string.IsNullOrWhiteSpace(StatusText);
+
+    partial void OnUpgradesStatusTextChanged(string value) => OnPropertyChanged(nameof(HasUpgradesStatus));
+    partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatusText));
 
     /// <summary>
     /// Selects and highlights the matching official Microsoft runtime entry (e.g. from Toolbox DLL analysis).
