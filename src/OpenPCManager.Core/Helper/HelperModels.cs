@@ -7,11 +7,25 @@ using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Repair;
+using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Tools;
 
 namespace OpenPCManager.Core.Helper;
+
+public enum DefenderPolicyActionKind
+{
+    SetAsrRule,
+    SetCfaMode,
+    AddCfaProtectedFolder,
+    RemoveCfaProtectedFolder,
+    AddCfaAllowedApp,
+    RemoveCfaAllowedApp,
+    RemoveExclusion,
+    RollbackBackup,
+}
 
 public enum HelperOperation
 {
@@ -32,6 +46,11 @@ public enum HelperOperation
     DisableThirdPartyService = 15,
     RestoreThirdPartyService = 16,
     RunRepairAction = 17,
+    ApplyMachineEnvPath = 18,
+    RestoreMachineEnvPath = 19,
+    SaveHostsFile = 20,
+    RestoreHostsSnapshot = 21,
+    ApplyDefenderPolicy = 22,
 }
 
 public enum HelperStatus
@@ -67,8 +86,46 @@ public sealed record HelperRequest(
     string? HardeningId = null,
     string? ContextMenuId = null,
     SystemCacheTargetId? SystemCacheTarget = null,
-    RepairActionId? RepairAction = null)
+    RepairActionId? RepairAction = null,
+    string? EnvPathValue = null,
+    string? BackupId = null,
+    string? HostsContent = null,
+    bool AllowCriticalHostsDomains = false,
+    DefenderPolicyActionKind? DefenderAction = null,
+    string? DefenderTarget = null,
+    int? DefenderModeValue = null,
+    DefenderExclusionKind? DefenderExclusionKind = null)
 {
+    public const int MaxEnvPathChars = 32_767;
+    public const int MaxHostsContentChars = 192 * 1024;
+    public const int MaxBackupIdLength = 128;
+    public const int MaxDefenderTargetChars = 1024;
+
+    public static bool IsSafeBackupId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || id.Length > MaxBackupIdLength)
+        {
+            return false;
+        }
+
+        if (id[0] == '.' || id[^1] == '.' || id.Contains("..", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        foreach (var ch in id)
+        {
+            if (!(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static bool IsValidEnvPathValue(string? value) =>
+        value is not null && value.Length <= MaxEnvPathChars && !value.Any(static ch => ch < 0x20);
     public static HelperRequest DisableMachineStartup(StartupEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -168,11 +225,259 @@ public sealed record HelperRequest(
     public static HelperRequest RunRepairAction(RepairActionId action) =>
         new(HelperOperation.RunRepairAction, RepairAction: action);
 
+    public static HelperRequest ApplyMachineEnvPath(string envPathValue) =>
+        new(HelperOperation.ApplyMachineEnvPath, EnvPathValue: envPathValue);
+
+    public static HelperRequest RestoreMachineEnvPath(string backupId) =>
+        new(HelperOperation.RestoreMachineEnvPath, BackupId: backupId);
+
+    public static HelperRequest SaveHostsFile(string hostsContent, bool allowCriticalDomains = false) =>
+        new(HelperOperation.SaveHostsFile, HostsContent: hostsContent, AllowCriticalHostsDomains: allowCriticalDomains);
+
+    public static HelperRequest RestoreHostsSnapshot(string snapshotId, bool allowCriticalDomains = false) =>
+        new(HelperOperation.RestoreHostsSnapshot, BackupId: snapshotId, AllowCriticalHostsDomains: allowCriticalDomains);
+
+    public static HelperRequest ApplyDefenderPolicy(
+        DefenderPolicyActionKind action,
+        string? target = null,
+        int? modeValue = null,
+        DefenderExclusionKind? exclusionKind = null,
+        string? backupId = null) =>
+        new(
+            HelperOperation.ApplyDefenderPolicy,
+            DefenderAction: action,
+            DefenderTarget: target,
+            DefenderModeValue: modeValue,
+            DefenderExclusionKind: exclusionKind,
+            BackupId: backupId);
+
+    private bool HasLegacyFields() =>
+        StartupSource is not null || ValueName is not null || TaskPath is not null
+        || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+        || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+        || RegistrySubKey is not null || ServiceName is not null || HardeningId is not null
+        || ContextMenuId is not null || SystemCacheTarget is not null || RepairAction is not null;
+
+    private bool HasV051Fields() =>
+        EnvPathValue is not null || BackupId is not null || HostsContent is not null
+        || AllowCriticalHostsDomains || DefenderAction is not null || DefenderTarget is not null
+        || DefenderModeValue is not null || DefenderExclusionKind is not null;
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
+            return false;
+        }
+
+        if (Operation == HelperOperation.ApplyMachineEnvPath)
+        {
+            if (HasLegacyFields() || BackupId is not null || HostsContent is not null
+                || AllowCriticalHostsDomains || DefenderAction is not null || DefenderTarget is not null
+                || DefenderModeValue is not null || DefenderExclusionKind is not null)
+            {
+                reason = "ApplyMachineEnvPath accepts only EnvPathValue.";
+                return false;
+            }
+
+            if (!IsValidEnvPathValue(EnvPathValue))
+            {
+                reason = "Invalid machine PATH value.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (Operation == HelperOperation.RestoreMachineEnvPath)
+        {
+            if (HasLegacyFields() || EnvPathValue is not null || HostsContent is not null
+                || AllowCriticalHostsDomains || DefenderAction is not null || DefenderTarget is not null
+                || DefenderModeValue is not null || DefenderExclusionKind is not null)
+            {
+                reason = "RestoreMachineEnvPath accepts only BackupId.";
+                return false;
+            }
+
+            if (!IsSafeBackupId(BackupId))
+            {
+                reason = "Invalid backup identifier.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (Operation == HelperOperation.SaveHostsFile)
+        {
+            if (HasLegacyFields() || EnvPathValue is not null || BackupId is not null
+                || DefenderAction is not null || DefenderTarget is not null
+                || DefenderModeValue is not null || DefenderExclusionKind is not null)
+            {
+                reason = "SaveHostsFile accepts only HostsContent and optional AllowCriticalHostsDomains.";
+                return false;
+            }
+
+            if (HostsContent is null || HostsContent.Length > MaxHostsContentChars || HostsContent.Contains('\0'))
+            {
+                reason = "Invalid hosts file content.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (Operation == HelperOperation.RestoreHostsSnapshot)
+        {
+            if (HasLegacyFields() || EnvPathValue is not null || HostsContent is not null
+                || DefenderAction is not null || DefenderTarget is not null
+                || DefenderModeValue is not null || DefenderExclusionKind is not null)
+            {
+                reason = "RestoreHostsSnapshot accepts only BackupId and optional AllowCriticalHostsDomains.";
+                return false;
+            }
+
+            if (!IsSafeBackupId(BackupId))
+            {
+                reason = "Invalid hosts snapshot identifier.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (Operation == HelperOperation.ApplyDefenderPolicy)
+        {
+            if (HasLegacyFields() || EnvPathValue is not null || HostsContent is not null || AllowCriticalHostsDomains)
+            {
+                reason = "ApplyDefenderPolicy accepts only Defender policy parameters.";
+                return false;
+            }
+
+            if (DefenderAction is not { } action || !Enum.IsDefined(action))
+            {
+                reason = "Invalid Defender policy action.";
+                return false;
+            }
+
+            switch (action)
+            {
+                case DefenderPolicyActionKind.SetAsrRule:
+                    if (!AsrCatalog.TryNormalizeGuid(DefenderTarget, out _)
+                        || DefenderModeValue is not { } asrRaw
+                        || !AsrCatalog.IsValidActionMode(AsrCatalog.ParseMode(asrRaw))
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "SetAsrRule requires a valid ASR rule GUID and mode value.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.SetCfaMode:
+                    if (DefenderTarget is not null
+                        || DefenderModeValue is not { } cfaRaw
+                        || !CfaPolicy.IsValidMode(CfaPolicy.ParseMode(cfaRaw))
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "SetCfaMode requires only a valid CFA mode value.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.AddCfaProtectedFolder:
+                    if (!CfaPolicy.ValidateProtectedFolder(DefenderTarget).IsValid
+                        || DefenderModeValue is not null
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "AddCfaProtectedFolder requires a valid protected folder path.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.RemoveCfaProtectedFolder:
+                    if (!IsValidDefenderBasicTarget(DefenderTarget)
+                        || DefenderModeValue is not null
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "RemoveCfaProtectedFolder requires a valid folder path.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.AddCfaAllowedApp:
+                    if (!CfaPolicy.ValidateAllowedApp(DefenderTarget).IsValid
+                        || DefenderModeValue is not null
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "AddCfaAllowedApp requires a valid executable path.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.RemoveCfaAllowedApp:
+                    if (!IsValidDefenderBasicTarget(DefenderTarget)
+                        || DefenderModeValue is not null
+                        || DefenderExclusionKind is not null
+                        || BackupId is not null)
+                    {
+                        reason = "RemoveCfaAllowedApp requires a valid executable path.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.RemoveExclusion:
+                    if (DefenderExclusionKind is not { } exKind
+                        || !Enum.IsDefined(exKind)
+                        || !IsValidDefenderBasicTarget(DefenderTarget)
+                        || DefenderModeValue is not null
+                        || BackupId is not null)
+                    {
+                        reason = "RemoveExclusion requires a valid exclusion kind and target value.";
+                        return false;
+                    }
+
+                    break;
+
+                case DefenderPolicyActionKind.RollbackBackup:
+                    if (!IsSafeBackupId(BackupId)
+                        || DefenderTarget is not null
+                        || DefenderModeValue is not null
+                        || DefenderExclusionKind is not null)
+                    {
+                        reason = "RollbackBackup requires only a valid backup identifier.";
+                        return false;
+                    }
+
+                    break;
+
+                default:
+                    reason = "Unsupported Defender policy action.";
+                    return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (HasV051Fields())
+        {
+            reason = "Unexpected v0.5.1 helper parameters.";
             return false;
         }
 
@@ -493,6 +798,11 @@ public sealed record HelperRequest(
         reason = "";
         return true;
     }
+
+    private static bool IsValidDefenderBasicTarget(string? value) =>
+        !string.IsNullOrWhiteSpace(value)
+        && value.Length <= MaxDefenderTargetChars
+        && !value.Any(char.IsControl);
 }
 
 public sealed record HelperResponse(
@@ -503,7 +813,11 @@ public sealed record HelperResponse(
     bool? TamperProtected = null,
     IReadOnlyList<DiskReliabilityInfo>? StorageReliability = null,
     SystemCacheCleanResult? SystemCacheResult = null,
-    RepairExecutionResult? RepairResult = null);
+    RepairExecutionResult? RepairResult = null,
+    DefenderPolicyChangeResult? DefenderPolicyResult = null,
+    HostsSaveResult? HostsResult = null,
+    EnvPathRollbackResult? EnvPathResult = null,
+    string? BackupId = null);
 
 public sealed record DefenderPuaState(
     bool DefenderActive,
@@ -606,6 +920,30 @@ public interface IHelperBackend
     // v0.7 Wave 3 elevated allow-listed Windows repair box execution.
     RepairExecutionResult RunRepairAction(RepairActionId actionId, CancellationToken cancel = default) =>
         new(actionId, RepairExecutionStatus.Failed, -1, "Not implemented.", "", Error: "Not implemented.");
+
+    // v0.5.1 elevated Machine PATH apply/restore (backup in %ProgramData%\openPCManager\envpath-backups).
+    (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath) =>
+        (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Not implemented."), null);
+
+    (HelperStatus Status, EnvPathRollbackResult Result) RestoreMachineEnvPath(string backupId) =>
+        (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Not implemented."));
+
+    // v0.5.1 elevated hosts file save/restore (backup in %ProgramData%\openPCManager\hosts-backups).
+    (HelperStatus Status, HostsSaveResult Result) SaveHostsFile(string content, bool allowCriticalDomains) =>
+        (HelperStatus.Failed, new HostsSaveResult(false, null, [], "Not implemented."));
+
+    (HelperStatus Status, HostsSaveResult Result) RestoreHostsSnapshot(string snapshotId, bool allowCriticalDomains) =>
+        (HelperStatus.Failed, new HostsSaveResult(false, null, [], "Not implemented."));
+
+    // v0.5.1 elevated Defender policy mutation (backup in %ProgramData%\openPCManager\DefenderBackups).
+    DefenderPolicyChangeResult ApplyDefenderPolicy(
+        DefenderPolicyActionKind action,
+        string? target,
+        int? modeValue,
+        DefenderExclusionKind? exclusionKind,
+        string? backupId,
+        CancellationToken cancel = default) =>
+        new(DefenderPolicyChangeStatus.Failed, target ?? backupId ?? action.ToString(), ErrorMessage: "Not implemented.");
 }
 
 public interface IHelperTransport
@@ -677,6 +1015,11 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.DisableThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: false),
                 HelperOperation.RestoreThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: true),
                 HelperOperation.RunRepairAction => HandleRunRepairAction(request.RepairAction!.Value, cancel),
+                HelperOperation.ApplyMachineEnvPath => HandleApplyMachineEnvPath(request.EnvPathValue!),
+                HelperOperation.RestoreMachineEnvPath => HandleRestoreMachineEnvPath(request.BackupId!),
+                HelperOperation.SaveHostsFile => HandleSaveHostsFile(request.HostsContent!, request.AllowCriticalHostsDomains),
+                HelperOperation.RestoreHostsSnapshot => HandleRestoreHostsSnapshot(request.BackupId!, request.AllowCriticalHostsDomains),
+                HelperOperation.ApplyDefenderPolicy => HandleApplyDefenderPolicy(request, cancel),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1653,6 +1996,56 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         return new(status, boundedResult.Summary, RepairResult: boundedResult);
     }
 
+    private HelperResponse HandleApplyMachineEnvPath(string envPathValue)
+    {
+        var (status, result, backupId) = backend.ApplyMachineEnvPath(envPathValue);
+        return new(status, result.Error, EnvPathResult: result, BackupId: backupId);
+    }
+
+    private HelperResponse HandleRestoreMachineEnvPath(string backupId)
+    {
+        var (status, result) = backend.RestoreMachineEnvPath(backupId);
+        return new(status, result.Error, EnvPathResult: result, BackupId: backupId);
+    }
+
+    private HelperResponse HandleSaveHostsFile(string content, bool allowCriticalDomains)
+    {
+        var (status, result) = backend.SaveHostsFile(content, allowCriticalDomains);
+        return new(status, result.Error, HostsResult: result, BackupId: result.BackupSnapshot?.SnapshotId);
+    }
+
+    private HelperResponse HandleRestoreHostsSnapshot(string snapshotId, bool allowCriticalDomains)
+    {
+        var (status, result) = backend.RestoreHostsSnapshot(snapshotId, allowCriticalDomains);
+        return new(status, result.Error, HostsResult: result, BackupId: result.BackupSnapshot?.SnapshotId);
+    }
+
+    private HelperResponse HandleApplyDefenderPolicy(HelperRequest request, CancellationToken cancel)
+    {
+        var result = backend.ApplyDefenderPolicy(
+            request.DefenderAction!.Value,
+            request.DefenderTarget,
+            request.DefenderModeValue,
+            request.DefenderExclusionKind,
+            request.BackupId,
+            cancel);
+
+        var status = result.Status switch
+        {
+            DefenderPolicyChangeStatus.Applied or DefenderPolicyChangeStatus.Restored => HelperStatus.Succeeded,
+            DefenderPolicyChangeStatus.AlreadyInState => HelperStatus.AlreadyInState,
+            DefenderPolicyChangeStatus.InvalidInput => HelperStatus.Rejected,
+            DefenderPolicyChangeStatus.AccessDenied => HelperStatus.AccessDenied,
+            DefenderPolicyChangeStatus.TamperProtected => HelperStatus.TamperProtected,
+            DefenderPolicyChangeStatus.VerifyFailed => HelperStatus.VerifyFailed,
+            DefenderPolicyChangeStatus.Unavailable => HelperStatus.NotInstalled,
+            _ => HelperStatus.Failed,
+        };
+
+        var backupId = string.IsNullOrWhiteSpace(result.BackupPath) ? null : Path.GetFileName(result.BackupPath);
+        return new(status, result.ErrorMessage, DefenderPolicyResult: result, BackupId: backupId);
+    }
+
     private void TryDeleteTrustedHardeningBackup(string id)
     {
         try { backend.DeleteTrustedHardeningBackup(id); }
@@ -1701,7 +2094,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 
 public static class HelperPipeProtocol
 {
-    public const int MaxMessageBytes = 16 * 1024;
+    public const int MaxMessageBytes = 256 * 1024;
     private const string PipePrefix = "openpcmanager-helper-";
 
     public static readonly JsonSerializerOptions JsonOptions = new()

@@ -82,7 +82,14 @@ public sealed class WinGetManager : IWinGetService
         return new WinGetCheckResult(false, [], run.ExitCode, run.Error, Detail: run.Detail ?? $"winget exited with code {run.ExitCode}.");
     }
 
-    public async Task<WinGetUpgradeResult> UpgradePackageAsync(string packageId, CancellationToken cancel = default)
+    public Task<WinGetUpgradeResult> UpgradePackageAsync(string packageId, CancellationToken cancel = default) =>
+        UpgradePackageAsync(packageId, acceptPackageAgreements: false, acceptSourceAgreements: false, cancel);
+
+    public async Task<WinGetUpgradeResult> UpgradePackageAsync(
+        string packageId,
+        bool acceptPackageAgreements,
+        bool acceptSourceAgreements,
+        CancellationToken cancel = default)
     {
         if (!WinGetPolicy.IsValidPackageId(packageId))
         {
@@ -100,7 +107,49 @@ public sealed class WinGetManager : IWinGetService
             return new WinGetUpgradeResult(false, packageId, -1, "", "", Detail: availability.Detail ?? "winget.exe is unavailable.");
         }
 
-        var args = WinGetPolicy.BuildUpgradeArgs(packageId);
+        var args = WinGetPolicy.BuildUpgradeArgs(
+            packageId,
+            exact: true,
+            acceptPackageAgreements: acceptPackageAgreements,
+            acceptSourceAgreements: acceptSourceAgreements);
+        var run = await RunProcessAsync(availability.ExecutablePath, args, _upgradeTimeout, cancel).ConfigureAwait(false);
+        return new WinGetUpgradeResult(
+            Succeeded: !run.Cancelled && !run.TimedOut && run.ExitCode == 0,
+            PackageId: packageId,
+            ExitCode: run.ExitCode,
+            Output: run.Output,
+            Error: run.Error,
+            TimedOut: run.TimedOut,
+            Cancelled: run.Cancelled,
+            Detail: run.Detail);
+    }
+
+    public async Task<WinGetUpgradeResult> InstallPackageAsync(
+        string packageId,
+        bool acceptPackageAgreements = false,
+        bool acceptSourceAgreements = false,
+        CancellationToken cancel = default)
+    {
+        if (!WinGetPolicy.IsValidPackageId(packageId))
+        {
+            return new WinGetUpgradeResult(false, packageId ?? "", -1, "", "", Detail: "Invalid WinGet package ID.");
+        }
+
+        if (cancel.IsCancellationRequested)
+        {
+            return new WinGetUpgradeResult(false, packageId, -1, "", "", Cancelled: true, Detail: "Operation cancelled.");
+        }
+
+        var availability = GetAvailability();
+        if (availability.Status != WinGetAvailabilityStatus.Available || string.IsNullOrEmpty(availability.ExecutablePath))
+        {
+            return new WinGetUpgradeResult(false, packageId, -1, "", "", Detail: availability.Detail ?? "winget.exe is unavailable.");
+        }
+
+        var args = WinGetPolicy.BuildInstallArgs(
+            packageId,
+            acceptPackageAgreements: acceptPackageAgreements,
+            acceptSourceAgreements: acceptSourceAgreements);
         var run = await RunProcessAsync(availability.ExecutablePath, args, _upgradeTimeout, cancel).ConfigureAwait(false);
         return new WinGetUpgradeResult(
             Succeeded: !run.Cancelled && !run.TimedOut && run.ExitCode == 0,
