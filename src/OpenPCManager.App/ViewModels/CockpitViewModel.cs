@@ -6,6 +6,7 @@ using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Security;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
@@ -104,6 +105,8 @@ public sealed partial class CockpitViewModel : ObservableObject
     private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeMachineHardening;
     private readonly Func<string, bool>? _hasUserHardeningBackup;
     private readonly Func<string, bool>? _hasMachineHardeningBackup;
+    private readonly IDefenderAdvancedReader? _defenderAdvancedReader;
+    private int _advSeq;
     private CancellationTokenSource? _defenderScanCts;
     private SecurityFacts? _lastFacts;
     private bool _loaded;
@@ -121,7 +124,8 @@ public sealed partial class CockpitViewModel : ObservableObject
         Func<ApprovedHardeningChange, HardeningChangeResult>? executeUserHardening = null,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineHardening = null,
         Func<string, bool>? hasUserHardeningBackup = null,
-        Func<string, bool>? hasMachineHardeningBackup = null)
+        Func<string, bool>? hasMachineHardeningBackup = null,
+        IDefenderAdvancedReader? defenderAdvancedReader = null)
     {
         _reader = reader;
         _meter = meter;
@@ -136,6 +140,7 @@ public sealed partial class CockpitViewModel : ObservableObject
         _executeMachineHardening = executeMachineHardening;
         _hasUserHardeningBackup = hasUserHardeningBackup;
         _hasMachineHardeningBackup = hasMachineHardeningBackup;
+        _defenderAdvancedReader = defenderAdvancedReader;
     }
 
     [ObservableProperty]
@@ -185,6 +190,30 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     public bool HasHardeningItems => HardeningItems.Count > 0;
     public bool ShowDefenderScanCard => _defenderScanner is not null;
+
+    [ObservableProperty]
+    public partial bool HasAdvancedSecurity { get; private set; }
+
+    [ObservableProperty]
+    public partial string AdvExclusionsText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial Tone AdvExclusionsTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string AdvAsrText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvCfaText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvVbsText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvBitLockerText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvLsaText { get; private set; } = "—";
     public bool CanPickScanFolder => _pickScanFolder is not null;
     public bool CanRunDefenderScan
     {
@@ -207,6 +236,42 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     public bool CanCancelDefenderScan => IsDefenderScanning;
 
+    private async Task LoadAdvancedSecurityAsync(IDefenderAdvancedReader advReader)
+    {
+        var seq = Interlocked.Increment(ref _advSeq);
+        try
+        {
+            var snap = await advReader.ReadAllAsync();
+            if (seq != Volatile.Read(ref _advSeq))
+            {
+                return;
+            }
+
+            var exclHigh = snap.Exclusions.CriticalCount + snap.Exclusions.HighCount;
+            AdvExclusionsText = snap.Exclusions.IsAvailable
+                ? $"{snap.Exclusions.TotalCount} ({exclHigh}↑)"
+                : Loc.Get("Cockpit_AdvUnavailable");
+            AdvExclusionsTone = !snap.Exclusions.IsAvailable ? Tone.Neutral
+                : exclHigh > 0 ? Tone.Warn
+                : Tone.Good;
+            var asrBlocked = snap.AsrRules.Count(r => r.Mode == AsrRuleMode.Block);
+            AdvAsrText = $"{asrBlocked}/{snap.AsrRules.Count}";
+            AdvCfaText = snap.Cfa.IsAvailable ? snap.Cfa.Mode.ToString() : Loc.Get("Cockpit_AdvUnavailable");
+            AdvVbsText = snap.Baseline.DeviceGuard.IsAvailable ? snap.Baseline.DeviceGuard.VbsStatus.ToString() : Loc.Get("Cockpit_AdvUnavailable");
+            var protectedVols = snap.Baseline.BitLocker.Volumes.Count(v => v.ProtectionStatus == BitLockerProtectionState.On);
+            AdvBitLockerText = snap.Baseline.BitLocker.IsAvailable
+                ? $"{protectedVols}/{snap.Baseline.BitLocker.Volumes.Count}"
+                : Loc.Get("Cockpit_AdvUnavailable");
+            AdvLsaText = snap.Baseline.LsaProtection.IsAvailable && snap.Baseline.LsaProtection.IsEnabled is { } lsaOn
+                ? (lsaOn ? Loc.Get("Cockpit_AdvOn") : Loc.Get("Cockpit_AdvOff"))
+                : Loc.Get("Cockpit_AdvUnavailable");
+            HasAdvancedSecurity = true;
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     /// <summary>Reads once, the first time the page is shown.</summary>
     public Task LoadAsync() => _loaded ? Task.CompletedTask : RefreshAsync();
 
@@ -223,6 +288,11 @@ public sealed partial class CockpitViewModel : ObservableObject
         Summary = Loc.Get("Cockpit_Reading");
         try
         {
+            if (_defenderAdvancedReader is { } advReader)
+            {
+                _ = LoadAdvancedSecurityAsync(advReader);
+            }
+
             var result = await Task.Run(() =>
             {
                 SecurityFacts facts;

@@ -12,7 +12,8 @@ public sealed class CleanupEngine(
 {
     public CleanSummary Execute(
         ApprovedExecution approval, IReadOnlyList<ScanRule> currentRules,
-        CancellationToken cancel = default, IProgress<CleanProgress>? progress = null)
+        CancellationToken cancel = default, IProgress<CleanProgress>? progress = null,
+        IReadOnlyList<CleanupExclusionEntry>? userExclusions = null)
     {
         var startedAt = clock.GetUtcNow();
         if (approval.IsConsumed
@@ -86,6 +87,10 @@ public sealed class CleanupEngine(
                         file.Facts.Bytes, 0);
                 }
                 else if (!Scanner.Reaches(rule, knownFolder, file.Path))
+                {
+                    result = new(rule.Id, file.Path, rule.Action, CleanOutcome.Skipped, CleanReason.OutsideRule, file.Facts.Bytes, 0);
+                }
+                else if (userExclusions is { Count: > 0 } && CleanupExclusionMatcher.IsExcluded(userExclusions, file.Path, rule.Id))
                 {
                     result = new(rule.Id, file.Path, rule.Action, CleanOutcome.Skipped, CleanReason.OutsideRule, file.Facts.Bytes, 0);
                 }

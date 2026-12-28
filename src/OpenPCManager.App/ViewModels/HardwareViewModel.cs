@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
@@ -64,6 +65,7 @@ public sealed partial class HardwareViewModel : ObservableObject
     private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeStorageReliability;
     private readonly bool _isInstalledBuild;
     private readonly ISystemMeter? _meter;
+    private readonly HardwareHistoryStore? _historyStore;
     private readonly List<double> _cpuHistory = [];
     private HardwareSnapshot? _baseSnapshot;
     private HardwareSnapshot? _snapshot;
@@ -76,14 +78,30 @@ public sealed partial class HardwareViewModel : ObservableObject
         IHardwareReader? reader = null,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeStorageReliability = null,
         bool isInstalledBuild = false,
-        ISystemMeter? meter = null)
+        ISystemMeter? meter = null,
+        HardwareHistoryStore? historyStore = null)
     {
         _overlay = overlay;
         _reader = reader;
         _executeStorageReliability = executeStorageReliability;
         _isInstalledBuild = isInstalledBuild;
         _meter = meter;
+        _historyStore = historyStore;
     }
+
+    public bool CanExportReport => _snapshot is not null;
+
+    [ObservableProperty]
+    public partial string HistoryBadgeText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasHistoryBadge { get; private set; }
+
+    [ObservableProperty]
+    public partial string ExportStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasExportStatus { get; private set; }
 
     public bool IsSupported => _reader is not null;
     public bool CanDeepDiskProbe => _isInstalledBuild && _executeStorageReliability is not null;
@@ -371,6 +389,55 @@ public sealed partial class HardwareViewModel : ObservableObject
             : rawSnapshot;
         _snapshot = merged;
         ApplySnapshot(merged);
+        OnPropertyChanged(nameof(CanExportReport));
+        if (_historyStore is not null)
+        {
+            try
+            {
+                var sample = HardwareHistorySample.FromSnapshot(merged);
+                var recorded = _historyStore.Record(sample);
+                HistoryBadgeText = Loc.Format("Hardware_HistoryCount", recorded.Count);
+                HasHistoryBadge = recorded.Count > 0;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ExportReport()
+    {
+        if (_snapshot is not { } snap)
+        {
+            return;
+        }
+
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Markdown (*.md)|*.md|JSON (*.json)|*.json",
+            FileName = $"openpcmanager-hardware-{DateTimeOffset.Now:yyyyMMdd-HHmm}.md",
+        };
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var history = _historyStore?.Load();
+            var content = dlg.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                ? HardwareReportExporter.ExportJson(snap, history)
+                : HardwareReportExporter.ExportMarkdown(snap, history);
+            File.WriteAllText(dlg.FileName, content, System.Text.Encoding.UTF8);
+            ExportStatusText = Loc.Format("Hardware_ExportDone", Path.GetFileName(dlg.FileName));
+            HasExportStatus = true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ExportStatusText = e.Message;
+            HasExportStatus = true;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanDeepDiskProbe))]

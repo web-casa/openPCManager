@@ -4,6 +4,7 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
 
@@ -28,7 +29,9 @@ public sealed class ReadOnlyPcctlService(
     TimeProvider? clock = null,
     string? rulesVersion = null,
     INetworkDiagnosticsReader? networkReader = null,
-    IHardwareReader? hardwareReader = null)
+    IHardwareReader? hardwareReader = null,
+    IDefenderAdvancedReader? defenderAdvancedReader = null,
+    IFirewallReadOnlyReader? firewallReader = null)
 {
     public const int SchemaVersion = 1;
     public const int Ok = 0, Partial = 1, BadArguments = 2, Failed = 3;
@@ -470,6 +473,89 @@ public sealed class ReadOnlyPcctlService(
                 snap.Battery.CycleCount,
                 snap.Battery.VoltageMv,
             },
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetDefenderExclusions(CancellationToken cancel = default) => Guard(() =>
+    {
+        if (defenderAdvancedReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Defender advanced reader is unavailable in this environment.");
+        }
+
+        var audit = defenderAdvancedReader.ReadExclusionsAsync(cancel).GetAwaiter().GetResult();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "defender_exclusions",
+            audit.ReadAtUtc,
+            audit.IsAvailable,
+            audit.AccessDenied,
+            UnavailableReason = RedactText(audit.UnavailableReason),
+            audit.CriticalCount,
+            audit.HighCount,
+            audit.MediumCount,
+            audit.LowCount,
+            audit.TotalCount,
+            Entries = audit.Entries.Select(e => new
+            {
+                e.Kind,
+                Value = RedactText(e.Value),
+                e.Risk,
+                e.ReasonKeys,
+            }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetFirewallSummary(int limit = 50, CancellationToken cancel = default) => Guard(() =>
+    {
+        if (firewallReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Firewall reader is unavailable in this environment.");
+        }
+
+        if (limit is < 1 or > 200)
+        {
+            return Bad("limit must be between 1 and 200.");
+        }
+
+        var snap = firewallReader.AuditAsync(limit, cancel).GetAwaiter().GetResult();
+        var highRisk = snap.Rules.Where(r => r.RiskLevel is FirewallRiskLevel.High or FirewallRiskLevel.Medium).ToList();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "firewall_summary",
+            snap.CapturedAtUtc,
+            snap.Readable,
+            snap.HasElevatedAccess,
+            Error = RedactText(snap.Error),
+            snap.TotalRuleCount,
+            snap.Truncated,
+            HighRiskCount = highRisk.Count(r => r.RiskLevel == FirewallRiskLevel.High),
+            Profiles = snap.Profiles.Select(p => new
+            {
+                p.Profile,
+                p.Enabled,
+                p.BlockAllInboundTraffic,
+                p.NotificationsDisabled,
+            }),
+            HighRiskRules = highRisk
+                .Take(limit)
+                .Select(r => new
+                {
+                    Name = RedactText(r.Name),
+                    r.Direction,
+                    r.Action,
+                    r.Enabled,
+                    r.Profiles,
+                    r.Protocol,
+                    r.LocalPorts,
+                    r.RiskLevel,
+                    r.IsProtected,
+                    RiskReason = RedactText(r.RiskReason),
+                }),
         });
         return new PcctlResult(true, Ok, payload, null);
     });

@@ -40,6 +40,7 @@ public sealed partial class PopupsViewModel : ObservableObject
     private readonly Action<bool>? _setMonitorSetting;
     private readonly Func<bool>? _getBlockingSetting;
     private readonly Action<bool>? _setBlockingSetting;
+    private readonly Func<CancellationToken, Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)>>? _pickWindowAfterDelay;
 
     public PopupsViewModel(
         OverlayViewModel overlay,
@@ -48,7 +49,8 @@ public sealed partial class PopupsViewModel : ObservableObject
         Func<bool>? getMonitorSetting = null,
         Action<bool>? setMonitorSetting = null,
         Func<bool>? getBlockingSetting = null,
-        Action<bool>? setBlockingSetting = null)
+        Action<bool>? setBlockingSetting = null,
+        Func<CancellationToken, Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)>>? pickWindowAfterDelay = null)
     {
         _overlay = overlay;
         _engine = engine;
@@ -57,7 +59,64 @@ public sealed partial class PopupsViewModel : ObservableObject
         _setMonitorSetting = setMonitorSetting;
         _getBlockingSetting = getBlockingSetting;
         _setBlockingSetting = setBlockingSetting;
+        _pickWindowAfterDelay = pickWindowAfterDelay;
         Refresh();
+    }
+
+    public bool CanPickWindow => _pickWindowAfterDelay is not null && _engine is not null;
+
+    [ObservableProperty]
+    public partial bool IsPickingWindow { get; private set; }
+
+    [ObservableProperty]
+    public partial string PickerStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasPickerStatus { get; private set; }
+
+    [RelayCommand(CanExecute = nameof(CanPickWindow))]
+    private async Task PickWindowAsync()
+    {
+        if (_pickWindowAfterDelay is null || _engine is null || IsPickingWindow)
+        {
+            return;
+        }
+
+        IsPickingWindow = true;
+        PickerStatusText = Loc.Get("Popups_PickerCountdown");
+        HasPickerStatus = true;
+        try
+        {
+            var (info, decision) = await _pickWindowAfterDelay(CancellationToken.None);
+            if (info is null || decision is null)
+            {
+                PickerStatusText = Loc.Get("Popups_PickerNone");
+                return;
+            }
+
+            if (!decision.Allowed)
+            {
+                PickerStatusText = Loc.Format("Popups_PickerRefused", info.ProcessName, decision.Reason.ToString());
+                return;
+            }
+
+            PickerStatusText = Loc.Format("Popups_PickerPicked", info.ProcessName, info.WindowClass);
+            if (!string.IsNullOrWhiteSpace(info.ExecutablePath))
+            {
+                var ruleId = PopupPolicy.MakeRuleId(info.ExecutablePath, info.WindowClass);
+                var req = new PopupRuleChangeRequest(
+                    PopupRuleChangeKind.Add,
+                    ruleId,
+                    info.ProcessName,
+                    info.ExecutablePath,
+                    string.IsNullOrWhiteSpace(info.WindowClass) ? null : info.WindowClass);
+                _overlay.RequestPopupRuleChange(req, info.ProcessName, approved => _engine.ApplyRuleChange(approved), Refresh);
+            }
+        }
+        finally
+        {
+            IsPickingWindow = false;
+        }
     }
 
     public bool IsReal => _engine is not null;

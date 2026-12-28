@@ -8,14 +8,20 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
 {
     public ScanSnapshot Scan(
         IReadOnlyList<ScanRule> rules, string user, string rulesVersion, CancellationToken cancel = default,
-        IProgress<ScanProgress>? progress = null)
+        IProgress<ScanProgress>? progress = null,
+        IReadOnlyList<CleanupExclusionEntry>? userExclusions = null)
     {
-        var walk = new Walk(reader, folder, clock.GetUtcNow(), progress, cancel);
+        var walk = new Walk(reader, folder, clock.GetUtcNow(), progress, cancel, userExclusions);
         foreach (var rule in rules)
         {
             if (cancel.IsCancellationRequested)
             {
                 break;
+            }
+
+            if (userExclusions is { Count: > 0 } && CleanupExclusionMatcher.IsExcluded(userExclusions, null, rule.Id))
+            {
+                continue;
             }
 
             var places = new List<Place>();
@@ -129,7 +135,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
     /// <summary>One target of a rule, with its path still possibly holding wildcards.</summary>
     private sealed record Place(ScanTarget Target, ScanBase Base, string Path);
 
-    private sealed class Walk(IFileReader reader, Func<string, string?> folder, DateTimeOffset now, IProgress<ScanProgress>? progress, CancellationToken cancel)
+    private sealed class Walk(IFileReader reader, Func<string, string?> folder, DateTimeOffset now, IProgress<ScanProgress>? progress, CancellationToken cancel, IReadOnlyList<CleanupExclusionEntry>? userExclusions)
     {
         private const int ReportEvery = 500;
         private int _seen;
@@ -263,6 +269,7 @@ public sealed class Scanner(IFileReader reader, Func<string, string?> folder, Ti
                         case EntryKind.File when patterns.Any(p => FileSystemName.MatchesSimpleExpression(p, entry.Name))
                             && (rule.MinAgeDays == 0 || entry.ModifiedUtc <= oldEnough)
                             && !IsExcluded(rule, folder, path)
+                            && !(userExclusions is { Count: > 0 } && CleanupExclusionMatcher.IsExcluded(userExclusions, path, rule.Id))
                             && !_paths.Contains(path):
                             if (Try(path, () => reader.Identify(path)) is { } facts
                                 && (rule.MinAgeDays == 0 || facts.ModifiedUtc <= oldEnough))

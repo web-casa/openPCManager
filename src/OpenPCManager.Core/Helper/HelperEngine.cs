@@ -173,6 +173,23 @@ public sealed class HelperEngine
         return _transport.Send(request, cancel);
     }
 
+    public HelperResponse ExecuteThirdPartyServiceHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (HelperOperation.DisableThirdPartyService or HelperOperation.RestoreThirdPartyService))
+        {
+            return new(HelperStatus.Rejected, "Expected a third-party service helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
     private static bool MatchesRequestTarget(HelperRequest request, StartupEntry entry)
     {
         if (entry.Scope != StartupScope.Machine || entry.Source != request.StartupSource)

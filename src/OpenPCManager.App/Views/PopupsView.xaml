@@ -18,6 +18,11 @@
         <c:PageHeader Title="{l:T Title_Popups}" Subtitle="{l:T Sub_Popups}">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="Popups_PickWindow"
+                        Visibility="{Binding CanPickWindow, Converter={StaticResource Visible}}"
+                        Command="{Binding PickWindowCommand}"
+                        Content="{l:T Popups_PickWindow}" />
+                <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
                         AutomationProperties.AutomationId="Popups_ScanNow"
                         Command="{Binding ScanOpenWindowsCommand}"
                         Content="{l:T Popups_ScanNow}" />
@@ -27,6 +32,10 @@
                         Content="{l:T Popups_ClearLog}" />
             </StackPanel>
         </c:PageHeader>
+        <Border Margin="0,0,0,10" Padding="12,8" CornerRadius="8" Background="{DynamicResource BrandSoftBrush}"
+                Visibility="{Binding HasPickerStatus, Converter={StaticResource Visible}}">
+            <TextBlock FontSize="12.5" Foreground="{DynamicResource BrandInkBrush}" TextWrapping="Wrap" Text="{Binding PickerStatusText}" />
+        </Border>
 
         <!-- Status toggles and counters -->
         <Border Style="{StaticResource Card}" Padding="20,16">

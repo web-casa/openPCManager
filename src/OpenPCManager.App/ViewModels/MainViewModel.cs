@@ -12,6 +12,8 @@ using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
@@ -21,7 +23,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -90,6 +92,7 @@ public sealed partial class MainViewModel : ObservableObject
         IPopupMonitor? popupMonitor = null,
         Action<bool>? onTrayVisibilityChanged = null,
         Action? saveSettingsNow = null,
+        Action<bool>? onDesktopMonitorChanged = null,
         IDefenderScanner? defenderScanner = null,
         Func<string?>? pickScanFolder = null,
         IHardeningReader? hardeningReader = null,
@@ -128,7 +131,17 @@ public sealed partial class MainViewModel : ObservableObject
         Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? executeTidyRecycle = null,
         IReadOnlyList<string>? defaultShortcutRoots = null,
         Func<string?>? pickTidyFolder = null,
-        string? defaultEmptyDirRoot = null)
+        string? defaultEmptyDirRoot = null,
+        IThirdPartyServiceManager? thirdPartyServiceManager = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeThirdPartyService = null,
+        IExtendedSystemEstimator? extendedSystemEstimator = null,
+        HardwareHistoryStore? hardwareHistoryStore = null,
+        IFirewallReadOnlyReader? firewallReader = null,
+        IDefenderAdvancedReader? defenderAdvancedReader = null,
+        IContextMenuExtendedManager? contextMenuExtendedManager = null,
+        Func<CancellationToken, Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)>>? pickWindowAfterDelay = null,
+        IZombieUninstallerDetector? zombieDetector = null,
+        IWinGetService? winGetService = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -137,6 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
         _popupEngine = popupEngine;
         _onTrayVisibilityChanged = onTrayVisibilityChanged;
         _saveSettingsNow = saveSettingsNow;
+        _onDesktopMonitorChanged = onDesktopMonitorChanged;
         _getActiveRules = getActiveRules;
         _pickRulePackFile = pickRulePackFile;
         _importRulePack = importRulePack;
@@ -152,10 +166,11 @@ public sealed partial class MainViewModel : ObservableObject
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
         Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
-            hasUserHardeningBackup, hasMachineHardeningBackup);
+            hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader);
         ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
             hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
-            listUserContextMenuBackups, listMachineContextMenuBackups);
+            listUserContextMenuBackups, listMachineContextMenuBackups, contextMenuExtendedManager);
+        Services = new(Overlay, thirdPartyServiceManager, executeThirdPartyService, env.IsInstalledBuild, () => Navigate(Page.More));
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -199,7 +214,10 @@ public sealed partial class MainViewModel : ObservableObject
             uninstallDiffEngine, executeLeftoverRemove, revealFolder,
             () => { ContextMenu.Load(); Navigate(Page.ContextMenu); },
             () => { Startup.Load(); Navigate(Page.Startup); },
-            () => { Leftovers.Load(); if (IsRealHome) RefreshHealth(); });
+            () => { Leftovers.Load(); if (IsRealHome) RefreshHealth(); },
+            loadIcon: null,
+            zombieDetector: zombieDetector,
+            winGetService: winGetService);
         SpaceViewModel? spaceVm = null;
         LargeFilesViewModel? largeFilesVm = null;
         if (largeFileSession is not null)
@@ -241,10 +259,11 @@ public sealed partial class MainViewModel : ObservableObject
             () => _settings.PopupMonitorEnabled,
             value => { _settings.PopupMonitorEnabled = value; _saveSettingsNow?.Invoke(); },
             () => _settings.PopupBlockingEnabled,
-            value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); });
-        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter);
-        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter);
-        SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub));
+            value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); },
+            pickWindowAfterDelay);
+        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader);
+        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore);
+        SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
         Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
@@ -284,6 +303,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly PopupEngine? _popupEngine;
     private readonly Action<bool>? _onTrayVisibilityChanged;
     private readonly Action? _saveSettingsNow;
+    private readonly Action<bool>? _onDesktopMonitorChanged;
     private readonly Func<ActiveRuleSet>? _getActiveRules;
     private readonly Func<string?>? _pickRulePackFile;
     private readonly Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? _importRulePack;
@@ -306,6 +326,7 @@ public sealed partial class MainViewModel : ObservableObject
     public TidyViewModel Tidy { get; }
     public PopupsViewModel Popups { get; }
     public ContextMenuViewModel ContextMenu { get; }
+    public ServicesViewModel Services { get; }
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
@@ -545,6 +566,21 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 _settings.MinimizeToTray = value;
                 _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool DesktopMonitorEnabled
+    {
+        get => _settings.DesktopMonitor.Enabled;
+        set
+        {
+            if (value != _settings.DesktopMonitor.Enabled)
+            {
+                _settings.DesktopMonitor.Enabled = value;
+                _saveSettingsNow?.Invoke();
+                _onDesktopMonitorChanged?.Invoke(value);
                 OnPropertyChanged();
             }
         }
@@ -805,7 +841,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu or Page.Services
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -826,6 +862,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsMore => CurrentPage == Page.More;
     public bool IsPopups => CurrentPage == Page.Popups;
     public bool IsContextMenu => CurrentPage == Page.ContextMenu;
+    public bool IsServices => CurrentPage == Page.Services;
     public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
@@ -918,12 +955,20 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _ = SystemClean.EnsureLoadedAsync();
         }
+        else if (page == Page.Services)
+        {
+            _ = Services.EnsureLoadedAsync();
+        }
+        else if (page == Page.ContextMenu)
+        {
+            ContextMenu.LoadExtendedAudit();
+        }
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch
         {
             Page.Cleanup or Page.Space or Page.Plans or Page.SystemClean or Page.TidyTools => Page.CleanupHub,
-            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu => Page.More,
+            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu or Page.Services => Page.More,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };

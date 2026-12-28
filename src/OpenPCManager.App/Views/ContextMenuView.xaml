@@ -37,6 +37,30 @@
         </c:PageHeader>
 
         <TextBlock Style="{StaticResource Caption}" Margin="2,0,0,10" Text="{Binding CountText}" />
+
+        <!-- Wave 1 read-only Win11 menu style & ShellEx/ShellNew/SendTo summary -->
+        <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12"
+                Visibility="{Binding HasExtendedAudit, Converter={StaticResource Visible}}">
+            <UniformGrid Columns="4" Margin="-6,0">
+                <StackPanel Margin="6,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T ContextMenu_Win11Style}" />
+                    <c:Chip HorizontalAlignment="Left" Margin="0,4,0,0" Text="{Binding Win11StyleText}" Tone="Brand" />
+                </StackPanel>
+                <StackPanel Margin="6,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="ShellEx" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" Text="{Binding ShellExCountText}" />
+                </StackPanel>
+                <StackPanel Margin="6,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="ShellNew" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" Text="{Binding ShellNewCountText}" />
+                </StackPanel>
+                <StackPanel Margin="6,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="SendTo" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" Text="{Binding SendToCountText}" />
+                </StackPanel>
+            </UniformGrid>
+        </Border>
+
         <TextBlock Style="{StaticResource Secondary}" Margin="4,16,0,16" Text="{l:T ContextMenu_Empty}"
                    Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
 

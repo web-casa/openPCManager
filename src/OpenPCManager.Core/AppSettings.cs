@@ -50,6 +50,9 @@ public sealed class AppSettings
     /// <summary>UTC timestamp of the last tray cleanup reminder notification (24h cooldown).</summary>
     public DateTimeOffset? LastReminderShownUtc { get; set; }
 
+    /// <summary>Optional floating desktop status monitor widget. Off by default.</summary>
+    public DesktopMonitorSettings DesktopMonitor { get; set; } = new();
+
     public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", "zh-Hant", "de", PseudoText.Code];
 
     /// <summary>Drops values this version does not understand, keeping the rest.</summary>
@@ -60,6 +63,7 @@ public sealed class AppSettings
         if (Language is not null && !Languages.Contains(Language)) Language = null;
         LowDiskReminderThresholdGb = Math.Clamp(LowDiskReminderThresholdGb, 5, 200);
         PeriodicReminderDays = Math.Clamp(PeriodicReminderDays, 0, 90);
+        DesktopMonitor = (DesktopMonitor ?? new DesktopMonitorSettings()).Sanitize();
         return this;
     }
 }

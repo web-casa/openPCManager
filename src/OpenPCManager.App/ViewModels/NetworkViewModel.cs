@@ -13,7 +13,21 @@ public enum NetworkTab
     Overview,
     Probe,
     Connections,
+    Firewall,
 }
+
+public sealed record FirewallProfileChip(string Label, Tone Tone);
+
+public sealed record FirewallRuleRow(
+    string Name,
+    string DirectionLabel,
+    string ActionLabel,
+    string ProfileText,
+    string PortsText,
+    string RiskLabel,
+    Tone RiskTone,
+    bool IsProtected,
+    bool Enabled);
 
 public enum ConnectionFilterMode
 {
@@ -85,10 +99,13 @@ public sealed partial class NetworkViewModel : ObservableObject
     private readonly Func<bool>? _hasProxyBackup;
     private readonly Action? _openHostsFolder;
     private readonly ISystemMeter? _meter;
+    private readonly IFirewallReadOnlyReader? _firewallReader;
     private readonly List<double> _downHistory = [];
     private readonly List<double> _upHistory = [];
     private NetworkLocalSnapshot? _snapshot;
     private ConnectivityProbeResult? _lastProbe;
+    private bool _firewallLoaded;
+    private int _firewallSeq;
     private DateTimeOffset _lastLoadedAtUtc;
     private int _loadSeq;
 
@@ -98,7 +115,8 @@ public sealed partial class NetworkViewModel : ObservableObject
         Func<ApprovedNetworkFix, NetworkFixResult>? executeFix = null,
         Func<bool>? hasProxyBackup = null,
         Action? openHostsFolder = null,
-        ISystemMeter? meter = null)
+        ISystemMeter? meter = null,
+        IFirewallReadOnlyReader? firewallReader = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -106,6 +124,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         _hasProxyBackup = hasProxyBackup;
         _openHostsFolder = openHostsFolder;
         _meter = meter;
+        _firewallReader = firewallReader;
 
         ConnectionFilters =
         [
@@ -126,14 +145,85 @@ public sealed partial class NetworkViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
     [NotifyPropertyChangedFor(nameof(IsProbeTab))]
     [NotifyPropertyChangedFor(nameof(IsConnectionsTab))]
+    [NotifyPropertyChangedFor(nameof(IsFirewallTab))]
     public partial NetworkTab SelectedTab { get; set; } = NetworkTab.Overview;
 
     public bool IsOverviewTab => SelectedTab == NetworkTab.Overview;
     public bool IsProbeTab => SelectedTab == NetworkTab.Probe;
     public bool IsConnectionsTab => SelectedTab == NetworkTab.Connections;
+    public bool IsFirewallTab => SelectedTab == NetworkTab.Firewall;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<FirewallProfileChip> FirewallProfiles { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFirewallRules))]
+    public partial IReadOnlyList<FirewallRuleRow> FirewallRules { get; private set; } = [];
+
+    public bool HasFirewallRules => FirewallRules.Count > 0;
+
+    [ObservableProperty]
+    public partial string FirewallStatusText { get; private set; } = "";
 
     [RelayCommand]
-    private void SelectTab(NetworkTab tab) => SelectedTab = tab;
+    private void SelectTab(NetworkTab tab)
+    {
+        SelectedTab = tab;
+        if (tab == NetworkTab.Firewall && !_firewallLoaded)
+        {
+            _ = LoadFirewallAsync();
+        }
+    }
+
+    [RelayCommand]
+    public async Task LoadFirewallAsync(CancellationToken cancel = default)
+    {
+        if (_firewallReader is null)
+        {
+            return;
+        }
+
+        var seq = Interlocked.Increment(ref _firewallSeq);
+        try
+        {
+            var snap = await _firewallReader.AuditAsync(120, cancel);
+            if (seq != Volatile.Read(ref _firewallSeq))
+            {
+                return;
+            }
+
+            _firewallLoaded = true;
+            FirewallProfiles = snap.Profiles
+                .Select(p => new FirewallProfileChip(
+                    $"{p.Profile}: {(p.Enabled ? Loc.Get("Network_FwOn") : Loc.Get("Network_FwOff"))}",
+                    p.Enabled ? Tone.Good : Tone.Danger))
+                .ToList();
+            FirewallRules = snap.Rules
+                .OrderByDescending(r => r.RiskLevel)
+                .ThenByDescending(r => r.Enabled)
+                .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(r => new FirewallRuleRow(
+                    r.Name,
+                    r.Direction == FirewallDirection.Inbound ? Loc.Get("Network_FwInbound") : Loc.Get("Network_FwOutbound"),
+                    r.Action == FirewallAction.Allow ? Loc.Get("Network_FwAllow") : Loc.Get("Network_FwBlock"),
+                    string.Join(", ", r.Profiles),
+                    $"{r.Protocol} {r.LocalPorts}",
+                    r.IsProtected ? Loc.Get("Startup_ProtectedBadge") : r.RiskLevel.ToString(),
+                    r.RiskLevel == FirewallRiskLevel.High ? Tone.Danger
+                        : r.RiskLevel == FirewallRiskLevel.Medium ? Tone.Warn
+                        : r.IsProtected ? Tone.Neutral
+                        : Tone.Good,
+                    r.IsProtected,
+                    r.Enabled))
+                .ToList();
+            FirewallStatusText = snap.Readable
+                ? Loc.Format("Network_FwSummary", snap.TotalRuleCount, FirewallRules.Count)
+                : (snap.Error ?? Loc.Get("Network_FwUnavailable"));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
 
     // Hero summary
     [ObservableProperty]

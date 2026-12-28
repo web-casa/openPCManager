@@ -48,6 +48,7 @@ public partial class App : Application
     private PopupMonitor? _popupMonitor;
     private TrayHost? _trayHost;
     private TrayFlyoutWindow? _trayFlyout;
+    private DesktopMonitorWindow? _desktopMonitor;
     private TrayViewModel? _trayVm;
     private bool _isRebuilding;
     private bool _isExiting;
@@ -102,6 +103,7 @@ public partial class App : Application
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeStorageReliability;
     private ISystemCacheReader? _systemCacheReader;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeSystemCacheClean;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeThirdPartyService;
     private TidyScanner? _tidyScanner;
     private IFileReader? _tidyFileReader;
     private Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? _executeTidyRecycle;
@@ -330,6 +332,11 @@ public partial class App : Application
             ApplyTrayVisibility(true);
         }
 
+        if (isInteractive && _settings.DesktopMonitor.Enabled)
+        {
+            ApplyDesktopMonitorVisibility(true);
+        }
+
         if (isInteractive)
         {
             StartReminderTimer();
@@ -349,6 +356,7 @@ public partial class App : Application
         _popupMonitor?.Dispose();
         _popupEngine?.FlushSaves();
         _trayFlyout?.Close();
+        _desktopMonitor?.Close();
         _trayHost?.Dispose();
         _main?.Overlay.CancelAndWait(TimeSpan.FromSeconds(5));
         base.OnExit(e);
@@ -502,6 +510,7 @@ public partial class App : Application
                 _executeMachineContextMenu = (approval, cancel) => helperEngine.ExecuteContextMenuHelper(approval, cancel);
                 _executeStorageReliability = (approval, cancel) => helperEngine.ExecuteStorageReliabilityHelper(approval, cancel);
                 _executeSystemCacheClean = (approval, cancel) => helperEngine.ExecuteSystemCacheClean(approval, cancel);
+                _executeThirdPartyService = (approval, cancel) => helperEngine.ExecuteThirdPartyServiceHelper(approval, cancel);
             }
             try
             {
@@ -513,7 +522,11 @@ public partial class App : Application
 
             var engine = new CleanupEngine(cleaner, FileReader.KnownFolder, journal, quarantine, scope, TimeProvider.System, Risk.Low);
             Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary> executeClean =
-                (approval, progress, cancel) => engine.Execute(approval, _activeRules.Rules, cancel, progress);
+                (approval, progress, cancel) =>
+                {
+                    var userExclusions = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath).Load();
+                    return engine.Execute(approval, _activeRules.Rules, cancel, progress, userExclusions);
+                };
 
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), executeClean, journal, quarantine, Risk.Low, false);
         }
@@ -555,6 +568,7 @@ public partial class App : Application
             _hasUserProxyBackup = null;
             _executeStorageReliability = null;
             _executeSystemCacheClean = null;
+            _executeThirdPartyService = null;
             _executeTidyRecycle = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
@@ -565,8 +579,14 @@ public partial class App : Application
         new((progress, cancel) =>
         {
             var active = _activeRules;
+            IReadOnlyList<CleanupExclusionEntry>? userExclusions = null;
+            if (!_isTestRoot)
+            {
+                userExclusions = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath).Load();
+            }
+
             var snapshot = new Scanner(new FileReader(), folder, TimeProvider.System)
-                .Scan(active.Rules, user, active.RulesVersion, cancel, progress);
+                .Scan(active.Rules, user, active.RulesVersion, cancel, progress, userExclusions);
             try
             {
                 store.Save(snapshot);
@@ -747,6 +767,7 @@ public partial class App : Application
 
         if (_args.TryGetValue("size", out var size) && size.Split('x') is [var w, var h]
             && next is not TrayFlyoutWindow
+            && next is not DesktopMonitorWindow
             && double.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
             && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var height)
             && double.IsFinite(width) && double.IsFinite(height) && width > 0 && height > 0)
@@ -765,7 +786,7 @@ public partial class App : Application
         }
 
         var (fitted, floor) = WindowFit.Fit(new Size(next.Width, next.Height), new Size(next.MinWidth, next.MinHeight), area);
-        if (next is not TrayFlyoutWindow)
+        if (next is not TrayFlyoutWindow && next is not DesktopMonitorWindow)
         {
             (next.MinWidth, next.MinHeight) = (floor.Width, floor.Height);
             (next.Width, next.Height) = (fitted.Width, fitted.Height);
@@ -875,6 +896,7 @@ public partial class App : Application
                 if (!_isExiting)
                 {
                     _trayFlyout?.Close();
+        _desktopMonitor?.Close();
                     _trayFlyout = null;
                     _trayVm = null;
                     _trayHost?.Dispose();
@@ -950,7 +972,7 @@ public partial class App : Application
             _installedAppReader, _executeUninstall, _leftoverReader, _executeLeftoverRemove, _executeLeftoverRestore, _loadLeftoverBackups,
             _executeMachineLeftover, _loadAdminLeftoverBackups,
             _space, SpaceRoots(), _testSpaceRoot is null ? PickSpaceFolder : null, RevealInExplorer,
-            _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly,
+            _popupEngine, _popupMonitor, ApplyTrayVisibility, SaveSettingsQuietly, ApplyDesktopMonitorVisibility,
             _defenderScanner, _testSpaceRoot is null ? PickSpaceFolder : null,
             _hardeningReader, _executeUserHardening, _executeMachineHardening, _hasUserHardeningBackup, _hasMachineHardeningBackup,
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
@@ -963,7 +985,42 @@ public partial class App : Application
             _systemCacheReader, _executeSystemCacheClean,
             _tidyScanner, _tidyFileReader, _executeTidyRecycle,
             _defaultShortcutRoots, _testSpaceRoot is null ? PickSpaceFolder : null,
-            _testSpaceRoot is not null ? _testSpaceRoot : null);
+            _testSpaceRoot is not null ? _testSpaceRoot : null,
+            _testSpaceRoot is null ? new ThirdPartyServiceManager() : null,
+            _executeThirdPartyService,
+            _testSpaceRoot is null ? new ExtendedSystemEstimator() : null,
+            _testSpaceRoot is null ? new HardwareHistoryStore(HardwareHistoryStore.DefaultPath) : null,
+            _testSpaceRoot is null ? new FirewallAuditor() : null,
+            _testSpaceRoot is null ? new DefenderAdvancedReader() : null,
+            _testSpaceRoot is null ? new ContextMenuExtendedManager() : null,
+            _testSpaceRoot is null ? PickWindowAfterDelayAsync : null,
+            _testSpaceRoot is null ? new ZombieUninstallerDetector() : null,
+            _testSpaceRoot is null ? new WinGetManager() : null);
+
+    private static async Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)> PickWindowAfterDelayAsync(CancellationToken cancel)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3), cancel);
+        if (!TryGetCursorPos(out var pt))
+        {
+            return (null, null);
+        }
+
+        var picker = new WindowPickerService(Environment.ProcessId, ProcessManager.GetAncestorPids(Environment.ProcessId));
+        var result = picker.PickAtScreenPoint(pt.X, pt.Y);
+        return (result.Window, result.Decision);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetCursorPos(out NativePoint lpPoint);
+
+    private static bool TryGetCursorPos(out NativePoint point) => GetCursorPos(out point);
 
     private static IReadOnlyList<string> BuildDefaultShortcutRoots(string? testRoot)
     {
@@ -1057,6 +1114,34 @@ public partial class App : Application
         }
     }
 
+    private void ApplyDesktopMonitorVisibility(bool show)
+    {
+        if (_args.ContainsKey("screenshot") || _testSpaceRoot is not null)
+        {
+            return;
+        }
+
+        if (show)
+        {
+            if (_desktopMonitor is null)
+            {
+                _desktopMonitor = new DesktopMonitorWindow(
+                    new SystemMeter(),
+                    _settings.DesktopMonitor,
+                    ShowMainWindow,
+                    SaveSettingsQuietly);
+            }
+
+            _desktopMonitor.ApplySettings();
+            _desktopMonitor.Show();
+        }
+        else
+        {
+            _desktopMonitor?.Close();
+            _desktopMonitor = null;
+        }
+    }
+
     private void ApplyTrayVisibility(bool show)
     {
         if (_args.ContainsKey("screenshot") || _testSpaceRoot is not null)
@@ -1079,6 +1164,7 @@ public partial class App : Application
         else
         {
             _trayFlyout?.Close();
+        _desktopMonitor?.Close();
             _trayFlyout = null;
             _trayVm = null;
             _trayHost?.Dispose();
@@ -1335,6 +1421,7 @@ public partial class App : Application
         LowDiskReminderThresholdGb = _settings.LowDiskReminderThresholdGb,
         PeriodicReminderDays = _settings.PeriodicReminderDays,
         LastReminderShownUtc = _settings.LastReminderShownUtc,
+        DesktopMonitor = _settings.DesktopMonitor.Sanitize(),
     };
 
     private static void SaveScreenshot(Window window, string path)

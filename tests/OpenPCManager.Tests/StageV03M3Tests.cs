@@ -11,6 +11,8 @@ using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
@@ -42,6 +44,8 @@ public sealed class StageV03M3Tests : IDisposable
         "list_installed_apps",
         "get_network_status",
         "get_hardware_health",
+        "get_defender_exclusions",
+        "get_firewall_summary",
     ];
 
     public StageV03M3Tests()
@@ -439,6 +443,9 @@ public sealed class StageV03M3Tests : IDisposable
             typeof(HelperEngine),
             typeof(INetworkRepairService),
             typeof(NetworkFixEngine),
+            typeof(IDefenderPolicyWriter),
+            typeof(IFirewallAuditor),
+            typeof(IThirdPartyServiceManager),
         };
 
         foreach (var type in new[] { typeof(ReadOnlyPcctlService), typeof(PcctlMcpServer) })

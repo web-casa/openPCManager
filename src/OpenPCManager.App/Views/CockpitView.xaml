@@ -226,6 +226,55 @@
             </ItemsControl>
         </Border>
 
+        <!-- Wave 1 read-only advanced Defender & platform security baseline -->
+        <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,12,0,0"
+                Visibility="{Binding HasAdvancedSecurity, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <c:Chip DockPanel.Dock="Right" Text="{l:T SystemClean_ModeReadOnly}" Tone="Neutral" />
+                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Text="{l:T Cockpit_AdvTitle}" />
+                </DockPanel>
+                <UniformGrid Columns="3" Margin="-6,0">
+                    <Border Margin="6,0,6,8" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Cockpit_AdvExclusions}" />
+                            <c:Chip HorizontalAlignment="Left" Margin="0,5,0,0" Text="{Binding AdvExclusionsText}" Tone="{Binding AdvExclusionsTone}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0,6,8" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Cockpit_AdvAsr}" />
+                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvAsrText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0,6,8" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Cockpit_AdvCfa}" />
+                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvCfaText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="VBS / HVCI" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvVbsText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="BitLocker" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvBitLockerText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="LSA RunAsPPL" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvLsaText}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+
         <TextBlock Style="{StaticResource Section}" Text="{l:T Cockpit_Threats}" />
         <TextBlock Style="{StaticResource Secondary}" Text="{Binding ThreatNote}" />
         <ItemsControl Focusable="False" ItemsSource="{Binding Threats}">

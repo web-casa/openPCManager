@@ -1691,4 +1691,69 @@
   <data name="Impact_browser.waterfox.cache" xml:space="preserve"><value>Nur Shader-, Temp- und Thumbnail-Caches. Lesezeichen ausgeschlossen.</value></data>
   <data name="Item_browser.zen.cache" xml:space="preserve"><value>Zen-Browser-Cache</value></data>
   <data name="Impact_browser.zen.cache" xml:space="preserve"><value>Nur Shader-, Temp- und Thumbnail-Caches. Lesezeichen ausgeschlossen.</value></data>
+  <data name="Title_Services" xml:space="preserve"><value>Dienste</value></data>
+  <data name="Sub_Services" xml:space="preserve"><value>Windows-Dienste von Drittanbietern prüfen. System- und Defender-Dienste sind gesperrt.</value></data>
+  <data name="More_ServicesDesc" xml:space="preserve"><value>Nicht-Microsoft-Dienste auflisten, mit Backup deaktivieren oder jederzeit wiederherstellen.</value></data>
+  <data name="Services_HeroTitle" xml:space="preserve"><value>Drittanbieter-Dienste</value></data>
+  <data name="Services_HeroNote" xml:space="preserve"><value>Windows-, Microsoft-, Defender-, RPC- und Treiberdienste sind geschützt. Nur Deaktivieren mit Backup.</value></data>
+  <data name="Services_KpiTotal" xml:space="preserve"><value>Drittanbieter-Dienste</value></data>
+  <data name="Services_Running" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Services_Stopped" xml:space="preserve"><value>Beendet</value></data>
+  <data name="Services_StartAuto" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="Services_StartManual" xml:space="preserve"><value>Manuell</value></data>
+  <data name="Services_StartDisabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="Services_StartUnknown" xml:space="preserve"><value>Unbekannt</value></data>
+  <data name="Services_ThirdParty" xml:space="preserve"><value>Drittanbieter</value></data>
+  <data name="Services_Search" xml:space="preserve"><value>Dienstname oder Pfad suchen...</value></data>
+  <data name="Services_Empty" xml:space="preserve"><value>Keine passenden Drittanbieter-Dienste gefunden.</value></data>
+  <data name="Services_Disable" xml:space="preserve"><value>Deaktivieren</value></data>
+  <data name="Services_DisabledOk" xml:space="preserve"><value>Dienst „{0}“ deaktiviert und Starttyp gesichert.</value></data>
+  <data name="Services_RestoredOk" xml:space="preserve"><value>Dienst „{0}“ auf ursprünglichen Starttyp wiederhergestellt.</value></data>
+  <data name="Services_ActionFailed" xml:space="preserve"><value>Aktion fehlgeschlagen. Administratorrechte erforderlich.</value></data>
+  <data name="DesktopMonitor_Title" xml:space="preserve"><value>openPCManager Status-Monitor</value></data>
+  <data name="Settings_DesktopMonitor" xml:space="preserve"><value>Schwebender Desktop-Monitor</value></data>
+  <data name="Settings_DesktopMonitorNote" xml:space="preserve"><value>Kompaktes schwebendes Widget für CPU, Arbeitsspeicher und Netzwerkrate. Standardmäßig aus.</value></data>
+  <data name="Services_PortableHint" xml:space="preserve"><value>Der portable Modus ist schreibgeschützt. Installieren Sie openPCManager, um Dienste über den erhöhten Helfer zu ändern.</value></data>
+  <data name="Services_ConfirmDisable" xml:space="preserve"><value>Drittanbieter-Dienst „{0}“ deaktivieren</value></data>
+  <data name="Services_ConfirmRestore" xml:space="preserve"><value>Drittanbieter-Dienst „{0}“ wiederherstellen</value></data>
+  <data name="Services_ConfirmNote" xml:space="preserve"><value>Der ursprüngliche Starttyp wird vor der Änderung in ProgramData gesichert. Dienste werden nie gelöscht.</value></data>
+  <data name="SystemClean_ExtTitle" xml:space="preserve"><value>Erweiterte Systemanalyse</value></data>
+  <data name="SystemClean_ExtNotFound" xml:space="preserve"><value>Nicht vorhanden</value></data>
+  <data name="SystemClean_ExtRecycleBin" xml:space="preserve"><value>Papierkorb</value></data>
+  <data name="SystemClean_ExtDriverStore" xml:space="preserve"><value>Drittanbieter-Treiber</value></data>
+  <data name="SystemClean_ExtDriverCount" xml:space="preserve"><value>{0} Pakete</value></data>
+  <data name="SystemClean_ExtNote" xml:space="preserve"><value>Nur Lese-Schätzung. Entfernen Sie Windows.old oder alte Treiber über die Windows-Einstellungen.</value></data>
+  <data name="Hardware_HistoryCount" xml:space="preserve"><value>{0} Snapshots</value></data>
+  <data name="Hardware_ExportReport" xml:space="preserve"><value>Bericht exportieren</value></data>
+  <data name="Hardware_ExportDone" xml:space="preserve"><value>Bereinigter Bericht wurde nach {0} exportiert.</value></data>
+  <data name="Network_TabFirewall" xml:space="preserve"><value>Firewall</value></data>
+  <data name="Network_FwOn" xml:space="preserve"><value>Ein</value></data>
+  <data name="Network_FwOff" xml:space="preserve"><value>Aus</value></data>
+  <data name="Network_FwInbound" xml:space="preserve"><value>Eingehend</value></data>
+  <data name="Network_FwOutbound" xml:space="preserve"><value>Ausgehend</value></data>
+  <data name="Network_FwAllow" xml:space="preserve"><value>Zulassen</value></data>
+  <data name="Network_FwBlock" xml:space="preserve"><value>Blockieren</value></data>
+  <data name="Network_FwSummary" xml:space="preserve"><value>Nur-Lese-Prüfung: {1} von {0} Firewall-Regeln angezeigt.</value></data>
+  <data name="Network_FwUnavailable" xml:space="preserve"><value>Firewall-Prüfung ist in dieser Sitzung nicht verfügbar.</value></data>
+  <data name="Cockpit_AdvTitle" xml:space="preserve"><value>Erweiterte Defender- &amp; Plattformbasis</value></data>
+  <data name="Cockpit_AdvExclusions" xml:space="preserve"><value>Defender-Ausschlüsse</value></data>
+  <data name="Cockpit_AdvAsr" xml:space="preserve"><value>ASR-Regeln (Block)</value></data>
+  <data name="Cockpit_AdvCfa" xml:space="preserve"><value>Überwachter Ordnerzugriff</value></data>
+  <data name="Cockpit_AdvUnavailable" xml:space="preserve"><value>Nicht verfügbar</value></data>
+  <data name="Cockpit_AdvOn" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="Cockpit_AdvOff" xml:space="preserve"><value>Aus</value></data>
+  <data name="Popups_PickWindow" xml:space="preserve"><value>Fenster wählen (3s)</value></data>
+  <data name="Popups_PickerCountdown" xml:space="preserve"><value>Maus über das Zielfenster halten — Erfassung in 3 Sekunden...</value></data>
+  <data name="Popups_PickerNone" xml:space="preserve"><value>Kein Fenster unter dem Mauszeiger erkannt.</value></data>
+  <data name="Popups_PickerRefused" xml:space="preserve"><value>„{0}“ abgelehnt: {1}.</value></data>
+  <data name="Popups_PickerPicked" xml:space="preserve"><value>„{0}“ ({1}) erkannt. Im Bestätigungsdialog prüfen, um eine Regel anzulegen.</value></data>
+  <data name="ContextMenu_Win11Style" xml:space="preserve"><value>Win11-Menüstil</value></data>
+  <data name="ContextMenu_StyleClassic" xml:space="preserve"><value>Klassisch</value></data>
+  <data name="ContextMenu_StyleModern" xml:space="preserve"><value>Modern</value></data>
+  <data name="Uninstall_CheckWinGet" xml:space="preserve"><value>WinGet-Updates prüfen</value></data>
+  <data name="Uninstall_WinGetChecking" xml:space="preserve"><value>WinGet-Updates werden geprüft...</value></data>
+  <data name="Uninstall_WinGetEmpty" xml:space="preserve"><value>Keine WinGet-Updates verfügbar.</value></data>
+  <data name="Uninstall_WinGetCount" xml:space="preserve"><value>{0} WinGet-Update(s) verfügbar (nur Lesen).</value></data>
+  <data name="Uninstall_WinGetError" xml:space="preserve"><value>WinGet-Prüfung nicht verfügbar: {0}</value></data>
+  <data name="Uninstall_ZombieCount" xml:space="preserve"><value>{0} verwaist</value></data>
 </root>

@@ -38,6 +38,7 @@ public sealed partial class ContextMenuViewModel : ObservableObject
     private readonly Func<HashSet<string>>? _listUserBackups;
     private readonly Func<HashSet<string>>? _listMachineBackups;
     private readonly bool _isInstalledBuild;
+    private readonly IContextMenuExtendedManager? _extendedManager;
     private List<ContextMenuEntry> _all = [];
 
     public ContextMenuViewModel(
@@ -49,7 +50,8 @@ public sealed partial class ContextMenuViewModel : ObservableObject
         Func<string, bool>? hasMachineBackup = null,
         bool isInstalledBuild = false,
         Func<HashSet<string>>? listUserBackups = null,
-        Func<HashSet<string>>? listMachineBackups = null)
+        Func<HashSet<string>>? listMachineBackups = null,
+        IContextMenuExtendedManager? extendedManager = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -60,6 +62,7 @@ public sealed partial class ContextMenuViewModel : ObservableObject
         _isInstalledBuild = isInstalledBuild;
         _listUserBackups = listUserBackups;
         _listMachineBackups = listMachineBackups;
+        _extendedManager = extendedManager;
 
         Locations =
         [
@@ -89,6 +92,21 @@ public sealed partial class ContextMenuViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string CountText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasExtendedAudit { get; private set; }
+
+    [ObservableProperty]
+    public partial string Win11StyleText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string ShellExCountText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string ShellNewCountText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string SendToCountText { get; private set; } = "";
 
     public bool HasRows => Rows.Count > 0;
     public bool IsEmpty => Rows.Count == 0;
@@ -187,7 +205,37 @@ public sealed partial class ContextMenuViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Refresh() => Load();
+    private void Refresh()
+    {
+        Load();
+        LoadExtendedAudit();
+    }
+
+    public void LoadExtendedAudit()
+    {
+        if (_extendedManager is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var style = _extendedManager.ReadWin11ContextMenuStyle();
+            Win11StyleText = style switch
+            {
+                Win11ContextMenuStyle.Classic => Loc.Get("ContextMenu_StyleClassic"),
+                Win11ContextMenuStyle.Modern => Loc.Get("ContextMenu_StyleModern"),
+                _ => Loc.Get("SystemClean_SizeUnknown"),
+            };
+            ShellExCountText = _extendedManager.AuditShellExHandlers().Count.ToString();
+            ShellNewCountText = _extendedManager.AuditShellNewEntries().Count.ToString();
+            SendToCountText = _extendedManager.ListSendToItems().Count.ToString();
+            HasExtendedAudit = true;
+        }
+        catch (Exception)
+        {
+        }
+    }
 
     [RelayCommand]
     private void ToggleEntry(ContextMenuRow? row)

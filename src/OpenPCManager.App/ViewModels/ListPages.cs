@@ -846,6 +846,9 @@ public sealed partial class UninstallViewModel : ObservableObject
     private readonly Action? _onOpenStartup;
     private readonly Action? _onLeftoversChanged;
     private readonly Func<string?, ImageSource?> _loadIcon;
+    private readonly IZombieUninstallerDetector? _zombieDetector;
+    private readonly IWinGetService? _winGetService;
+    private int _winGetSeq;
     private UninstallPreSnapshot? _activePreSnapshot;
 
     public UninstallViewModel(
@@ -860,7 +863,9 @@ public sealed partial class UninstallViewModel : ObservableObject
         Action? onOpenContextMenu = null,
         Action? onOpenStartup = null,
         Action? onLeftoversChanged = null,
-        Func<string?, ImageSource?>? loadIcon = null)
+        Func<string?, ImageSource?>? loadIcon = null,
+        IZombieUninstallerDetector? zombieDetector = null,
+        IWinGetService? winGetService = null)
     {
         _overlay = overlay;
         IsElevated = isElevated;
@@ -874,6 +879,8 @@ public sealed partial class UninstallViewModel : ObservableObject
         _onOpenStartup = onOpenStartup;
         _onLeftoversChanged = onLeftoversChanged;
         _loadIcon = loadIcon ?? AppIconLoader.Load;
+        _zombieDetector = zombieDetector;
+        _winGetService = winGetService;
         KindFilters =
         [
             new(UninstallKindFilter.All, Loc.Get("Uninstall_FilterAll")),
@@ -892,6 +899,75 @@ public sealed partial class UninstallViewModel : ObservableObject
     }
 
     public bool IsReal => _reader is not null && _executeUninstall is not null;
+    public bool CanCheckWinGet => _winGetService is not null && !IsCheckingWinGet;
+    public bool HasWinGetService => _winGetService is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasZombieEntries))]
+    public partial int ZombieCount { get; private set; }
+
+    public bool HasZombieEntries => ZombieCount > 0;
+    public string ZombieBadgeText => Loc.Format("Uninstall_ZombieCount", ZombieCount);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCheckWinGet))]
+    public partial bool IsCheckingWinGet { get; private set; }
+
+    [ObservableProperty]
+    public partial string WinGetStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasWinGetStatus { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWinGetUpdates))]
+    public partial IReadOnlyList<WinGetUpgradeItem> WinGetUpdates { get; private set; } = [];
+
+    public bool HasWinGetUpdates => WinGetUpdates.Count > 0;
+
+    [RelayCommand]
+    private async Task CheckWinGetUpdatesAsync(CancellationToken cancel = default)
+    {
+        if (_winGetService is null || IsCheckingWinGet)
+        {
+            return;
+        }
+
+        var seq = Interlocked.Increment(ref _winGetSeq);
+        IsCheckingWinGet = true;
+        WinGetStatusText = Loc.Get("Uninstall_WinGetChecking");
+        HasWinGetStatus = true;
+        try
+        {
+            var res = await _winGetService.CheckUpgradesAsync(cancel);
+            if (seq != Volatile.Read(ref _winGetSeq))
+            {
+                return;
+            }
+
+            if (!res.Succeeded)
+            {
+                WinGetUpdates = [];
+                WinGetStatusText = Loc.Format("Uninstall_WinGetError", res.Detail ?? res.Error);
+                return;
+            }
+
+            WinGetUpdates = res.Items;
+            WinGetStatusText = res.Items.Count == 0
+                ? Loc.Get("Uninstall_WinGetEmpty")
+                : Loc.Format("Uninstall_WinGetCount", res.Items.Count);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (seq == Volatile.Read(ref _winGetSeq))
+            {
+                IsCheckingWinGet = false;
+            }
+        }
+    }
     public bool HasLeftoverShortcut => _onOpenLeftovers is not null;
     public bool CanRevealFolder => _revealFolder is not null;
     public bool IsElevated { get; }
@@ -1065,6 +1141,21 @@ public sealed partial class UninstallViewModel : ObservableObject
 
             var largest = apps.Select(a => (double)a.EstimatedBytes).DefaultIfEmpty(0).Max();
             Rows = apps.Select(a => new AppRow(a, largest > 0 ? a.EstimatedBytes / largest : 0, _loadIcon(a.IconLocation))).ToList();
+            if (_zombieDetector is { } zd)
+            {
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        var found = zd.Detect(apps, checkSignatures: false);
+                        ZombieCount = found.Count;
+                        OnPropertyChanged(nameof(ZombieBadgeText));
+                    }
+                    catch (Exception)
+                    {
+                    }
+                });
+            }
         }
 
         ApplyFilter();

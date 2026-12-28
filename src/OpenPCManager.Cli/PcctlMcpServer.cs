@@ -11,7 +11,7 @@ namespace OpenPCManager.Cli;
 public static class PcctlMcpServer
 {
     public const string ServerName = "openpcmanager-pcctl";
-    public const string ServerVersion = "0.4.0";
+    public const string ServerVersion = "0.5.0";
 
     public const string Instructions =
         "openPCManager read-only local diagnostics server. All tools only read local status or propose " +
@@ -128,6 +128,25 @@ public static class PcctlMcpServer
                         "get_hardware_health",
                         "Get Hardware Health",
                         "Reads driverless standard-user hardware overview (CPU, memory, GPU, motherboard/BIOS, disk health, battery health). Zero kernel drivers and zero elevation.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (CancellationToken cancel) => ToResult(service.GetDefenderExclusions(cancel)),
+                    ReadOnlyOptions(
+                        "get_defender_exclusions",
+                        "Get Defender Exclusions",
+                        "Reads Microsoft Defender exclusions (paths, extensions, processes, IPs) with risk classification. Strictly read-only with username redaction.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Maximum number of firewall rules to scan (1-200).")] int limit = 50,
+                        CancellationToken cancel = default) =>
+                        ToResult(service.GetFirewallSummary(limit, cancel)),
+                    ReadOnlyOptions(
+                        "get_firewall_summary",
+                        "Get Firewall Summary",
+                        "Reads Windows Firewall profile states and highlights medium/high-risk inbound allow rules. Strictly read-only with username redaction.",
                         idempotent: true)),
             ],
         };

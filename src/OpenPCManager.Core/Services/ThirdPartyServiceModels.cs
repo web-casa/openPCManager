@@ -145,7 +145,7 @@ public static class ThirdPartyServicePolicy
 
         foreach (var ch in serviceName)
         {
-            if (char.IsControl(ch) || ch is '\\' or '/' or '*' or '?')
+            if (char.IsControl(ch) || ch is '\\' or '/' or '*' or '?' or ';' or '|' or '&' or '<' or '>' or '"' or '\'' or '`' or '$')
             {
                 return false;
             }

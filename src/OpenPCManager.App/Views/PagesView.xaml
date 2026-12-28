@@ -44,6 +44,7 @@
         <v:MoreView l:Motion.Enter="True" Visibility="{Binding IsMore, Converter={StaticResource Visible}}" />
         <v:PopupsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsPopups, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:ContextMenuView l:Motion.Enter="True" Visibility="{Binding DataContext.IsContextMenu, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:ServicesView l:Motion.Enter="True" Visibility="{Binding DataContext.IsServices, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:SpaceView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSpace, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
         <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />
@@ -184,6 +185,11 @@
             <c:PageHeader Title="{l:T Title_Uninstall}" Subtitle="{l:T Sub_Uninstall}">
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            Visibility="{Binding HasWinGetService, Converter={StaticResource Visible}}"
+                            AutomationProperties.AutomationId="Uninstall_CheckWinGet"
+                            Command="{Binding CheckWinGetUpdatesCommand}"
+                            Content="{l:T Uninstall_CheckWinGet}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
                             Visibility="{Binding IsReal, Converter={StaticResource Visible}}"
                             AutomationProperties.AutomationId="Uninstall_Refresh"
                             Command="{Binding RefreshCommand}" Content="{l:T Action_Refresh}" />
@@ -202,6 +208,9 @@
             <DockPanel Margin="0,0,0,12">
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding CountText}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <c:Chip Margin="0,0,8,0" VerticalAlignment="Center" Tone="Warn"
+                            Visibility="{Binding HasZombieEntries, Converter={StaticResource Visible}}"
+                            Text="{Binding ZombieBadgeText}" />
                     <ComboBox Width="150" Margin="0,0,8,0"
                               AutomationProperties.AutomationId="Uninstall_KindFilter"
                               ItemsSource="{Binding KindFilters}"
@@ -220,6 +229,36 @@
                     Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
                     Visibility="{Binding IsElevated, Converter={StaticResource Visible}}">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}" Text="{l:T Uninstall_ElevatedBlocked}" />
+            </Border>
+            <!-- Opt-in offline-by-default WinGet updates panel -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="16,12"
+                    Visibility="{Binding HasWinGetStatus, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding WinGetStatusText}" />
+                    <ItemsControl Focusable="False" Margin="0,8,0,0" ItemsSource="{Binding WinGetUpdates}"
+                                  Visibility="{Binding HasWinGetUpdates, Converter={StaticResource Visible}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="0,6">
+                                    <DockPanel>
+                                        <c:Chip DockPanel.Dock="Right" Tone="Brand">
+                                            <c:Chip.Text>
+                                                <MultiBinding StringFormat="{}{0} → {1}">
+                                                    <Binding Path="InstalledVersion" />
+                                                    <Binding Path="AvailableVersion" />
+                                                </MultiBinding>
+                                            </c:Chip.Text>
+                                        </c:Chip>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Caption}" Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </Border>
             <!-- Post-uninstall diff leftover panel -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="20,16"

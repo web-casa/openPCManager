@@ -6,6 +6,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
 
@@ -27,6 +28,8 @@ public enum HelperOperation
     EnableMachineContextMenu = 12,
     ReadStorageReliability = 13,
     CleanSystemCache = 14,
+    DisableThirdPartyService = 15,
+    RestoreThirdPartyService = 16,
 }
 
 public enum HelperStatus
@@ -153,12 +156,40 @@ public sealed record HelperRequest(
     public static HelperRequest CleanSystemCache(SystemCacheTargetId target) =>
         new(HelperOperation.CleanSystemCache, SystemCacheTarget: target);
 
+    public static HelperRequest DisableThirdPartyService(string serviceName) =>
+        new(HelperOperation.DisableThirdPartyService, ServiceName: serviceName);
+
+    public static HelperRequest RestoreThirdPartyService(string serviceName) =>
+        new(HelperOperation.RestoreThirdPartyService, ServiceName: serviceName);
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
             return false;
+        }
+
+        if (Operation is HelperOperation.DisableThirdPartyService or HelperOperation.RestoreThirdPartyService)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || HardeningId is not null || ContextMenuId is not null
+                || SystemCacheTarget is not null)
+            {
+                reason = "Third-party service operations accept only ServiceName.";
+                return false;
+            }
+
+            if (!ThirdPartyServicePolicy.IsValidServiceName(ServiceName))
+            {
+                reason = "Invalid service name.";
+                return false;
+            }
+
+            reason = "";
+            return true;
         }
 
         if (Operation == HelperOperation.CleanSystemCache)
@@ -529,6 +560,13 @@ public interface IHelperBackend
     // v0.5 M1 elevated curated system cache cleanup (WU Download / Delivery Optimization / DISM StartComponentCleanup).
     SystemCacheCleanResult CleanSystemCache(SystemCacheTargetId target, CancellationToken cancel = default) =>
         new(target, HelperStatus.Failed, 0, 0, 0, "Not implemented.");
+
+    // v0.5 Wave 1 elevated third-party service disable/restore (backup in %ProgramData%\openPCManager).
+    ServiceActionResult DisableThirdPartyService(string serviceName, CancellationToken cancel = default) =>
+        new(false, serviceName, null, null, "Not implemented.");
+
+    ServiceActionResult RestoreThirdPartyService(string serviceName, CancellationToken cancel = default) =>
+        new(false, serviceName, null, null, "Not implemented.");
 }
 
 public interface IHelperTransport
@@ -591,6 +629,8 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.EnableMachineContextMenu => HandleMachineContextMenu(request, disable: false),
                 HelperOperation.ReadStorageReliability => HandleReadStorageReliability(),
                 HelperOperation.CleanSystemCache => HandleCleanSystemCache(request.SystemCacheTarget!.Value),
+                HelperOperation.DisableThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: false),
+                HelperOperation.RestoreThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: true),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1516,6 +1556,32 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 
         var result = backend.CleanSystemCache(target);
         return new(result.Status, result.Detail, SystemCacheResult: result);
+    }
+
+    private HelperResponse HandleThirdPartyService(string serviceName, bool restore)
+    {
+        if (!ThirdPartyServicePolicy.IsValidServiceName(serviceName))
+        {
+            return new(HelperStatus.Rejected, "Invalid service name.");
+        }
+
+        if (ThirdPartyServicePolicy.IsProtectedService(serviceName, binaryPath: "", isMicrosoftSigned: false, out var protReason))
+        {
+            return new(HelperStatus.Protected, protReason);
+        }
+
+        var result = restore
+            ? backend.RestoreThirdPartyService(serviceName)
+            : backend.DisableThirdPartyService(serviceName);
+        if (result.Succeeded)
+        {
+            return new(HelperStatus.Succeeded, result.Detail);
+        }
+
+        var status = result.Detail is not null && result.Detail.Contains("protected", StringComparison.OrdinalIgnoreCase)
+            ? HelperStatus.Protected
+            : HelperStatus.Failed;
+        return new(status, result.Detail);
     }
 
     private void TryDeleteTrustedHardeningBackup(string id)

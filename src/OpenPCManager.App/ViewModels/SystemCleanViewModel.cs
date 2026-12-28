@@ -66,6 +66,7 @@ public sealed partial class SystemCleanViewModel : ObservableObject
     private readonly Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeClean;
     private readonly bool _isInstalledBuild;
     private readonly Action _backToHub;
+    private readonly IExtendedSystemEstimator? _extendedEstimator;
     private SystemCacheSnapshot? _snapshot;
     private int _loadSeq;
 
@@ -74,13 +75,15 @@ public sealed partial class SystemCleanViewModel : ObservableObject
         ISystemCacheReader? reader = null,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeClean = null,
         bool isInstalledBuild = false,
-        Action? backToHub = null)
+        Action? backToHub = null,
+        IExtendedSystemEstimator? extendedEstimator = null)
     {
         _overlay = overlay;
         _reader = reader;
         _executeClean = executeClean;
         _isInstalledBuild = isInstalledBuild;
         _backToHub = backToHub ?? (() => { });
+        _extendedEstimator = extendedEstimator;
     }
 
     public bool IsSupported => _reader is not null;
@@ -116,6 +119,18 @@ public sealed partial class SystemCleanViewModel : ObservableObject
 
     [ObservableProperty]
     public partial IReadOnlyList<SystemCacheCard> Items { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial bool HasExtendedEstimate { get; private set; }
+
+    [ObservableProperty]
+    public partial string WindowsOldText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string RecycleBinText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string DriverStoreText { get; private set; } = "—";
 
     [RelayCommand]
     private void BackToHub() => _backToHub();
@@ -163,6 +178,24 @@ public sealed partial class SystemCleanViewModel : ObservableObject
             {
                 _snapshot = snap;
                 ApplySnapshot(snap);
+            }
+
+            if (_extendedEstimator is { } est)
+            {
+                var ext = await est.ReadEstimateAsync();
+                if (seq == Volatile.Read(ref _loadSeq))
+                {
+                    WindowsOldText = ext.WindowsOld.Exists
+                        ? Text.Size(ext.WindowsOld.EstimatedBytes) + (ext.WindowsOld.Truncated ? "+" : "")
+                        : Loc.Get("SystemClean_ExtNotFound");
+                    var rbBytes = ext.RecycleBins.Where(b => b.Available).Sum(b => Math.Max(0, b.SizeBytes));
+                    var rbItems = ext.RecycleBins.Where(b => b.Available).Sum(b => Math.Max(0, b.ItemCount));
+                    RecycleBinText = $"{Text.Size(rbBytes)} ({rbItems})";
+                    DriverStoreText = ext.DriverStore.Succeeded
+                        ? Loc.Format("SystemClean_ExtDriverCount", ext.DriverStore.Packages.Count)
+                        : Loc.Get("SystemClean_SizeUnknown");
+                    HasExtendedEstimate = true;
+                }
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)

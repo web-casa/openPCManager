@@ -83,9 +83,13 @@ public sealed record FirewallToggleResult(
     bool Verified = false,
     string? Error = null);
 
-public interface IFirewallAuditor
+public interface IFirewallReadOnlyReader
 {
     Task<FirewallAuditSnapshot> AuditAsync(int maxRules = FirewallPolicy.DefaultMaxRules, CancellationToken cancellationToken = default);
+}
+
+public interface IFirewallAuditor : IFirewallReadOnlyReader
+{
     Task<FirewallToggleResult> SetRuleEnabledAsync(string ruleName, bool enabled, CancellationToken cancellationToken = default);
     Task<FirewallToggleResult> RestoreRuleAsync(string ruleName, CancellationToken cancellationToken = default);
 }

@@ -136,6 +136,13 @@
     <StackPanel>
         <c:PageHeader Title="{l:T Title_Hardware}" Subtitle="{l:T Sub_Hardware}" Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal">
+                <c:Chip Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding HistoryBadgeText}" Tone="Neutral"
+                        Visibility="{Binding HasHistoryBadge, Converter={StaticResource Visible}}" />
+                <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="Hardware_Export"
+                        IsEnabled="{Binding CanExportReport}"
+                        Command="{Binding ExportReportCommand}"
+                        Content="{l:T Hardware_ExportReport}" />
                 <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
                         AutomationProperties.AutomationId="Hardware_DeepDisk"
                         Visibility="{Binding CanDeepDiskProbe, Converter={StaticResource Visible}}"
@@ -147,6 +154,10 @@
                         Content="{l:T Action_Refresh}" />
             </StackPanel>
         </c:PageHeader>
+        <Border Margin="0,0,0,10" Padding="12,8" CornerRadius="8" Background="{DynamicResource BrandSoftBrush}"
+                Visibility="{Binding HasExportStatus, Converter={StaticResource Visible}}">
+            <TextBlock FontSize="12.5" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding ExportStatusText}" />
+        </Border>
 
         <!-- Hero Summary + 4 KPI Strip -->
         <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,0,0,14">

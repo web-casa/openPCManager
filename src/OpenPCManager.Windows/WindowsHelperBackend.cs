@@ -9,6 +9,7 @@ using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
 
@@ -1835,4 +1836,19 @@ public sealed class WindowsHelperBackend : IHelperBackend
             CloseServiceHandle(scm);
         }
     }
+
+    private static ThirdPartyServiceManager CreateElevatedServiceManager()
+    {
+        var backupPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "openPCManager",
+            "service-backups.json");
+        return new ThirdPartyServiceManager(new ServiceBackupStore(backupPath));
+    }
+
+    public ServiceActionResult DisableThirdPartyService(string serviceName, CancellationToken cancel = default) =>
+        CreateElevatedServiceManager().DisableService(serviceName, cancel);
+
+    public ServiceActionResult RestoreThirdPartyService(string serviceName, CancellationToken cancel = default) =>
+        CreateElevatedServiceManager().RestoreService(serviceName, cancel);
 }
