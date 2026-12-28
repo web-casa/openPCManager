@@ -141,7 +141,11 @@ public sealed partial class MainViewModel : ObservableObject
         IContextMenuExtendedManager? contextMenuExtendedManager = null,
         Func<CancellationToken, Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)>>? pickWindowAfterDelay = null,
         IZombieUninstallerDetector? zombieDetector = null,
-        IWinGetService? winGetService = null)
+        IWinGetService? winGetService = null,
+        IDefenderEventLogReader? defenderEventLogReader = null,
+        IPersistenceAuditor? persistenceAuditor = null,
+        IPowerDiagReader? powerDiagReader = null,
+        IWifiTracerouteReader? wifiReader = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -166,7 +170,8 @@ public sealed partial class MainViewModel : ObservableObject
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
         Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
-            hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader);
+            hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader,
+            defenderEventLogReader, persistenceAuditor);
         ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
             hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
             listUserContextMenuBackups, listMachineContextMenuBackups, contextMenuExtendedManager);
@@ -261,8 +266,8 @@ public sealed partial class MainViewModel : ObservableObject
             () => _settings.PopupBlockingEnabled,
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); },
             pickWindowAfterDelay);
-        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader);
-        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore);
+        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader, wifiReader);
+        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore, powerDiagReader);
         SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
         Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
         History = new(Overlay, journal, quarantine);
@@ -568,6 +573,87 @@ public sealed partial class MainViewModel : ObservableObject
                 _saveSettingsNow?.Invoke();
                 OnPropertyChanged();
             }
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTransferMessage))]
+    public partial string TransferMessage { get; private set; } = "";
+
+    public bool HasTransferMessage => TransferMessage.Length > 0;
+
+    [RelayCommand]
+    private void ExportConfig()
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            FileName = $"openpcmanager-config-{DateTimeOffset.Now:yyyyMMdd}.json",
+        };
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var exclusions = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath).Load();
+        var bundle = ConfigTransferService.BuildBundle(_settings, cleanupExclusions: exclusions, appVersion: "0.6.0");
+        if (ConfigTransferService.SaveToFileAtomic(dlg.FileName, bundle, out var err))
+        {
+            TransferMessage = Loc.Format("Settings_ExportOk", System.IO.Path.GetFileName(dlg.FileName));
+        }
+        else
+        {
+            TransferMessage = err ?? Loc.Get("Settings_TransferFailed");
+        }
+    }
+
+    [RelayCommand]
+    private void ImportConfig()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var info = new System.IO.FileInfo(dlg.FileName);
+            if (info.Length > 2_097_152)
+            {
+                TransferMessage = Loc.Get("Settings_TransferFailed");
+                return;
+            }
+
+            var json = System.IO.File.ReadAllText(dlg.FileName);
+            var parsed = ConfigTransferService.ParseAndValidate(json);
+            if (!parsed.Succeeded || parsed.Bundle is null)
+            {
+                TransferMessage = parsed.Error ?? Loc.Get("Settings_TransferFailed");
+                return;
+            }
+
+            var res = ConfigTransferService.ApplyImport(parsed.Bundle, _settings);
+            if (res.Succeeded)
+            {
+                _saveSettingsNow?.Invoke();
+                _onTrayVisibilityChanged?.Invoke(_settings.ShowTrayIcon);
+                _onDesktopMonitorChanged?.Invoke(_settings.DesktopMonitor.Enabled);
+                TransferMessage = Loc.Format("Settings_ImportOk", res.AppliedSettingsCount);
+                OnPropertyChanged(string.Empty);
+            }
+            else
+            {
+                TransferMessage = res.Error ?? Loc.Get("Settings_TransferFailed");
+            }
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            TransferMessage = e.Message;
         }
     }
 

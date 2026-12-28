@@ -46,6 +46,10 @@ public sealed class StageV03M3Tests : IDisposable
         "get_hardware_health",
         "get_defender_exclusions",
         "get_firewall_summary",
+        "get_defender_events",
+        "get_persistence_audit",
+        "get_power_diagnostics",
+        "get_system_audit",
     ];
 
     public StageV03M3Tests()

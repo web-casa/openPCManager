@@ -151,6 +151,8 @@
             <StackPanel>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <c:Chip Margin="0,0,8,0" Text="{Binding WifiChipText}" Tone="Neutral"
+                                Visibility="{Binding HasWifiChip, Converter={StaticResource Visible}}" />
                         <c:Chip Margin="0,0,8,0" Text="{Binding HeroSpeedText}" Tone="Brand"
                                 Visibility="{Binding HasHeroSpeed, Converter={StaticResource Visible}}" />
                         <c:Chip Text="{Binding HeroStatusText}" Tone="{Binding HeroTone}" />

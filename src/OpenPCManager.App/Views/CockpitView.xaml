@@ -272,6 +272,20 @@
                         </StackPanel>
                     </Border>
                 </UniformGrid>
+                <UniformGrid Columns="2" Margin="-6,8,-6,0">
+                    <Border Margin="6,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Cockpit_AdvEvents}" />
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvEventsText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="6,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Cockpit_AdvPersist}" />
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AdvPersistenceText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
             </StackPanel>
         </Border>
 

@@ -31,7 +31,10 @@ public sealed class ReadOnlyPcctlService(
     INetworkDiagnosticsReader? networkReader = null,
     IHardwareReader? hardwareReader = null,
     IDefenderAdvancedReader? defenderAdvancedReader = null,
-    IFirewallReadOnlyReader? firewallReader = null)
+    IFirewallReadOnlyReader? firewallReader = null,
+    IDefenderEventLogReader? defenderEventLogReader = null,
+    IPersistenceAuditor? persistenceAuditor = null,
+    IPowerDiagReader? powerDiagReader = null)
 {
     public const int SchemaVersion = 1;
     public const int Ok = 0, Partial = 1, BadArguments = 2, Failed = 3;
@@ -560,6 +563,133 @@ public sealed class ReadOnlyPcctlService(
                     RiskReason = RedactText(r.RiskReason),
                 }),
         });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetDefenderEvents(int limit = 50, CancellationToken cancel = default) => Guard(() =>
+    {
+        if (defenderEventLogReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Defender event log reader is unavailable in this environment.");
+        }
+
+        if (limit is < 1 or > 500)
+        {
+            return Bad("limit must be between 1 and 500.");
+        }
+
+        var snap = defenderEventLogReader.ReadRecentAsync(limit, cancel).GetAwaiter().GetResult();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "defender_events",
+            snap.ReadAtUtc,
+            snap.IsAvailable,
+            snap.AccessDenied,
+            snap.Truncated,
+            snap.TotalCount,
+            snap.AsrBlockCount,
+            snap.AsrAuditCount,
+            snap.CfaBlockCount,
+            snap.CfaAuditCount,
+            snap.ConfigChangeCount,
+            Events = snap.Events.Select(e => new
+            {
+                e.EventId,
+                e.Kind,
+                e.TimeCreatedUtc,
+                e.Level,
+                e.RuleId,
+                Message = RedactText(e.Message),
+            }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetPersistenceAudit(CancellationToken cancel = default) => Guard(() =>
+    {
+        if (persistenceAuditor is null)
+        {
+            return new PcctlResult(false, Failed, null, "Persistence auditor is unavailable in this environment.");
+        }
+
+        var snap = persistenceAuditor.AuditAsync(200, cancel).GetAwaiter().GetResult();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "persistence_audit",
+            snap.ReadAtUtc,
+            snap.IfeoReadable,
+            IfeoCount = snap.IfeoEntries.Count,
+            snap.RootCertificatesReadable,
+            NonMicrosoftRootCertCount = snap.RootCertificates.Count(c => !c.IsMicrosoftIssued),
+            snap.BrowserExtensionsReadable,
+            snap.ExtensionsTruncated,
+            BrowserExtensionCount = snap.BrowserExtensions.Count,
+            Extensions = snap.BrowserExtensions.Take(100).Select(e => new
+            {
+                e.Browser,
+                e.ExtensionId,
+                e.Version,
+                Name = RedactText(e.Name),
+                e.IsManifestV2,
+                PermissionCount = e.Permissions.Count,
+            }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetPowerDiagnostics(CancellationToken cancel = default) => Guard(() =>
+    {
+        if (powerDiagReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Power diagnostics reader is unavailable in this environment.");
+        }
+
+        var snap = powerDiagReader.ReadAsync(cancel).GetAwaiter().GetResult();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "power_diagnostics",
+            snap.ReadAtUtc,
+            snap.ActiveSchemeReadable,
+            ActiveScheme = snap.ActiveScheme is null ? null : new
+            {
+                snap.ActiveScheme.SchemeGuid,
+                snap.ActiveScheme.FriendlyName,
+            },
+            snap.LastWakeReadable,
+            LastWakeLines = snap.LastWakeLines.Select(RedactText),
+            snap.SleepStatesReadable,
+            SleepStates = snap.SleepStates.Select(s => new { s.Name, s.Available, s.UnavailableReason }),
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetSystemAudit(CancellationToken cancel = default) => Guard(() =>
+    {
+        IReadOnlyList<SecurityCheck>? checks = null;
+        if (securityReader is not null)
+        {
+            checks = SecurityEvaluator.Evaluate(securityReader.Read());
+        }
+
+        DefenderExclusionAudit? excl = null;
+        if (defenderAdvancedReader is not null)
+        {
+            excl = defenderAdvancedReader.ReadExclusionsAsync(cancel).GetAwaiter().GetResult();
+        }
+
+        FirewallAuditSnapshot? fw = null;
+        if (firewallReader is not null)
+        {
+            fw = firewallReader.AuditAsync(50, cancel).GetAwaiter().GetResult();
+        }
+
+        NetworkLocalSnapshot? net = networkReader?.ReadLocalSnapshot();
+        HardwareSnapshot? hw = hardwareReader?.ReadBasicSnapshot();
+        var summary = SystemAuditSummaryBuilder.Build(checks, excl, fw, net, hw, _clock.GetUtcNow());
+        var payload = SystemAuditSummaryBuilder.ToSanitizedJson(summary, indented: true, userName: userName);
         return new PcctlResult(true, Ok, payload, null);
     });
 

@@ -1756,4 +1756,16 @@
   <data name="Uninstall_WinGetCount" xml:space="preserve"><value>发现 {0} 个可更新软件（只读列表）。</value></data>
   <data name="Uninstall_WinGetError" xml:space="preserve"><value>WinGet 检查不可用：{0}</value></data>
   <data name="Uninstall_ZombieCount" xml:space="preserve"><value>{0} 个疑似僵尸项</value></data>
+  <data name="Settings_TransferSection" xml:space="preserve"><value>配置备份与迁移</value></data>
+  <data name="Settings_TransferTitle" xml:space="preserve"><value>导出或导入脱敏配置</value></data>
+  <data name="Settings_TransferNote" xml:space="preserve"><value>仅导出脱敏后的偏好设置与清理排除项；不包含本机窗口坐标与提醒时间。</value></data>
+  <data name="Settings_ExportConfig" xml:space="preserve"><value>导出 JSON</value></data>
+  <data name="Settings_ImportConfig" xml:space="preserve"><value>导入 JSON</value></data>
+  <data name="Settings_ExportOk" xml:space="preserve"><value>已导出配置至 {0}。</value></data>
+  <data name="Settings_ImportOk" xml:space="preserve"><value>已安全导入 {0} 项设置。</value></data>
+  <data name="Settings_TransferFailed" xml:space="preserve"><value>配置导出或导入失败。</value></data>
+  <data name="Cockpit_AdvEvents" xml:space="preserve"><value>Defender 事件日志</value></data>
+  <data name="Cockpit_AdvEventsCount" xml:space="preserve"><value>近期 {0} 条事件</value></data>
+  <data name="Cockpit_AdvPersist" xml:space="preserve"><value>持久化审计</value></data>
+  <data name="Cockpit_AdvPersistSummary" xml:space="preserve"><value>IFEO {0} · 根证书 {1} · 扩展 {2}</value></data>
 </root>

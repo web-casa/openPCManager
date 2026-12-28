@@ -66,6 +66,7 @@ public sealed partial class HardwareViewModel : ObservableObject
     private readonly bool _isInstalledBuild;
     private readonly ISystemMeter? _meter;
     private readonly HardwareHistoryStore? _historyStore;
+    private readonly IPowerDiagReader? _powerDiagReader;
     private readonly List<double> _cpuHistory = [];
     private HardwareSnapshot? _baseSnapshot;
     private HardwareSnapshot? _snapshot;
@@ -79,7 +80,8 @@ public sealed partial class HardwareViewModel : ObservableObject
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeStorageReliability = null,
         bool isInstalledBuild = false,
         ISystemMeter? meter = null,
-        HardwareHistoryStore? historyStore = null)
+        HardwareHistoryStore? historyStore = null,
+        IPowerDiagReader? powerDiagReader = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -87,7 +89,14 @@ public sealed partial class HardwareViewModel : ObservableObject
         _isInstalledBuild = isInstalledBuild;
         _meter = meter;
         _historyStore = historyStore;
+        _powerDiagReader = powerDiagReader;
     }
+
+    [ObservableProperty]
+    public partial string PowerSchemeChipText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasPowerSchemeChip { get; private set; }
 
     public bool CanExportReport => _snapshot is not null;
 
@@ -362,6 +371,16 @@ public sealed partial class HardwareViewModel : ObservableObject
             {
                 ApplyBasicSnapshot(snap);
                 SampleMetrics();
+            }
+
+            if (_powerDiagReader is { } pdr)
+            {
+                var pSnap = await pdr.ReadAsync();
+                if (seq == Volatile.Read(ref _loadSeq) && pSnap.ActiveScheme is { } scheme)
+                {
+                    PowerSchemeChipText = scheme.FriendlyName;
+                    HasPowerSchemeChip = !string.IsNullOrWhiteSpace(scheme.FriendlyName);
+                }
             }
         }
         catch (Exception e) when (e is System.IO.IOException

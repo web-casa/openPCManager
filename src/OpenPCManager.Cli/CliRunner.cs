@@ -1,5 +1,11 @@
 using System.Globalization;
+using OpenPCManager.Core;
+using OpenPCManager.Core.Hardware;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.Cli;
 
@@ -9,18 +15,38 @@ namespace OpenPCManager.Cli;
 /// </summary>
 public sealed class CliRunner(
     Scanner scanner, SnapshotStore store, IReadOnlyList<ScanRule> rules, string userId, string userName,
-    TextWriter output, TextWriter error, string? rulesVersion = null)
+    TextWriter output, TextWriter error, string? rulesVersion = null,
+    ISecurityReader? securityReader = null,
+    ISystemMeter? systemMeter = null,
+    IStartupReader? startupReader = null,
+    IInstalledAppReader? installedAppReader = null,
+    INetworkDiagnosticsReader? networkReader = null,
+    IHardwareReader? hardwareReader = null,
+    IDefenderAdvancedReader? defenderAdvancedReader = null,
+    IFirewallReadOnlyReader? firewallReader = null,
+    IDefenderEventLogReader? defenderEventLogReader = null,
+    IPersistenceAuditor? persistenceAuditor = null,
+    IPowerDiagReader? powerDiagReader = null)
 {
     public const int SchemaVersion = ReadOnlyPcctlService.SchemaVersion;
     public const int Ok = ReadOnlyPcctlService.Ok, Partial = ReadOnlyPcctlService.Partial,
         BadArguments = ReadOnlyPcctlService.BadArguments, Failed = ReadOnlyPcctlService.Failed;
 
-    private readonly ReadOnlyPcctlService _service = new(scanner, store, rules, userId, userName, rulesVersion: rulesVersion);
+    private readonly ReadOnlyPcctlService _service = new(
+        scanner, store, rules, userId, userName,
+        securityReader, systemMeter, startupReader, installedAppReader,
+        TimeProvider.System, rulesVersion, networkReader, hardwareReader,
+        defenderAdvancedReader, firewallReader, defenderEventLogReader,
+        persistenceAuditor, powerDiagReader);
 
     private const string Usage = """
         pcctl scan
         pcctl clean inspect --scan-id <id> --candidate-id <id> [--paths] [--limit <n>]
         pcctl plan --scan-id <id> [--free-gb <n>] [--include <candidate-id>,...] [--offline]
+        pcctl health
+        pcctl network
+        pcctl hardware
+        pcctl audit
         pcctl mcp
 
         pcctl reads and proposes. Cleaning is approved in the openPCManager window only.
@@ -32,6 +58,10 @@ public sealed class CliRunner(
             ["scan", .. var rest] when Options(rest, []) is { } => Emit(_service.RunCleanScan(cancel)),
             ["clean", "inspect", .. var rest] when Options(rest, ["scan-id", "candidate-id", "limit"], "paths") is { } o => Inspect(o),
             ["plan", .. var rest] when Options(rest, ["scan-id", "free-gb", "include"], "offline") is { } o => Plan(o),
+            ["health"] => Emit(_service.GetSystemHealth()),
+            ["network"] => Emit(_service.GetNetworkStatus()),
+            ["hardware"] => Emit(_service.GetHardwareHealth()),
+            ["audit"] => Emit(_service.GetSystemAudit(cancel)),
             ["mcp", ..] => Bad("pcctl mcp takes no arguments (stdio transport only)."),
             _ => Bad(Usage),
         };

@@ -21,6 +21,18 @@ var activeRules = RuleCatalog.LoadActive();
 var scanner = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
 var store = new SnapshotStore(SnapshotStore.DefaultFolder, TimeProvider.System, FileReader.KnownFolder);
 
+var securityReader = new SecurityReader();
+var systemMeter = new SystemMeter();
+var startupReader = (IStartupReader)new StartupManager();
+var installedAppReader = (IInstalledAppReader)new InstalledAppManager();
+var networkReader = new NetworkDiagnosticsManager();
+var hardwareReader = new HardwareReader();
+var defenderAdvReader = new DefenderAdvancedReader();
+var firewallAuditor = new FirewallAuditor();
+var defenderEventsReader = new DefenderEventLogReader();
+var persistenceAuditor = new PersistenceAuditor();
+var powerDiagReader = new PowerDiagReader();
+
 if (args is ["mcp"])
 {
     var service = new ReadOnlyPcctlService(
@@ -29,16 +41,19 @@ if (args is ["mcp"])
         activeRules.Rules,
         userId,
         userName,
-        new SecurityReader(),
-        new SystemMeter(),
-        (IStartupReader)new StartupManager(),
-        (IInstalledAppReader)new InstalledAppManager(),
+        securityReader,
+        systemMeter,
+        startupReader,
+        installedAppReader,
         TimeProvider.System,
         activeRules.RulesVersion,
-        new NetworkDiagnosticsManager(),
-        new HardwareReader(),
-        new DefenderAdvancedReader(),
-        new FirewallAuditor());
+        networkReader,
+        hardwareReader,
+        defenderAdvReader,
+        firewallAuditor,
+        defenderEventsReader,
+        persistenceAuditor,
+        powerDiagReader);
     await PcctlMcpServer.RunStdioAsync(service, cancel.Token);
     return CliRunner.Ok;
 }
@@ -49,5 +64,8 @@ if (args is ["mcp", ..])
     return CliRunner.BadArguments;
 }
 
-var runner = new CliRunner(scanner, store, activeRules.Rules, userId, userName, Console.Out, Console.Error, activeRules.RulesVersion);
+var runner = new CliRunner(
+    scanner, store, activeRules.Rules, userId, userName, Console.Out, Console.Error, activeRules.RulesVersion,
+    securityReader, systemMeter, startupReader, installedAppReader, networkReader, hardwareReader,
+    defenderAdvReader, firewallAuditor, defenderEventsReader, persistenceAuditor, powerDiagReader);
 return runner.Run(args, cancel.Token);

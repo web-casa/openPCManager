@@ -164,6 +164,8 @@
             <StackPanel>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <c:Chip Margin="0,0,8,0" Text="{Binding PowerSchemeChipText}" Tone="Neutral"
+                                Visibility="{Binding HasPowerSchemeChip, Converter={StaticResource Visible}}" />
                         <c:Chip Margin="0,0,8,0" Text="{Binding DataModeText}" Tone="{Binding DataModeTone}" />
                         <c:Chip Text="{Binding HeroStatusText}" Tone="{Binding HeroTone}" />
                     </StackPanel>

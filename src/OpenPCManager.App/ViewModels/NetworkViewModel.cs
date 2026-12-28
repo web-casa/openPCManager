@@ -100,6 +100,7 @@ public sealed partial class NetworkViewModel : ObservableObject
     private readonly Action? _openHostsFolder;
     private readonly ISystemMeter? _meter;
     private readonly IFirewallReadOnlyReader? _firewallReader;
+    private readonly IWifiTracerouteReader? _wifiReader;
     private readonly List<double> _downHistory = [];
     private readonly List<double> _upHistory = [];
     private NetworkLocalSnapshot? _snapshot;
@@ -116,7 +117,8 @@ public sealed partial class NetworkViewModel : ObservableObject
         Func<bool>? hasProxyBackup = null,
         Action? openHostsFolder = null,
         ISystemMeter? meter = null,
-        IFirewallReadOnlyReader? firewallReader = null)
+        IFirewallReadOnlyReader? firewallReader = null,
+        IWifiTracerouteReader? wifiReader = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -125,6 +127,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         _openHostsFolder = openHostsFolder;
         _meter = meter;
         _firewallReader = firewallReader;
+        _wifiReader = wifiReader;
 
         ConnectionFilters =
         [
@@ -164,6 +167,12 @@ public sealed partial class NetworkViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string FirewallStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string WifiChipText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasWifiChip { get; private set; }
 
     [RelayCommand]
     private void SelectTab(NetworkTab tab)
@@ -507,6 +516,26 @@ public sealed partial class NetworkViewModel : ObservableObject
                 _lastLoadedAtUtc = DateTimeOffset.UtcNow;
                 ApplySnapshot(snap);
                 SampleTraffic();
+            }
+
+            if (_wifiReader is { } wifiReader)
+            {
+                var wifi = await Task.Run(wifiReader.ReadWifiInterfaces);
+                if (seq == Volatile.Read(ref _loadSeq))
+                {
+                    var active = wifi.FirstOrDefault(w => w.IsConnected);
+                    if (active is not null)
+                    {
+                        var ch = active.Channel is { } c ? $" · Ch {c}" : "";
+                        var sig = active.SignalQualityPercent is { } s ? $" {s}%" : "";
+                        WifiChipText = $"Wi-Fi{sig}{ch}";
+                        HasWifiChip = true;
+                    }
+                    else
+                    {
+                        HasWifiChip = false;
+                    }
+                }
             }
         }
         catch (Exception e) when (e is System.IO.IOException

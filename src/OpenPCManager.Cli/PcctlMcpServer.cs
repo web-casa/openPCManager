@@ -11,7 +11,7 @@ namespace OpenPCManager.Cli;
 public static class PcctlMcpServer
 {
     public const string ServerName = "openpcmanager-pcctl";
-    public const string ServerVersion = "0.5.0";
+    public const string ServerVersion = "0.6.0";
 
     public const string Instructions =
         "openPCManager read-only local diagnostics server. All tools only read local status or propose " +
@@ -147,6 +147,41 @@ public static class PcctlMcpServer
                         "get_firewall_summary",
                         "Get Firewall Summary",
                         "Reads Windows Firewall profile states and highlights medium/high-risk inbound allow rules. Strictly read-only with username redaction.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (
+                        [Description("Maximum number of recent Defender events to return (1-500).")] int limit = 50,
+                        CancellationToken cancel = default) =>
+                        ToResult(service.GetDefenderEvents(limit, cancel)),
+                    ReadOnlyOptions(
+                        "get_defender_events",
+                        "Get Defender Events",
+                        "Reads recent Microsoft Defender Operational ASR/CFA block and audit events (IDs 1121-1124, 5007). Strictly read-only and redacted.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (CancellationToken cancel) => ToResult(service.GetPersistenceAudit(cancel)),
+                    ReadOnlyOptions(
+                        "get_persistence_audit",
+                        "Get Persistence Audit",
+                        "Reads IFEO debugger counts, non-Microsoft Root CA counts, and browser extension metadata inventory. Strictly read-only.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (CancellationToken cancel) => ToResult(service.GetPowerDiagnostics(cancel)),
+                    ReadOnlyOptions(
+                        "get_power_diagnostics",
+                        "Get Power Diagnostics",
+                        "Reads active power scheme, last wake source, and supported sleep states without changing power settings.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    (CancellationToken cancel) => ToResult(service.GetSystemAudit(cancel)),
+                    ReadOnlyOptions(
+                        "get_system_audit",
+                        "Get System Audit",
+                        "Builds a sanitized aggregate health, security, Defender exclusion, firewall, network, and hardware audit summary. Strictly read-only.",
                         idempotent: true)),
             ],
         };

@@ -995,7 +995,11 @@ public partial class App : Application
             _testSpaceRoot is null ? new ContextMenuExtendedManager() : null,
             _testSpaceRoot is null ? PickWindowAfterDelayAsync : null,
             _testSpaceRoot is null ? new ZombieUninstallerDetector() : null,
-            _testSpaceRoot is null ? new WinGetManager() : null);
+            _testSpaceRoot is null ? new WinGetManager() : null,
+            _testSpaceRoot is null ? new DefenderEventLogReader() : null,
+            _testSpaceRoot is null ? new PersistenceAuditor() : null,
+            _testSpaceRoot is null ? new PowerDiagReader() : null,
+            _testSpaceRoot is null ? new WifiTracerouteReader() : null);
 
     private static async Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)> PickWindowAfterDelayAsync(CancellationToken cancel)
     {

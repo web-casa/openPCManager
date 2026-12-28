@@ -106,6 +106,8 @@ public sealed partial class CockpitViewModel : ObservableObject
     private readonly Func<string, bool>? _hasUserHardeningBackup;
     private readonly Func<string, bool>? _hasMachineHardeningBackup;
     private readonly IDefenderAdvancedReader? _defenderAdvancedReader;
+    private readonly IDefenderEventLogReader? _defenderEventLogReader;
+    private readonly IPersistenceAuditor? _persistenceAuditor;
     private int _advSeq;
     private CancellationTokenSource? _defenderScanCts;
     private SecurityFacts? _lastFacts;
@@ -125,7 +127,9 @@ public sealed partial class CockpitViewModel : ObservableObject
         Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineHardening = null,
         Func<string, bool>? hasUserHardeningBackup = null,
         Func<string, bool>? hasMachineHardeningBackup = null,
-        IDefenderAdvancedReader? defenderAdvancedReader = null)
+        IDefenderAdvancedReader? defenderAdvancedReader = null,
+        IDefenderEventLogReader? defenderEventLogReader = null,
+        IPersistenceAuditor? persistenceAuditor = null)
     {
         _reader = reader;
         _meter = meter;
@@ -141,6 +145,8 @@ public sealed partial class CockpitViewModel : ObservableObject
         _hasUserHardeningBackup = hasUserHardeningBackup;
         _hasMachineHardeningBackup = hasMachineHardeningBackup;
         _defenderAdvancedReader = defenderAdvancedReader;
+        _defenderEventLogReader = defenderEventLogReader;
+        _persistenceAuditor = persistenceAuditor;
     }
 
     [ObservableProperty]
@@ -214,6 +220,12 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string AdvLsaText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvEventsText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string AdvPersistenceText { get; private set; } = "—";
     public bool CanPickScanFolder => _pickScanFolder is not null;
     public bool CanRunDefenderScan
     {
@@ -265,6 +277,27 @@ public sealed partial class CockpitViewModel : ObservableObject
             AdvLsaText = snap.Baseline.LsaProtection.IsAvailable && snap.Baseline.LsaProtection.IsEnabled is { } lsaOn
                 ? (lsaOn ? Loc.Get("Cockpit_AdvOn") : Loc.Get("Cockpit_AdvOff"))
                 : Loc.Get("Cockpit_AdvUnavailable");
+            if (_defenderEventLogReader is { } evReader)
+            {
+                var evSnap = await evReader.ReadRecentAsync(50);
+                if (seq == Volatile.Read(ref _advSeq))
+                {
+                    AdvEventsText = evSnap.IsAvailable
+                        ? Loc.Format("Cockpit_AdvEventsCount", evSnap.TotalCount)
+                        : Loc.Get("Cockpit_AdvUnavailable");
+                }
+            }
+
+            if (_persistenceAuditor is { } pAuditor)
+            {
+                var pSnap = await pAuditor.AuditAsync(200);
+                if (seq == Volatile.Read(ref _advSeq))
+                {
+                    var nonMsRoot = pSnap.RootCertificates.Count(c => !c.IsMicrosoftIssued);
+                    AdvPersistenceText = Loc.Format("Cockpit_AdvPersistSummary", pSnap.IfeoEntries.Count, nonMsRoot, pSnap.BrowserExtensions.Count);
+                }
+            }
+
             HasAdvancedSecurity = true;
         }
         catch (Exception)

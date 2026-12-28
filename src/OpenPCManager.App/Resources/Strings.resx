@@ -1756,4 +1756,16 @@
   <data name="Uninstall_WinGetCount" xml:space="preserve"><value>{0} WinGet update(s) available (read-only list).</value></data>
   <data name="Uninstall_WinGetError" xml:space="preserve"><value>WinGet check unavailable: {0}</value></data>
   <data name="Uninstall_ZombieCount" xml:space="preserve"><value>{0} orphaned</value></data>
+  <data name="Settings_TransferSection" xml:space="preserve"><value>Configuration backup</value></data>
+  <data name="Settings_TransferTitle" xml:space="preserve"><value>Export or import settings</value></data>
+  <data name="Settings_TransferNote" xml:space="preserve"><value>Exports sanitized settings and exclusions only. Machine-specific window positions and timestamps are excluded.</value></data>
+  <data name="Settings_ExportConfig" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Settings_ImportConfig" xml:space="preserve"><value>Import JSON</value></data>
+  <data name="Settings_ExportOk" xml:space="preserve"><value>Exported configuration to {0}.</value></data>
+  <data name="Settings_ImportOk" xml:space="preserve"><value>Imported {0} setting(s) cleanly.</value></data>
+  <data name="Settings_TransferFailed" xml:space="preserve"><value>Configuration transfer failed.</value></data>
+  <data name="Cockpit_AdvEvents" xml:space="preserve"><value>Defender events</value></data>
+  <data name="Cockpit_AdvEventsCount" xml:space="preserve"><value>{0} recent events</value></data>
+  <data name="Cockpit_AdvPersist" xml:space="preserve"><value>Persistence audit</value></data>
+  <data name="Cockpit_AdvPersistSummary" xml:space="preserve"><value>IFEO {0} · Root CA {1} · Ext {2}</value></data>
 </root>

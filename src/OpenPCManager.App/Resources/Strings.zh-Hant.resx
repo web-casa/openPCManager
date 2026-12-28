@@ -1756,4 +1756,16 @@
   <data name="Uninstall_WinGetCount" xml:space="preserve"><value>發現 {0} 個可更新軟體（唯讀清單）。</value></data>
   <data name="Uninstall_WinGetError" xml:space="preserve"><value>WinGet 檢查無法使用：{0}</value></data>
   <data name="Uninstall_ZombieCount" xml:space="preserve"><value>{0} 個疑似殭屍項目</value></data>
+  <data name="Settings_TransferSection" xml:space="preserve"><value>設定備份與移轉</value></data>
+  <data name="Settings_TransferTitle" xml:space="preserve"><value>匯出或匯入脫敏設定</value></data>
+  <data name="Settings_TransferNote" xml:space="preserve"><value>僅匯出脫敏後的偏好設定與清理排除項目；不包含本機視窗座標與提醒時間。</value></data>
+  <data name="Settings_ExportConfig" xml:space="preserve"><value>匯出 JSON</value></data>
+  <data name="Settings_ImportConfig" xml:space="preserve"><value>匯入 JSON</value></data>
+  <data name="Settings_ExportOk" xml:space="preserve"><value>已匯出設定至 {0}。</value></data>
+  <data name="Settings_ImportOk" xml:space="preserve"><value>已安全匯入 {0} 項設定。</value></data>
+  <data name="Settings_TransferFailed" xml:space="preserve"><value>設定匯出或匯入失敗。</value></data>
+  <data name="Cockpit_AdvEvents" xml:space="preserve"><value>Defender 事件記錄</value></data>
+  <data name="Cockpit_AdvEventsCount" xml:space="preserve"><value>近期 {0} 筆事件</value></data>
+  <data name="Cockpit_AdvPersist" xml:space="preserve"><value>持續性稽核</value></data>
+  <data name="Cockpit_AdvPersistSummary" xml:space="preserve"><value>IFEO {0} · 根憑證 {1} · 擴充 {2}</value></data>
 </root>
