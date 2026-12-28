@@ -55,5 +55,26 @@ public interface IPeDependencyAnalyzer
 {
     PeDependencyReport Analyze(string filePath, IReadOnlyList<string>? additionalSearchDirectories = null);
 
+    PeDependencyReport AnalyzeCancellable(
+        string filePath,
+        IReadOnlyList<string>? additionalSearchDirectories = null,
+        CancellationToken cancel = default)
+    {
+        if (cancel.IsCancellationRequested)
+        {
+            return new PeDependencyReport(
+                FilePath: filePath ?? string.Empty,
+                IsValidPe: false,
+                Architecture: PeArchitecture.Unknown,
+                IsPe64: false,
+                IsDotNetManaged: false,
+                Dependencies: Array.Empty<PeImportedModule>(),
+                Warnings: Array.Empty<string>(),
+                Error: "Operation cancelled.");
+        }
+
+        return Analyze(filePath, additionalSearchDirectories);
+    }
+
     PeDependencyReport AnalyzeBytes(ReadOnlySpan<byte> peBytes, string label, IReadOnlyList<string>? additionalSearchDirectories = null);
 }

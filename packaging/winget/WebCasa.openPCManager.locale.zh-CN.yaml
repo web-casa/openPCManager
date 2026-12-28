@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.9.0.schema.json
 PackageIdentifier: WebCasa.openPCManager
-PackageVersion: 0.4.0
+PackageVersion: 0.5.1
 PackageLocale: zh-CN
 Publisher: WebCasa
 PublisherUrl: https://github.com/web-casa/openPCManager
@@ -20,6 +20,6 @@ Tags:
   - diagnostics
   - hardware-monitor
   - open-source
-ReleaseNotesUrl: https://github.com/web-casa/openPCManager/releases/tag/v0.4.0
+ReleaseNotesUrl: https://github.com/web-casa/openPCManager/releases/tag/v0.5.1
 ManifestType: locale
 ManifestVersion: 1.9.0
