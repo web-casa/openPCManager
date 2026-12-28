@@ -547,7 +547,7 @@ public sealed partial class DefenderAdvancedViewModel : ObservableObject
                     FormatExclusionKind(e.Kind),
                     FormatExclusionRisk(e.Risk),
                     RiskToTone(e.Risk),
-                    string.Join(", ", e.ReasonKeys),
+                    string.Join(" · ", e.ReasonKeys.Select(Loc.Get)),
                     CanMutate))
                 .ToList();
             ExclusionsCountText = snapshot.Exclusions.TotalCount.ToString(CultureInfo.InvariantCulture);

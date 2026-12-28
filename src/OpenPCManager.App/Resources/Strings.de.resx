@@ -5102,4 +5102,121 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Toolbox_HostsDisabled" xml:space="preserve">
     <value>Deaktiviert</value>
   </data>
+  <data name="Asr_VulnerableDrivers_Name" xml:space="preserve">
+    <value>Missbrauch anfälliger signierter Treiber blockieren</value>
+  </data>
+  <data name="Asr_VulnerableDrivers_Desc" xml:space="preserve">
+    <value>Verhindert das Schreiben anfälliger signierter Treiber auf die Festplatte zur Rechteausweitung.</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Name" xml:space="preserve">
+    <value>Anmeldeinformationsdiebstahl aus LSASS blockieren</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Desc" xml:space="preserve">
+    <value>Schützt lsass.exe vor Speicherabzügen und dem Auslesen von Zugangsdaten.</value>
+  </data>
+  <data name="Asr_EmailExecutable_Name" xml:space="preserve">
+    <value>Ausführbare Inhalte aus E-Mail und Webmail blockieren</value>
+  </data>
+  <data name="Asr_EmailExecutable_Desc" xml:space="preserve">
+    <value>Verhindert das Starten ausführbarer Dateien oder Skripte direkt aus E-Mail-Anhängen.</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Name" xml:space="preserve">
+    <value>Ausführung möglicherweise verschleierter Skripte blockieren</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Desc" xml:space="preserve">
+    <value>Erkennt und blockiert stark verschleierte PowerShell-, VBScript- und JavaScript-Skripte.</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Name" xml:space="preserve">
+    <value>Start heruntergeladener Dateien durch JS/VBScript blockieren</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Desc" xml:space="preserve">
+    <value>Verhindert, dass Skripte heruntergeladene ausführbare Dateien starten.</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Name" xml:space="preserve">
+    <value>Nicht vertrauenswürdige Prozesse von USB blockieren</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Desc" xml:space="preserve">
+    <value>Blockiert nicht signierte oder nicht vertrauenswürdige Programme von USB-Datenträgern.</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Name" xml:space="preserve">
+    <value>Win32-API-Aufrufe aus Office-Makros blockieren</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Desc" xml:space="preserve">
+    <value>Verhindert, dass Office-VBA-Makros systemnahe Windows-APIs aufrufen.</value>
+  </data>
+  <data name="cfa.invalid_path" xml:space="preserve">
+    <value>Der Pfad ist leer, ungültig oder nicht vollständig qualifiziert.</value>
+  </data>
+  <data name="cfa.unc_not_allowed" xml:space="preserve">
+    <value>Netzwerkpfade (UNC) sind für den überwachten Ordnerzugriff nicht zulässig.</value>
+  </data>
+  <data name="cfa.wildcard_not_allowed" xml:space="preserve">
+    <value>Platzhalterzeichen sind in CFA-Pfaden nicht zulässig.</value>
+  </data>
+  <data name="cfa.drive_root_not_allowed" xml:space="preserve">
+    <value>Das Hinzufügen eines kompletten Laufwerksstamms (z. B. C:\) ist nicht zulässig.</value>
+  </data>
+  <data name="cfa.system_root_not_allowed" xml:space="preserve">
+    <value>Systemstammverzeichnisse (z. B. C:\Windows) dürfen nicht hinzugefügt werden.</value>
+  </data>
+  <data name="cfa.not_executable" xml:space="preserve">
+    <value>Die zugelassene App muss auf eine ausführbare Datei verweisen.</value>
+  </data>
+  <data name="cfa.allowed_app_broad_lolbin" xml:space="preserve">
+    <value>Warnung: Das Zulassen eines System-Hilfstools (LOLBin) schwächt den Ransomware-Schutz.</value>
+  </data>
+  <data name="exclusion.wildcard_all" xml:space="preserve">
+    <value>Trifft auf alles zu (Platzhalter *)</value>
+  </data>
+  <data name="exclusion.whole_drive" xml:space="preserve">
+    <value>Schließt ein ganzes Laufwerk aus</value>
+  </data>
+  <data name="exclusion.system_root" xml:space="preserve">
+    <value>Schließt das Windows-Systemverzeichnis aus</value>
+  </data>
+  <data name="exclusion.user_profile_root" xml:space="preserve">
+    <value>Schließt den gesamten Benutzerordner aus</value>
+  </data>
+  <data name="exclusion.downloads_folder" xml:space="preserve">
+    <value>Schließt den Downloads-Ordner aus</value>
+  </data>
+  <data name="exclusion.desktop_folder" xml:space="preserve">
+    <value>Schließt den Desktop-Ordner aus</value>
+  </data>
+  <data name="exclusion.temp_folder" xml:space="preserve">
+    <value>Schließt einen häufig missbrauchten Temp-Ordner aus</value>
+  </data>
+  <data name="exclusion.appdata_folder" xml:space="preserve">
+    <value>Schließt einen AppData-Ordner aus</value>
+  </data>
+  <data name="exclusion.program_files_root" xml:space="preserve">
+    <value>Schließt das gesamte Program-Files-Verzeichnis aus</value>
+  </data>
+  <data name="exclusion.broad_wildcard_path" xml:space="preserve">
+    <value>Verwendet einen zu breiten Platzhalterpfad</value>
+  </data>
+  <data name="exclusion.relative_or_ambiguous_path" xml:space="preserve">
+    <value>Relativer oder mehrdeutiger Ausschlusspfad</value>
+  </data>
+  <data name="exclusion.broad_executable_extension" xml:space="preserve">
+    <value>Schließt eine ausführbare Dateiendung pauschal aus</value>
+  </data>
+  <data name="exclusion.broad_script_extension" xml:space="preserve">
+    <value>Schließt eine Skript-Dateiendung pauschal aus</value>
+  </data>
+  <data name="exclusion.broad_document_macro_extension" xml:space="preserve">
+    <value>Schließt Dokument-, Makro- oder Archiv-Endungen aus</value>
+  </data>
+  <data name="exclusion.system_process" xml:space="preserve">
+    <value>Schließt einen Windows-Systemprozess aus</value>
+  </data>
+  <data name="exclusion.bare_process_name" xml:space="preserve">
+    <value>Schließt einen Prozess nur nach Namen (beliebiger Pfad) aus</value>
+  </data>
+  <data name="exclusion.wildcard_ip" xml:space="preserve">
+    <value>Schließt einen breiten oder Platzhalter-IP-Bereich aus</value>
+  </data>
+  <data name="exclusion.specific" xml:space="preserve">
+    <value>Eng gefasster, spezifischer Ausschluss</value>
+  </data>
 </root>

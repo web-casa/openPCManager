@@ -5103,4 +5103,121 @@ SHA-256：{2}
   <data name="Toolbox_HostsDisabled" xml:space="preserve">
     <value>已停用</value>
   </data>
+  <data name="Asr_VulnerableDrivers_Name" xml:space="preserve">
+    <value>封鎖濫用已知存在漏洞的簽署驅動程式</value>
+  </data>
+  <data name="Asr_VulnerableDrivers_Desc" xml:space="preserve">
+    <value>阻止應用程式將易受攻擊的簽署驅動程式寫入磁碟以取得核心權限（BYOVD 攻擊）。</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Name" xml:space="preserve">
+    <value>封鎖從 LSASS 處理程序竊取認證</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Desc" xml:space="preserve">
+    <value>防止惡意程式讀取或傾印本機安全性授權子系統服務 (lsass.exe) 記憶體中的登入認證。</value>
+  </data>
+  <data name="Asr_EmailExecutable_Name" xml:space="preserve">
+    <value>封鎖郵件用戶端與網頁郵件中的可執行內容</value>
+  </data>
+  <data name="Asr_EmailExecutable_Desc" xml:space="preserve">
+    <value>阻止郵件用戶端或網頁郵件直接執行附件中的可執行檔、指令碼或危險檔案類型。</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Name" xml:space="preserve">
+    <value>封鎖執行可能經過混淆的指令碼</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Desc" xml:space="preserve">
+    <value>偵測並攔截通常用於逃避防毒軟體偵測的混淆 PowerShell、VBScript 與 JavaScript 指令碼。</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Name" xml:space="preserve">
+    <value>封鎖 JS/VBScript 啟動下載的可執行內容</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Desc" xml:space="preserve">
+    <value>阻止 JavaScript 或 VBScript 下載並執行來自網際網路的可執行檔，切斷常見木馬投遞鏈。</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Name" xml:space="preserve">
+    <value>封鎖從 USB 裝置執行不受信任或未簽署的處理程序</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Desc" xml:space="preserve">
+    <value>阻止直接從卸除式 USB 隨身碟啟動的未簽署或不受信任的可執行程式。</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Name" xml:space="preserve">
+    <value>封鎖 Office 巨集呼叫 Win32 API</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Desc" xml:space="preserve">
+    <value>阻止 Office 文件中的 VBA 巨集直接呼叫底層 Windows API，降低巨集病毒與勒索軟體風險。</value>
+  </data>
+  <data name="cfa.invalid_path" xml:space="preserve">
+    <value>路徑為空、格式無效或不是絕對路徑。</value>
+  </data>
+  <data name="cfa.unc_not_allowed" xml:space="preserve">
+    <value>受控資料夾存取不支援網路 (UNC) 路徑。</value>
+  </data>
+  <data name="cfa.wildcard_not_allowed" xml:space="preserve">
+    <value>受控資料夾存取路徑中不允許包含萬用字元。</value>
+  </data>
+  <data name="cfa.drive_root_not_allowed" xml:space="preserve">
+    <value>不允許直接新增整個磁碟機根目錄（如 C:\）。</value>
+  </data>
+  <data name="cfa.system_root_not_allowed" xml:space="preserve">
+    <value>不允許新增系統核心目錄（如 C:\Windows）。</value>
+  </data>
+  <data name="cfa.not_executable" xml:space="preserve">
+    <value>允許的應用程式必須指向可執行檔（如 .exe）。</value>
+  </data>
+  <data name="cfa.allowed_app_broad_lolbin" xml:space="preserve">
+    <value>警告：允許系統內建指令碼或管理工具（LOLBin）會明顯削弱防勒索保護。</value>
+  </data>
+  <data name="exclusion.wildcard_all" xml:space="preserve">
+    <value>符合全部內容（萬用字元 *）</value>
+  </data>
+  <data name="exclusion.whole_drive" xml:space="preserve">
+    <value>排除了整個磁碟分割區</value>
+  </data>
+  <data name="exclusion.system_root" xml:space="preserve">
+    <value>排除了 Windows 系統目錄</value>
+  </data>
+  <data name="exclusion.user_profile_root" xml:space="preserve">
+    <value>排除了整個使用者主目錄</value>
+  </data>
+  <data name="exclusion.downloads_folder" xml:space="preserve">
+    <value>排除了「下載」資料夾（高風險）</value>
+  </data>
+  <data name="exclusion.desktop_folder" xml:space="preserve">
+    <value>排除了「桌面」資料夾</value>
+  </data>
+  <data name="exclusion.temp_folder" xml:space="preserve">
+    <value>排除了常被惡意軟體利用的暫存目錄</value>
+  </data>
+  <data name="exclusion.appdata_folder" xml:space="preserve">
+    <value>排除了 AppData 應用程式資料目錄</value>
+  </data>
+  <data name="exclusion.program_files_root" xml:space="preserve">
+    <value>排除了整個 Program Files 目錄</value>
+  </data>
+  <data name="exclusion.broad_wildcard_path" xml:space="preserve">
+    <value>包含寬泛的萬用字元路徑</value>
+  </data>
+  <data name="exclusion.relative_or_ambiguous_path" xml:space="preserve">
+    <value>相對路徑或不明確的排除路徑</value>
+  </data>
+  <data name="exclusion.broad_executable_extension" xml:space="preserve">
+    <value>排除了某類可執行檔副檔名</value>
+  </data>
+  <data name="exclusion.broad_script_extension" xml:space="preserve">
+    <value>排除了某類指令碼副檔名</value>
+  </data>
+  <data name="exclusion.broad_document_macro_extension" xml:space="preserve">
+    <value>排除了文件、巨集或壓縮檔副檔名</value>
+  </data>
+  <data name="exclusion.system_process" xml:space="preserve">
+    <value>排除了核心 Windows 系統處理程序</value>
+  </data>
+  <data name="exclusion.bare_process_name" xml:space="preserve">
+    <value>僅依處理程序名稱排除（不限制路徑）</value>
+  </data>
+  <data name="exclusion.wildcard_ip" xml:space="preserve">
+    <value>排除了寬泛或含萬用字元的 IP 位址範圍</value>
+  </data>
+  <data name="exclusion.specific" xml:space="preserve">
+    <value>範圍較窄的特定排除項目</value>
+  </data>
 </root>

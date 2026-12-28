@@ -5102,4 +5102,121 @@ Only import files downloaded from the official release page.</value>
   <data name="Toolbox_HostsDisabled" xml:space="preserve">
     <value>Disabled</value>
   </data>
+  <data name="Asr_VulnerableDrivers_Name" xml:space="preserve">
+    <value>Block abuse of exploited vulnerable signed drivers</value>
+  </data>
+  <data name="Asr_VulnerableDrivers_Desc" xml:space="preserve">
+    <value>Prevents applications from writing vulnerable signed drivers to disk to gain kernel-level privileges.</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Name" xml:space="preserve">
+    <value>Block credential stealing from LSASS</value>
+  </data>
+  <data name="Asr_LsassCredentialTheft_Desc" xml:space="preserve">
+    <value>Locks down the Local Security Authority Subsystem Service (lsass.exe) against memory dumping and credential theft.</value>
+  </data>
+  <data name="Asr_EmailExecutable_Name" xml:space="preserve">
+    <value>Block executable content from email client and webmail</value>
+  </data>
+  <data name="Asr_EmailExecutable_Desc" xml:space="preserve">
+    <value>Prevents email clients and webmail from launching executable files or scripts directly from attachments.</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Name" xml:space="preserve">
+    <value>Block execution of potentially obfuscated scripts</value>
+  </data>
+  <data name="Asr_ObfuscatedScripts_Desc" xml:space="preserve">
+    <value>Detects and blocks heavily obfuscated PowerShell, VBScript, and JavaScript often used to evade antivirus scans.</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Name" xml:space="preserve">
+    <value>Block JavaScript or VBScript from launching downloaded executables</value>
+  </data>
+  <data name="Asr_ScriptDownloadedExe_Desc" xml:space="preserve">
+    <value>Stops scripts from downloading and executing untrusted payload binaries from the internet.</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Name" xml:space="preserve">
+    <value>Block untrusted and unsigned processes that run from USB</value>
+  </data>
+  <data name="Asr_UsbUntrusted_Desc" xml:space="preserve">
+    <value>Blocks unsigned or untrusted executables launched directly from removable USB drives.</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Name" xml:space="preserve">
+    <value>Block Win32 API calls from Office macros</value>
+  </data>
+  <data name="Asr_OfficeMacroWin32_Desc" xml:space="preserve">
+    <value>Prevents VBA macros inside Office documents from invoking low-level Windows APIs commonly abused by malware.</value>
+  </data>
+  <data name="cfa.invalid_path" xml:space="preserve">
+    <value>Path is empty, malformed, or not fully qualified.</value>
+  </data>
+  <data name="cfa.unc_not_allowed" xml:space="preserve">
+    <value>Network (UNC) paths are not allowed for Controlled Folder Access.</value>
+  </data>
+  <data name="cfa.wildcard_not_allowed" xml:space="preserve">
+    <value>Wildcard characters are not allowed in Controlled Folder Access paths.</value>
+  </data>
+  <data name="cfa.drive_root_not_allowed" xml:space="preserve">
+    <value>Adding an entire drive root (e.g. C:\) is not allowed.</value>
+  </data>
+  <data name="cfa.system_root_not_allowed" xml:space="preserve">
+    <value>System root directories (e.g. C:\Windows) cannot be added.</value>
+  </data>
+  <data name="cfa.not_executable" xml:space="preserve">
+    <value>Allowed app must point to an executable file (.exe, .dll, etc.).</value>
+  </data>
+  <data name="cfa.allowed_app_broad_lolbin" xml:space="preserve">
+    <value>Warning: allowing a built-in scripting/system tool (LOLBin) weakens ransomware protection.</value>
+  </data>
+  <data name="exclusion.wildcard_all" xml:space="preserve">
+    <value>Matches everything (*)</value>
+  </data>
+  <data name="exclusion.whole_drive" xml:space="preserve">
+    <value>Excludes an entire drive</value>
+  </data>
+  <data name="exclusion.system_root" xml:space="preserve">
+    <value>Excludes the Windows system directory</value>
+  </data>
+  <data name="exclusion.user_profile_root" xml:space="preserve">
+    <value>Excludes the entire user profile folder</value>
+  </data>
+  <data name="exclusion.downloads_folder" xml:space="preserve">
+    <value>Excludes the Downloads folder</value>
+  </data>
+  <data name="exclusion.desktop_folder" xml:space="preserve">
+    <value>Excludes the Desktop folder</value>
+  </data>
+  <data name="exclusion.temp_folder" xml:space="preserve">
+    <value>Excludes a temporary folder commonly abused by malware</value>
+  </data>
+  <data name="exclusion.appdata_folder" xml:space="preserve">
+    <value>Excludes an AppData folder</value>
+  </data>
+  <data name="exclusion.program_files_root" xml:space="preserve">
+    <value>Excludes the entire Program Files root</value>
+  </data>
+  <data name="exclusion.broad_wildcard_path" xml:space="preserve">
+    <value>Uses a broad wildcard path</value>
+  </data>
+  <data name="exclusion.relative_or_ambiguous_path" xml:space="preserve">
+    <value>Relative or ambiguous path exclusion</value>
+  </data>
+  <data name="exclusion.broad_executable_extension" xml:space="preserve">
+    <value>Excludes all files of an executable extension</value>
+  </data>
+  <data name="exclusion.broad_script_extension" xml:space="preserve">
+    <value>Excludes all files of a script extension</value>
+  </data>
+  <data name="exclusion.broad_document_macro_extension" xml:space="preserve">
+    <value>Excludes document, macro, or archive extensions</value>
+  </data>
+  <data name="exclusion.system_process" xml:space="preserve">
+    <value>Excludes a core Windows system process</value>
+  </data>
+  <data name="exclusion.bare_process_name" xml:space="preserve">
+    <value>Excludes a process by bare name (any path)</value>
+  </data>
+  <data name="exclusion.wildcard_ip" xml:space="preserve">
+    <value>Excludes a broad or wildcard IP range</value>
+  </data>
+  <data name="exclusion.specific" xml:space="preserve">
+    <value>Narrow, specific exclusion</value>
+  </data>
 </root>

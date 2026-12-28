@@ -957,6 +957,11 @@ public partial class App : Application
             {
                 _main.Cockpit.SelectTabCommand.Execute(CockpitTab.DefenderAdvanced);
             }
+            else if (open == "defadv-asr")
+            {
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.DefenderAdvanced);
+                _main.Cockpit.DefenderAdvanced.SelectTabCommand.Execute(DefenderAdvancedTab.AsrRules);
+            }
             else if (open == "runtimes")
             {
                 _main.Uninstall.SelectTabCommand.Execute(UninstallTab.Runtimes);

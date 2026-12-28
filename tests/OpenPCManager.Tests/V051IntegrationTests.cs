@@ -507,6 +507,56 @@ public sealed class V051IntegrationTests : IDisposable
         Assert.Equal(expected, loaded.YaraXRulesPath);
     }
 
+    [Fact]
+    public void DefenderAdvanced_AllDynamicKeys_ExistInAllFourResxFiles()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "openPCManager.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var resDir = Path.Combine(dir!.FullName, "src", "OpenPCManager.App", "Resources");
+        string[] resxFiles = ["Strings.resx", "Strings.zh-Hans.resx", "Strings.zh-Hant.resx", "Strings.de.resx"];
+
+        var requiredKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in AsrCatalog.All)
+        {
+            requiredKeys.Add(rule.NameKey);
+            requiredKeys.Add(rule.DescriptionKey);
+        }
+
+        foreach (var field in typeof(CfaPolicy).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (field.IsLiteral && field.GetRawConstantValue() is string key && key.StartsWith("cfa.", StringComparison.Ordinal))
+            {
+                requiredKeys.Add(key);
+            }
+        }
+
+        foreach (var field in typeof(DefenderExclusionPolicy).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (field.IsLiteral && field.GetRawConstantValue() is string key && key.StartsWith("exclusion.", StringComparison.Ordinal))
+            {
+                requiredKeys.Add(key);
+            }
+        }
+
+        Assert.True(requiredKeys.Count >= 39);
+
+        foreach (var file in resxFiles)
+        {
+            var doc = System.Xml.Linq.XDocument.Load(Path.Combine(resDir, file));
+            var existing = doc.Root!.Elements("data")
+                .Select(e => e.Attribute("name")?.Value)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .ToHashSet(StringComparer.Ordinal);
+            var missing = requiredKeys.Where(k => !existing.Contains(k)).ToList();
+            Assert.True(missing.Count == 0, $"{file} missing Defender keys: {string.Join(", ", missing)}");
+        }
+    }
+
     private static async Task WaitUntilNotRunningAsync(OverlayViewModel overlay)
     {
         for (var i = 0; i < 200 && overlay.IsRunning; i++)
