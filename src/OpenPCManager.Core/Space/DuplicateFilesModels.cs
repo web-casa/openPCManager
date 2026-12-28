@@ -184,6 +184,41 @@ public static class DuplicateSelectionPolicy
         return builtTargets.Count > 0;
     }
 
+    public static IReadOnlyList<UserFileRecycleTarget> CollectKeptSiblings(
+        DuplicateFileSnapshot snapshot,
+        IReadOnlySet<string> selectedPaths)
+    {
+        if (snapshot is null || selectedPaths is null || selectedPaths.Count == 0)
+        {
+            return [];
+        }
+
+        var kept = new List<UserFileRecycleTarget>();
+        foreach (var group in snapshot.Groups)
+        {
+            var hasSelected = group.Files.Any(f => selectedPaths.Contains(f.FullPath));
+            if (!hasSelected)
+            {
+                continue;
+            }
+
+            foreach (var file in group.Files)
+            {
+                if (!selectedPaths.Contains(file.FullPath))
+                {
+                    kept.Add(new UserFileRecycleTarget(
+                        file.FullPath,
+                        file.Identity,
+                        file.Bytes,
+                        file.ModifiedUtc,
+                        group.GroupId));
+                }
+            }
+        }
+
+        return kept;
+    }
+
     private static HashSet<string> SelectExceptOne(IEnumerable<DuplicateGroup> groups, bool keepNewest)
     {
         ArgumentNullException.ThrowIfNull(groups);

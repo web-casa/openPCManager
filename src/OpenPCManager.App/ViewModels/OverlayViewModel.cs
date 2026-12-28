@@ -131,7 +131,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     public string Note =>
         IsRunning ? ""
         : IsPreview ? Loc.Get(_alphaLowOnly ? "Preview_AlphaLowOnly" : _fromFile ? "Preview_FromFile" : "Preview_Note")
-        : IsResult ? Loc.Get(IsRealResult && HasQuarantineWarning ? "Clean_QuarantineSpaceNote" : "Result_Note")
+        : IsResult ? Loc.Get(IsRealResult && _lastWasRecycle ? "LargeFiles_ResultRecycleNote" : IsRealResult && HasQuarantineWarning ? "Clean_QuarantineSpaceNote" : "Result_Note")
         : _pendingSnapshot is not null ? Loc.Get(HasQuarantineWarning ? "Confirm_QuarantineNote" : IsTestRoot ? "Confirm_RealNote" : "Confirm_RealUserNote")
         : _pendingEmptyQuarantine is not null ? Loc.Get("History_QuarantineNote")
         : _pendingRestoreQuarantine is not null ? Loc.Get("History_RestoreConfirmNote")
@@ -150,7 +150,6 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingContextMenu is not null ? Loc.Get("ContextMenu_ConfirmEnableNote")
         : _pendingUserFileRecycle is { Source: UserFileRecycleSource.DuplicateFile } ? Loc.Get("Duplicates_ConfirmRecycleNote")
         : _pendingUserFileRecycle is not null ? Loc.Get("LargeFiles_ConfirmRecycleNote")
-        : IsRealResult && _lastWasRecycle ? Loc.Get("LargeFiles_ResultRecycleNote")
         : Loc.Get("Result_Note");
 
     private bool _lastWasRecycle;
@@ -730,7 +729,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         IReadOnlyList<UserFileRecycleTarget> targets,
         Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> action,
         Action<UserFileRecycleSummary>? onFinished = null,
-        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null)
+        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null,
+        IReadOnlyList<UserFileRecycleTarget>? keptCopies = null)
     {
         if (IsRunning || targets.Count == 0)
         {
@@ -738,7 +738,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
 
         ClearPending();
-        if (!_gate.ProposeUserFileRecycle(source, targets, duplicateGroupTotalCounts))
+        if (!_gate.ProposeUserFileRecycle(source, targets, duplicateGroupTotalCounts, keptCopies))
         {
             return;
         }
@@ -751,7 +751,9 @@ public sealed partial class OverlayViewModel : ObservableObject
         Summary = Loc.Format("LargeFiles_ConfirmSummary", targets.Count, Text.Size(totalBytes));
         var previewLines = targets
             .Take(50)
-            .Select(t => new ResultLine(Path.GetFileName(t.FullPath), Text.Size(t.ExpectedBytes)))
+            .Select(t => new ResultLine(
+                $"{Path.GetFileName(t.FullPath)}  ·  {Path.GetDirectoryName(t.FullPath)}",
+                Text.Size(t.ExpectedBytes)))
             .ToList();
         if (targets.Count > 50)
         {
@@ -1567,6 +1569,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingHardening = null;
         _pendingContextMenu = null;
         _pendingUserFileRecycle = null;
+        _lastWasRecycle = false;
     }
 
     private static string ScanWarning(ScanStatus? status) => status switch

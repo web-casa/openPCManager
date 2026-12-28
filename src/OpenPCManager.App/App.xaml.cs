@@ -36,6 +36,7 @@ public partial class App : Application
     private ScanSession _scan = null!;
     private RulePackStore _rulePackStore = null!;
     private ActiveRuleSet _activeRules = new(RuleCatalog.All, ScanRules.Version, null);
+    private string? _lastRulePackMessage;
     private SpaceSession _space = null!;
     private LargeFileSession _largeFiles = null!;
     private DuplicateFileSession _duplicates = null!;
@@ -179,8 +180,17 @@ public partial class App : Application
         {
             recycleScope = validatedRecycleScope;
         }
-        var recycleEngine = new UserFileRecycleEngine(new FileReader(), recycleMover, _journal, TimeProvider.System, recycleScope);
-        _executeUserFileRecycle = (approval, cancel, progress) => recycleEngine.Execute(approval, cancel, progress);
+
+        // Fail closed: in real-user mode, only wire file recycling when CleanupEngine and OperationJournal initialized cleanly.
+        if (_testSpaceRoot is not null || (_executeClean is not null && _journal is not null))
+        {
+            var recycleEngine = new UserFileRecycleEngine(new FileReader(), recycleMover, _journal, TimeProvider.System, recycleScope);
+            _executeUserFileRecycle = (approval, cancel, progress) => recycleEngine.Execute(approval, cancel, progress);
+        }
+        else
+        {
+            _executeUserFileRecycle = null;
+        }
         var rulePath = _testSpaceRoot is not null
             ? Path.Combine(_testSpaceRoot, "popup-rules.json")
             : PopupRuleStore.DefaultPath;
@@ -485,6 +495,7 @@ public partial class App : Application
             _listUserContextMenuBackups = null;
             _listMachineContextMenuBackups = null;
             _uninstallDiffEngine = null;
+            _executeUserFileRecycle = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
         }
@@ -532,6 +543,9 @@ public partial class App : Application
         var (status, next) = _rulePackStore.ImportFile(sourcePath);
         if (status == RulePackStatus.Ok)
         {
+            _lastRulePackMessage = next.ActivePack is { } pack
+                ? Loc.Format("RulePackMsg_Ok", pack.RulesVersion, pack.Revision)
+                : null;
             ApplyActiveRuleSet(next);
         }
 
@@ -548,6 +562,15 @@ public partial class App : Application
         var (status, next) = await _rulePackStore.CheckOnlineAsync(allowOnline, cancel: cancel);
         if (status == RulePackStatus.Ok)
         {
+            // Re-check busy after awaiting network I/O so we never swap engines mid-scan or mid-clean.
+            if (IsRulePackBusy())
+            {
+                return (RulePackStatus.Busy, _activeRules);
+            }
+
+            _lastRulePackMessage = next.ActivePack is { } pack
+                ? Loc.Format("RulePackMsg_Ok", pack.RulesVersion, pack.Revision)
+                : null;
             ApplyActiveRuleSet(next);
         }
 
@@ -562,8 +585,10 @@ public partial class App : Application
         }
 
         var next = _rulePackStore.ResetToBuiltIn();
+        var status = next.FallbackStatus == RulePackStatus.IoError ? RulePackStatus.IoError : RulePackStatus.BuiltIn;
+        _lastRulePackMessage = Loc.Get("RulePackMsg_" + status);
         ApplyActiveRuleSet(next);
-        return (next.FallbackStatus == RulePackStatus.IoError ? RulePackStatus.IoError : RulePackStatus.BuiltIn, _activeRules);
+        return (status, _activeRules);
     }
 
     private void ApplyActiveRuleSet(ActiveRuleSet next)
@@ -597,6 +622,8 @@ public partial class App : Application
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 _executeClean = null;
+                _executeUserFileRecycle = null;
+                Rebuild();
             }
         }
     }
@@ -833,7 +860,8 @@ public partial class App : Application
             _contextMenuReader, _executeUserContextMenu, _executeMachineContextMenu, _hasUserContextMenuBackup, _hasMachineContextMenuBackup,
             _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups,
             _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates,
-            () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack);
+            () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack,
+            _lastRulePackMessage);
 
     private void SaveSettingsQuietly()
     {
@@ -1047,8 +1075,16 @@ public partial class App : Application
                 return;
             }
 
-            var start = new ProcessStartInfo(explorer) { UseShellExecute = false };
-            start.ArgumentList.Add("/select," + fullPath);
+            if (fullPath.Contains('"'))
+            {
+                return;
+            }
+
+            var start = new ProcessStartInfo(explorer)
+            {
+                UseShellExecute = false,
+                Arguments = $"/select,\"{fullPath}\"",
+            };
             using var proc = Process.Start(start);
         }
         catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -1105,6 +1141,7 @@ public partial class App : Application
         MinimizeToTray = _settings.MinimizeToTray,
         PopupMonitorEnabled = _settings.PopupMonitorEnabled,
         PopupBlockingEnabled = _settings.PopupBlockingEnabled,
+        AllowOnlineRuleCheck = _settings.AllowOnlineRuleCheck,
     };
 
     private static void SaveScreenshot(Window window, string path)

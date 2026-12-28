@@ -298,10 +298,12 @@ public sealed class ApprovedUserFileRecycle
         ReadOnlyCollection<UserFileRecycleTarget> targets,
         string targetsHash,
         DateTimeOffset approvedAt,
-        DateTimeOffset expiresAt)
+        DateTimeOffset expiresAt,
+        ReadOnlyCollection<UserFileRecycleTarget>? keptCopies = null)
     {
         Source = source;
         _targets = targets;
+        KeptCopies = keptCopies ?? ReadOnlyCollection<UserFileRecycleTarget>.Empty;
         TargetsHash = targetsHash;
         ApprovedAt = approvedAt;
         ExpiresAt = expiresAt;
@@ -309,6 +311,7 @@ public sealed class ApprovedUserFileRecycle
 
     public UserFileRecycleSource Source { get; }
     public IReadOnlyList<UserFileRecycleTarget> Targets => _targets;
+    public IReadOnlyList<UserFileRecycleTarget> KeptCopies { get; }
     public string TargetsHash { get; }
     public DateTimeOffset ApprovedAt { get; }
     public DateTimeOffset ExpiresAt { get; }
@@ -836,7 +839,8 @@ public sealed class ApprovalGate
     public bool ProposeUserFileRecycle(
         UserFileRecycleSource source,
         IReadOnlyList<UserFileRecycleTarget> targets,
-        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null)
+        IReadOnlyDictionary<string, int>? duplicateGroupTotalCounts = null,
+        IReadOnlyList<UserFileRecycleTarget>? keptCopies = null)
     {
         lock (_lock)
         {
@@ -846,8 +850,13 @@ public sealed class ApprovalGate
                 return false;
             }
 
+            if (!TryNormalizeKeptCopies(source, keptCopies, frozen, out var frozenKept))
+            {
+                return false;
+            }
+
             var now = _clock.GetUtcNow();
-            _pendingUserFileRecycle = new(source, frozen, HashUserFileRecycleTargets(source, frozen), now, now + _lifetime);
+            _pendingUserFileRecycle = new(source, frozen, frozenKept, HashUserFileRecycleTargets(source, frozen, frozenKept), now, now + _lifetime);
             return true;
         }
     }
@@ -871,13 +880,13 @@ public sealed class ApprovalGate
                 return null;
             }
 
-            var hash = HashUserFileRecycleTargets(source, frozen);
+            var hash = HashUserFileRecycleTargets(source, frozen, pending.KeptCopies);
             if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.TargetsHash)))
             {
                 return null;
             }
 
-            return new ApprovedUserFileRecycle(source, frozen, hash, now, pending.ExpiresAt);
+            return new ApprovedUserFileRecycle(source, frozen, hash, now, pending.ExpiresAt, pending.KeptCopies);
         }
     }
 
@@ -1029,26 +1038,80 @@ public sealed class ApprovalGate
             request.Disable,
         })));
 
-    internal static string HashUserFileRecycleTargets(UserFileRecycleSource source, IReadOnlyList<UserFileRecycleTarget> targets)
+    internal static string HashUserFileRecycleTargets(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget> targets,
+        IReadOnlyList<UserFileRecycleTarget>? keptCopies = null)
     {
-        var ordered = targets
-            .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
-            .Select(t => new
-            {
-                Path = t.FullPath.ToLowerInvariant(),
-                t.ExpectedIdentity.Volume,
-                t.ExpectedIdentity.IdHigh,
-                t.ExpectedIdentity.IdLow,
-                t.ExpectedBytes,
-                ModifiedTicks = t.ExpectedModifiedUtc.UtcTicks,
-                Group = t.DuplicateGroupId ?? "",
-            })
-            .ToArray();
+        static object[] Project(IReadOnlyList<UserFileRecycleTarget> items) =>
+            items
+                .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
+                .Select(t => (object)new
+                {
+                    Path = t.FullPath.ToLowerInvariant(),
+                    t.ExpectedIdentity.Volume,
+                    t.ExpectedIdentity.IdHigh,
+                    t.ExpectedIdentity.IdLow,
+                    t.ExpectedBytes,
+                    ModifiedTicks = t.ExpectedModifiedUtc.UtcTicks,
+                    Group = t.DuplicateGroupId ?? "",
+                })
+                .ToArray();
+
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
             Source = source.ToString(),
-            Targets = ordered,
+            Targets = Project(targets),
+            KeptCopies = Project(keptCopies ?? []),
         })));
+    }
+
+    private static bool TryNormalizeKeptCopies(
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget>? keptCopies,
+        ReadOnlyCollection<UserFileRecycleTarget> frozenTargets,
+        out ReadOnlyCollection<UserFileRecycleTarget> frozenKept)
+    {
+        frozenKept = ReadOnlyCollection<UserFileRecycleTarget>.Empty;
+        if (keptCopies is null || keptCopies.Count == 0)
+        {
+            return true;
+        }
+
+        if (source != UserFileRecycleSource.DuplicateFile)
+        {
+            return false;
+        }
+
+        var targetPaths = new HashSet<string>(frozenTargets.Select(t => t.FullPath), StringComparer.OrdinalIgnoreCase);
+        var seenKept = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var normalized = new List<UserFileRecycleTarget>(keptCopies.Count);
+        foreach (var copy in keptCopies)
+        {
+            if (copy is null
+                || copy.ExpectedBytes < 0
+                || string.IsNullOrWhiteSpace(copy.DuplicateGroupId)
+                || !UserFileSafetyPolicy.TryNormalizeLocalPath(copy.FullPath, out var path)
+                || !seenKept.Add(path)
+                || targetPaths.Contains(path))
+            {
+                return false;
+            }
+
+            normalized.Add(copy with { FullPath = path });
+        }
+
+        var keptGroups = new HashSet<string>(normalized.Select(k => k.DuplicateGroupId!), StringComparer.Ordinal);
+        if (frozenTargets.Any(t => !keptGroups.Contains(t.DuplicateGroupId!)))
+        {
+            return false;
+        }
+
+        frozenKept = normalized
+            .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
+            .ToList()
+            .AsReadOnly();
+        return true;
     }
 
     private static bool TryNormalizeRecycleTargets(
@@ -1160,5 +1223,5 @@ public sealed class ApprovalGate
     private sealed record PopupRuleProposal(PopupRuleChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record HardeningProposal(HardeningChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record ContextMenuProposal(ContextMenuChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
-    private sealed record UserFileRecycleProposal(UserFileRecycleSource Source, ReadOnlyCollection<UserFileRecycleTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record UserFileRecycleProposal(UserFileRecycleSource Source, ReadOnlyCollection<UserFileRecycleTarget> Targets, ReadOnlyCollection<UserFileRecycleTarget> KeptCopies, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

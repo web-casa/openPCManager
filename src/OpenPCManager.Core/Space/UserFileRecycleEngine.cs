@@ -28,7 +28,7 @@ public sealed class UserFileRecycleEngine(
             throw new InvalidOperationException("The recycle approval is no longer valid.");
         }
 
-        var expectedHash = ApprovalGate.HashUserFileRecycleTargets(approval.Source, approval.Targets);
+        var expectedHash = ApprovalGate.HashUserFileRecycleTargets(approval.Source, approval.Targets, approval.KeptCopies);
         if (!CryptographicOperations.FixedTimeEquals(
                 Encoding.ASCII.GetBytes(expectedHash), Encoding.ASCII.GetBytes(approval.TargetsHash))
             || !approval.TryConsume())
@@ -69,7 +69,7 @@ public sealed class UserFileRecycleEngine(
                 }
 
                 writer?.RecordIntent(i, ruleId, target.FullPath, CleanAction.Delete, target.ExpectedBytes);
-                var result = ProcessOne(target, out var reclaim);
+                var result = ProcessOne(target, approval.Source, approval.KeptCopies, out var reclaim);
                 results.Add(result);
                 if (result.Outcome == RecycleFileOutcome.Recycled)
                 {
@@ -109,9 +109,24 @@ public sealed class UserFileRecycleEngine(
             mover.TryGetVolumeFreeBytes(firstPath));
     }
 
-    private RecycleFileResult ProcessOne(UserFileRecycleTarget target, out long reclaimedBytes)
+    private RecycleFileResult ProcessOne(
+        UserFileRecycleTarget target,
+        UserFileRecycleSource source,
+        IReadOnlyList<UserFileRecycleTarget> keptCopies,
+        out long reclaimedBytes)
     {
         reclaimedBytes = 0;
+        if (source == UserFileRecycleSource.DuplicateFile
+            && !string.IsNullOrWhiteSpace(target.DuplicateGroupId)
+            && keptCopies.Count > 0)
+        {
+            var groupKept = keptCopies.Where(k => string.Equals(k.DuplicateGroupId, target.DuplicateGroupId, StringComparison.Ordinal)).ToList();
+            if (groupKept.Count == 0 || !HasVerifiedKeptCopy(groupKept))
+            {
+                return new(target.FullPath, RecycleFileOutcome.Skipped, RecycleFileReason.Modified, target.ExpectedBytes, 0);
+            }
+        }
+
         if (!UserFileSafetyPolicy.TryNormalizeLocalPath(target.FullPath, out var normalized))
         {
             return new(target.FullPath, RecycleFileOutcome.Skipped, RecycleFileReason.ProtectedPath, target.ExpectedBytes, 0);
@@ -169,7 +184,7 @@ public sealed class UserFileRecycleEngine(
             return new(normalized, RecycleFileOutcome.Skipped, RecycleFileReason.Modified, target.ExpectedBytes, 0);
         }
 
-        var outcome = mover.TryMoveToRecycleBin(normalized, out var reason);
+        var outcome = mover.TryMoveVerifiedToRecycleBin(normalized, facts, out var reason);
         if (outcome == RecycleFileOutcome.Recycled)
         {
             // Only single-link files actually free space on the volume when emptied; multi-link files still have siblings.
@@ -177,6 +192,39 @@ public sealed class UserFileRecycleEngine(
         }
 
         return new(normalized, outcome, reason, target.ExpectedBytes, reclaimedBytes);
+    }
+
+    private bool HasVerifiedKeptCopy(IReadOnlyList<UserFileRecycleTarget> groupKept)
+    {
+        foreach (var copy in groupKept)
+        {
+            if (!UserFileSafetyPolicy.TryNormalizeLocalPath(copy.FullPath, out var normalized))
+            {
+                continue;
+            }
+
+            if (mover.HasReparsePointOnPath(normalized) || mover.IsCloudOnly(normalized))
+            {
+                continue;
+            }
+
+            try
+            {
+                var facts = reader.Identify(normalized);
+                if (facts.Identity == copy.ExpectedIdentity
+                    && facts.Bytes == copy.ExpectedBytes
+                    && facts.ModifiedUtc == copy.ExpectedModifiedUtc)
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is LinkedPathException or FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or IOException)
+            {
+                continue;
+            }
+        }
+
+        return false;
     }
 
     private static FileCleanResult ToFileCleanResult(string ruleId, RecycleFileResult result)

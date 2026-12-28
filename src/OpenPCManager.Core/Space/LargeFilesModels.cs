@@ -98,6 +98,8 @@ public interface IRecycleBinMover
     long? TryGetVolumeFreeBytes(string fullPath);
     bool HasReparsePointOnPath(string fullPath);
     bool IsCloudOnly(string fullPath);
+    RecycleFileOutcome TryMoveVerifiedToRecycleBin(string fullPath, FileFacts expected, out RecycleFileReason reason) =>
+        TryMoveToRecycleBin(fullPath, out reason);
 }
 
 public static class UserFileSafetyPolicy

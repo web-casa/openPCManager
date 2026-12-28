@@ -152,6 +152,20 @@ public static class RulePackVerifier
             return new(RulePackStatus.Downgrade, Detail: "Rule pack revision is older than required.");
         }
 
+        if (!string.IsNullOrWhiteSpace(payload.MinAppVersion))
+        {
+            if (!Version.TryParse(payload.MinAppVersion.Trim(), out var requiredAppVersion))
+            {
+                return new(RulePackStatus.UnsupportedContent, Detail: "Rule pack declares an invalid minimum app version.");
+            }
+
+            var currentVersion = typeof(RulePackVerifier).Assembly.GetName().Version ?? new Version(0, 0, 0);
+            if (currentVersion < requiredAppVersion)
+            {
+                return new(RulePackStatus.UnsupportedContent, Detail: $"Rule pack requires app version {requiredAppVersion}.");
+            }
+        }
+
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seenEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var choice in payload.Choices)

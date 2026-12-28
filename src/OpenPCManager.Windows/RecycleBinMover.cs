@@ -20,9 +20,13 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
     private const uint TsfDeleteRecycleIfPossible = 0x00000080;
 
     private const int EAbort = unchecked((int)0x80004004);
-    private const int CopyEngineERecycleSizeTooBig = unchecked((int)0x80270038);
-    private const int CopyEngineERecycleSizeTooBig2 = unchecked((int)0x80270039);
-    private const int CopyEngineERecycleForceNuke = unchecked((int)0x8027003A);
+    internal const int CopyEngineSDontProcessChildren = 0x00270008;
+    private const int CopyEngineERecycleUnknown = unchecked((int)0x80270035);
+    private const int CopyEngineERecycleForceNuke = unchecked((int)0x80270036);
+    private const int CopyEngineERecycleSizeTooBig = unchecked((int)0x80270037);
+    private const int CopyEngineERecyclePathTooLong = unchecked((int)0x80270038);
+    private const int CopyEngineERecycleBinNotFound = unchecked((int)0x80270039);
+    private const int CopyEngineERecycleReserved3A = unchecked((int)0x8027003A);
     private const int HrAccessDenied = unchecked((int)0x80070005);
     private const int HrFileNotFound = unchecked((int)0x80070002);
     private const int HrPathNotFound = unchecked((int)0x80070003);
@@ -57,11 +61,17 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         if (!string.IsNullOrWhiteSpace(local))
         {
             Add(Path.Combine(local, "openPCManager"));
+            Add(Path.Combine(local, "Programs"));
+            Add(Path.Combine(local, "Packages"));
             Add(Path.Combine(local, "Microsoft", "Windows"));
             Add(Path.Combine(local, "Microsoft", "WindowsApps"));
             Add(Path.Combine(local, "Microsoft", "Edge", "User Data"));
             Add(Path.Combine(local, "Google", "Chrome", "User Data"));
             Add(Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data"));
+            Add(Path.Combine(local, "Vivaldi", "User Data"));
+            Add(Path.Combine(local, "Opera Software"));
+            Add(Path.Combine(local, "Arc", "User Data"));
+            Add(Path.Combine(local, "LibreWolf", "Profiles"));
         }
 
         if (!string.IsNullOrWhiteSpace(roaming))
@@ -82,8 +92,26 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         return list;
     }
 
-    public bool IsProtectedUserFilePath(string fullPath) =>
-        UserFileSafetyPolicy.IsProtectedPath(fullPath, _protectedPrefixes);
+    public bool IsProtectedUserFilePath(string fullPath)
+    {
+        if (!UserFileSafetyPolicy.TryNormalizeLocalPath(fullPath, out var normalized))
+        {
+            return true;
+        }
+
+        if (UserFileSafetyPolicy.IsProtectedPath(normalized, _protectedPrefixes))
+        {
+            return true;
+        }
+
+        // Expand 8.3 short-name aliases when possible so short paths like USERDA~1 cannot bypass protected prefixes.
+        if (NativeFiles.CanonicalPath(normalized) is { } canonical)
+        {
+            return UserFileSafetyPolicy.IsProtectedPath(canonical, _protectedPrefixes);
+        }
+
+        return File.Exists(NativeFiles.Extended(normalized)) || Directory.Exists(NativeFiles.Extended(normalized));
+    }
 
     public bool HasReparsePointOnPath(string fullPath) =>
         FileCleaner.HasReparsePointOnPath(fullPath);
@@ -124,7 +152,13 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         }
     }
 
-    public RecycleFileOutcome TryMoveToRecycleBin(string fullPath, out RecycleFileReason reason)
+    public RecycleFileOutcome TryMoveToRecycleBin(string fullPath, out RecycleFileReason reason) =>
+        TryMoveInternal(fullPath, expectedFacts: null, out reason);
+
+    public RecycleFileOutcome TryMoveVerifiedToRecycleBin(string fullPath, OpenPCManager.Core.Scan.FileFacts expected, out RecycleFileReason reason) =>
+        TryMoveInternal(fullPath, expected, out reason);
+
+    private RecycleFileOutcome TryMoveInternal(string fullPath, OpenPCManager.Core.Scan.FileFacts? expectedFacts, out RecycleFileReason reason)
     {
         if (!UserFileSafetyPolicy.TryNormalizeLocalPath(fullPath, out var normalized))
         {
@@ -173,12 +207,12 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
 
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
         {
-            return ExecuteOnSta(normalized, out reason);
+            return ExecuteOnSta(normalized, expectedFacts, out reason);
         }
 
         RecycleFileOutcome outcome = RecycleFileOutcome.Failed;
         RecycleFileReason staReason = RecycleFileReason.Unreadable;
-        var thread = new Thread(() => outcome = ExecuteOnSta(normalized, out staReason))
+        var thread = new Thread(() => outcome = ExecuteOnSta(normalized, expectedFacts, out staReason))
         {
             IsBackground = true,
             Name = "openPCManager-RecycleBin",
@@ -190,10 +224,52 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         return outcome;
     }
 
-    private static RecycleFileOutcome ExecuteOnSta(string normalizedPath, out RecycleFileReason reason)
+    private RecycleFileOutcome ExecuteOnSta(string normalizedPath, OpenPCManager.Core.Scan.FileFacts? expectedFacts, out RecycleFileReason reason)
     {
+        if (expectedFacts is not null)
+        {
+            try
+            {
+                var actual = new FileReader().Identify(normalizedPath);
+                if (actual.Identity != expectedFacts.Identity)
+                {
+                    reason = RecycleFileReason.IdentityMismatch;
+                    return RecycleFileOutcome.Skipped;
+                }
+
+                if (actual.Bytes != expectedFacts.Bytes || actual.ModifiedUtc != expectedFacts.ModifiedUtc)
+                {
+                    reason = RecycleFileReason.Modified;
+                    return RecycleFileOutcome.Skipped;
+                }
+            }
+            catch (OpenPCManager.Core.Scan.LinkedPathException)
+            {
+                reason = RecycleFileReason.ReparsePoint;
+                return RecycleFileOutcome.Skipped;
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                reason = RecycleFileReason.Missing;
+                return RecycleFileOutcome.Skipped;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                reason = RecycleFileReason.AccessDenied;
+                return RecycleFileOutcome.Skipped;
+            }
+            catch (IOException)
+            {
+                reason = RecycleFileReason.Unreadable;
+                return RecycleFileOutcome.Failed;
+            }
+        }
+
         object? opObj = null;
         IShellItem? item = null;
+        IFileOperation? fileOp = null;
+        uint adviseCookie = 0;
+        var advised = false;
         try
         {
             var opType = Type.GetTypeFromCLSID(ClsidFileOperation);
@@ -204,7 +280,8 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
             }
 
             opObj = Activator.CreateInstance(opType);
-            if (opObj is not IFileOperation fileOp)
+            fileOp = opObj as IFileOperation;
+            if (fileOp is null)
             {
                 reason = RecycleFileReason.RecycleBinUnsupported;
                 return RecycleFileOutcome.Skipped;
@@ -225,20 +302,34 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
             }
 
             var sink = new StrictRecycleProgressSink();
-            hr = fileOp.DeleteItem(item, sink);
+            hr = fileOp.Advise(sink, out adviseCookie);
+            if (hr < 0)
+            {
+                return MapFailure(hr, abortedNonRecyclable: true, out reason);
+            }
+
+            advised = true;
+            hr = fileOp.DeleteItem(item, null);
             if (hr < 0)
             {
                 return MapFailure(hr, sink.AbortedNonRecyclable, out reason);
             }
 
             hr = fileOp.PerformOperations();
-            if (sink.RecycledOk)
+            _ = fileOp.GetAnyOperationsAborted(out var anyAborted);
+            if (sink.AbortedNonRecyclable)
+            {
+                reason = RecycleFileReason.RecycleBinUnsupported;
+                return RecycleFileOutcome.Skipped;
+            }
+
+            if (sink.RecycledOk && !anyAborted)
             {
                 reason = RecycleFileReason.None;
                 return RecycleFileOutcome.Recycled;
             }
 
-            var effectiveHr = sink.DeleteHResult != 0 ? sink.DeleteHResult : hr;
+            var effectiveHr = sink.DeleteHResult != 0 ? sink.DeleteHResult : (anyAborted ? EAbort : hr);
             return MapFailure(effectiveHr, sink.AbortedNonRecyclable, out reason);
         }
         catch (COMException ex)
@@ -257,6 +348,12 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         }
         finally
         {
+            if (advised && fileOp is not null)
+            {
+                try { _ = fileOp.Unadvise(adviseCookie); }
+                catch (COMException) { }
+            }
+
             if (item is not null && Marshal.IsComObject(item))
             {
                 Marshal.FinalReleaseComObject(item);
@@ -269,10 +366,18 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         }
     }
 
+    internal static bool IsRecycledSuccess(bool preDeleteCalled, bool abortedNonRecyclable, int hrDelete, bool hasNewlyCreatedItem) =>
+        preDeleteCalled && !abortedNonRecyclable && hasNewlyCreatedItem && hrDelete is 0 or CopyEngineSDontProcessChildren;
+
     private static RecycleFileOutcome MapFailure(int hr, bool abortedNonRecyclable, out RecycleFileReason reason)
     {
         if (abortedNonRecyclable
-            || hr is CopyEngineERecycleSizeTooBig or CopyEngineERecycleSizeTooBig2 or CopyEngineERecycleForceNuke)
+            || hr is CopyEngineERecycleUnknown
+                or CopyEngineERecycleForceNuke
+                or CopyEngineERecycleSizeTooBig
+                or CopyEngineERecyclePathTooLong
+                or CopyEngineERecycleBinNotFound
+                or CopyEngineERecycleReserved3A)
         {
             reason = RecycleFileReason.RecycleBinUnsupported;
             return RecycleFileOutcome.Skipped;
@@ -305,6 +410,7 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
     private sealed class StrictRecycleProgressSink : IFileOperationProgressSink
     {
         public bool AbortedNonRecyclable { get; private set; }
+        public bool PreDeleteCalled { get; private set; }
         public bool RecycledOk { get; private set; }
         public int DeleteHResult { get; private set; }
 
@@ -319,6 +425,7 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
 
         public int PreDeleteItem(uint dwFlags, IShellItem psiItem)
         {
+            PreDeleteCalled = true;
             // Refuse any deletion where Windows cannot guarantee moving to the Recycle Bin.
             if ((dwFlags & TsfDeleteRecycleIfPossible) == 0)
             {
@@ -332,7 +439,7 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         public int PostDeleteItem(uint dwFlags, IShellItem psiItem, int hrDelete, IShellItem? psiNewlyCreated)
         {
             DeleteHResult = hrDelete;
-            RecycledOk = hrDelete == 0 && psiNewlyCreated is not null;
+            RecycledOk = IsRecycledSuccess(PreDeleteCalled, AbortedNonRecyclable, hrDelete, psiNewlyCreated is not null);
             return 0;
         }
 
@@ -357,7 +464,7 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
     }
 
     [ComImport]
-    [Guid("04b0f1a7-9490-44bc-96e1-4296a3025ea5")]
+    [Guid("04b0f1a7-9490-44bc-96e1-4296a31252e2")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IFileOperationProgressSink
     {

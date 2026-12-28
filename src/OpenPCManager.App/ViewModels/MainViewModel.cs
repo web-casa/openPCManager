@@ -109,7 +109,8 @@ public sealed partial class MainViewModel : ObservableObject
         Func<string?>? pickRulePackFile = null,
         Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? importRulePack = null,
         Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? checkRuleUpdatesAsync = null,
-        Func<(RulePackStatus Status, ActiveRuleSet Active)>? resetRulePack = null)
+        Func<(RulePackStatus Status, ActiveRuleSet Active)>? resetRulePack = null,
+        string? initialRulePackMessage = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -123,6 +124,7 @@ public sealed partial class MainViewModel : ObservableObject
         _importRulePack = importRulePack;
         _checkRuleUpdatesAsync = checkRuleUpdatesAsync;
         _resetRulePack = resetRulePack;
+        RulePackMessage = initialRulePackMessage ?? "";
         Scan = new(session);
         Snapshot = snapshot;
         _settings = settings;
@@ -562,6 +564,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool CanImportRulePack => _importRulePack is not null && !IsCheckingRuleUpdates;
 
+    public bool CanResetRulePack => _resetRulePack is not null && !IsCheckingRuleUpdates;
+
     public bool CanCheckRuleUpdates => _checkRuleUpdatesAsync is not null && AllowOnlineRuleCheck && !IsCheckingRuleUpdates;
 
     public string CheckRuleUpdatesText => Loc.Get(IsCheckingRuleUpdates ? "Settings_CheckingRuleUpdates" : "Settings_CheckRuleUpdates");
@@ -630,6 +634,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsCheckingRuleUpdates = true;
         ImportRulePackCommand.NotifyCanExecuteChanged();
         CheckRuleUpdatesCommand.NotifyCanExecuteChanged();
+        ResetRulePackCommand.NotifyCanExecuteChanged();
         try
         {
             var (status, active) = await _checkRuleUpdatesAsync(AllowOnlineRuleCheck, CancellationToken.None);
@@ -640,11 +645,12 @@ public sealed partial class MainViewModel : ObservableObject
             IsCheckingRuleUpdates = false;
             ImportRulePackCommand.NotifyCanExecuteChanged();
             CheckRuleUpdatesCommand.NotifyCanExecuteChanged();
+            ResetRulePackCommand.NotifyCanExecuteChanged();
             NotifyRulePackChanged();
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanResetRulePack))]
     private void ResetRulePack()
     {
         if (_resetRulePack is null)
@@ -652,7 +658,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (Scan.IsScanning || Overlay.IsRunning)
+        if (Scan.IsScanning || Overlay.IsRunning || IsCheckingRuleUpdates)
         {
             RulePackMessage = Loc.Get("RulePackMsg_Busy");
             return;
@@ -668,6 +674,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(RulePackStatusText));
         OnPropertyChanged(nameof(HasActiveRulePack));
         OnPropertyChanged(nameof(CanImportRulePack));
+        OnPropertyChanged(nameof(CanResetRulePack));
         OnPropertyChanged(nameof(CanCheckRuleUpdates));
     }
 

@@ -42,10 +42,14 @@ public sealed class RulePackHttpFetcher : IRulePackFetcher, IDisposable
             return new(false, null, RulePackStatus.NetworkFailed, "Feed URL is not a safe HTTPS endpoint.");
         }
 
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
+        var token = timeoutCts.Token;
+
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, feedUri);
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return new(false, null, RulePackStatus.NetworkFailed, $"HTTP {(int)response.StatusCode}");
@@ -56,12 +60,12 @@ public sealed class RulePackHttpFetcher : IRulePackFetcher, IDisposable
                 return new(false, null, RulePackStatus.TooLarge, "Remote rule pack exceeds size limit.");
             }
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+            await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
             using var buffer = new MemoryStream();
             var chunk = new byte[16 * 1024];
             while (true)
             {
-                var read = await stream.ReadAsync(chunk, cancel).ConfigureAwait(false);
+                var read = await stream.ReadAsync(chunk, token).ConfigureAwait(false);
                 if (read == 0)
                 {
                     break;
@@ -81,7 +85,11 @@ public sealed class RulePackHttpFetcher : IRulePackFetcher, IDisposable
         {
             throw;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
+        catch (OperationCanceledException)
+        {
+            return new(false, null, RulePackStatus.NetworkFailed, "Timeout");
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException)
         {
             return new(false, null, RulePackStatus.NetworkFailed, e.GetType().Name);
         }
@@ -262,12 +270,15 @@ public sealed class RulePackStore
             return (verified.Status, current);
         }
 
-        if (detectUpToDate
-            && current.ActivePack is { } existing
-            && existing.Revision == verified.Pack.Metadata.Revision
-            && string.Equals(existing.PayloadSha256, verified.Pack.Metadata.PayloadSha256, StringComparison.Ordinal))
+        if (current.ActivePack is { } existing && existing.Revision == verified.Pack.Metadata.Revision)
         {
-            return (RulePackStatus.UpToDate, current);
+            if (string.Equals(existing.PayloadSha256, verified.Pack.Metadata.PayloadSha256, StringComparison.Ordinal))
+            {
+                return (detectUpToDate ? RulePackStatus.UpToDate : RulePackStatus.Ok, current);
+            }
+
+            // Same revision with different payload content is rejected as a downgrade/conflict.
+            return (RulePackStatus.Downgrade, current);
         }
 
         if (FileCleaner.HasReparsePointOnPath(_filePath))
@@ -275,17 +286,37 @@ public sealed class RulePackStore
             return (RulePackStatus.IoError, current);
         }
 
+        string? tempPath = null;
         try
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(_filePath))!;
             Directory.CreateDirectory(dir);
-            var temp = _filePath + ".tmp";
-            File.WriteAllBytes(temp, envelopeBytes);
-            File.Move(temp, _filePath, overwrite: true);
+            tempPath = Path.Combine(dir, $".active-pack-{Guid.NewGuid():N}.tmp");
+            using (var fs = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(envelopeBytes);
+                fs.Flush(flushToDisk: true);
+            }
+
+            if (FileCleaner.HasReparsePointOnPath(tempPath))
+            {
+                return (RulePackStatus.IoError, current);
+            }
+
+            File.Move(tempPath, _filePath, overwrite: true);
+            tempPath = null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return (RulePackStatus.IoError, current);
+        }
+        finally
+        {
+            if (tempPath is not null)
+            {
+                try { File.Delete(tempPath); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
         }
 
         var active = new ActiveRuleSet(

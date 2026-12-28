@@ -118,17 +118,29 @@ public sealed partial class LargeFilesViewModel : ObservableObject
     public bool IsIdle => Session.Phase == SpacePhase.Idle;
     public bool IsScanning => Session.Phase == SpacePhase.Scanning;
     public bool IsFailed => Session.Phase == SpacePhase.Failed;
-    public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Items.Count: > 0 };
-    public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Items.Count: 0 };
+    public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Items.Count: > 0 } && MatchesSelectedRoot;
+    public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Items.Count: 0 } && MatchesSelectedRoot;
     public bool ShowState => !HasResult;
     public bool CanStart => !IsScanning && !string.IsNullOrWhiteSpace(_getSelectedRootPath());
     public bool CanReveal => _revealFile is not null;
     public bool HasMatches => Shown.Count > 0;
     public bool IsFilteredEmpty => HasResult && Shown.Count == 0;
 
+    private bool MatchesSelectedRoot
+    {
+        get
+        {
+            var selected = _getSelectedRootPath();
+            var snapRoot = Session.Snapshot?.RootPath;
+            return string.IsNullOrWhiteSpace(selected)
+                || string.IsNullOrWhiteSpace(snapRoot)
+                || string.Equals(selected.TrimEnd('\\'), snapRoot.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private List<LargeFileRow> TickedRows => _allRows.Where(r => r.IsChecked).ToList();
 
-    public bool CanRecycle => _executeRecycle is not null && !IsScanning && TickedRows.Count > 0;
+    public bool CanRecycle => _executeRecycle is not null && !IsScanning && MatchesSelectedRoot && TickedRows.Count > 0;
     public bool HasSelection => TickedRows.Count > 0;
 
     public string ActionText => TickedRows.Count > 0
@@ -308,7 +320,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRecycle))]
     private void Recycle()
     {
-        if (_executeRecycle is null)
+        if (_executeRecycle is null || !MatchesSelectedRoot)
         {
             return;
         }

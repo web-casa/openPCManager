@@ -143,7 +143,26 @@ public static partial class RulePackPolicy
         "Local Storage",
         "IndexedDB",
         "ChatStorage",
+        "Credentials",
+        "Protect",
+        "Crypto",
+        "Vault",
+        "LocalState",
+        "Settings",
+        "System32",
     };
+
+    private static readonly string[] BroadProtectedRoots =
+    [
+        @"%LocalAppData%\Microsoft\Edge\User Data",
+        @"%LocalAppData%\Google\Chrome\User Data",
+        @"%LocalAppData%\BraveSoftware\Brave-Browser\User Data",
+        @"%LocalAppData%\Vivaldi\User Data",
+        @"%LocalAppData%\Opera Software",
+        @"%LocalAppData%\Arc\User Data",
+        @"%LocalAppData%\Mozilla\Firefox\Profiles",
+        @"%AppData%\Mozilla\Firefox\Profiles",
+    ];
 
     [GeneratedRegex(@"^[a-z0-9][a-z0-9._-]{1,63}$", RegexOptions.CultureInvariant)]
     private static partial Regex SafeRuleIdRegex();
@@ -184,9 +203,21 @@ public static partial class RulePackPolicy
         for (var i = 1; i < segments.Length; i++)
         {
             var seg = segments[i];
-            if (seg.Length == 0 || seg is "." or ".." || seg.IndexOfAny(['/', ':', '%']) >= 0 || SensitiveNames.Contains(seg))
+            if (seg.Length == 0 || seg is "." or ".." || seg.IndexOfAny(['/', ':', '%']) >= 0 || MatchesSensitiveName(seg))
             {
                 return false;
+            }
+        }
+
+        // Disallow broad recursive rules directly at browser profile roots or sensitive subtrees.
+        if (target.Recurse)
+        {
+            foreach (var broadRoot in BroadProtectedRoots)
+            {
+                if (string.Equals(root, broadRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
             }
         }
 
@@ -198,12 +229,41 @@ public static partial class RulePackPolicy
 
         foreach (var part in patternParts)
         {
-            if (part.Length == 0 || part.IndexOfAny(['\\', '/', ':', '"', '<', '>', '%']) >= 0 || SensitiveNames.Contains(part))
+            if (part.Length == 0 || part.IndexOfAny(['\\', '/', ':', '"', '<', '>', '%']) >= 0)
+            {
+                return false;
+            }
+
+            if (part != "*" && MatchesSensitiveName(part))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static bool MatchesSensitiveName(string segmentOrPattern)
+    {
+        if (SensitiveNames.Contains(segmentOrPattern))
+        {
+            return true;
+        }
+
+        if (segmentOrPattern.IndexOfAny(['*', '?']) < 0)
+        {
+            return false;
+        }
+
+        var regex = "^" + Regex.Escape(segmentOrPattern).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+        foreach (var sensitive in SensitiveNames)
+        {
+            if (Regex.IsMatch(sensitive, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

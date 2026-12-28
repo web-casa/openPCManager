@@ -170,13 +170,25 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
     public bool IsIdle => Session.Phase == SpacePhase.Idle;
     public bool IsScanning => Session.Phase == SpacePhase.Scanning;
     public bool IsFailed => Session.Phase == SpacePhase.Failed;
-    public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Groups.Count: > 0 };
-    public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Groups.Count: 0 };
+    public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Groups.Count: > 0 } && MatchesSelectedRoot;
+    public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Groups.Count: 0 } && MatchesSelectedRoot;
     public bool ShowState => !HasResult;
     public bool CanStart => !IsScanning && !string.IsNullOrWhiteSpace(_getSelectedRootPath());
     public bool CanReveal => _revealFile is not null;
     public bool HasMatches => Shown.Count > 0;
     public bool IsFilteredEmpty => HasResult && Shown.Count == 0;
+
+    private bool MatchesSelectedRoot
+    {
+        get
+        {
+            var selected = _getSelectedRootPath();
+            var snapRoot = Session.Snapshot?.RootPath;
+            return string.IsNullOrWhiteSpace(selected)
+                || string.IsNullOrWhiteSpace(snapRoot)
+                || string.Equals(selected.TrimEnd('\\'), snapRoot.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     public bool IsProgressIndeterminate =>
         Session.Progress.Stage == DuplicateScanStage.Walking || Session.Progress.CandidatesTotal <= 0;
@@ -191,7 +203,7 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
 
     public bool HasSelection => TickedRows.Count > 0;
     public bool HasInvalidGroups => InvalidGroupCount > 0;
-    public bool CanRecycle => _executeRecycle is not null && !IsScanning && !HasInvalidGroups && TickedRows.Count > 0;
+    public bool CanRecycle => _executeRecycle is not null && !IsScanning && MatchesSelectedRoot && !HasInvalidGroups && TickedRows.Count > 0;
 
     public string InvalidGroupsBannerText => HasInvalidGroups
         ? Loc.Format("Duplicates_KeepOneBanner", InvalidGroupCount)
@@ -427,7 +439,7 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
         _suppressSelectionUpdate = true;
         try
         {
-            foreach (var group in _allGroups)
+            foreach (var group in Shown)
             {
                 foreach (var row in group.Rows)
                 {
@@ -481,7 +493,7 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRecycle))]
     private void Recycle()
     {
-        if (_executeRecycle is null || Session.Snapshot is not { } snap)
+        if (_executeRecycle is null || Session.Snapshot is not { } snap || !MatchesSelectedRoot)
         {
             return;
         }
@@ -495,6 +507,7 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
             return;
         }
 
+        var keptCopies = DuplicateSelectionPolicy.CollectKeptSiblings(snap, selectedPaths);
         _overlay.RequestUserFileRecycle(
             UserFileRecycleSource.DuplicateFile,
             targets,
@@ -511,7 +524,8 @@ public sealed partial class DuplicateFilesViewModel : ObservableObject
                     _onRecycled?.Invoke();
                 }
             },
-            groupCounts);
+            groupCounts,
+            keptCopies);
     }
 
     [RelayCommand]

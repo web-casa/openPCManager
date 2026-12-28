@@ -22,6 +22,7 @@ public sealed class DuplicateFileScanner(
 
     private const int ProgressFolderInterval = 50;
     private const int ProgressFileInterval = 250;
+    private const int ProgressHashInterval = 64;
 
     private readonly IReadOnlyList<string> _protectedPrefixes = protectedPrefixes ?? [];
 
@@ -234,7 +235,10 @@ public sealed class DuplicateFileScanner(
                     }
 
                     partialProcessed++;
-                    progress?.Report(new(DuplicateScanStage.PartialHashing, candidate.FullPath, foldersScanned, filesScanned, partialProcessed, partialTotal, 0, 0));
+                    if (partialProcessed == 1 || partialProcessed == partialTotal || partialProcessed % ProgressHashInterval == 0)
+                    {
+                        progress?.Report(new(DuplicateScanStage.PartialHashing, candidate.FullPath, foldersScanned, filesScanned, partialProcessed, partialTotal, 0, 0));
+                    }
 
                     if (!TryComputePartialHash(candidate, xx, head, tail, out var partialHash, out var skip))
                     {
@@ -290,7 +294,10 @@ public sealed class DuplicateFileScanner(
                     }
 
                     fullProcessed++;
-                    progress?.Report(new(DuplicateScanStage.FullHashing, candidate.FullPath, foldersScanned, filesScanned, fullProcessed, fullTotal, confirmedGroups.Count, runningWasted));
+                    if (fullProcessed == 1 || fullProcessed == fullTotal || fullProcessed % ProgressHashInterval == 0)
+                    {
+                        progress?.Report(new(DuplicateScanStage.FullHashing, candidate.FullPath, foldersScanned, filesScanned, fullProcessed, fullTotal, confirmedGroups.Count, runningWasted));
+                    }
 
                     if (!TryComputeSha256(candidate, hasher, buffer, cancel, out var sha256Hex, out var skip))
                     {

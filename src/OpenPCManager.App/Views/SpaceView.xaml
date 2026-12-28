@@ -635,11 +635,11 @@
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="2" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" />
                                                         <Button Grid.Column="3" Style="{StaticResource Outline}" Padding="10,5" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                                Visibility="{Binding DataContext.CanReveal, ElementName=DuplicatesRoot, Converter={StaticResource Visible}}"
+                                                                Visibility="{Binding DataContext.CanReveal, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}, Converter={StaticResource Visible}}"
                                                                 AutomationProperties.AutomationId="{Binding OpenLocationAutomationId}"
                                                                 AutomationProperties.Name="{Binding OpenLocationName}"
                                                                 ToolTip="{l:T Space_Reveal}"
-                                                                Command="{Binding DataContext.RevealFileCommand, ElementName=DuplicatesRoot}"
+                                                                Command="{Binding DataContext.RevealFileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
                                                                 CommandParameter="{Binding}">
                                                             <ui:SymbolIcon Symbol="FolderOpen20" />
                                                         </Button>

@@ -128,7 +128,7 @@ public sealed class FileReader : IFileReader, IFileContentReader
         var handle = NativeFiles.CreateFileW(
             extended,
             NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
-            FileShare.ReadWrite | FileShare.Delete,
+            FileShare.Read,
             IntPtr.Zero,
             NativeFiles.OpenExisting,
             NativeFiles.OpenReparsePoint | NativeFiles.OpenNoRecall,
@@ -137,7 +137,9 @@ public sealed class FileReader : IFileReader, IFileContentReader
         {
             var err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
             handle.Dispose();
-            skipReason = err is 2 or 3 ? DuplicateSkipReason.Changed : DuplicateSkipReason.Inaccessible;
+            skipReason = err is 2 or 3 ? DuplicateSkipReason.Changed
+                : err is 32 or 33 ? DuplicateSkipReason.Changed
+                : DuplicateSkipReason.Inaccessible;
             return null;
         }
 

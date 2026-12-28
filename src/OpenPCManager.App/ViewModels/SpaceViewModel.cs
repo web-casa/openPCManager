@@ -148,7 +148,7 @@ public sealed partial class SpaceViewModel : ObservableObject
     public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: > 0 };
     public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: 0 };
     public bool ShowState => !HasResult;
-    public bool CanStart => !IsScanning && SelectedRoot is not null;
+    public bool CanStart => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false) && SelectedRoot is not null;
     public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false);
     public bool CanPickFolder => _pickFolder is not null && CanChangeRoot;
     public bool CanReveal => _revealInExplorer is not null && CurrentNode is not null;

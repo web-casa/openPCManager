@@ -52,7 +52,7 @@ public sealed class LargeFileScanner(
 
         var stack = new Stack<(string Path, int Depth)>();
         var seenIdentities = new HashSet<FileIdentity>();
-        var top = new List<LargeFileItem>(Math.Min(maxResults + 1, 512));
+        var top = new List<LargeFileItem>((int)Math.Min((long)maxResults + 1, 512));
 
         var filesScanned = 0;
         var foldersScanned = 0;
