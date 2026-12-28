@@ -1173,6 +1173,13 @@ public sealed partial class OverlayViewModel : ObservableObject
                     lines.Add(new ResultLine(Loc.Format("Hardware_DeepDiskResultCount", reliabilities.Count), ""));
                 }
 
+                if (response.RepairResult is { } repairResult)
+                {
+                    lines.Add(new ResultLine(
+                        repairResult.Summary,
+                        repairResult.RebootAdvised ? Loc.Get("Toolbox_RebootAdvised") : ""));
+                }
+
                 Lines = lines;
                 SpaceDetail = "";
                 Warning = response.Status == HelperStatus.TamperProtected ? Loc.Get("Helper_TamperHint") : "";

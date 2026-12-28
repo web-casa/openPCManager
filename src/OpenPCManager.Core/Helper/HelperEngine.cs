@@ -190,6 +190,23 @@ public sealed class HelperEngine
         return _transport.Send(request, cancel);
     }
 
+    public HelperResponse ExecuteRepairActionHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation != HelperOperation.RunRepairAction)
+        {
+            return new(HelperStatus.Rejected, "Expected a repair box helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
     private static bool MatchesRequestTarget(HelperRequest request, StartupEntry entry)
     {
         if (entry.Scope != StartupScope.Machine || entry.Source != request.StartupSource)

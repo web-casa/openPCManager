@@ -289,6 +289,101 @@
             </StackPanel>
         </Border>
 
+        <!-- Optional Multi-Engine Antivirus Enhancement (default OFF: Defender only) -->
+        <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,12,0,0"
+                Visibility="{Binding ShowMultiEngineSection, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <DockPanel>
+                    <ui:ToggleSwitch DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                     AutomationProperties.AutomationId="Cockpit_MultiEngineToggle"
+                                     AutomationProperties.Name="{l:T MultiAv_Title}"
+                                     IsChecked="{Binding MultiEngineScanEnabled}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T MultiAv_Title}" />
+                            <c:Chip Text="{Binding MultiEngineModeText}" Tone="Neutral" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T MultiAv_Note}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <StackPanel Margin="0,14,0,0" Visibility="{Binding MultiEngineScanEnabled, Converter={StaticResource Visible}}">
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource Outline}" Margin="0,0,8,0" Padding="12,6"
+                                    AutomationProperties.AutomationId="Cockpit_MultiEngineRefresh"
+                                    Command="{Binding RefreshEnginesCommand}" Content="{l:T Action_Refresh}" />
+                            <Button Style="{StaticResource Primary}" Padding="14,6"
+                                    AutomationProperties.AutomationId="Cockpit_MultiEngineScanFolder"
+                                    Command="{Binding RunMultiEngineFolderScanCommand}" Content="{l:T MultiAv_ScanFolder}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Visibility="{Binding HasMultiEngineStatus, Converter={StaticResource Visible}}"
+                                   Text="{Binding MultiEngineStatusText}" />
+                    </DockPanel>
+
+                    <ItemsControl Focusable="False" ItemsSource="{Binding EngineCards}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="0,10">
+                                    <DockPanel>
+                                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button Style="{StaticResource Outline}" Padding="10,4" Margin="0,0,6,0"
+                                                    Visibility="{Binding HasDownloadUrl, Converter={StaticResource Visible}}"
+                                                    Command="{Binding DataContext.OpenEngineDownloadCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding Kind}"
+                                                    Content="{l:T MultiAv_Download}" />
+                                            <Button Style="{StaticResource Outline}" Padding="10,4" Margin="0,0,6,0"
+                                                    Visibility="{Binding HasCopyCommand, Converter={StaticResource Visible}}"
+                                                    Command="{Binding DataContext.CopyEngineInstallCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding Kind}"
+                                                    Content="{Binding CopyCommandLabel}" />
+                                            <Button Style="{StaticResource Outline}" Padding="10,4"
+                                                    Visibility="{Binding CanImport, Converter={StaticResource Visible}}"
+                                                    Command="{Binding DataContext.ImportEngineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding Kind}"
+                                                    Content="{l:T MultiAv_Import}" />
+                                        </WrapPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock FontWeight="SemiBold" Margin="0,0,8,0" Text="{Binding DisplayName}" />
+                                                <c:Chip Tone="Brand" Margin="0,0,6,0"
+                                                        Visibility="{Binding IsRecommended, Converter={StaticResource Visible}}"
+                                                        Text="{l:T MultiAv_Recommended}" />
+                                                <c:Chip Tone="{Binding StatusTone}" Margin="0,0,6,0" Text="{Binding StatusLabel}" />
+                                                <c:Chip Tone="Neutral" Text="{Binding License}" />
+                                            </WrapPanel>
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{Binding Description}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Margin="0,10,0,0" Visibility="{Binding HasMultiEngineFindings, Converter={StaticResource Visible}}">
+                        <TextBlock FontWeight="SemiBold" Margin="0,0,0,6" Text="{l:T MultiAv_FindingsTitle}" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding MultiEngineFindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Line}" Padding="0,8">
+                                        <StackPanel>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <c:Chip Tone="{Binding SeverityTone}" Margin="0,0,8,0" Text="{Binding SeverityLabel}" />
+                                                <TextBlock FontWeight="SemiBold" Margin="0,0,8,0" Text="{Binding EngineName}" />
+                                                <TextBlock Style="{StaticResource Mono}" Text="{Binding TargetPath}" TextTrimming="CharacterEllipsis" />
+                                            </WrapPanel>
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding Message}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <TextBlock Style="{StaticResource Section}" Text="{l:T Cockpit_Threats}" />
         <TextBlock Style="{StaticResource Secondary}" Text="{Binding ThreatNote}" />
         <ItemsControl Focusable="False" ItemsSource="{Binding Threats}">

@@ -13,6 +13,7 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.ContextMenu;
+using OpenPCManager.Core.Diagnostics;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
@@ -20,6 +21,7 @@ using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
@@ -104,6 +106,7 @@ public partial class App : Application
     private ISystemCacheReader? _systemCacheReader;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeSystemCacheClean;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeThirdPartyService;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeRepairAction;
     private TidyScanner? _tidyScanner;
     private IFileReader? _tidyFileReader;
     private Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? _executeTidyRecycle;
@@ -511,6 +514,7 @@ public partial class App : Application
                 _executeStorageReliability = (approval, cancel) => helperEngine.ExecuteStorageReliabilityHelper(approval, cancel);
                 _executeSystemCacheClean = (approval, cancel) => helperEngine.ExecuteSystemCacheClean(approval, cancel);
                 _executeThirdPartyService = (approval, cancel) => helperEngine.ExecuteThirdPartyServiceHelper(approval, cancel);
+                _executeRepairAction = (approval, cancel) => helperEngine.ExecuteRepairActionHelper(approval, cancel);
             }
             try
             {
@@ -569,6 +573,7 @@ public partial class App : Application
             _executeStorageReliability = null;
             _executeSystemCacheClean = null;
             _executeThirdPartyService = null;
+            _executeRepairAction = null;
             _executeTidyRecycle = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
@@ -999,7 +1004,57 @@ public partial class App : Application
             _testSpaceRoot is null ? new DefenderEventLogReader() : null,
             _testSpaceRoot is null ? new PersistenceAuditor() : null,
             _testSpaceRoot is null ? new PowerDiagReader() : null,
-            _testSpaceRoot is null ? new WifiTracerouteReader() : null);
+            _testSpaceRoot is null ? new WifiTracerouteReader() : null,
+            _executeRepairAction,
+            _testSpaceRoot is null ? new PeDependencyAnalyzer() : null,
+            _testSpaceRoot is null ? new PeSignatureInspector() : null,
+            _testSpaceRoot is null ? new FileLockFinder() : null,
+            _testSpaceRoot is null ? new FileHashVerifier() : null,
+            _testSpaceRoot is null ? new HashReputationClient() : null,
+            _testSpaceRoot is null ? new EnvPathManager() : null,
+            _testSpaceRoot is null ? PickLocalFile : null,
+            _testSpaceRoot is null ? new EngineSetupManager() : null,
+            _testSpaceRoot is null ? BuildMultiEngineOrchestrator() : null,
+            _testSpaceRoot is null ? new AppUpdateChecker() : null);
+
+    private static MultiEngineScanOrchestrator BuildMultiEngineOrchestrator()
+    {
+        var setup = new EngineSetupManager();
+        return new MultiEngineScanOrchestrator(
+        [
+            new LokiRsEngineAdapter(setupManager: setup),
+            new SylvodeSdEngineAdapter(setupManager: setup),
+            new ClamAvEngineAdapter(setupManager: setup),
+            new YaraXEngineAdapter(setupManager: setup),
+            new PeHeuristicEngineAdapter(),
+        ]);
+    }
+
+    private static string? PickLocalFile(string filter)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = filter,
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return null;
+        }
+
+        var selected = dialog.FileName;
+        if (string.IsNullOrWhiteSpace(selected)
+            || selected.StartsWith(@"\\", StringComparison.Ordinal)
+            || selected.StartsWith("//", StringComparison.Ordinal)
+            || !File.Exists(selected))
+        {
+            return null;
+        }
+
+        var fullPath = Path.GetFullPath(selected);
+        return Uri.TryCreate(fullPath, UriKind.Absolute, out var uri) && uri.IsUnc ? null : fullPath;
+    }
 
     private static async Task<(PickedWindowInfo? Info, WindowPickerDecision? Decision)> PickWindowAfterDelayAsync(CancellationToken cancel)
     {
@@ -1421,6 +1476,8 @@ public partial class App : Application
         PopupMonitorEnabled = _settings.PopupMonitorEnabled,
         PopupBlockingEnabled = _settings.PopupBlockingEnabled,
         AllowOnlineRuleCheck = _settings.AllowOnlineRuleCheck,
+        MultiEngineScanEnabled = _settings.MultiEngineScanEnabled,
+        AllowOnlineUpdateCheck = _settings.AllowOnlineUpdateCheck,
         CleanupReminderEnabled = _settings.CleanupReminderEnabled,
         LowDiskReminderThresholdGb = _settings.LowDiskReminderThresholdGb,
         PeriodicReminderDays = _settings.PeriodicReminderDays,

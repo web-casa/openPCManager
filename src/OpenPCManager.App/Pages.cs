@@ -18,6 +18,7 @@ public static class Pages
     public static Page Popups => Page.Popups;
     public static Page ContextMenu => Page.ContextMenu;
     public static Page Services => Page.Services;
+    public static Page Toolbox => Page.Toolbox;
     public static Page Boost => Page.Boost;
     public static Page Plans => Page.Plans;
     public static Page Report => Page.Report;

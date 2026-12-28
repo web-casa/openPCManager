@@ -220,6 +220,37 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <Border Style="{StaticResource Setting}">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="ArrowDownload24" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                            <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                                    AutomationProperties.AutomationId="Settings_OpenAppRelease"
+                                    Visibility="{Binding HasAppUpdateReleaseUrl, Converter={StaticResource Visible}}"
+                                    Command="{Binding OpenAppReleasePageCommand}"
+                                    Content="{l:T Settings_OpenReleasePage}" />
+                            <Button Style="{StaticResource Outline}" Margin="0,0,12,0"
+                                    AutomationProperties.AutomationId="Settings_CheckAppUpdates"
+                                    Command="{Binding CheckAppUpdatesCommand}"
+                                    Content="{Binding CheckAppUpdatesText}" />
+                            <ui:ToggleSwitch VerticalAlignment="Center"
+                                             AutomationProperties.AutomationId="Settings_AllowOnlineUpdateCheck"
+                                             AutomationProperties.Name="{l:T Settings_AllowOnlineUpdateCheck}"
+                                             IsChecked="{Binding AllowOnlineUpdateCheck}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_AllowOnlineUpdateCheck}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{l:T Settings_AllowOnlineUpdateCheckNote}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource BrandInkBrush}"
+                                       Visibility="{Binding HasAppUpdateMessage, Converter={StaticResource Visible}}"
+                                       Text="{Binding AppUpdateMessage}" />
+                            <TextBlock Style="{StaticResource Mono}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding HasAppUpdateAssets, Converter={StaticResource Visible}}"
+                                       Text="{Binding AppUpdateAssetSummary}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
             </StackPanel>
         </Border>
 

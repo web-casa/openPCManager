@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
@@ -73,6 +75,28 @@ public sealed record HardeningRow(
     bool IsRestoreAction,
     string HintText);
 
+public sealed record MultiEngineCard(
+    ScanEngineKind Kind,
+    string DisplayName,
+    string License,
+    string Description,
+    bool IsRecommended,
+    bool IsAvailable,
+    string StatusLabel,
+    Tone StatusTone,
+    string? ExecutablePath,
+    bool HasDownloadUrl,
+    bool CanImport,
+    bool HasCopyCommand,
+    string CopyCommandLabel);
+
+public sealed record MultiEngineFindingRow(
+    string EngineName,
+    string SeverityLabel,
+    Tone SeverityTone,
+    string TargetPath,
+    string Message);
+
 /// <summary>This PC's protection status and resource use. It reads, and can open Windows settings.</summary>
 public sealed partial class CockpitViewModel : ObservableObject
 {
@@ -108,10 +132,18 @@ public sealed partial class CockpitViewModel : ObservableObject
     private readonly IDefenderAdvancedReader? _defenderAdvancedReader;
     private readonly IDefenderEventLogReader? _defenderEventLogReader;
     private readonly IPersistenceAuditor? _persistenceAuditor;
+    private readonly IEngineSetupManager? _engineSetupManager;
+    private readonly IMultiEngineOrchestrator? _multiEngineOrchestrator;
+    private readonly Func<string, string?>? _pickFile;
+    private readonly AppSettings? _settings;
+    private readonly Action? _saveSettingsNow;
     private int _advSeq;
+    private int _engineSeq;
     private CancellationTokenSource? _defenderScanCts;
+    private CancellationTokenSource? _multiEngineScanCts;
     private SecurityFacts? _lastFacts;
     private bool _loaded;
+    private bool _multiEngineFallbackEnabled;
 
     public CockpitViewModel(
         ISecurityReader reader,
@@ -129,7 +161,12 @@ public sealed partial class CockpitViewModel : ObservableObject
         Func<string, bool>? hasMachineHardeningBackup = null,
         IDefenderAdvancedReader? defenderAdvancedReader = null,
         IDefenderEventLogReader? defenderEventLogReader = null,
-        IPersistenceAuditor? persistenceAuditor = null)
+        IPersistenceAuditor? persistenceAuditor = null,
+        IEngineSetupManager? engineSetupManager = null,
+        IMultiEngineOrchestrator? multiEngineOrchestrator = null,
+        Func<string, string?>? pickFile = null,
+        AppSettings? settings = null,
+        Action? saveSettingsNow = null)
     {
         _reader = reader;
         _meter = meter;
@@ -147,6 +184,11 @@ public sealed partial class CockpitViewModel : ObservableObject
         _defenderAdvancedReader = defenderAdvancedReader;
         _defenderEventLogReader = defenderEventLogReader;
         _persistenceAuditor = persistenceAuditor;
+        _engineSetupManager = engineSetupManager;
+        _multiEngineOrchestrator = multiEngineOrchestrator;
+        _pickFile = pickFile;
+        _settings = settings;
+        _saveSettingsNow = saveSettingsNow;
     }
 
     [ObservableProperty]
@@ -196,6 +238,67 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     public bool HasHardeningItems => HardeningItems.Count > 0;
     public bool ShowDefenderScanCard => _defenderScanner is not null;
+    public bool ShowMultiEngineSection => _engineSetupManager is not null || _multiEngineOrchestrator is not null;
+
+    public bool MultiEngineScanEnabled
+    {
+        get => _settings?.MultiEngineScanEnabled ?? _multiEngineFallbackEnabled;
+        set
+        {
+            var current = MultiEngineScanEnabled;
+            if (value == current)
+            {
+                return;
+            }
+
+            if (_settings is not null)
+            {
+                _settings.MultiEngineScanEnabled = value;
+                _saveSettingsNow?.Invoke();
+            }
+            else
+            {
+                _multiEngineFallbackEnabled = value;
+            }
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MultiEngineModeText));
+            OnPropertyChanged(nameof(CanRunMultiEngineScan));
+            RunMultiEngineFolderScanCommand.NotifyCanExecuteChanged();
+            if (value && _engineSetupManager is not null && EngineCards.Count == 0)
+            {
+                _ = RefreshEnginesAsync();
+            }
+        }
+    }
+
+    public string MultiEngineModeText => Loc.Get(MultiEngineScanEnabled ? "MultiAv_ModeEnhanced" : "MultiAv_ModeDefenderOnly");
+
+    public ObservableCollection<MultiEngineCard> EngineCards { get; } = [];
+    public ObservableCollection<MultiEngineFindingRow> MultiEngineFindings { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMultiEngineStatus))]
+    public partial string MultiEngineStatusText { get; private set; } = "";
+
+    public bool HasMultiEngineStatus => MultiEngineStatusText.Length > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMultiEngineFindings))]
+    public partial int MultiEngineFindingCount { get; private set; }
+
+    public bool HasMultiEngineFindings => MultiEngineFindingCount > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRunMultiEngineScan))]
+    [NotifyCanExecuteChangedFor(nameof(RunMultiEngineFolderScanCommand))]
+    public partial bool IsMultiEngineScanning { get; private set; }
+
+    public bool CanRunMultiEngineScan =>
+        MultiEngineScanEnabled
+        && !IsMultiEngineScanning
+        && _multiEngineOrchestrator is not null
+        && _pickScanFolder is not null;
 
     [ObservableProperty]
     public partial bool HasAdvancedSecurity { get; private set; }
@@ -335,6 +438,11 @@ public sealed partial class CockpitViewModel : ObservableObject
             if (_defenderAdvancedReader is { } advReader)
             {
                 _ = LoadAdvancedSecurityAsync(advReader);
+            }
+
+            if (MultiEngineScanEnabled && _engineSetupManager is not null)
+            {
+                _ = RefreshEnginesAsync();
             }
 
             var result = await Task.Run(() =>
@@ -738,6 +846,206 @@ public sealed partial class CockpitViewModel : ObservableObject
         catch (Exception)
         {
             CheckedAt = Loc.Get("Cockpit_OpenFailed");
+        }
+    }
+
+    [RelayCommand]
+    public async Task RefreshEnginesAsync()
+    {
+        if (_engineSetupManager is null)
+        {
+            return;
+        }
+
+        var seq = Interlocked.Increment(ref _engineSeq);
+        try
+        {
+            var detected = await Task.Run(() => _engineSetupManager.DetectAll());
+            if (seq != Volatile.Read(ref _engineSeq))
+            {
+                return;
+            }
+
+            var map = detected.ToDictionary(d => d.Kind);
+            EngineCards.Clear();
+            foreach (var desc in ExternalEngineCatalog.All)
+            {
+                var avail = map.GetValueOrDefault(desc.Kind);
+                var ready = avail?.IsAvailable == true;
+                var hasUrl = !string.IsNullOrWhiteSpace(_engineSetupManager.GetOfficialDownloadUrl(desc.Kind));
+                var hasScoop = !string.IsNullOrWhiteSpace(_engineSetupManager.GetScoopInstallCommand(desc.Kind));
+                var isClamAv = desc.Kind == ScanEngineKind.ClamAv;
+                var hasCopy = hasScoop || isClamAv;
+                var copyLabel = isClamAv ? Loc.Get("MultiAv_CopyWinget") : Loc.Get("MultiAv_CopyScoop");
+                var canImport = desc.Kind != ScanEngineKind.PeHeuristic && _pickFile is not null;
+                EngineCards.Add(new MultiEngineCard(
+                    desc.Kind,
+                    desc.DisplayName,
+                    desc.License,
+                    desc.Description,
+                    desc.IsRecommendedSecondary,
+                    ready,
+                    Loc.Get(ready ? "MultiAv_Ready" : "MultiAv_NotInstalled"),
+                    ready ? Tone.Good : Tone.Neutral,
+                    avail?.ExecutablePath,
+                    hasUrl,
+                    canImport,
+                    hasCopy,
+                    copyLabel));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            MultiEngineStatusText = e.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenEngineDownload(ScanEngineKind kind)
+    {
+        if (_engineSetupManager is null)
+        {
+            return;
+        }
+
+        var url = _engineSetupManager.GetOfficialDownloadUrl(kind);
+        var catalogUrl = ExternalEngineCatalog.TryGet(kind, out var desc) ? desc?.OfficialDownloadUrl : null;
+        if (string.IsNullOrWhiteSpace(url)
+            || !string.Equals(url, catalogUrl, StringComparison.Ordinal)
+            || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception)
+        {
+            MultiEngineStatusText = Loc.Get("Cockpit_OpenFailed");
+        }
+    }
+
+    [RelayCommand]
+    private async Task ImportEngineAsync(ScanEngineKind kind)
+    {
+        if (_engineSetupManager is null || _pickFile is null || kind == ScanEngineKind.PeHeuristic)
+        {
+            return;
+        }
+
+        var file = _pickFile("Engine archive or binary|*.zip;*.exe|All files|*.*");
+        if (string.IsNullOrWhiteSpace(file))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await Task.Run(() => _engineSetupManager.ImportEngineArchiveOrBinary(kind, file));
+            MultiEngineStatusText = result.Succeeded
+                ? Loc.Format("MultiAv_ImportOk", ExternalEngineCatalog.GetRequired(kind).DisplayName)
+                : (result.Error ?? Loc.Get("MultiAv_ImportFailed"));
+            await RefreshEnginesAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            MultiEngineStatusText = e.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void CopyEngineInstallCommand(ScanEngineKind kind)
+    {
+        if (_engineSetupManager is null)
+        {
+            return;
+        }
+
+        string? cmd = kind == ScanEngineKind.ClamAv
+            ? "winget " + string.Join(' ', _engineSetupManager.BuildClamAvWinGetInstallArgs(
+                acceptPackageAgreements: false, acceptSourceAgreements: false))
+            : _engineSetupManager.GetScoopInstallCommand(kind);
+        if (string.IsNullOrWhiteSpace(cmd))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(cmd);
+            MultiEngineStatusText = Loc.Get("Toolbox_Copied");
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunMultiEngineScan))]
+    private async Task RunMultiEngineFolderScanAsync()
+    {
+        if (_multiEngineOrchestrator is null || _pickScanFolder is null || !MultiEngineScanEnabled)
+        {
+            return;
+        }
+
+        var folder = _pickScanFolder();
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        _multiEngineScanCts?.Cancel();
+        _multiEngineScanCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _multiEngineScanCts = cts;
+        IsMultiEngineScanning = true;
+        MultiEngineFindings.Clear();
+        MultiEngineFindingCount = 0;
+        MultiEngineStatusText = Loc.Get("MultiAv_Scanning");
+        try
+        {
+            var report = await _multiEngineOrchestrator.ScanAsync(folder, MultiEngineScanMode.MultiEngine, cancel: cts.Token);
+            foreach (var f in report.Findings)
+            {
+                var tone = f.Severity switch
+                {
+                    EngineFindingSeverity.Critical or EngineFindingSeverity.High => Tone.Danger,
+                    EngineFindingSeverity.Medium => Tone.Warn,
+                    _ => Tone.Neutral,
+                };
+                MultiEngineFindings.Add(new MultiEngineFindingRow(
+                    f.Engine.ToString(),
+                    f.Severity.ToString(),
+                    tone,
+                    f.TargetPath,
+                    f.Message));
+            }
+
+            MultiEngineFindingCount = MultiEngineFindings.Count;
+            MultiEngineStatusText = MultiEngineFindingCount == 0
+                ? Loc.Format("MultiAv_ScanClean", report.EngineReports.Count)
+                : Loc.Format("MultiAv_ScanFindings", MultiEngineFindingCount, report.EngineReports.Count);
+        }
+        catch (OperationCanceledException)
+        {
+            MultiEngineStatusText = Loc.Get("DefenderScan_Cancelled");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            MultiEngineStatusText = e.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(_multiEngineScanCts, cts))
+            {
+                _multiEngineScanCts = null;
+            }
+
+            cts.Dispose();
+            IsMultiEngineScanning = false;
         }
     }
 }

@@ -12,18 +12,24 @@ using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
+using System.Diagnostics;
+using OpenPCManager.Core.Diagnostics;
+using OpenPCManager.Core.Repair;
 using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
 using OpenPCManager.Core.Tidy;
+using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
+using OpenPCManager.Core.Updates;
+using OpenPCManager.Windows;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, Toolbox, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -145,7 +151,18 @@ public sealed partial class MainViewModel : ObservableObject
         IDefenderEventLogReader? defenderEventLogReader = null,
         IPersistenceAuditor? persistenceAuditor = null,
         IPowerDiagReader? powerDiagReader = null,
-        IWifiTracerouteReader? wifiReader = null)
+        IWifiTracerouteReader? wifiReader = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeRepairAction = null,
+        IPeDependencyAnalyzer? peAnalyzer = null,
+        IPeSignatureInspector? peSignatureInspector = null,
+        IFileLockFinder? fileLockFinder = null,
+        IFileHashVerifier? fileHashVerifier = null,
+        IHashReputationClient? hashReputationClient = null,
+        IEnvPathManager? envPathManager = null,
+        Func<string, string?>? pickFile = null,
+        IEngineSetupManager? engineSetupManager = null,
+        IMultiEngineOrchestrator? multiEngineOrchestrator = null,
+        IAppUpdateChecker? appUpdateChecker = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -160,6 +177,7 @@ public sealed partial class MainViewModel : ObservableObject
         _importRulePack = importRulePack;
         _checkRuleUpdatesAsync = checkRuleUpdatesAsync;
         _resetRulePack = resetRulePack;
+        _appUpdateChecker = appUpdateChecker;
         RulePackMessage = initialRulePackMessage ?? "";
         Scan = new(session);
         Snapshot = snapshot;
@@ -171,11 +189,15 @@ public sealed partial class MainViewModel : ObservableObject
         Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
             hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader,
-            defenderEventLogReader, persistenceAuditor);
+            defenderEventLogReader, persistenceAuditor,
+            engineSetupManager, multiEngineOrchestrator, pickFile, settings, saveSettingsNow);
         ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
             hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
             listUserContextMenuBackups, listMachineContextMenuBackups, contextMenuExtendedManager);
         Services = new(Overlay, thirdPartyServiceManager, executeThirdPartyService, env.IsInstalledBuild, () => Navigate(Page.More));
+        Toolbox = new(Overlay, executeRepairAction, env.IsInstalledBuild,
+            peAnalyzer, peSignatureInspector, fileLockFinder, fileHashVerifier, hashReputationClient, envPathManager,
+            pickFile, () => Navigate(Page.More));
         Overlay.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(OverlayViewModel.IsRunning))
@@ -313,6 +335,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Func<string?>? _pickRulePackFile;
     private readonly Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? _importRulePack;
     private readonly Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? _checkRuleUpdatesAsync;
+    private readonly IAppUpdateChecker? _appUpdateChecker;
     private readonly Func<(RulePackStatus Status, ActiveRuleSet Active)>? _resetRulePack;
     private readonly NavItem _cleanupHubModule;
     private readonly NavItem _boostModule;
@@ -332,6 +355,7 @@ public sealed partial class MainViewModel : ObservableObject
     public PopupsViewModel Popups { get; }
     public ContextMenuViewModel ContextMenu { get; }
     public ServicesViewModel Services { get; }
+    public ToolboxViewModel Toolbox { get; }
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
@@ -765,6 +789,108 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public bool AllowOnlineUpdateCheck
+    {
+        get => _settings.AllowOnlineUpdateCheck;
+        set
+        {
+            if (value != _settings.AllowOnlineUpdateCheck)
+            {
+                _settings.AllowOnlineUpdateCheck = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CanCheckAppUpdates));
+                CheckAppUpdatesCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAppUpdateMessage))]
+    public partial string AppUpdateMessage { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAppUpdateAssets))]
+    public partial string AppUpdateAssetSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAppUpdateReleaseUrl))]
+    public partial string AppUpdateReleaseUrl { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCheckAppUpdates))]
+    [NotifyPropertyChangedFor(nameof(CheckAppUpdatesText))]
+    public partial bool IsCheckingAppUpdates { get; private set; }
+
+    public bool HasAppUpdateMessage => AppUpdateMessage.Length > 0;
+    public bool HasAppUpdateAssets => AppUpdateAssetSummary.Length > 0;
+    public bool HasAppUpdateReleaseUrl => AppUpdatePolicy.IsSafeReleasePageUrl(AppUpdateReleaseUrl);
+    public bool CanCheckAppUpdates => _appUpdateChecker is not null && AllowOnlineUpdateCheck && !IsCheckingAppUpdates;
+    public string CheckAppUpdatesText => Loc.Get(IsCheckingAppUpdates ? "Settings_CheckingAppUpdates" : "Settings_CheckAppUpdates");
+
+    [RelayCommand(CanExecute = nameof(CanCheckAppUpdates))]
+    private async Task CheckAppUpdatesAsync()
+    {
+        if (_appUpdateChecker is null)
+        {
+            return;
+        }
+
+        IsCheckingAppUpdates = true;
+        CheckAppUpdatesCommand.NotifyCanExecuteChanged();
+        AppUpdateReleaseUrl = "";
+        AppUpdateAssetSummary = "";
+        try
+        {
+            var res = await _appUpdateChecker.CheckForUpdatesAsync(AllowOnlineUpdateCheck, CancellationToken.None);
+            AppUpdateMessage = res.Status switch
+            {
+                AppUpdateCheckStatus.DisabledOffline => Loc.Get("Settings_UpdateOffline"),
+                AppUpdateCheckStatus.UpToDate => Loc.Format("Settings_UpdateUpToDate", res.CurrentVersion),
+                AppUpdateCheckStatus.UpdateAvailable => Loc.Format("Settings_UpdateAvailable", res.LatestVersion ?? "", res.CurrentVersion),
+                AppUpdateCheckStatus.Cancelled => Loc.Get("Settings_UpdateFailed"),
+                _ => res.Error ?? Loc.Get("Settings_UpdateFailed"),
+            };
+
+            if (res.Status == AppUpdateCheckStatus.UpdateAvailable && AppUpdatePolicy.IsSafeReleasePageUrl(res.ReleasePageUrl))
+            {
+                AppUpdateReleaseUrl = res.ReleasePageUrl!;
+            }
+
+            if (res.Assets.Count > 0)
+            {
+                var shaLines = res.Assets
+                    .Where(a => !string.IsNullOrWhiteSpace(a.Sha256Digest))
+                    .Take(4)
+                    .Select(a => $"{a.Name}: {a.Sha256Digest}");
+                AppUpdateAssetSummary = string.Join(Environment.NewLine, shaLines);
+            }
+        }
+        finally
+        {
+            IsCheckingAppUpdates = false;
+            CheckAppUpdatesCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAppReleasePage()
+    {
+        if (!AppUpdatePolicy.IsSafeReleasePageUrl(AppUpdateReleaseUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(AppUpdateReleaseUrl) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception)
+        {
+            AppUpdateMessage = Loc.Get("Cockpit_OpenFailed");
+        }
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRulePackMessage))]
     public partial string RulePackMessage { get; private set; } = "";
@@ -947,7 +1073,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu or Page.Services
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu or Page.Services or Page.Toolbox
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -969,6 +1095,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsPopups => CurrentPage == Page.Popups;
     public bool IsContextMenu => CurrentPage == Page.ContextMenu;
     public bool IsServices => CurrentPage == Page.Services;
+    public bool IsToolbox => CurrentPage == Page.Toolbox;
     public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
@@ -1074,7 +1201,7 @@ public sealed partial class MainViewModel : ObservableObject
         var highlight = page switch
         {
             Page.Cleanup or Page.Space or Page.Plans or Page.SystemClean or Page.TidyTools => Page.CleanupHub,
-            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu or Page.Services => Page.More,
+            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu or Page.Services or Page.Toolbox => Page.More,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };

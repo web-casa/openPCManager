@@ -93,6 +93,23 @@
                     </StackPanel>
                 </Border>
             </Button>
+
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="8,0,8,16"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="More_Toolbox"
+                    AutomationProperties.Name="{l:T Title_Toolbox}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.Toolbox}">
+                <Border Style="{StaticResource Card}" Padding="24,22">
+                    <StackPanel>
+                        <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Wrench24" FontSize="24" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Title}" FontSize="19" Margin="0,14,0,6" Text="{l:T Title_Toolbox}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="21" Text="{l:T More_ToolboxDesc}" />
+                    </StackPanel>
+                </Border>
+            </Button>
         </UniformGrid>
     </StackPanel>
 </UserControl>

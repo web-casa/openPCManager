@@ -9,6 +9,7 @@ using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Repair;
 using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
@@ -1978,5 +1979,15 @@ public sealed class WindowsHelperBackend : IHelperBackend
         {
             return new(false, serviceName, null, null, $"Backup store rejected: {e.Message}");
         }
+    }
+
+    public RepairExecutionResult RunRepairAction(RepairActionId actionId, CancellationToken cancel = default)
+    {
+        if (!RepairBoxCatalog.IsValidAction(actionId))
+        {
+            return new(actionId, RepairExecutionStatus.Rejected, -1, "Invalid repair action.", "", Error: "Rejected.");
+        }
+
+        return new WindowsRepairExecutor().ExecuteAsync(actionId, cancel).GetAwaiter().GetResult();
     }
 }

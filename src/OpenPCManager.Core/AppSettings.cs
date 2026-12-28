@@ -38,6 +38,12 @@ public sealed class AppSettings
     /// <summary>Whether manual online rule-pack update checks are allowed. Off (offline-only) by default.</summary>
     public bool AllowOnlineRuleCheck { get; set; } = false;
 
+    /// <summary>Whether optional multi-engine antivirus enhancement is enabled. Off (Defender-only) by default.</summary>
+    public bool MultiEngineScanEnabled { get; set; } = false;
+
+    /// <summary>Whether manual online app release update checks are allowed. Off (offline-only) by default.</summary>
+    public bool AllowOnlineUpdateCheck { get; set; } = false;
+
     /// <summary>Whether optional read-only tray reminders for low disk space or periodic scans are enabled. Off by default.</summary>
     public bool CleanupReminderEnabled { get; set; } = false;
 

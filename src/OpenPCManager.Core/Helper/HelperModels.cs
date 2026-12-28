@@ -6,6 +6,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Repair;
 using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
@@ -30,6 +31,7 @@ public enum HelperOperation
     CleanSystemCache = 14,
     DisableThirdPartyService = 15,
     RestoreThirdPartyService = 16,
+    RunRepairAction = 17,
 }
 
 public enum HelperStatus
@@ -64,7 +66,8 @@ public sealed record HelperRequest(
     string? ServiceName = null,
     string? HardeningId = null,
     string? ContextMenuId = null,
-    SystemCacheTargetId? SystemCacheTarget = null)
+    SystemCacheTargetId? SystemCacheTarget = null,
+    RepairActionId? RepairAction = null)
 {
     public static HelperRequest DisableMachineStartup(StartupEntry entry)
     {
@@ -162,11 +165,42 @@ public sealed record HelperRequest(
     public static HelperRequest RestoreThirdPartyService(string serviceName) =>
         new(HelperOperation.RestoreThirdPartyService, ServiceName: serviceName);
 
+    public static HelperRequest RunRepairAction(RepairActionId action) =>
+        new(HelperOperation.RunRepairAction, RepairAction: action);
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
+            return false;
+        }
+
+        if (Operation == HelperOperation.RunRepairAction)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || ServiceName is not null || HardeningId is not null
+                || ContextMenuId is not null || SystemCacheTarget is not null)
+            {
+                reason = "RunRepairAction accepts only RepairAction.";
+                return false;
+            }
+
+            if (RepairAction is not { } action || !RepairBoxCatalog.IsValidAction(action))
+            {
+                reason = "Invalid repair action.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (RepairAction is not null)
+        {
+            reason = "Unexpected repair action parameter.";
             return false;
         }
 
@@ -468,7 +502,8 @@ public sealed record HelperResponse(
     ProtectionMode? ActualPuaMode = null,
     bool? TamperProtected = null,
     IReadOnlyList<DiskReliabilityInfo>? StorageReliability = null,
-    SystemCacheCleanResult? SystemCacheResult = null);
+    SystemCacheCleanResult? SystemCacheResult = null,
+    RepairExecutionResult? RepairResult = null);
 
 public sealed record DefenderPuaState(
     bool DefenderActive,
@@ -567,6 +602,10 @@ public interface IHelperBackend
 
     ServiceActionResult RestoreThirdPartyService(string serviceName, CancellationToken cancel = default) =>
         new(false, serviceName, null, null, "Not implemented.");
+
+    // v0.7 Wave 3 elevated allow-listed Windows repair box execution.
+    RepairExecutionResult RunRepairAction(RepairActionId actionId, CancellationToken cancel = default) =>
+        new(actionId, RepairExecutionStatus.Failed, -1, "Not implemented.", "", Error: "Not implemented.");
 }
 
 public interface IHelperTransport
@@ -631,6 +670,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.CleanSystemCache => HandleCleanSystemCache(request.SystemCacheTarget!.Value),
                 HelperOperation.DisableThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: false),
                 HelperOperation.RestoreThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: true),
+                HelperOperation.RunRepairAction => HandleRunRepairAction(request.RepairAction!.Value),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1582,6 +1622,29 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             ? HelperStatus.Protected
             : HelperStatus.Failed;
         return new(status, result.Detail);
+    }
+
+    private HelperResponse HandleRunRepairAction(RepairActionId actionId)
+    {
+        if (!RepairBoxCatalog.IsValidAction(actionId))
+        {
+            return new(HelperStatus.Rejected, "Invalid repair action.");
+        }
+
+        var result = backend.RunRepairAction(actionId);
+        // Bound OutputTail inside the IPC frame limit even when CJK characters take 3 bytes in UTF-8.
+        var safeTail = RepairBoxCatalog.BuildOutputTail(result.OutputTail, 1500);
+        var boundedResult = result.OutputTail.Length > safeTail.Length
+            ? result with { OutputTail = safeTail }
+            : result;
+        var status = boundedResult.Status switch
+        {
+            RepairExecutionStatus.Succeeded or RepairExecutionStatus.RebootRequired => HelperStatus.Succeeded,
+            RepairExecutionStatus.Rejected => HelperStatus.Rejected,
+            RepairExecutionStatus.Cancelled => HelperStatus.Cancelled,
+            _ => HelperStatus.Failed,
+        };
+        return new(status, boundedResult.Summary, RepairResult: boundedResult);
     }
 
     private void TryDeleteTrustedHardeningBackup(string id)
