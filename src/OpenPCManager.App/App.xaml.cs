@@ -816,7 +816,8 @@ public partial class App : Application
             || (_settings.Theme == AppTheme.System
                 && ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.CapturedMotion or SystemTheme.Glow);
         var highContrast = SystemParameters.HighContrast;
-        if (_appliedDark != dark || _appliedHighContrast != highContrast)
+        var themeOrContrastChanged = _appliedDark != dark || _appliedHighContrast != highContrast;
+        if (themeOrContrastChanged)
         {
             ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
 
@@ -836,6 +837,7 @@ public partial class App : Application
             && existingMain.IsLoaded
             && _settings.Shell is not null
             && _languageInitialized
+            && !themeOrContrastChanged
             && string.Equals(_appliedLanguage, _settings.Language, StringComparison.Ordinal)
             && _args.GetValueOrDefault("open") != "tray";
 

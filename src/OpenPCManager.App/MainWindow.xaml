@@ -15,7 +15,7 @@
     </ui:FluentWindow.Resources>
     <!-- WPF-UI repaints the window itself when the theme changes, so the ground belongs to the content. -->
     <Grid x:Name="Root" Background="{DynamicResource GroundBrush}">
-        <Border x:Name="ShellHost" />
+        <Grid x:Name="ShellHost" />
         <!-- The top margin leaves the window buttons usable. -->
         <v:PaletteView Margin="0,36,0,0" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Visible}}" />
         <v:OperationOverlay x:Name="Dialogs" Margin="0,36,0,0" Visibility="{Binding Overlay.IsOpen, Converter={StaticResource Visible}}" />

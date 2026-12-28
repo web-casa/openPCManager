@@ -21,29 +21,60 @@ public partial class MainWindow
         DataContextChanged += (_, _) =>
         {
             DetachBoundMain();
-            if (ShellHost.Child is DependencyObject previousShell)
-            {
-                TitleBarCleanup.DetachUnloaded(previousShell);
-                ShellHost.Child = null;
-                _simple = null;
-                _classic = null;
-            }
-
             if (DataContext is not MainViewModel main)
             {
+                if (_classic is not null)
+                {
+                    _classic.Visibility = Visibility.Collapsed;
+                    _classic.DataContext = null;
+                }
+
+                if (_simple is not null)
+                {
+                    _simple.Visibility = Visibility.Collapsed;
+                    _simple.DataContext = null;
+                }
+
                 return;
             }
 
             _boundMain = main;
+            // Cache each shell lazily per MainWindow so Classic <-> Simple toggles never recreate
+            // PagesView or Wpf.Ui.Controls.TitleBar (whose window subscriptions otherwise retain
+            // detached visual trees for the lifetime of the reused MainWindow).
             if (main.IsClassic)
             {
-                _classic = new ClassicShell();
-                ShellHost.Child = _classic;
+                if (_simple is not null)
+                {
+                    _simple.Visibility = Visibility.Collapsed;
+                    _simple.DataContext = null;
+                }
+
+                if (_classic is null)
+                {
+                    _classic = new ClassicShell();
+                    ShellHost.Children.Add(_classic);
+                }
+
+                _classic.DataContext = main;
+                _classic.Visibility = Visibility.Visible;
             }
             else
             {
-                _simple = new SimpleShell();
-                ShellHost.Child = _simple;
+                if (_classic is not null)
+                {
+                    _classic.Visibility = Visibility.Collapsed;
+                    _classic.DataContext = null;
+                }
+
+                if (_simple is null)
+                {
+                    _simple = new SimpleShell();
+                    ShellHost.Children.Add(_simple);
+                }
+
+                _simple.DataContext = main;
+                _simple.Visibility = Visibility.Visible;
             }
 
             // The simple interface folds its navigation away; the classic tabs need their width.
@@ -67,6 +98,7 @@ public partial class MainWindow
             };
             main.Overlay.PropertyChanged += _overlayChanged;
             main.Palette.PropertyChanged += _paletteChanged;
+            FrostBackground(main);
         };
         // Screenshot switches can open a dialog before the handlers above see it.
         Loaded += (_, _) =>
@@ -95,12 +127,19 @@ public partial class MainWindow
         Closed += (_, _) =>
         {
             DetachBoundMain();
-            if (ShellHost.Child is DependencyObject shell)
+            if (_classic is not null)
             {
-                TitleBarCleanup.DetachUnloaded(shell);
+                TitleBarCleanup.DetachUnloaded(_classic);
+                _classic.DataContext = null;
             }
 
-            ShellHost.Child = null;
+            if (_simple is not null)
+            {
+                TitleBarCleanup.DetachUnloaded(_simple);
+                _simple.DataContext = null;
+            }
+
+            ShellHost.Children.Clear();
             _simple = null;
             _classic = null;
             _focusedBefore = null;

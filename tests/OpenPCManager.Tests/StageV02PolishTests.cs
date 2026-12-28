@@ -314,7 +314,7 @@ public sealed class StageV02PolishTests
         window.Show();
         PumpDispatcherIdle();
 
-        var shell = window.ShellHost.Child;
+        var shell = window.ShellHost.Children.Cast<UIElement>().SingleOrDefault();
         Assert.NotNull(shell);
         if (mode == ShellMode.Simple)
         {
