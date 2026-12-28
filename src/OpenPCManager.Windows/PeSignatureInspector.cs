@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security;
+using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.Windows;
@@ -51,10 +52,10 @@ public sealed class PeSignatureInspector : IPeSignatureInspector
                 Error: "Operation cancelled.");
         }
 
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var fullPath, out var validationError))
         {
             return new PeSignatureInfo(
-                FilePath: string.Empty,
+                FilePath: filePath ?? string.Empty,
                 Exists: false,
                 AuthenticodeStatus: AuthenticodeStatus.Unavailable,
                 IsMicrosoftSigned: false,
@@ -62,59 +63,7 @@ public sealed class PeSignatureInspector : IPeSignatureInspector
                 ProductName: null,
                 FileVersion: null,
                 FileDescription: null,
-                Error: "File path is empty.");
-        }
-
-        string fullPath;
-        try
-        {
-            fullPath = Path.GetFullPath(filePath);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return new PeSignatureInfo(
-                FilePath: filePath,
-                Exists: false,
-                AuthenticodeStatus: AuthenticodeStatus.Unavailable,
-                IsMicrosoftSigned: false,
-                CompanyName: null,
-                ProductName: null,
-                FileVersion: null,
-                FileDescription: null,
-                Error: $"Invalid file path: {ex.Message}");
-        }
-
-        bool exists;
-        try
-        {
-            exists = File.Exists(fullPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            return new PeSignatureInfo(
-                FilePath: fullPath,
-                Exists: false,
-                AuthenticodeStatus: AuthenticodeStatus.Unavailable,
-                IsMicrosoftSigned: false,
-                CompanyName: null,
-                ProductName: null,
-                FileVersion: null,
-                FileDescription: null,
-                Error: $"Unable to access file: {ex.Message}");
-        }
-
-        if (!exists)
-        {
-            return new PeSignatureInfo(
-                FilePath: fullPath,
-                Exists: false,
-                AuthenticodeStatus: AuthenticodeStatus.Unavailable,
-                IsMicrosoftSigned: false,
-                CompanyName: null,
-                ProductName: null,
-                FileVersion: null,
-                FileDescription: null,
-                Error: "File does not exist.");
+                Error: validationError);
         }
 
         if (cancel.IsCancellationRequested)

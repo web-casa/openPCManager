@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.Json;
+using OpenPCManager.Core;
 using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Uninstall;
 
@@ -1402,6 +1403,68 @@ public sealed class PeHeuristicEngineAdapter : IScanEngineAdapter
 }
 
 /// <summary>
+/// Read-only adapter wrapping <see cref="IDefenderScanner"/> (<c>MpCmdRun.exe</c>) for
+/// <see cref="ScanEngineKind.Defender"/> inside <see cref="MultiEngineScanOrchestrator"/>.
+/// </summary>
+public sealed class DefenderEngineAdapter : IScanEngineAdapter
+{
+    private readonly IDefenderScanner _scanner;
+
+    public DefenderEngineAdapter(IDefenderScanner? scanner = null)
+    {
+        _scanner = scanner ?? new DefenderScanner();
+    }
+
+    public ScanEngineKind Kind => ScanEngineKind.Defender;
+
+    public EngineAvailability CheckAvailability() => new(
+        Kind,
+        IsAvailable: _scanner.IsAvailable,
+        Detail: _scanner.IsAvailable
+            ? "Microsoft Defender (MpCmdRun.exe) is ready."
+            : "Microsoft Defender scanner is unavailable.");
+
+    public async Task<EngineRunReport> ScanAsync(string targetPath, CancellationToken cancel = default)
+    {
+        var started = DateTimeOffset.UtcNow;
+        if (cancel.IsCancellationRequested)
+        {
+            return new EngineRunReport(Kind, EngineRunStatus.Cancelled, -1, [], started, DateTimeOffset.UtcNow, "Scan cancelled.");
+        }
+
+        if (!ExternalEngineProcessRunner.TryValidateLocalScanTarget(targetPath, out var validated, out var targetError))
+        {
+            return new EngineRunReport(Kind, EngineRunStatus.Failed, -1, [], started, DateTimeOffset.UtcNow, targetError);
+        }
+
+        var result = await _scanner.RunAsync(DefenderScanType.CustomPath, validated, cancel).ConfigureAwait(false);
+        return result.Status switch
+        {
+            DefenderScanStatus.Clean => new EngineRunReport(
+                Kind, EngineRunStatus.Completed, result.ExitCode, [], started, result.FinishedAt, result.Detail),
+            DefenderScanStatus.ThreatsFound => new EngineRunReport(
+                Kind, EngineRunStatus.Completed, result.ExitCode,
+                [
+                    new EngineScanFinding(
+                        Kind,
+                        EngineFindingSeverity.High,
+                        validated,
+                        "MicrosoftDefender",
+                        string.IsNullOrWhiteSpace(result.Detail) ? "Microsoft Defender detected a threat." : result.Detail!,
+                        IsAdvisoryOnly: false),
+                ],
+                started, result.FinishedAt, result.Detail),
+            DefenderScanStatus.Cancelled => new EngineRunReport(
+                Kind, EngineRunStatus.Cancelled, result.ExitCode, [], started, result.FinishedAt, result.Detail ?? "Scan cancelled."),
+            DefenderScanStatus.Unavailable => new EngineRunReport(
+                Kind, EngineRunStatus.Unavailable, result.ExitCode, [], started, result.FinishedAt, result.Detail ?? "Microsoft Defender unavailable."),
+            _ => new EngineRunReport(
+                Kind, EngineRunStatus.Failed, result.ExitCode, [], started, result.FinishedAt, result.Detail ?? result.Status.ToString()),
+        };
+    }
+}
+
+/// <summary>
 /// Orchestrates selected read-only scan engine adapters.
 /// Strictly honors <see cref="MultiEngineScanMode.DefenderOnly"/> by default, isolates individual
 /// engine failures, and deduplicates findings across the aggregated report.
@@ -1441,10 +1504,9 @@ public sealed class MultiEngineScanOrchestrator : IMultiEngineOrchestrator
         IEnumerable<ScanEngineKind> candidates;
         if (mode == MultiEngineScanMode.DefenderOnly)
         {
-            // Strictly refuse to invoke optional secondary engines when mode is DefenderOnly.
-            candidates = _adapters.ContainsKey(ScanEngineKind.Defender)
-                ? [ScanEngineKind.Defender]
-                : [];
+            // Strictly refuse to invoke optional secondary engines when mode is DefenderOnly,
+            // and never silently succeed with an empty report when Defender is not registered.
+            candidates = [ScanEngineKind.Defender];
         }
         else if (selectedEngines is { Count: > 0 })
         {

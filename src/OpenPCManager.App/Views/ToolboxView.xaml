@@ -387,12 +387,15 @@
                     <TextBlock Style="{StaticResource Caption}" Text="MD5" />
                     <TextBlock Style="{StaticResource Mono}" Margin="0,2,0,10" TextWrapping="Wrap" Text="{Binding Md5Text}" />
 
-                    <DockPanel Margin="0,4,0,0">
+                    <DockPanel Margin="0,4,0,0" Visibility="{Binding IsHashReputationConfigured, Converter={StaticResource Visible}}">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Outline}"
                                 Command="{Binding LookupHashReputationCommand}"
                                 Content="{l:T Toolbox_HashLookupBtn}" />
                         <CheckBox IsChecked="{Binding AllowHashLookupOnline}" Content="{l:T Toolbox_HashLookupOptIn}" VerticalAlignment="Center" />
                     </DockPanel>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding IsHashReputationUnconfigured, Converter={StaticResource Visible}}"
+                               Text="{l:T Toolbox_HashUnconfiguredNote}" />
                     <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Foreground="{DynamicResource BrandInkBrush}"
                                Visibility="{Binding HasReputationText, Converter={StaticResource Visible}}"
                                Text="{Binding ReputationText}" />

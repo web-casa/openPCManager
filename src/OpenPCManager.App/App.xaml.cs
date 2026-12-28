@@ -1017,11 +1017,12 @@ public partial class App : Application
             _testSpaceRoot is null ? BuildMultiEngineOrchestrator() : null,
             _testSpaceRoot is null ? new AppUpdateChecker() : null);
 
-    private static MultiEngineScanOrchestrator BuildMultiEngineOrchestrator()
+    private MultiEngineScanOrchestrator BuildMultiEngineOrchestrator()
     {
         var setup = new EngineSetupManager();
         return new MultiEngineScanOrchestrator(
         [
+            new DefenderEngineAdapter(_defenderScanner),
             new LokiRsEngineAdapter(setupManager: setup),
             new SylvodeSdEngineAdapter(setupManager: setup),
             new ClamAvEngineAdapter(setupManager: setup),

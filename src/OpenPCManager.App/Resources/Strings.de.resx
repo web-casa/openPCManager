@@ -4614,4 +4614,21 @@
   <data name="Settings_UpdateFailed" xml:space="preserve">
     <value>Updateprüfung fehlgeschlagen.</value>
   </data>
+  <data name="MultiAv_ScanIncomplete" xml:space="preserve">
+    <value>Scan unvollständig: {0} abgeschlossen, {1} nicht verfügbar, {2} fehlgeschlagen. Keine Funde nur in abgeschlossenen Engines.</value>
+  </data>
+  <data name="MultiAv_ScanFindingsIncomplete" xml:space="preserve">
+    <value>{0} schreibgeschützte Funde ({1} abgeschlossen, {2} nicht verfügbar, {3} fehlgeschlagen/abgeschnitten).</value>
+  </data>
+  <data name="MultiAv_ImportConfirm" xml:space="preserve">
+    <value>Optionale Scan-Engine '{0}' importieren von:
+{1}
+
+SHA-256: {2}
+
+Nur Dateien von der offiziellen Release-Seite verwenden.</value>
+  </data>
+  <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
+    <value>Online-Hash-Reputation ist in diesem Build nicht konfiguriert (lokale Hashes und Signaturprüfung sind verfügbar).</value>
+  </data>
 </root>

@@ -36,19 +36,48 @@ public static class RegFileParser
         (@"\Shell", RegRiskLevel.Medium, "Shell integration or command key"),
     ];
 
+    private static readonly HashSet<string> HighRiskValueNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AppInit_DLLs",
+        "Debugger",
+        "GlobalFlag",
+        "ImagePath",
+        "ServiceDll",
+        "Authentication Packages",
+        "Notification Packages",
+        "Security Packages",
+        "Userinit",
+        "Shell",
+        "Load",
+        "Run",
+    };
+
+    private static readonly string[] SuspiciousCommandTokens =
+    [
+        "powershell",
+        "cmd /c",
+        "cmd.exe /c",
+        "rundll32",
+        "mshta",
+        "wscript",
+        "cscript",
+        "-encodedcommand",
+        "-enc ",
+    ];
+
     public static RegParseResult ParseFile(string filePath)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var validatedPath, out var validationError))
         {
-            return new RegParseResult(false, null, "File path is empty.");
+            return new RegParseResult(false, null, validationError);
         }
 
         try
         {
-            var info = new FileInfo(filePath);
+            var info = new FileInfo(validatedPath);
             if (!info.Exists)
             {
-                return new RegParseResult(false, null, $"File not found: {filePath}");
+                return new RegParseResult(false, null, $"File not found: {validatedPath}");
             }
 
             if (info.Length > MaxFileSizeBytes)
@@ -59,7 +88,7 @@ public static class RegFileParser
                     $"File exceeds maximum allowed size of {MaxFileSizeBytes} bytes ({info.Length} bytes).");
             }
 
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(validatedPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var ms = new MemoryStream((int)Math.Min(info.Length, MaxFileSizeBytes));
             var buffer = new byte[16 * 1024];
             long totalRead = 0;
@@ -458,6 +487,22 @@ public static class RegFileParser
             reasons.Add("Deletes registry value");
         }
 
+        if (!isDefault && HighRiskValueNames.Contains(name.Trim()))
+        {
+            risk = RegRiskLevel.High;
+            reasons.Add($"High-risk persistence/hijack value '{name}'");
+        }
+
+        if (!isDelete && ContainsSuspiciousCommand(displayData))
+        {
+            if (risk < RegRiskLevel.Medium)
+            {
+                risk = RegRiskLevel.Medium;
+            }
+
+            reasons.Add("Value data invokes a scripting/execution host");
+        }
+
         value = new RegPreviewValue(
             Name: name,
             IsDefault: isDefault,
@@ -469,6 +514,24 @@ public static class RegFileParser
             RiskReasons: reasons.AsReadOnly());
 
         return true;
+    }
+
+    private static bool ContainsSuspiciousCommand(string data)
+    {
+        if (string.IsNullOrWhiteSpace(data))
+        {
+            return false;
+        }
+
+        foreach (var token in SuspiciousCommandTokens)
+        {
+            if (data.Contains(token, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static (RegValueKind Kind, string DisplayData, bool IsDelete) ParseValueData(

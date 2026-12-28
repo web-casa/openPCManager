@@ -30,9 +30,9 @@ public sealed class FileHashVerifier : IFileHashVerifier
         bool includeAuthenticode = false,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var validatedPath, out var validationError))
         {
-            throw new ArgumentException("File path is required.", nameof(filePath));
+            throw new IOException(validationError);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +46,7 @@ public sealed class FileHashVerifier : IFileHashVerifier
         try
         {
             await using var stream = new FileStream(
-                filePath,
+                validatedPath,
                 FileMode.Open,
                 FileAccess.Read,
                 FileShare.Read,
@@ -77,11 +77,11 @@ public sealed class FileHashVerifier : IFileHashVerifier
         cancellationToken.ThrowIfCancellationRequested();
 
         var signatureStatus = includeAuthenticode
-            ? SafeCheckAuthenticode(filePath)
+            ? SafeCheckAuthenticode(validatedPath)
             : AuthenticodeStatus.NotChecked;
 
         return new FileHashResult(
-            FilePath: filePath,
+            FilePath: validatedPath,
             FileSizeBytes: totalBytes,
             Sha256: Convert.ToHexStringLower(sha256.GetHashAndReset()),
             Sha512: Convert.ToHexStringLower(sha512.GetHashAndReset()),
@@ -95,9 +95,9 @@ public sealed class FileHashVerifier : IFileHashVerifier
         FileHashAlgorithm algorithm,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var validatedPath, out var validationError))
         {
-            throw new ArgumentException("File path is required.", nameof(filePath));
+            throw new IOException(validationError);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -115,7 +115,7 @@ public sealed class FileHashVerifier : IFileHashVerifier
         try
         {
             await using var stream = new FileStream(
-                filePath,
+                validatedPath,
                 FileMode.Open,
                 FileAccess.Read,
                 FileShare.Read,
@@ -193,7 +193,7 @@ public sealed class FileHashVerifier : IFileHashVerifier
                 Detail: $"Cannot infer algorithm from {normalizedExpected.Length} hex characters (expected 32, 64, or 128).");
         }
 
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var validatedPath, out var validationError))
         {
             return new FileHashVerificationResult(
                 FileHashVerificationStatus.FileNotFound,
@@ -202,12 +202,12 @@ public sealed class FileHashVerifier : IFileHashVerifier
                 ActualHex: null,
                 FileSizeBytes: 0,
                 SignatureStatus: AuthenticodeStatus.Unavailable,
-                Detail: $"File not found: {filePath}");
+                Detail: validationError);
         }
 
         try
         {
-            var computed = await ComputeAllAsync(filePath, includeAuthenticode, cancellationToken)
+            var computed = await ComputeAllAsync(validatedPath, includeAuthenticode, cancellationToken)
                 .ConfigureAwait(false);
             var actualHex = computed.GetDigest(resolvedAlgorithm);
             var matched = FileHashPolicy.FixedTimeEqualsHex(actualHex, normalizedExpected);

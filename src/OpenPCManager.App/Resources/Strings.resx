@@ -4614,4 +4614,21 @@
   <data name="Settings_UpdateFailed" xml:space="preserve">
     <value>Could not check for updates.</value>
   </data>
+  <data name="MultiAv_ScanIncomplete" xml:space="preserve">
+    <value>Scan incomplete: {0} completed, {1} unavailable, {2} failed or timed out. No threats found in completed engines only.</value>
+  </data>
+  <data name="MultiAv_ScanFindingsIncomplete" xml:space="preserve">
+    <value>{0} read-only finding(s) ({1} completed, {2} unavailable, {3} failed or truncated).</value>
+  </data>
+  <data name="MultiAv_ImportConfirm" xml:space="preserve">
+    <value>Import optional scan engine '{0}' from:
+{1}
+
+SHA-256: {2}
+
+Only import files downloaded from the official release page.</value>
+  </data>
+  <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
+    <value>Online hash reputation lookup is not configured in this build (offline hashing and Authenticode verification remain available).</value>
+  </data>
 </root>

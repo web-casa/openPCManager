@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
 using System.Text;
+using OpenPCManager.Core.Tools;
 
 namespace OpenPCManager.Core.Diagnostics;
 
@@ -77,24 +78,9 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
 
     public PeDependencyReport Analyze(string filePath, IReadOnlyList<string>? additionalSearchDirectories = null)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var fullPath, out var validationError))
         {
-            return InvalidReport(filePath ?? string.Empty, "File path is empty.");
-        }
-
-        string fullPath;
-        try
-        {
-            fullPath = Path.GetFullPath(filePath);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return InvalidReport(filePath, $"Invalid file path: {ex.Message}");
-        }
-
-        if (!File.Exists(fullPath))
-        {
-            return InvalidReport(fullPath, "File does not exist.");
+            return InvalidReport(filePath ?? string.Empty, validationError);
         }
 
         byte[] bytes;

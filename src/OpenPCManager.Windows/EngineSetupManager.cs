@@ -118,7 +118,13 @@ public sealed class EngineSetupManager : IEngineSetupManager
             }
         }
 
-        // 4. PATH entries.
+        // 4. PATH entries (excluding volatile user drop zones such as %TEMP% and Downloads).
+        var tempRoot = Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var userProfileDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var downloadsDir = string.IsNullOrWhiteSpace(userProfileDir)
+            ? null
+            : Path.Combine(userProfileDir, "Downloads").TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
         var pathEnv = Environment.GetEnvironmentVariable("PATH");
         if (!string.IsNullOrWhiteSpace(pathEnv))
         {
@@ -133,14 +139,21 @@ public sealed class EngineSetupManager : IEngineSetupManager
                     continue;
                 }
 
-                if (FileCleaner.HasReparsePointOnPath(dir))
+                var normalizedDir = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (IsUnderDirectory(normalizedDir, tempRoot)
+                    || (downloadsDir is not null && IsUnderDirectory(normalizedDir, downloadsDir)))
+                {
+                    continue;
+                }
+
+                if (FileCleaner.HasReparsePointOnPath(normalizedDir))
                 {
                     continue;
                 }
 
                 foreach (var exeName in descriptor.ExecutableNames)
                 {
-                    var candidate = Path.Combine(dir, exeName);
+                    var candidate = Path.Combine(normalizedDir, exeName);
                     if (IsSafeExistingFile(candidate))
                     {
                         return new EngineAvailability(kind, IsAvailable: true, ExecutablePath: Path.GetFullPath(candidate), Detail: "Found in PATH.");
@@ -304,13 +317,24 @@ public sealed class EngineSetupManager : IEngineSetupManager
             }
 
             var finalExe = Path.Combine(targetDir, relativeExe);
+            AuthenticodeStatus? sigStatus = null;
+            try
+            {
+                sigStatus = AuthenticodeHelper.VerifyFile(finalExe);
+            }
+            catch (Exception)
+            {
+                sigStatus = AuthenticodeStatus.Unavailable;
+            }
+
             return new EngineImportResult(
                 Succeeded: true,
                 Kind: kind,
                 InstalledDirectory: targetDir,
                 ExecutablePath: finalExe,
                 FilesExtracted: filesExtracted,
-                BytesExtracted: bytesExtracted);
+                BytesExtracted: bytesExtracted,
+                SignatureStatus: sigStatus);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -627,6 +651,17 @@ public sealed class EngineSetupManager : IEngineSetupManager
         }
 
         return false;
+    }
+
+    private static bool IsUnderDirectory(string candidateDir, string rootDir)
+    {
+        if (string.IsNullOrEmpty(rootDir))
+        {
+            return false;
+        }
+
+        return candidateDir.Equals(rootDir, StringComparison.OrdinalIgnoreCase)
+            || candidateDir.StartsWith(rootDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void TryDeleteDirectory(string path)

@@ -124,19 +124,14 @@ public sealed class EnvPathManager : IEnvPathManager
 
     public EnvPathBackupResult CreateBackup(EnvPathScope scope, string backupPath, string? note = null)
     {
-        if (string.IsNullOrWhiteSpace(backupPath))
+        if (!LocalFilePathGuard.TryValidateLocalPathSyntax(backupPath, out var fullPath, out var pathError))
         {
-            return new EnvPathBackupResult(false, backupPath, null, "Backup path is empty.");
+            return new EnvPathBackupResult(false, backupPath, null, pathError);
         }
 
-        string fullPath;
-        try
+        if (LocalFilePathGuard.HasReparsePointOnPath(fullPath))
         {
-            fullPath = Path.GetFullPath(backupPath);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return new EnvPathBackupResult(false, backupPath, null, $"Invalid backup path: {ex.Message}");
+            return new EnvPathBackupResult(false, fullPath, null, "Backup path cannot be or sit beneath a reparse point.");
         }
 
         var existingRecords = new List<EnvPathBackupRecord>();
@@ -216,15 +211,15 @@ public sealed class EnvPathManager : IEnvPathManager
         records = [];
         error = null;
 
-        if (string.IsNullOrWhiteSpace(backupPath))
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(backupPath, out var validatedPath, out error))
         {
-            error = "Backup path is empty.";
             return false;
         }
 
+        error = null;
         try
         {
-            var info = new FileInfo(backupPath);
+            var info = new FileInfo(validatedPath);
             if (!info.Exists)
             {
                 error = "Backup file does not exist.";
@@ -243,7 +238,7 @@ public sealed class EnvPathManager : IEnvPathManager
                 return false;
             }
 
-            var bytes = File.ReadAllBytes(backupPath);
+            var bytes = File.ReadAllBytes(validatedPath);
             var doc = JsonSerializer.Deserialize<EnvPathBackupStoreDocument>(bytes, ReadJsonOptions);
             if (doc is null)
             {
@@ -302,6 +297,11 @@ public sealed class EnvPathManager : IEnvPathManager
         if (match is null)
         {
             return new EnvPathRollbackResult(false, EnvPathScope.User, null, $"Backup ID '{backupId}' was not found.");
+        }
+
+        if (match.OriginalRawPath.Any(static ch => ch < 0x20))
+        {
+            return new EnvPathRollbackResult(false, match.Scope, null, "Backup PATH value contains illegal control characters.");
         }
 
         try

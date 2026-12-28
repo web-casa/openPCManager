@@ -13,6 +13,8 @@ using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
 using OpenPCManager.Core.Tools;
 using OpenPCManager.Windows;
+using System.Net;
+using System.Net.Http;
 using Xunit;
 
 namespace OpenPCManager.Tests;
@@ -282,12 +284,175 @@ public sealed class Wave3IntegrationTests : IDisposable
         Assert.True(main.MoreItem.IsSelected);
     }
 
+    [Fact]
+    public async Task MultiEngineOrchestrator_DefenderOnlyWithoutDefender_ReturnsExplicitUnavailable()
+    {
+        var orchestrator = new MultiEngineScanOrchestrator([new PeHeuristicEngineAdapter()]);
+        var report = await orchestrator.ScanAsync(_root.FullName, MultiEngineScanMode.DefenderOnly, cancel: TestContext.Current.CancellationToken);
+        var single = Assert.Single(report.EngineReports);
+        Assert.Equal(ScanEngineKind.Defender, single.Engine);
+        Assert.Equal(EngineRunStatus.Unavailable, single.Status);
+    }
+
+    [Fact]
+    public async Task LocalFilePathGuard_RejectsUncDeviceAndJunction_AcrossTools()
+    {
+        Assert.False(LocalFilePathGuard.TryValidateLocalRegularFile(@"\\attacker\share\evil.reg", out _, out _));
+        Assert.False(LocalFilePathGuard.TryValidateLocalRegularFile(@"\\.\C:\Windows\System32\cmd.exe", out _, out _));
+        Assert.False(RegFileParser.ParseFile(@"\\attacker\share\evil.reg").Succeeded);
+        Assert.False(new PeDependencyAnalyzer().Analyze(@"\\attacker\share\evil.dll").IsValidPe);
+        Assert.False(new PeSignatureInspector().Inspect(@"\\attacker\share\evil.exe", TestContext.Current.CancellationToken).Exists);
+        await Assert.ThrowsAsync<IOException>(() =>
+            new FileHashVerifier().ComputeAllAsync(@"\\attacker\share\evil.bin", cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void RegFileParser_FlagsHighRiskPersistenceValueNames()
+    {
+        var path = Path.Combine(_root.FullName, "persist.reg");
+        File.WriteAllText(path,
+            "Windows Registry Editor Version 5.00\r\n\r\n" +
+            "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows]\r\n" +
+            "\"AppInit_DLLs\"=\"evil.dll\"\r\n");
+
+        var parsed = RegFileParser.ParseFile(path);
+        Assert.True(parsed.Succeeded);
+        var doc = parsed.Document!;
+        Assert.Equal(RegRiskLevel.High, doc.HighestRisk);
+        Assert.Equal(RegRiskLevel.High, doc.Keys[0].Values[0].RiskLevel);
+    }
+
+    [Fact]
+    public void HostsEditorManager_BlocksInjection_ForgedWarnings_AndCriticalRestore()
+    {
+        var hostsPath = Path.Combine(_root.FullName, "hosts");
+        var backupDir = Path.Combine(_root.FullName, "hosts-backups");
+        File.WriteAllText(hostsPath, "127.0.0.1 localhost\r\n");
+        var mgr = new HostsEditorManager(hostsPath, backupDir);
+        var doc = HostsEditorManager.Parse(File.ReadAllText(hostsPath));
+
+        Assert.Throws<ArgumentException>(() =>
+            HostsEditorManager.AddEntry(doc, "1.2.3.4", ["example.com"], inlineComment: "ok\n0.0.0.0 windowsupdate.com"));
+
+        // Forge Warnings = null on a critical domain entry: Save must still re-parse and block.
+        var forged = doc with
+        {
+            Lines =
+            [
+                new HostsLineItem(1, HostsLineKind.Entry, "0.0.0.0 windowsupdate.com", true, "0.0.0.0", ["windowsupdate.com"], null, Warnings: null),
+            ],
+        };
+        var saveRes = mgr.Save(forged, createBackupFirst: false, allowCriticalDomains: false);
+        Assert.False(saveRes.Succeeded);
+        Assert.NotEmpty(saveRes.Warnings);
+
+        // Snapshot containing critical domain must be blocked on restore unless allowCriticalDomains=true.
+        File.WriteAllText(hostsPath, "0.0.0.0 windowsupdate.com\r\n");
+        var snap = mgr.CreateSnapshot();
+        Assert.True(snap.Succeeded);
+        File.WriteAllText(hostsPath, "127.0.0.1 localhost\r\n");
+        Assert.False(mgr.RestoreSnapshot(snap.Snapshot!.SnapshotId, createBackupBeforeRestore: false, allowCriticalDomains: false).Succeeded);
+        Assert.True(mgr.RestoreSnapshot(snap.Snapshot!.SnapshotId, createBackupBeforeRestore: false, allowCriticalDomains: true).Succeeded);
+    }
+
+    [Fact]
+    public async Task HashReputationClient_Unconfigured_RejectsRedirects_AndBoundsSize()
+    {
+        var unconfigured = new HashReputationClient();
+        Assert.False(unconfigured.IsConfigured);
+
+        using var redirectHandler = new StubHttpHandler(_ =>
+            new HttpResponseMessage(HttpStatusCode.Found)
+            {
+                Headers = { Location = new Uri("https://evil.example/steal") },
+            });
+        using var redirectClient = new HashReputationClient(
+            new Uri("https://api.example/files"), "secret-key", httpHandler: redirectHandler);
+        Assert.True(redirectClient.IsConfigured);
+        var redirRes = await redirectClient.LookupSha256Async(new string('a', 64), allowOnlineLookup: true, TestContext.Current.CancellationToken);
+        Assert.Equal(HashReputationStatus.Error, redirRes.Status);
+        Assert.Contains("Redirect", redirRes.Detail ?? "", StringComparison.OrdinalIgnoreCase);
+
+        using var hugeHandler = new StubHttpHandler(_ =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(new string('x', HashReputationClient.MaxResponseBytes + 1024)),
+            });
+        using var hugeClient = new HashReputationClient(
+            new Uri("https://api.example/files"), httpHandler: hugeHandler);
+        var hugeRes = await hugeClient.LookupSha256Async(new string('a', 64), allowOnlineLookup: true, TestContext.Current.CancellationToken);
+        Assert.Equal(HashReputationStatus.Error, hugeRes.Status);
+        Assert.Contains("exceeded", hugeRes.Detail ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void HelperDispatcher_ForwardsCancellationToken_ToRunRepairAction()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var backend = new FakeRepairBackend
+        {
+            RespectCancellation = true,
+        };
+        var dispatcher = new HelperDispatcher(backend, TimeProvider.System);
+        var resp = dispatcher.DispatchCancellable(HelperRequest.RunRepairAction(RepairActionId.DismCheckHealth), cts.Token);
+        Assert.Equal(HelperStatus.Cancelled, resp.Status);
+    }
+
+    [Fact]
+    public async Task WindowsRepairExecutor_HandlePinnedDeletion_RemovesRealFile_AndSkipsJunction()
+    {
+        var explorerDir = Directory.CreateDirectory(Path.Combine(_root.FullName, "explorer-cache"));
+        var targetIcon = Path.Combine(explorerDir.FullName, "iconcache_32.db");
+        var keepFile = Path.Combine(explorerDir.FullName, "keep.txt");
+        File.WriteAllText(targetIcon, "cache");
+        File.WriteAllText(keepFile, "keep");
+
+        var realOutside = Directory.CreateDirectory(Path.Combine(_root.FullName, "outside-cache"));
+        var outsideIcon = Path.Combine(realOutside.FullName, "iconcache_96.db");
+        File.WriteAllText(outsideIcon, "must-survive");
+        var junctionDir = Path.Combine(_root.FullName, "junction-cache");
+        var psi = new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{junctionDir}\" \"{realOutside.FullName}\"")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+        };
+        using (var p = Process.Start(psi)!)
+        {
+            p.WaitForExit(5000);
+            Assert.Equal(0, p.ExitCode);
+        }
+
+        var execReal = new WindowsRepairExecutor(paths: new RepairExecutorPaths(
+            Environment.SystemDirectory, explorerDir.FullName, "", ""));
+        var okRes = await execReal.ExecuteAsync(RepairActionId.RebuildIconCache, TestContext.Current.CancellationToken);
+        Assert.Equal(RepairExecutionStatus.Succeeded, okRes.Status);
+        Assert.False(File.Exists(targetIcon));
+        Assert.True(File.Exists(keepFile));
+
+        var execJunction = new WindowsRepairExecutor(paths: new RepairExecutorPaths(
+            Environment.SystemDirectory, junctionDir, "", ""));
+        var rejRes = await execJunction.ExecuteAsync(RepairActionId.RebuildIconCache, TestContext.Current.CancellationToken);
+        Assert.Equal(RepairExecutionStatus.Rejected, rejRes.Status);
+        Assert.True(File.Exists(outsideIcon));
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(responder(request));
+    }
+
     private sealed class FakeRepairBackend : IHelperBackend
     {
+        public bool RespectCancellation { get; set; }
         public RepairExecutionResult NextResult { get; set; } =
             new(RepairActionId.DismCheckHealth, RepairExecutionStatus.Succeeded, 0, "OK", "Healthy");
 
-        public RepairExecutionResult RunRepairAction(RepairActionId actionId, CancellationToken cancel = default) => NextResult;
+        public RepairExecutionResult RunRepairAction(RepairActionId actionId, CancellationToken cancel = default) =>
+            RespectCancellation && cancel.IsCancellationRequested
+                ? new(actionId, RepairExecutionStatus.Cancelled, -1, "Cancelled", "")
+                : NextResult;
         public bool TryFindMachineStartup(StartupSourceKind source, string? valueName, string? taskPath, out StartupEntry? entry) { entry = null; return false; }
         public bool TryReadMachineApprovedBytes(StartupSourceKind source, string valueName, out byte[]? bytes) { bytes = null; return false; }
         public void WriteMachineApprovedBytes(StartupSourceKind source, string valueName, byte[]? bytes) { }

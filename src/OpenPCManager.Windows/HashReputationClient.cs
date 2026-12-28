@@ -11,6 +11,7 @@ namespace OpenPCManager.Windows;
 public sealed class HashReputationClient : IHashReputationClient, IDisposable
 {
     public const int Sha256HexLength = 64;
+    public const int MaxResponseBytes = 1024 * 1024;
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(15);
 
     private readonly HttpClient _httpClient;
@@ -36,10 +37,16 @@ public sealed class HashReputationClient : IHashReputationClient, IDisposable
         _providerName = string.IsNullOrWhiteSpace(providerName) ? "HashOnlyLookup" : providerName.Trim();
         _httpClient = httpHandler is not null
             ? new HttpClient(httpHandler, disposeHandler: false)
-            : new HttpClient();
+            : new HttpClient(new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+            }, disposeHandler: true);
         _httpClient.Timeout = timeout ?? DefaultTimeout;
         _ownsHttpClient = true;
     }
+
+    public bool IsConfigured => _endpointBaseUri is not null;
 
     public static bool IsValidSha256Hex(string? value)
     {
@@ -117,7 +124,7 @@ public sealed class HashReputationClient : IHashReputationClient, IDisposable
 
         try
         {
-            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancel).ConfigureAwait(false);
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
             var checkedAt = DateTimeOffset.UtcNow;
 
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -127,6 +134,16 @@ public sealed class HashReputationClient : IHashReputationClient, IDisposable
                     Sha256: normalizedHash,
                     Provider: _providerName,
                     Detail: "Hash not found in reputation database.",
+                    CheckedAtUtc: checkedAt);
+            }
+
+            if ((int)response.StatusCode is >= 300 and < 400)
+            {
+                return new HashReputationResult(
+                    Status: HashReputationStatus.Error,
+                    Sha256: normalizedHash,
+                    Provider: _providerName,
+                    Detail: $"Redirect rejected (HTTP {(int)response.StatusCode}); API credentials are never forwarded across redirects.",
                     CheckedAtUtc: checkedAt);
             }
 
@@ -140,7 +157,43 @@ public sealed class HashReputationClient : IHashReputationClient, IDisposable
                     CheckedAtUtc: checkedAt);
             }
 
-            var body = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
+            if (response.Content.Headers.ContentLength is > MaxResponseBytes)
+            {
+                return new HashReputationResult(
+                    Status: HashReputationStatus.Error,
+                    Sha256: normalizedHash,
+                    Provider: _providerName,
+                    Detail: $"Reputation response exceeded {MaxResponseBytes} bytes.",
+                    CheckedAtUtc: checkedAt);
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+            using var ms = new MemoryStream();
+            var buffer = new byte[16 * 1024];
+            long totalRead = 0;
+            while (true)
+            {
+                var read = await stream.ReadAsync(buffer, cancel).ConfigureAwait(false);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+                if (totalRead > MaxResponseBytes)
+                {
+                    return new HashReputationResult(
+                        Status: HashReputationStatus.Error,
+                        Sha256: normalizedHash,
+                        Provider: _providerName,
+                        Detail: $"Reputation response exceeded {MaxResponseBytes} bytes.",
+                        CheckedAtUtc: checkedAt);
+                }
+
+                ms.Write(buffer, 0, read);
+            }
+
+            var body = System.Text.Encoding.UTF8.GetString(ms.ToArray());
             var (positives, total) = ParseCounts(body);
 
             return new HashReputationResult(

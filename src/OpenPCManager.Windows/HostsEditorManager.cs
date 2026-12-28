@@ -122,6 +122,24 @@ public sealed class HostsEditorManager : IHostsEditorManager
             .Where(h => h.Length > 0)
             .ToArray();
 
+        if (cleanHosts.Length == 0)
+        {
+            throw new ArgumentException("At least one valid hostname is required.", nameof(hostnames));
+        }
+
+        foreach (var host in cleanHosts)
+        {
+            if (host.Any(static ch => ch < 0x20 || ch == 0x7F) || !IsPlausibleHostname(host))
+            {
+                throw new ArgumentException($"Invalid hostname: '{host}'.", nameof(hostnames));
+            }
+        }
+
+        if (inlineComment is not null && inlineComment.Any(static ch => ch is '\r' or '\n' or '\0'))
+        {
+            throw new ArgumentException("Inline comment cannot contain newlines or NUL characters.", nameof(inlineComment));
+        }
+
         var rawLine = FormatEntryLine(ipAddress.Trim(), cleanHosts, inlineComment, enabled);
         var lineItem = ParseLine(document.Lines.Count + 1, rawLine);
 
@@ -229,7 +247,20 @@ public sealed class HostsEditorManager : IHostsEditorManager
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var warnings = document.Lines
+        // Re-serialize and re-parse so forged or stale caller-supplied Warnings metadata can never bypass policy.
+        var serialized = Serialize(document);
+        var reparsed = Parse(serialized);
+        var hasUnparsed = reparsed.Lines.Any(l => l.Kind == HostsLineKind.Unparsed && l.Enabled);
+        if (hasUnparsed && !allowCriticalDomains)
+        {
+            return new HostsSaveResult(
+                false,
+                BackupSnapshot: null,
+                Warnings: ["Unparsed hosts line rejected."],
+                Error: "Save blocked because the hosts document contains unparsed active lines.");
+        }
+
+        var warnings = reparsed.Lines
             .Where(l => l.Enabled && l.Warnings is { Count: > 0 })
             .SelectMany(l => l.Warnings!)
             .Distinct(StringComparer.Ordinal)
@@ -262,7 +293,6 @@ public sealed class HostsEditorManager : IHostsEditorManager
 
         try
         {
-            var serialized = Serialize(document);
             var bytes = Utf8NoBom.GetBytes(serialized);
             if (bytes.Length > MaxHostsFileBytes)
             {
@@ -282,7 +312,10 @@ public sealed class HostsEditorManager : IHostsEditorManager
         }
     }
 
-    public HostsSaveResult RestoreSnapshot(string snapshotId, bool createBackupBeforeRestore = true)
+    public HostsSaveResult RestoreSnapshot(string snapshotId, bool createBackupBeforeRestore = true) =>
+        RestoreSnapshot(snapshotId, createBackupBeforeRestore, allowCriticalDomains: false);
+
+    public HostsSaveResult RestoreSnapshot(string snapshotId, bool createBackupBeforeRestore, bool allowCriticalDomains)
     {
         if (!IsSafeSnapshotId(snapshotId))
         {
@@ -310,6 +343,31 @@ public sealed class HostsEditorManager : IHostsEditorManager
             return new HostsSaveResult(false, null, [], $"Snapshot '{snapshotId}' was not found.");
         }
 
+        byte[] bytes;
+        string[] warnings;
+        try
+        {
+            bytes = ReadBoundedBytes(snapshotPath);
+            var parsedSnapshot = Parse(Utf8NoBom.GetString(bytes));
+            warnings = parsedSnapshot.Lines
+                .Where(l => l.Enabled && l.Warnings is { Count: > 0 })
+                .SelectMany(l => l.Warnings!)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (warnings.Length > 0 && !allowCriticalDomains)
+            {
+                return new HostsSaveResult(
+                    false,
+                    BackupSnapshot: null,
+                    Warnings: warnings,
+                    Error: "Restore blocked because snapshot modifies critical domains. Confirm override to proceed.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return new HostsSaveResult(false, null, [], ex.Message);
+        }
+
         HostsSnapshotInfo? preRestoreSnapshot = null;
         if (createBackupBeforeRestore && File.Exists(_hostsFilePath))
         {
@@ -328,15 +386,7 @@ public sealed class HostsEditorManager : IHostsEditorManager
 
         try
         {
-            var bytes = ReadBoundedBytes(snapshotPath);
             WriteBytesAtomic(_hostsFilePath, bytes, overwrite: true);
-            var restoredDoc = Parse(Utf8NoBom.GetString(bytes));
-            var warnings = restoredDoc.Lines
-                .Where(l => l.Enabled && l.Warnings is { Count: > 0 })
-                .SelectMany(l => l.Warnings!)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-
             return new HostsSaveResult(true, preRestoreSnapshot, warnings);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -473,7 +523,10 @@ public sealed class HostsEditorManager : IHostsEditorManager
     {
         var prefix = enabled ? string.Empty : "# ";
         var hostPart = string.Join(' ', hostnames);
-        var commentPart = string.IsNullOrWhiteSpace(inlineComment) ? string.Empty : $" # {inlineComment.Trim()}";
+        var safeComment = inlineComment?.Replace("\r", string.Empty, StringComparison.Ordinal)
+            .Replace("\n", string.Empty, StringComparison.Ordinal)
+            .Replace("\0", string.Empty, StringComparison.Ordinal);
+        var commentPart = string.IsNullOrWhiteSpace(safeComment) ? string.Empty : $" # {safeComment.Trim()}";
         return $"{prefix}{ipAddress}\t{hostPart}{commentPart}";
     }
 

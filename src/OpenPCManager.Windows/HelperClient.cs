@@ -125,7 +125,15 @@ public sealed class HelperClient(string? helperPath) : IHelperTransport
 
             var payload = HelperPipeProtocol.SerializeRequest(request);
             HelperPipeProtocol.WriteFramed(server, payload);
-            var responseBytes = HelperPipeProtocol.ReadFramed(server);
+            byte[] responseBytes;
+            using (cancel.Register(() =>
+            {
+                try { server.Dispose(); } catch { }
+            }))
+            {
+                responseBytes = HelperPipeProtocol.ReadFramedAsync(server, cancel).GetAwaiter().GetResult();
+            }
+
             return HelperPipeProtocol.DeserializeResponse(responseBytes)
                 ?? new(HelperStatus.Failed, "Helper returned an invalid response.");
         }

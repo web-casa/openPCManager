@@ -1,5 +1,7 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Windows;
 
@@ -8,6 +10,18 @@ namespace OpenPCManager.Helper;
 internal static class Program
 {
     private const int ConnectTimeoutMs = 10_000;
+    private const int ErrorBrokenPipe = 109;
+    private const int ErrorPipeNotConnected = 233;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PeekNamedPipe(
+        SafePipeHandle namedPipe,
+        IntPtr buffer,
+        uint bufferSize,
+        IntPtr bytesRead,
+        out uint totalBytesAvail,
+        IntPtr bytesLeftThisMessage);
 
     public static int Main(string[] args)
     {
@@ -45,8 +59,35 @@ internal static class Program
 
             var payload = HelperPipeProtocol.ReadFramed(client);
             var dispatcher = new HelperDispatcher(new WindowsHelperBackend(), TimeProvider.System);
-            var response = dispatcher.DispatchRawJson(payload);
-            HelperPipeProtocol.WriteFramed(client, HelperPipeProtocol.SerializeResponse(response));
+            using var runCts = new CancellationTokenSource();
+            var dispatchTask = Task.Run(() => dispatcher.DispatchRawJsonCancellable(payload, runCts.Token));
+
+            // Monitor parent pipe health so cancelling or closing the client terminates long-running repair trees promptly.
+            while (!dispatchTask.Wait(250))
+            {
+                if (!client.IsConnected)
+                {
+                    runCts.Cancel();
+                    break;
+                }
+
+                if (!PeekNamedPipe(client.SafePipeHandle, IntPtr.Zero, 0, IntPtr.Zero, out _, IntPtr.Zero))
+                {
+                    var err = Marshal.GetLastWin32Error();
+                    if (err is ErrorBrokenPipe or ErrorPipeNotConnected)
+                    {
+                        runCts.Cancel();
+                        break;
+                    }
+                }
+            }
+
+            var response = dispatchTask.GetAwaiter().GetResult();
+            if (client.IsConnected)
+            {
+                HelperPipeProtocol.WriteFramed(client, HelperPipeProtocol.SerializeResponse(response));
+            }
+
             return 0;
         }
         catch (Exception ex)

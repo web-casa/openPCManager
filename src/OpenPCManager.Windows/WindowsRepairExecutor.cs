@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core.Repair;
 
 namespace OpenPCManager.Windows;
@@ -546,74 +547,259 @@ public sealed class WindowsRepairExecutor : IRepairExecutor
         var skipped = 0;
         var errors = 0;
 
-        if (!string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory))
-        {
-            if (FileCleaner.HasReparsePointOnPath(directory))
-            {
-                return (0, 0, 0, $"Target cache directory '{directory}' is or sits beneath a reparse point.");
-            }
-        }
-
         if (!string.IsNullOrWhiteSpace(legacyFile))
         {
             cancel.ThrowIfCancellationRequested();
-            if (FileCleaner.HasReparsePointOnPath(legacyFile))
+            var legacyParent = Path.GetDirectoryName(legacyFile);
+            var legacyName = Path.GetFileName(legacyFile);
+            if (!string.IsNullOrWhiteSpace(legacyParent) && !string.IsNullOrWhiteSpace(legacyName))
             {
-                skipped++;
-            }
-            else
-            {
-                TryDeleteSingleFile(legacyFile, ref deleted, ref skipped, ref errors);
+                var openLegacyParent = OpenDirectoryNoFollow(legacyParent, out var legacyParentHandle, out var legacyReject);
+                if (openLegacyParent == DirOpenOutcome.ReparsePoint)
+                {
+                    skipped++;
+                }
+                else if (openLegacyParent == DirOpenOutcome.Opened && legacyParentHandle is not null)
+                {
+                    using (legacyParentHandle)
+                    {
+                        TryDeleteRelativeFileByHandle(legacyParentHandle, legacyName, ref deleted, ref skipped, ref errors);
+                    }
+                }
+                else if (openLegacyParent == DirOpenOutcome.Error)
+                {
+                    _ = legacyReject;
+                    skipped++;
+                    errors++;
+                }
             }
         }
 
-        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+        if (string.IsNullOrWhiteSpace(directory))
         {
             return (deleted, skipped, errors, null);
         }
 
-        string[] files;
-        try
+        var openOutcome = OpenDirectoryNoFollow(directory, out var dirHandle, out var rejectedReason);
+        if (openOutcome == DirOpenOutcome.ReparsePoint)
         {
-            files = Directory.GetFiles(directory);
+            return (deleted, skipped, errors, rejectedReason ?? $"Target cache directory '{directory}' is or sits beneath a reparse point.");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+
+        if (openOutcome == DirOpenOutcome.NotFound || dirHandle is null)
+        {
+            return (deleted, skipped, errors, null);
+        }
+
+        if (openOutcome == DirOpenOutcome.Error)
         {
             return (deleted, skipped + 1, errors + 1, null);
         }
 
-        foreach (var file in files)
+        using (dirHandle)
         {
-            cancel.ThrowIfCancellationRequested();
-            var name = Path.GetFileName(file);
-            if (!matcher(name))
+            var children = NativeFiles.EnumerateDirectoryChildren(dirHandle);
+            if (children is null)
             {
-                continue;
+                return (deleted, skipped + 1, errors + 1, null);
             }
 
-            TryDeleteSingleFile(file, ref deleted, ref skipped, ref errors);
+            foreach (var (name, attributes) in children)
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (!matcher(name))
+                {
+                    continue;
+                }
+
+                if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory | NativeFiles.CloudOnly)) != 0)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                TryDeleteRelativeFileByHandle(dirHandle, name, ref deleted, ref skipped, ref errors);
+            }
         }
 
         return (deleted, skipped, errors, null);
     }
 
-    private static void TryDeleteSingleFile(string path, ref int deleted, ref int skipped, ref int errors)
+    private enum DirOpenOutcome { Opened, NotFound, ReparsePoint, Error }
+
+    private static DirOpenOutcome OpenDirectoryNoFollow(string directoryPath, out SafeFileHandle? handle, out string? reason)
     {
-        if (!File.Exists(path))
+        handle = null;
+        reason = null;
+
+        if (string.IsNullOrWhiteSpace(directoryPath)
+            || directoryPath.StartsWith(@"\\", StringComparison.Ordinal)
+            || directoryPath.StartsWith("//", StringComparison.Ordinal)
+            || !Path.IsPathFullyQualified(directoryPath))
         {
+            reason = "Only local fully qualified cache directories are allowed.";
+            return DirOpenOutcome.ReparsePoint;
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            reason = ex.Message;
+            return DirOpenOutcome.Error;
+        }
+
+        var root = Path.GetPathRoot(fullPath);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return DirOpenOutcome.Error;
+        }
+
+        var current = NativeFiles.CreateFileW(
+            NativeFiles.Extended(root),
+            NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
+            FileShare.ReadWrite | FileShare.Delete,
+            IntPtr.Zero,
+            NativeFiles.OpenExisting,
+            NativeFiles.BackupSemantics | NativeFiles.OpenReparsePoint,
+            IntPtr.Zero);
+        if (current.IsInvalid)
+        {
+            current.Dispose();
+            var err = Marshal.GetLastWin32Error();
+            return err is 2 or 3 ? DirOpenOutcome.NotFound : DirOpenOutcome.Error;
+        }
+
+        if (!NativeFiles.GetFileInformationByHandle(current, out var rootInfo)
+            || ((FileAttributes)rootInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+        {
+            current.Dispose();
+            reason = $"Root path '{root}' is or contains a reparse point.";
+            return DirOpenOutcome.ReparsePoint;
+        }
+
+        var relative = fullPath[root.Length..];
+        if (relative.Length == 0)
+        {
+            handle = current;
+            return DirOpenOutcome.Opened;
+        }
+
+        var segments = relative.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+        foreach (var seg in segments)
+        {
+            var ntStatus = NativeFiles.OpenRelative(
+                current,
+                seg,
+                NativeFiles.FileReadData | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
+                FileShare.ReadWrite | FileShare.Delete,
+                NativeFiles.FileDirectoryFile | NativeFiles.FileOpenReparsePointNt | NativeFiles.FileOpenForBackupIntent | NativeFiles.FileSynchronousIoNonAlert,
+                out var next);
+            current.Dispose();
+
+            if (ntStatus == NativeFiles.StatusObjectNameNotFound
+                || ntStatus == unchecked((int)0xC000003A) // STATUS_OBJECT_PATH_NOT_FOUND
+                || ntStatus == unchecked((int)0xC0000035))
+            {
+                next.Dispose();
+                return DirOpenOutcome.NotFound;
+            }
+
+            if (ntStatus != 0 || next.IsInvalid)
+            {
+                next.Dispose();
+                return DirOpenOutcome.Error;
+            }
+
+            if (!NativeFiles.GetFileInformationByHandle(next, out var segInfo))
+            {
+                next.Dispose();
+                return DirOpenOutcome.Error;
+            }
+
+            var attrs = (FileAttributes)segInfo.Attributes;
+            if ((attrs & FileAttributes.ReparsePoint) != 0)
+            {
+                next.Dispose();
+                reason = $"Directory segment '{seg}' is a reparse point.";
+                return DirOpenOutcome.ReparsePoint;
+            }
+
+            if ((attrs & FileAttributes.Directory) == 0)
+            {
+                next.Dispose();
+                return DirOpenOutcome.NotFound;
+            }
+
+            current = next;
+        }
+
+        handle = current;
+        return DirOpenOutcome.Opened;
+    }
+
+    private static void TryDeleteRelativeFileByHandle(
+        SafeFileHandle parentDirHandle,
+        string fileName,
+        ref int deleted,
+        ref int skipped,
+        ref int errors)
+    {
+        const uint FileWriteAttributes = 0x0100;
+        var ntStatus = NativeFiles.OpenRelative(
+            parentDirHandle,
+            fileName,
+            NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes | FileWriteAttributes | NativeFiles.Synchronize,
+            FileShare.ReadWrite | FileShare.Delete,
+            NativeFiles.FileNonDirectoryFile | NativeFiles.FileOpenReparsePointNt | NativeFiles.FileOpenNoRecallNt | NativeFiles.FileSynchronousIoNonAlert,
+            out var fileHandle);
+
+        if (ntStatus == NativeFiles.StatusObjectNameNotFound || ntStatus == NativeFiles.StatusDeletePending)
+        {
+            fileHandle.Dispose();
             return;
         }
 
-        try
+        if (ntStatus != 0 || fileHandle.IsInvalid)
         {
-            var attrs = File.GetAttributes(path);
-            if ((attrs & FileAttributes.ReparsePoint) != 0)
+            fileHandle.Dispose();
+            // Retry without write-attributes in case caller lacks attribute-clear permission on a non-readonly file.
+            ntStatus = NativeFiles.OpenRelative(
+                parentDirHandle,
+                fileName,
+                NativeFiles.DeleteAccess | NativeFiles.FileReadAttributes | NativeFiles.Synchronize,
+                FileShare.ReadWrite | FileShare.Delete,
+                NativeFiles.FileNonDirectoryFile | NativeFiles.FileOpenReparsePointNt | NativeFiles.FileOpenNoRecallNt | NativeFiles.FileSynchronousIoNonAlert,
+                out fileHandle);
+            if (ntStatus == NativeFiles.StatusObjectNameNotFound || ntStatus == NativeFiles.StatusDeletePending)
             {
-                skipped++;
+                fileHandle.Dispose();
                 return;
             }
 
-            if ((attrs & FileAttributes.Directory) != 0)
+            if (ntStatus != 0 || fileHandle.IsInvalid)
+            {
+                fileHandle.Dispose();
+                skipped++;
+                errors++;
+                return;
+            }
+        }
+
+        using (fileHandle)
+        {
+            if (!NativeFiles.GetFileInformationByHandle(fileHandle, out var info))
+            {
+                skipped++;
+                errors++;
+                return;
+            }
+
+            var attrs = (FileAttributes)info.Attributes;
+            if ((attrs & (FileAttributes.ReparsePoint | FileAttributes.Directory | NativeFiles.CloudOnly)) != 0)
             {
                 skipped++;
                 return;
@@ -621,18 +807,56 @@ public sealed class WindowsRepairExecutor : IRepairExecutor
 
             if ((attrs & FileAttributes.ReadOnly) != 0)
             {
-                File.SetAttributes(path, attrs & ~FileAttributes.ReadOnly);
+                // Clear ReadOnly strictly by handle using SetFileInformationByHandle(FileBasicInfo).
+                var basic = new FileBasicInfoNative
+                {
+                    FileAttributes = (uint)(attrs & ~FileAttributes.ReadOnly),
+                };
+                _ = SetFileBasicInfoByHandle(fileHandle, 0 /* FileBasicInfo */, ref basic, (uint)Marshal.SizeOf<FileBasicInfoNative>());
             }
 
-            File.Delete(path);
-            deleted++;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
+            var ex = new NativeFiles.DispositionInfoEx
+            {
+                Flags = NativeFiles.FileDispositionFlagDelete | NativeFiles.FileDispositionFlagPosixSemantics,
+            };
+            if (NativeFiles.SetFileInformationByHandle(fileHandle, NativeFiles.FileDispositionInfoExClass, ref ex,
+                    (uint)Marshal.SizeOf<NativeFiles.DispositionInfoEx>()))
+            {
+                deleted++;
+                return;
+            }
+
+            var err = Marshal.GetLastWin32Error();
+            if (err is 1 or 50 or 87) // ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_INVALID_PARAMETER
+            {
+                var basicDisp = new NativeFiles.DispositionInfo { DeleteFile = 1 };
+                if (NativeFiles.SetFileInformationByHandle(fileHandle, NativeFiles.FileDispositionInfoClass, ref basicDisp,
+                        (uint)Marshal.SizeOf<NativeFiles.DispositionInfo>()))
+                {
+                    deleted++;
+                    return;
+                }
+            }
+
             skipped++;
             errors++;
         }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileBasicInfoNative
+    {
+        public long CreationTime;
+        public long LastAccessTime;
+        public long LastWriteTime;
+        public long ChangeTime;
+        public uint FileAttributes;
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileBasicInfoByHandle(
+        SafeFileHandle file, int fileInfoClass, ref FileBasicInfoNative info, uint size);
 
     internal static bool IsIconCacheFileName(string fileName) =>
         fileName.Equals("IconCache.db", StringComparison.OrdinalIgnoreCase)

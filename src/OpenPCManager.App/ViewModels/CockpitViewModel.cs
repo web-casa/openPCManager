@@ -942,9 +942,34 @@ public sealed partial class CockpitViewModel : ObservableObject
             return;
         }
 
+        if (!Core.Tools.LocalFilePathGuard.TryValidateLocalRegularFile(file, out var validatedFile, out var pathError))
+        {
+            MultiEngineStatusText = pathError;
+            return;
+        }
+
+        string sha256;
         try
         {
-            var result = await Task.Run(() => _engineSetupManager.ImportEngineArchiveOrBinary(kind, file));
+            await using var fs = new FileStream(validatedFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var digest = await System.Security.Cryptography.SHA256.HashDataAsync(fs);
+            sha256 = Convert.ToHexStringLower(digest);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MultiEngineStatusText = e.Message;
+            return;
+        }
+
+        var confirmMsg = Loc.Format("MultiAv_ImportConfirm", ExternalEngineCatalog.GetRequired(kind).DisplayName, validatedFile, sha256);
+        if (System.Windows.MessageBox.Show(confirmMsg, Loc.Get("AppName"), System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await Task.Run(() => _engineSetupManager.ImportEngineArchiveOrBinary(kind, validatedFile));
             MultiEngineStatusText = result.Succeeded
                 ? Loc.Format("MultiAv_ImportOk", ExternalEngineCatalog.GetRequired(kind).DisplayName)
                 : (result.Error ?? Loc.Get("MultiAv_ImportFailed"));
@@ -1025,9 +1050,32 @@ public sealed partial class CockpitViewModel : ObservableObject
             }
 
             MultiEngineFindingCount = MultiEngineFindings.Count;
-            MultiEngineStatusText = MultiEngineFindingCount == 0
-                ? Loc.Format("MultiAv_ScanClean", report.EngineReports.Count)
-                : Loc.Format("MultiAv_ScanFindings", MultiEngineFindingCount, report.EngineReports.Count);
+            var completed = report.EngineReports.Count(r => r.Status == EngineRunStatus.Completed);
+            var failed = report.EngineReports.Count(r => r.Status is EngineRunStatus.Failed or EngineRunStatus.TimedOut);
+            var unavailable = report.EngineReports.Count(r => r.Status is EngineRunStatus.Unavailable or EngineRunStatus.Skipped);
+            var cancelled = report.EngineReports.Count(r => r.Status == EngineRunStatus.Cancelled);
+            var truncated = report.EngineReports.Any(r => r.OutputTruncated);
+
+            if (cancelled > 0)
+            {
+                MultiEngineStatusText = Loc.Get("DefenderScan_Cancelled");
+            }
+            else if (MultiEngineFindingCount > 0)
+            {
+                MultiEngineStatusText = failed > 0 || truncated
+                    ? Loc.Format("MultiAv_ScanFindingsIncomplete", MultiEngineFindingCount, completed, unavailable, failed)
+                    : Loc.Format("MultiAv_ScanFindings", MultiEngineFindingCount, completed);
+            }
+            else if (completed > 0 && failed == 0 && !truncated)
+            {
+                MultiEngineStatusText = unavailable > 0
+                    ? Loc.Format("MultiAv_ScanIncomplete", completed, unavailable, failed)
+                    : Loc.Format("MultiAv_ScanClean", completed);
+            }
+            else
+            {
+                MultiEngineStatusText = Loc.Format("MultiAv_ScanIncomplete", completed, unavailable, failed);
+            }
         }
         catch (OperationCanceledException)
         {

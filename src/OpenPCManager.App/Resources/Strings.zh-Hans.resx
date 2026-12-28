@@ -4615,4 +4615,21 @@
   <data name="Settings_UpdateFailed" xml:space="preserve">
     <value>检查更新失败。</value>
   </data>
+  <data name="MultiAv_ScanIncomplete" xml:space="preserve">
+    <value>扫描不完整：{0} 个已完成，{1} 个不可用，{2} 个失败或超时。仅已完成引擎未报告威胁。</value>
+  </data>
+  <data name="MultiAv_ScanFindingsIncomplete" xml:space="preserve">
+    <value>发现 {0} 条只读提示（{1} 个已完成，{2} 个不可用，{3} 个失败或截断）。</value>
+  </data>
+  <data name="MultiAv_ImportConfirm" xml:space="preserve">
+    <value>确认导入可选扫描引擎 '{0}'？
+{1}
+
+SHA-256：{2}
+
+请仅导入官方 Release 页面下载的文件。</value>
+  </data>
+  <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
+    <value>当前构建未配置在线哈希信誉查询端点（本地哈希计算与数字签名校验完全可用）。</value>
+  </data>
 </root>

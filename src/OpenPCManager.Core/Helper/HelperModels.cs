@@ -620,7 +620,10 @@ public interface IHelperTransport
 /// </summary>
 public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 {
-    public HelperResponse DispatchRawJson(ReadOnlySpan<byte> utf8Json)
+    public HelperResponse DispatchRawJson(ReadOnlySpan<byte> utf8Json) =>
+        DispatchRawJsonCancellable(utf8Json, CancellationToken.None);
+
+    public HelperResponse DispatchRawJsonCancellable(ReadOnlySpan<byte> utf8Json, CancellationToken cancel)
     {
         if (utf8Json.IsEmpty || utf8Json.Length > HelperPipeProtocol.MaxMessageBytes)
         {
@@ -639,10 +642,13 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 
         return request is null
             ? new(HelperStatus.Rejected, "Empty request.")
-            : Dispatch(request);
+            : DispatchCancellable(request, cancel);
     }
 
-    public HelperResponse Dispatch(HelperRequest request)
+    public HelperResponse Dispatch(HelperRequest request) =>
+        DispatchCancellable(request, CancellationToken.None);
+
+    public HelperResponse DispatchCancellable(HelperRequest request, CancellationToken cancel)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!request.Validate(out var reason))
@@ -667,10 +673,10 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.DisableMachineContextMenu => HandleMachineContextMenu(request, disable: true),
                 HelperOperation.EnableMachineContextMenu => HandleMachineContextMenu(request, disable: false),
                 HelperOperation.ReadStorageReliability => HandleReadStorageReliability(),
-                HelperOperation.CleanSystemCache => HandleCleanSystemCache(request.SystemCacheTarget!.Value),
+                HelperOperation.CleanSystemCache => HandleCleanSystemCache(request.SystemCacheTarget!.Value, cancel),
                 HelperOperation.DisableThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: false),
                 HelperOperation.RestoreThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: true),
-                HelperOperation.RunRepairAction => HandleRunRepairAction(request.RepairAction!.Value),
+                HelperOperation.RunRepairAction => HandleRunRepairAction(request.RepairAction!.Value, cancel),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1587,14 +1593,14 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         return new(HelperStatus.Succeeded, StorageReliability: items);
     }
 
-    private HelperResponse HandleCleanSystemCache(SystemCacheTargetId target)
+    private HelperResponse HandleCleanSystemCache(SystemCacheTargetId target, CancellationToken cancel)
     {
         if (!SystemCachePolicy.IsValidTarget(target))
         {
             return new(HelperStatus.Rejected, "Invalid system cache target.");
         }
 
-        var result = backend.CleanSystemCache(target);
+        var result = backend.CleanSystemCache(target, cancel);
         return new(result.Status, result.Detail, SystemCacheResult: result);
     }
 
@@ -1624,14 +1630,14 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         return new(status, result.Detail);
     }
 
-    private HelperResponse HandleRunRepairAction(RepairActionId actionId)
+    private HelperResponse HandleRunRepairAction(RepairActionId actionId, CancellationToken cancel)
     {
         if (!RepairBoxCatalog.IsValidAction(actionId))
         {
             return new(HelperStatus.Rejected, "Invalid repair action.");
         }
 
-        var result = backend.RunRepairAction(actionId);
+        var result = backend.RunRepairAction(actionId, cancel);
         // Bound OutputTail inside the IPC frame limit even when CJK characters take 3 bytes in UTF-8.
         var safeTail = RepairBoxCatalog.BuildOutputTail(result.OutputTail, 1500);
         var boundedResult = result.OutputTail.Length > safeTail.Length
@@ -1763,6 +1769,21 @@ public static class HelperPipeProtocol
 
         var buffer = new byte[length];
         stream.ReadExactly(buffer);
+        return buffer;
+    }
+
+    public static async Task<byte[]> ReadFramedAsync(Stream stream, CancellationToken cancel = default)
+    {
+        var header = new byte[4];
+        await stream.ReadExactlyAsync(header, cancel).ConfigureAwait(false);
+        var length = BinaryPrimitives.ReadInt32LittleEndian(header);
+        if (length is <= 0 or > MaxMessageBytes)
+        {
+            throw new IOException("Helper IPC frame length is invalid.");
+        }
+
+        var buffer = new byte[length];
+        await stream.ReadExactlyAsync(buffer, cancel).ConfigureAwait(false);
         return buffer;
     }
 }

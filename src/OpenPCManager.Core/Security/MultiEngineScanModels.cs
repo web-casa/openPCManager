@@ -508,6 +508,8 @@ public sealed record HashReputationResult(
 /// <summary>Opt-in SHA-256 hash-only reputation client. Implementations must never upload file contents or paths.</summary>
 public interface IHashReputationClient
 {
+    bool IsConfigured => true;
+
     Task<HashReputationResult> LookupSha256Async(
         string sha256Hex,
         bool allowOnlineLookup = false,
@@ -541,7 +543,8 @@ public sealed record EngineImportResult(
     string? ExecutablePath = null,
     int FilesExtracted = 0,
     long BytesExtracted = 0,
-    string? Error = null);
+    string? Error = null,
+    OpenPCManager.Core.Uninstall.AuthenticodeStatus? SignatureStatus = null);
 
 /// <summary>Detects installed optional scan engines and performs safe offline archive/binary imports.</summary>
 public interface IEngineSetupManager

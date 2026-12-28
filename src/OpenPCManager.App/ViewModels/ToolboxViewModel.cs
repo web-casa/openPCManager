@@ -116,6 +116,8 @@ public sealed partial class ToolboxViewModel : ObservableObject
     public bool CanExecuteElevated => _isInstalledBuild && _executeRepairAction is not null && _overlay is not null;
     public bool ShowPortableHint => !CanExecuteElevated;
     public bool CanPickFile => _pickFile is not null;
+    public bool IsHashReputationConfigured => _hashReputationClient?.IsConfigured == true;
+    public bool IsHashReputationUnconfigured => !IsHashReputationConfigured;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDllPeTab))]
@@ -296,24 +298,15 @@ public sealed partial class ToolboxViewModel : ObservableObject
         SetStatus("");
         try
         {
-            if (FileCleaner.HasReparsePointOnPath(path) || !File.Exists(path))
+            if (!LocalFilePathGuard.TryValidateLocalRegularFile(path, out var validatedPePath, out var pePathError))
             {
                 PeDependencies.Clear();
                 HasPeReport = false;
-                SetStatus(Loc.Get("Toolbox_PeInvalid"));
+                SetStatus(Loc.Get("Toolbox_PeInvalid") + " " + pePathError);
                 return;
             }
 
-            var attrs = File.GetAttributes(path);
-            const FileAttributes CloudPlaceholderMask =
-                FileAttributes.Offline | (FileAttributes)0x00400000 | (FileAttributes)0x00040000;
-            if ((attrs & (FileAttributes.ReparsePoint | FileAttributes.Directory | CloudPlaceholderMask)) != 0)
-            {
-                PeDependencies.Clear();
-                HasPeReport = false;
-                SetStatus(Loc.Get("Toolbox_PeInvalid"));
-                return;
-            }
+            path = validatedPePath;
 
             var (report, sig, score) = await Task.Run(() =>
             {
@@ -332,12 +325,9 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 const int MaxEntropySampleBytes = 4 * 1024 * 1024;
                 try
                 {
-                    if (!FileCleaner.HasReparsePointOnPath(path))
+                    if (LocalFilePathGuard.TryValidateLocalRegularFile(path, out var samplePath, out _))
                     {
-                        var sampleAttrs = File.GetAttributes(path);
-                        if ((sampleAttrs & (FileAttributes.ReparsePoint | FileAttributes.Directory | CloudPlaceholderMask)) == 0)
-                        {
-                            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        using var fs = new FileStream(samplePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                             var toRead = (int)Math.Min(fs.Length, MaxEntropySampleBytes);
                             if (toRead > 0)
                             {
@@ -355,7 +345,6 @@ public sealed partial class ToolboxViewModel : ObservableObject
                                     entropy = PeHeuristicScorer.CalculateShannonEntropy(buf.AsSpan(0, readTotal));
                                 }
                             }
-                        }
                     }
                 }
                 catch (IOException) { }
@@ -492,7 +481,15 @@ public sealed partial class ToolboxViewModel : ObservableObject
         SetStatus("");
         try
         {
-            var result = await Task.Run(() => _fileLockFinder.FindLockers(path));
+            if (!LocalFilePathGuard.TryValidateLocalRegularFile(path, out var validatedLockPath, out var lockError))
+            {
+                LockProcesses.Clear();
+                HasLockResult = false;
+                SetStatus(Loc.Get("Toolbox_PeInvalid") + " " + lockError);
+                return;
+            }
+
+            var result = await Task.Run(() => _fileLockFinder.FindLockers(validatedLockPath));
             LockProcesses.Clear();
             HasLockResult = true;
             if (!result.Succeeded)
@@ -537,7 +534,14 @@ public sealed partial class ToolboxViewModel : ObservableObject
 
         RegRows.Clear();
         SetStatus("");
-        var parsed = RegFileParser.ParseFile(path);
+        if (!LocalFilePathGuard.TryValidateLocalRegularFile(path, out var validatedRegPath, out var regError))
+        {
+            HasRegReport = false;
+            SetStatus(Loc.Get("Toolbox_PeInvalid") + " " + regError);
+            return;
+        }
+
+        var parsed = RegFileParser.ParseFile(validatedRegPath);
         if (!parsed.Succeeded || parsed.Document is null)
         {
             HasRegReport = false;
@@ -598,7 +602,14 @@ public sealed partial class ToolboxViewModel : ObservableObject
         HasReputationText = false;
         try
         {
-            var result = await _fileHashVerifier.ComputeAllAsync(path, includeAuthenticode: true);
+            if (!LocalFilePathGuard.TryValidateLocalRegularFile(path, out var validatedHashPath, out var hashError))
+            {
+                HasHashResult = false;
+                SetStatus(Loc.Get("Toolbox_PeInvalid") + " " + hashError);
+                return;
+            }
+
+            var result = await _fileHashVerifier.ComputeAllAsync(validatedHashPath, includeAuthenticode: true);
             Sha256Text = result.Sha256;
             Sha512Text = result.Sha512;
             Md5Text = result.Md5;

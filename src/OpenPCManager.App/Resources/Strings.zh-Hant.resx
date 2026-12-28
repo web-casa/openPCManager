@@ -4615,4 +4615,21 @@
   <data name="Settings_UpdateFailed" xml:space="preserve">
     <value>檢查更新失敗。</value>
   </data>
+  <data name="MultiAv_ScanIncomplete" xml:space="preserve">
+    <value>掃描不完整：{0} 個已完成，{1} 個不可用，{2} 個失敗或逾時。僅已完成引擎未回報威脅。</value>
+  </data>
+  <data name="MultiAv_ScanFindingsIncomplete" xml:space="preserve">
+    <value>發現 {0} 條唯讀提示（{1} 個已完成，{2} 個不可用，{3} 個失敗或截斷）。</value>
+  </data>
+  <data name="MultiAv_ImportConfirm" xml:space="preserve">
+    <value>確認匯入可選掃描引擎 '{0}'？
+{1}
+
+SHA-256：{2}
+
+請僅匯入官方 Release 頁面下載的檔案。</value>
+  </data>
+  <data name="Toolbox_HashUnconfiguredNote" xml:space="preserve">
+    <value>目前建置未設定線上雜湊信譽查詢端點（本機雜湊計算與數位簽章校驗完全可用）。</value>
+  </data>
 </root>
