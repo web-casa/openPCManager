@@ -5697,4 +5697,52 @@ SHA-256：{2}
   <data name="Popups_PickerReason_CriticalSystemProcess" xml:space="preserve">
     <value>Windows 關鍵系統程序</value>
   </data>
+  <data name="Space_TabHistory" xml:space="preserve">
+    <value>變化追蹤</value>
+  </data>
+  <data name="Space_History_Note" xml:space="preserve">
+    <value>對比已儲存的目錄快照，快速定位磁碟空間增長或減少的位置。</value>
+  </data>
+  <data name="Space_History_Save" xml:space="preserve">
+    <value>儲存目前快照</value>
+  </data>
+  <data name="Space_History_Saved" xml:space="preserve">
+    <value>已儲存目前目錄快照。</value>
+  </data>
+  <data name="Space_History_SaveFailed" xml:space="preserve">
+    <value>快照儲存失敗，請檢查磁碟空間或目錄權限。</value>
+  </data>
+  <data name="Space_History_KpiTotal" xml:space="preserve">
+    <value>總空間變化</value>
+  </data>
+  <data name="Space_History_KpiBaseline" xml:space="preserve">
+    <value>對比基準</value>
+  </data>
+  <data name="Space_History_KpiCount" xml:space="preserve">
+    <value>已儲存快照</value>
+  </data>
+  <data name="Space_History_EmptyTitle" xml:space="preserve">
+    <value>追蹤磁碟空間變化</value>
+  </data>
+  <data name="Space_History_Empty" xml:space="preserve">
+    <value>先執行一次空間地圖掃描，儲存初始基準快照。</value>
+  </data>
+  <data name="Space_History_NeedTwo" xml:space="preserve">
+    <value>已儲存 1 份快照。下次再次掃描後即可檢視各目錄的增長與減少。</value>
+  </data>
+  <data name="Space_History_GoScan" xml:space="preserve">
+    <value>前往空間地圖</value>
+  </data>
+  <data name="Space_History_GrowingHeading" xml:space="preserve">
+    <value>增長最多的目錄</value>
+  </data>
+  <data name="Space_History_ShrinkingHeading" xml:space="preserve">
+    <value>減少最多的目錄</value>
+  </data>
+  <data name="Space_History_NoGrowth" xml:space="preserve">
+    <value>相比所選基準，沒有目錄發生增長。</value>
+  </data>
+  <data name="Space_History_NoShrink" xml:space="preserve">
+    <value>相比所選基準，沒有目錄發生減少。</value>
+  </data>
 </root>

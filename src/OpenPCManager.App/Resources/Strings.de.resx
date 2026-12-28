@@ -5696,4 +5696,52 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Popups_PickerReason_CriticalSystemProcess" xml:space="preserve">
     <value>Kritischer Windows-Systemprozess</value>
   </data>
+  <data name="Space_TabHistory" xml:space="preserve">
+    <value>Änderungsverlauf</value>
+  </data>
+  <data name="Space_History_Note" xml:space="preserve">
+    <value>Gespeicherte Verzeichnis-Snapshots vergleichen, um Speicheränderungen zu erkennen.</value>
+  </data>
+  <data name="Space_History_Save" xml:space="preserve">
+    <value>Snapshot speichern</value>
+  </data>
+  <data name="Space_History_Saved" xml:space="preserve">
+    <value>Snapshot lokal gespeichert.</value>
+  </data>
+  <data name="Space_History_SaveFailed" xml:space="preserve">
+    <value>Snapshot konnte nicht gespeichert werden. Speicherplatz und Rechte prüfen.</value>
+  </data>
+  <data name="Space_History_KpiTotal" xml:space="preserve">
+    <value>Gesamtänderung</value>
+  </data>
+  <data name="Space_History_KpiBaseline" xml:space="preserve">
+    <value>Referenzzeit</value>
+  </data>
+  <data name="Space_History_KpiCount" xml:space="preserve">
+    <value>Gespeicherte Snapshots</value>
+  </data>
+  <data name="Space_History_EmptyTitle" xml:space="preserve">
+    <value>Speicherverlauf verfolgen</value>
+  </data>
+  <data name="Space_History_Empty" xml:space="preserve">
+    <value>Führen Sie zuerst einen Speicher-Scan aus, um den ersten Snapshot zu speichern.</value>
+  </data>
+  <data name="Space_History_NeedTwo" xml:space="preserve">
+    <value>Ein Snapshot ist gespeichert. Später erneut scannen, um Änderungen zu vergleichen.</value>
+  </data>
+  <data name="Space_History_GoScan" xml:space="preserve">
+    <value>Zur Speicherübersicht</value>
+  </data>
+  <data name="Space_History_GrowingHeading" xml:space="preserve">
+    <value>Am stärksten gewachsene Ordner</value>
+  </data>
+  <data name="Space_History_ShrinkingHeading" xml:space="preserve">
+    <value>Am stärksten verkleinerte Ordner</value>
+  </data>
+  <data name="Space_History_NoGrowth" xml:space="preserve">
+    <value>Im Vergleich zum Referenz-Snapshot sind keine Ordner gewachsen.</value>
+  </data>
+  <data name="Space_History_NoShrink" xml:space="preserve">
+    <value>Im Vergleich zum Referenz-Snapshot wurden keine Ordner kleiner.</value>
+  </data>
 </root>

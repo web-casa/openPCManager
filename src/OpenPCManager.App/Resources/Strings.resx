@@ -5696,4 +5696,52 @@ Only import files downloaded from the official release page.</value>
   <data name="Popups_PickerReason_CriticalSystemProcess" xml:space="preserve">
     <value>Critical Windows system process</value>
   </data>
+  <data name="Space_TabHistory" xml:space="preserve">
+    <value>Change Tracking</value>
+  </data>
+  <data name="Space_History_Note" xml:space="preserve">
+    <value>Compare saved directory snapshots to spot where disk space grew or shrank.</value>
+  </data>
+  <data name="Space_History_Save" xml:space="preserve">
+    <value>Save snapshot</value>
+  </data>
+  <data name="Space_History_Saved" xml:space="preserve">
+    <value>Snapshot saved locally.</value>
+  </data>
+  <data name="Space_History_SaveFailed" xml:space="preserve">
+    <value>Could not save snapshot. Check disk space and folder permissions.</value>
+  </data>
+  <data name="Space_History_KpiTotal" xml:space="preserve">
+    <value>Total change</value>
+  </data>
+  <data name="Space_History_KpiBaseline" xml:space="preserve">
+    <value>Baseline time</value>
+  </data>
+  <data name="Space_History_KpiCount" xml:space="preserve">
+    <value>Saved snapshots</value>
+  </data>
+  <data name="Space_History_EmptyTitle" xml:space="preserve">
+    <value>Track space changes over time</value>
+  </data>
+  <data name="Space_History_Empty" xml:space="preserve">
+    <value>Run a Space Map scan first to save your initial baseline snapshot.</value>
+  </data>
+  <data name="Space_History_NeedTwo" xml:space="preserve">
+    <value>One snapshot is saved. Scan again later to compare directory changes.</value>
+  </data>
+  <data name="Space_History_GoScan" xml:space="preserve">
+    <value>Go to Space Map</value>
+  </data>
+  <data name="Space_History_GrowingHeading" xml:space="preserve">
+    <value>Fastest growing folders</value>
+  </data>
+  <data name="Space_History_ShrinkingHeading" xml:space="preserve">
+    <value>Most reduced folders</value>
+  </data>
+  <data name="Space_History_NoGrowth" xml:space="preserve">
+    <value>No directories grew compared with the selected baseline.</value>
+  </data>
+  <data name="Space_History_NoShrink" xml:space="preserve">
+    <value>No directories shrank compared with the selected baseline.</value>
+  </data>
 </root>

@@ -180,7 +180,8 @@ public sealed partial class MainViewModel : ObservableObject
         Func<IReadOnlyList<EnvPathBackupRecord>>? loadMachineEnvBackups = null,
         IHostsEditorManager? hostsEditorManager = null,
         IHashReputationConfigStore? hashReputationStore = null,
-        Func<IHashReputationConfigStore, IHashReputationClient>? refreshHashReputationClient = null)
+        Func<IHashReputationConfigStore, IHashReputationClient>? refreshHashReputationClient = null,
+        SpaceSnapshotStore? spaceSnapshotStore = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -327,7 +328,8 @@ public sealed partial class MainViewModel : ObservableObject
             largeFilesVm,
             duplicatesVm,
             similarImagesVm,
-            extensionStatsAnalyzer);
+            extensionStatsAnalyzer,
+            spaceSnapshotStore);
         Space = spaceVm;
         Popups = new(
             Overlay,

@@ -9,7 +9,21 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum SpaceTab { Map, LargeFiles, Duplicates, SimilarImages }
+public enum SpaceTab { Map, LargeFiles, Duplicates, SimilarImages, History }
+
+public sealed record SpaceHistoryOption(SpaceHistorySnapshot Snapshot, string Label)
+{
+    public override string ToString() => Label;
+}
+
+public sealed record SpaceDeltaRow(
+    string Name,
+    string RelativePath,
+    string FullPath,
+    string DeltaText,
+    string DetailText,
+    Tone Tone,
+    double Share);
 
 public sealed record ExtensionStatRow(
     string ExtensionLabel,
@@ -56,8 +70,10 @@ public sealed partial class SpaceViewModel : ObservableObject
     private readonly Func<string?>? _pickFolder;
     private readonly Action<string>? _revealInExplorer;
     private readonly IExtensionStatsAnalyzer _extensionStatsAnalyzer;
+    private readonly SpaceSnapshotStore? _snapshotStore;
     private SpaceSnapshot? _loaded;
     private int _extStatsSeq;
+    private bool _suppressBaselineChange;
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -84,7 +100,8 @@ public sealed partial class SpaceViewModel : ObservableObject
         LargeFilesViewModel? largeFiles = null,
         DuplicateFilesViewModel? duplicates = null,
         SimilarImagesViewModel? similarImages = null,
-        IExtensionStatsAnalyzer? extensionStatsAnalyzer = null)
+        IExtensionStatsAnalyzer? extensionStatsAnalyzer = null,
+        SpaceSnapshotStore? snapshotStore = null)
     {
         Session = session;
         _openCleanup = openCleanup;
@@ -94,6 +111,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         Duplicates = duplicates;
         SimilarImages = similarImages;
         _extensionStatsAnalyzer = extensionStatsAnalyzer ?? new ExtensionStatsAnalyzer();
+        _snapshotStore = snapshotStore;
 
         foreach (var root in roots)
         {
@@ -121,6 +139,10 @@ public sealed partial class SpaceViewModel : ObservableObject
         {
             ApplySnapshot(existing);
         }
+        else if (_snapshotStore is not null)
+        {
+            RefreshHistory();
+        }
     }
 
     public SpaceSession Session { get; }
@@ -137,19 +159,23 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public bool HasSimilarImagesTab => SimilarImages is not null;
 
-    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab || HasSimilarImagesTab;
+    public bool HasHistoryTab => _snapshotStore is not null;
+
+    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab || HasSimilarImagesTab || HasHistoryTab;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMapTab))]
     [NotifyPropertyChangedFor(nameof(IsLargeFilesTab))]
     [NotifyPropertyChangedFor(nameof(IsDuplicatesTab))]
     [NotifyPropertyChangedFor(nameof(IsSimilarImagesTab))]
+    [NotifyPropertyChangedFor(nameof(IsHistoryTab))]
     public partial SpaceTab ActiveTab { get; set; } = SpaceTab.Map;
 
     public bool IsMapTab => ActiveTab == SpaceTab.Map;
     public bool IsLargeFilesTab => ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null;
     public bool IsDuplicatesTab => ActiveTab == SpaceTab.Duplicates && Duplicates is not null;
     public bool IsSimilarImagesTab => ActiveTab == SpaceTab.SimilarImages && SimilarImages is not null;
+    public bool IsHistoryTab => ActiveTab == SpaceTab.History && HasHistoryTab;
 
     public ObservableCollection<SpaceRootOption> Roots { get; } = [];
 
@@ -162,7 +188,67 @@ public sealed partial class SpaceViewModel : ObservableObject
         LargeFiles?.Refresh();
         Duplicates?.Refresh();
         SimilarImages?.Refresh();
+        if (_snapshotStore is not null)
+        {
+            RefreshHistory();
+        }
     }
+
+    public ObservableCollection<SpaceHistoryOption> HistoryBaselines { get; } = [];
+
+    [ObservableProperty]
+    public partial SpaceHistoryOption? SelectedBaseline { get; set; }
+
+    partial void OnSelectedBaselineChanged(SpaceHistoryOption? value)
+    {
+        if (!_suppressBaselineChange)
+        {
+            RecomputeDiff();
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGrowingDeltas))]
+    public partial IReadOnlyList<SpaceDeltaRow> GrowingDeltas { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasShrinkingDeltas))]
+    public partial IReadOnlyList<SpaceDeltaRow> ShrinkingDeltas { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowHistoryEmptyState))]
+    public partial bool HasDiffReport { get; private set; }
+
+    public bool ShowHistoryEmptyState => !HasDiffReport;
+    public bool HasGrowingDeltas => GrowingDeltas.Count > 0;
+    public bool HasShrinkingDeltas => ShrinkingDeltas.Count > 0;
+
+    [ObservableProperty]
+    public partial string TotalDeltaText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial Tone TotalDeltaTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string BaselineTimeText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string SnapshotCountText { get; private set; } = "0";
+
+    [ObservableProperty]
+    public partial string HistoryStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HistoryFeedbackText { get; private set; } = "";
+
+    public bool HasHistoryFeedback => HistoryFeedbackText.Length > 0;
+
+    partial void OnHistoryFeedbackTextChanged(string value) => OnPropertyChanged(nameof(HasHistoryFeedback));
+
+    public bool CanSaveSnapshot => _snapshotStore is not null
+        && Session.Snapshot is { Root.Bytes: > 0, Status: SpaceScanStatus.Complete or SpaceScanStatus.Partial };
+
+    public bool CanRevealDelta => _revealInExplorer is not null;
 
     [ObservableProperty]
     public partial SpaceNode? CurrentNode { get; private set; }
@@ -311,6 +397,8 @@ public sealed partial class SpaceViewModel : ObservableObject
         PickFolderCommand.NotifyCanExecuteChanged();
         GoUpCommand.NotifyCanExecuteChanged();
         RevealCommand.NotifyCanExecuteChanged();
+        SaveSnapshotCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanSaveSnapshot));
     }
 
     private void ApplySnapshot(SpaceSnapshot snap)
@@ -331,6 +419,156 @@ public sealed partial class SpaceViewModel : ObservableObject
 
         NavigateToChain([snap.Root]);
         ExtensionStatsTask = ComputeExtensionStatsAsync(snap);
+
+        if (_snapshotStore is not null && snap.Root.Bytes > 0
+            && snap.Status is SpaceScanStatus.Complete or SpaceScanStatus.Partial)
+        {
+            try
+            {
+                _snapshotStore.SaveSnapshot(SpaceSnapshotStore.FromScan(snap));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            RefreshHistory();
+        }
+    }
+
+    public void RefreshHistory()
+    {
+        if (_snapshotStore is null)
+        {
+            return;
+        }
+
+        var rootPath = SelectedRoot?.Path ?? Session.Snapshot?.RootPath ?? "";
+        var saved = rootPath.Length > 0 ? _snapshotStore.LoadForRoot(rootPath) : [];
+        SnapshotCountText = saved.Count.ToString();
+
+        var prevId = SelectedBaseline?.Snapshot.Id;
+        _suppressBaselineChange = true;
+        try
+        {
+            HistoryBaselines.Clear();
+            // Baseline candidates are all saved snapshots older than the newest one (or all if only 1 exists).
+            var baselineSource = saved.Count > 1 ? saved.Skip(1).ToList() : [];
+            foreach (var item in baselineSource)
+            {
+                var label = $"{item.CapturedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm}  ·  {Text.Size(item.TotalBytes)}";
+                HistoryBaselines.Add(new SpaceHistoryOption(item, label));
+            }
+
+            SelectedBaseline = HistoryBaselines.FirstOrDefault(b => string.Equals(b.Snapshot.Id, prevId, StringComparison.Ordinal))
+                ?? HistoryBaselines.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressBaselineChange = false;
+        }
+
+        RecomputeDiff(saved);
+    }
+
+    private void RecomputeDiff(IReadOnlyList<SpaceHistorySnapshot>? cached = null)
+    {
+        if (_snapshotStore is null)
+        {
+            HasDiffReport = false;
+            return;
+        }
+
+        var rootPath = SelectedRoot?.Path ?? Session.Snapshot?.RootPath ?? "";
+        var saved = cached ?? (rootPath.Length > 0 ? _snapshotStore.LoadForRoot(rootPath) : []);
+        SnapshotCountText = saved.Count.ToString();
+
+        if (saved.Count == 0)
+        {
+            ClearDiffState(Loc.Get("Space_History_Empty"));
+            return;
+        }
+
+        if (saved.Count < 2 || SelectedBaseline is null)
+        {
+            ClearDiffState(Loc.Get("Space_History_NeedTwo"));
+            return;
+        }
+
+        var newest = saved[0];
+        var baseline = SelectedBaseline.Snapshot;
+        var report = SpaceDiffAnalyzer.Compare(baseline, newest);
+
+        HasDiffReport = true;
+        HistoryStatusText = "";
+        BaselineTimeText = baseline.CapturedAtUtc.ToLocalTime().ToString("MM-dd HH:mm");
+
+        var totalSign = report.TotalDeltaBytes > 0 ? "+" : report.TotalDeltaBytes < 0 ? "-" : "";
+        TotalDeltaText = report.TotalDeltaBytes == 0
+            ? "0 KB"
+            : $"{totalSign}{Text.Size(Math.Abs(report.TotalDeltaBytes))}";
+        TotalDeltaTone = report.TotalDeltaBytes > 0
+            ? Tone.Warn
+            : report.TotalDeltaBytes < 0
+                ? Tone.Good
+                : Tone.Neutral;
+
+        var maxGrow = report.TopGrowing.Count > 0 ? report.TopGrowing[0].DeltaBytes : 1L;
+        var maxShrink = report.TopShrinking.Count > 0 ? Math.Abs(report.TopShrinking[0].DeltaBytes) : 1L;
+
+        GrowingDeltas = report.TopGrowing
+            .Select(d => new SpaceDeltaRow(
+                d.Name,
+                RelativeDisplay(newest.RootPath, d.Path),
+                d.Path,
+                $"+{Text.Size(d.DeltaBytes)}",
+                $"{Text.Size(d.PreviousBytes)} → {Text.Size(d.CurrentBytes)}",
+                Tone.Warn,
+                maxGrow > 0 ? Math.Clamp((double)d.DeltaBytes / maxGrow, 0.04, 1d) : 0))
+            .ToList();
+
+        ShrinkingDeltas = report.TopShrinking
+            .Select(d => new SpaceDeltaRow(
+                d.Name,
+                RelativeDisplay(newest.RootPath, d.Path),
+                d.Path,
+                $"-{Text.Size(Math.Abs(d.DeltaBytes))}",
+                $"{Text.Size(d.PreviousBytes)} → {Text.Size(d.CurrentBytes)}",
+                Tone.Good,
+                maxShrink > 0 ? Math.Clamp((double)Math.Abs(d.DeltaBytes) / maxShrink, 0.04, 1d) : 0))
+            .ToList();
+    }
+
+    private void ClearDiffState(string message)
+    {
+        HasDiffReport = false;
+        GrowingDeltas = [];
+        ShrinkingDeltas = [];
+        TotalDeltaText = "—";
+        TotalDeltaTone = Tone.Neutral;
+        BaselineTimeText = "—";
+        HistoryStatusText = message;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveSnapshot))]
+    private void SaveSnapshot()
+    {
+        if (_snapshotStore is null || Session.Snapshot is not { Root.Bytes: > 0 } snap)
+        {
+            return;
+        }
+
+        var ok = _snapshotStore.SaveSnapshot(SpaceSnapshotStore.FromScan(snap, DateTimeOffset.UtcNow));
+        HistoryFeedbackText = Loc.Get(ok ? "Space_History_Saved" : "Space_History_SaveFailed");
+        RefreshHistory();
+    }
+
+    [RelayCommand]
+    private void RevealDeltaFolder(SpaceDeltaRow? row)
+    {
+        if (row is not null)
+        {
+            _revealInExplorer?.Invoke(row.FullPath);
+        }
     }
 
     private async Task ComputeExtensionStatsAsync(SpaceSnapshot snap)
@@ -537,6 +775,11 @@ public sealed partial class SpaceViewModel : ObservableObject
             return;
         }
 
+        if (tab == SpaceTab.History && _snapshotStore is null)
+        {
+            return;
+        }
+
         ActiveTab = tab;
         if (tab == SpaceTab.LargeFiles)
         {
@@ -549,6 +792,10 @@ public sealed partial class SpaceViewModel : ObservableObject
         else if (tab == SpaceTab.SimilarImages)
         {
             SimilarImages?.Refresh();
+        }
+        else if (tab == SpaceTab.History)
+        {
+            RefreshHistory();
         }
         else
         {

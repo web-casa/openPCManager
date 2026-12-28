@@ -99,7 +99,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7"
+                <Button Padding="18,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabSimilarImages"
                         Visibility="{Binding HasSimilarImagesTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
@@ -109,6 +109,26 @@
                         <Style TargetType="Button" BasedOn="{StaticResource Flat}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsSimilarImagesTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Padding="18,7"
+                        AutomationProperties.AutomationId="Space_TabHistory"
+                        Visibility="{Binding HasHistoryTab, Converter={StaticResource Visible}}"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:SpaceTab.History}"
+                        Content="{l:T Space_TabHistory}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHistoryTab}" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -915,6 +935,168 @@
 
                     <TextBlock Style="{StaticResource Caption}" Margin="4,12,0,0" Text="{l:T SimilarImages_SafetyNote}" />
                 </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Tab 5: Disk Space Change Tracking -->
+        <StackPanel Visibility="{Binding IsHistoryTab, Converter={StaticResource Visible}}">
+            <DockPanel Margin="0,0,0,14">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <ComboBox MinWidth="220" Margin="0,0,8,0"
+                              AutomationProperties.AutomationId="Space_HistoryBaseline"
+                              ItemsSource="{Binding HistoryBaselines}"
+                              SelectedItem="{Binding SelectedBaseline}" />
+                    <Button Style="{StaticResource Primary}"
+                            AutomationProperties.AutomationId="Space_HistorySave"
+                            Command="{Binding SaveSnapshotCommand}"
+                            Content="{l:T Space_History_Save}" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
+                           Text="{l:T Space_History_Note}" />
+            </DockPanel>
+
+            <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                    Background="{DynamicResource BrandSoftBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                    Visibility="{Binding HasHistoryFeedback, Converter={StaticResource Visible}}">
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding HistoryFeedbackText}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- KPI Strip -->
+            <UniformGrid Columns="3" Margin="0,0,0,16">
+                <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,10,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T Space_History_KpiTotal}" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <c:Chip Tone="{Binding TotalDeltaTone}" Text="{Binding TotalDeltaText}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,10,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T Space_History_KpiBaseline}" />
+                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding BaselineTimeText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T Space_History_KpiCount}" />
+                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding SnapshotCountText}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Empty / guide state -->
+            <Border Style="{StaticResource Card}" Padding="28,32"
+                    Visibility="{Binding ShowHistoryEmptyState, Converter={StaticResource Visible}}">
+                <StackPanel MaxWidth="520" HorizontalAlignment="Center">
+                    <ui:SymbolIcon Symbol="History24" FontSize="36" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,12,0,6" TextAlignment="Center" Text="{l:T Space_History_EmptyTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding HistoryStatusText}" />
+                    <Button Style="{StaticResource Primary}" Margin="0,16,0,0" HorizontalAlignment="Center"
+                            Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:SpaceTab.Map}"
+                            Content="{l:T Space_History_GoScan}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Diff lists -->
+            <StackPanel Visibility="{Binding HasDiffReport, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Section}" Margin="0,0,0,8" Text="{l:T Space_History_GrowingHeading}" />
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16"
+                        Visibility="{Binding HasGrowingDeltas, Converter={StaticResource Visible}}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding GrowingDeltas}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="14,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.5*" />
+                                            <ColumnDefinition Width="*" MaxWidth="220" />
+                                            <ColumnDefinition Width="106" />
+                                            <ColumnDefinition Width="140" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding RelativePath}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <c:ShareBar Grid.Column="1" VerticalAlignment="Center" Margin="8,0,10,0" Share="{Binding Share}" Fill="{DynamicResource ReviewBrush}" />
+                                        <c:Chip Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center" Tone="{Binding Tone}" Text="{Binding DeltaText}" />
+                                        <TextBlock Grid.Column="3" Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding DetailText}" />
+                                        <Button Grid.Column="4" Style="{StaticResource Outline}" Padding="8,4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding DataContext.CanRevealDelta, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Visible}}"
+                                                ToolTip="{l:T Space_Reveal}"
+                                                Command="{Binding DataContext.RevealDeltaFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="FolderOpen20" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <Border Padding="16,12" Margin="0,0,0,16">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasGrowingDeltas}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Style="{StaticResource Secondary}" Text="{l:T Space_History_NoGrowth}" />
+                </Border>
+
+                <TextBlock Style="{StaticResource Section}" Margin="0,0,0,8" Text="{l:T Space_History_ShrinkingHeading}" />
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding HasShrinkingDeltas, Converter={StaticResource Visible}}">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding ShrinkingDeltas}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="14,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.5*" />
+                                            <ColumnDefinition Width="*" MaxWidth="220" />
+                                            <ColumnDefinition Width="106" />
+                                            <ColumnDefinition Width="140" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding RelativePath}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <c:ShareBar Grid.Column="1" VerticalAlignment="Center" Margin="8,0,10,0" Share="{Binding Share}" Fill="{DynamicResource CleanBrush}" />
+                                        <c:Chip Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center" Tone="{Binding Tone}" Text="{Binding DeltaText}" />
+                                        <TextBlock Grid.Column="3" Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding DetailText}" />
+                                        <Button Grid.Column="4" Style="{StaticResource Outline}" Padding="8,4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding DataContext.CanRevealDelta, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Visible}}"
+                                                ToolTip="{l:T Space_Reveal}"
+                                                Command="{Binding DataContext.RevealDeltaFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="FolderOpen20" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <Border Padding="16,12">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasShrinkingDeltas}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Style="{StaticResource Secondary}" Text="{l:T Space_History_NoShrink}" />
+                </Border>
             </StackPanel>
         </StackPanel>
     </StackPanel>
