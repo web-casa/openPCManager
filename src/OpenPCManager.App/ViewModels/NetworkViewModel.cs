@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Network;
 using Wpf.Ui.Controls;
 
@@ -80,8 +82,16 @@ public sealed record ConnectionDisplayRow(
     string State,
     Tone StateTone,
     string ProcessName,
-    string ProcessIdText)
+    string ProcessIdText,
+    int ProcessId = 0,
+    int LocalPort = 0,
+    string? ExecutablePath = null,
+    bool CanGentleClose = false,
+    string CloseToolTip = "",
+    bool IsProtectedProcess = false)
 {
+    public string CloseAutomationId => $"Network_Close_{ProcessId}_{LocalPort}";
+
     public override string ToString() => $"{Protocol} {LocalEndpoint} {ProcessName} ({ProcessIdText})";
 }
 
@@ -101,6 +111,11 @@ public sealed partial class NetworkViewModel : ObservableObject
     private readonly ISystemMeter? _meter;
     private readonly IFirewallReadOnlyReader? _firewallReader;
     private readonly IWifiTracerouteReader? _wifiReader;
+    private readonly Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? _executeProcessClose;
+    private readonly Func<int, bool>? _isCurrentUserProcess;
+    private readonly IReadOnlySet<int>? _ancestorPids;
+    private readonly int _currentPid;
+    private readonly Func<int, DateTime?>? _getProcessStartTimeUtc;
     private readonly List<double> _downHistory = [];
     private readonly List<double> _upHistory = [];
     private NetworkLocalSnapshot? _snapshot;
@@ -118,7 +133,12 @@ public sealed partial class NetworkViewModel : ObservableObject
         Action? openHostsFolder = null,
         ISystemMeter? meter = null,
         IFirewallReadOnlyReader? firewallReader = null,
-        IWifiTracerouteReader? wifiReader = null)
+        IWifiTracerouteReader? wifiReader = null,
+        Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary>? executeProcessClose = null,
+        Func<int, bool>? isCurrentUserProcess = null,
+        IReadOnlySet<int>? ancestorPids = null,
+        int? currentPid = null,
+        Func<int, DateTime?>? getProcessStartTimeUtc = null)
     {
         _overlay = overlay;
         _reader = reader;
@@ -128,6 +148,11 @@ public sealed partial class NetworkViewModel : ObservableObject
         _meter = meter;
         _firewallReader = firewallReader;
         _wifiReader = wifiReader;
+        _executeProcessClose = executeProcessClose;
+        _isCurrentUserProcess = isCurrentUserProcess;
+        _ancestorPids = ancestorPids;
+        _currentPid = currentPid ?? Environment.ProcessId;
+        _getProcessStartTimeUtc = getProcessStartTimeUtc;
 
         ConnectionFilters =
         [
@@ -737,12 +762,34 @@ public sealed partial class NetworkViewModel : ObservableObject
         }
 
         var list = filtered.ToList();
+        var ownershipCache = new Dictionary<int, bool>();
         Connections = list
             .Take(MaxDisplayedConnections)
             .Select(c =>
             {
                 var protoTone = c.Protocol.StartsWith("UDP", StringComparison.OrdinalIgnoreCase) ? Tone.Warn : Tone.Brand;
                 var stateTone = c.IsEstablished ? Tone.Good : c.IsListening ? Tone.Brand : Tone.Neutral;
+                var policy = PortProcessPolicy.EvaluateClose(c.ProcessId, c.ProcessName, _currentPid, _ancestorPids);
+                var canClose = false;
+                var closeToolTip = "";
+                if (_executeProcessClose is not null && policy.Allowed)
+                {
+                    if (!ownershipCache.TryGetValue(c.ProcessId, out var isCurrentUser))
+                    {
+                        isCurrentUser = _isCurrentUserProcess?.Invoke(c.ProcessId) ?? false;
+                        ownershipCache[c.ProcessId] = isCurrentUser;
+                    }
+
+                    canClose = isCurrentUser;
+                    closeToolTip = isCurrentUser
+                        ? Loc.Get("Network_GentleCloseTip")
+                        : Loc.Get("Network_CloseOtherUser");
+                }
+                else if (!policy.Allowed)
+                {
+                    closeToolTip = policy.RefusalReason ?? Loc.Get("Network_CloseProtected");
+                }
+
                 return new ConnectionDisplayRow(
                     c.Protocol,
                     protoTone,
@@ -751,13 +798,69 @@ public sealed partial class NetworkViewModel : ObservableObject
                     c.State,
                     stateTone,
                     c.ProcessName,
-                    $"PID {c.ProcessId}");
+                    $"PID {c.ProcessId}",
+                    c.ProcessId,
+                    c.LocalPort,
+                    c.ExecutablePath,
+                    canClose,
+                    closeToolTip,
+                    !policy.Allowed);
             })
             .ToList();
 
         ConnectionsSummary = list.Count > MaxDisplayedConnections
             ? Loc.Format("Network_ConnectionsCapped", _snapshot.Connections.Count, _snapshot.EstablishedCount, _snapshot.ListeningCount, MaxDisplayedConnections, list.Count)
             : Loc.Format("Network_ConnectionsSummary", list.Count, _snapshot.EstablishedCount, _snapshot.ListeningCount);
+    }
+
+    public bool CanCloseConnections => _executeProcessClose is not null;
+
+    [RelayCommand]
+    private void CloseConnection(ConnectionDisplayRow? row)
+    {
+        if (row is null || _executeProcessClose is null || !row.CanGentleClose)
+        {
+            return;
+        }
+
+        // Re-evaluate fail-closed policy at click time rather than trusting cached row state.
+        var decision = PortProcessPolicy.EvaluateClose(row.ProcessId, row.ProcessName, _currentPid, _ancestorPids);
+        if (!decision.Allowed)
+        {
+            return;
+        }
+
+        if (_isCurrentUserProcess?.Invoke(row.ProcessId) is not true)
+        {
+            return;
+        }
+
+        DateTime startTimeUtc;
+        if (_getProcessStartTimeUtc is not null)
+        {
+            if (_getProcessStartTimeUtc(row.ProcessId) is not { } resolvedStart)
+            {
+                _ = RefreshAsync();
+                return;
+            }
+
+            startTimeUtc = resolvedStart;
+        }
+        else
+        {
+            startTimeUtc = DateTime.SpecifyKind(DateTime.UnixEpoch, DateTimeKind.Utc);
+        }
+
+        var exePath = row.ExecutablePath ?? "";
+        var displayName = Path.GetFileNameWithoutExtension(row.ProcessName);
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            displayName = row.ProcessName;
+        }
+
+        var instance = new ProcessInstance(row.ProcessId, startTimeUtc, row.ProcessName, exePath, 0, true);
+        var group = new BackgroundAppGroup($"port-{row.ProcessId}-{row.LocalPort}", displayName, exePath, 0, 1, true, [instance]);
+        _overlay.RequestProcessClose([group], _executeProcessClose, () => { _ = RefreshAsync(); });
     }
 
     private bool CanRunProbe() => _reader is not null && !IsProbing;

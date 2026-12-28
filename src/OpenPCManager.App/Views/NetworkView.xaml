@@ -609,12 +609,14 @@
                                 <ColumnDefinition Width="1.2*" />
                                 <ColumnDefinition Width="122" />
                                 <ColumnDefinition Width="1.1*" />
+                                <ColumnDefinition Width="116" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Network_ColProtocol}" />
                             <TextBlock Grid.Column="1" Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Network_ColLocal}" />
                             <TextBlock Grid.Column="2" Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Network_ColRemote}" />
                             <TextBlock Grid.Column="3" Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Network_ColState}" />
                             <TextBlock Grid.Column="4" Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Network_ColProcess}" />
+                            <TextBlock Grid.Column="5" Style="{StaticResource Caption}" FontWeight="SemiBold" HorizontalAlignment="Right" Text="{l:T Network_ColAction}" />
                         </Grid>
                     </Border>
                     <ItemsControl Focusable="False" ItemsSource="{Binding Connections}">
@@ -628,6 +630,7 @@
                                             <ColumnDefinition Width="1.2*" />
                                             <ColumnDefinition Width="122" />
                                             <ColumnDefinition Width="1.1*" />
+                                            <ColumnDefinition Width="116" />
                                         </Grid.ColumnDefinitions>
                                         <c:Chip HorizontalAlignment="Left" Text="{Binding Protocol}" Tone="{Binding ProtocolTone}" />
                                         <TextBlock Grid.Column="1" Style="{StaticResource Mono}" Foreground="{DynamicResource InkBrush}" FontSize="12" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding LocalEndpoint}" VerticalAlignment="Center" />
@@ -639,6 +642,19 @@
                                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock FontSize="12.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" Text="{Binding ProcessName}" VerticalAlignment="Center" />
                                             <TextBlock Style="{StaticResource Caption}" Margin="6,0,0,0" Text="{Binding ProcessIdText}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="ShieldLock16" FontSize="14" Foreground="{DynamicResource InkSoftBrush}"
+                                                           VerticalAlignment="Center" ToolTip="{Binding CloseToolTip}"
+                                                           Visibility="{Binding IsProtectedProcess, Converter={StaticResource Visible}}" />
+                                            <Button Style="{StaticResource Outline}" Padding="10,4" FontSize="12"
+                                                    AutomationProperties.AutomationId="{Binding CloseAutomationId}"
+                                                    Visibility="{Binding CanGentleClose, Converter={StaticResource Visible}}"
+                                                    IsEnabled="{Binding CanGentleClose}"
+                                                    ToolTip="{Binding CloseToolTip}"
+                                                    Command="{Binding DataContext.CloseConnectionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="{l:T Network_GentleClose}" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>

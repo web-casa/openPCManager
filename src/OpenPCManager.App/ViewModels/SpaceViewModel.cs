@@ -2,13 +2,24 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Space;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum SpaceTab { Map, LargeFiles, Duplicates }
+public enum SpaceTab { Map, LargeFiles, Duplicates, SimilarImages }
+
+public sealed record ExtensionStatRow(
+    string ExtensionLabel,
+    string CategoryLabel,
+    Tone CategoryTone,
+    string CountText,
+    string SizeText,
+    string ShareText,
+    double Share,
+    bool IsOtherBucket);
 
 public sealed record SpaceRootOption(string Label, string Path)
 {
@@ -44,7 +55,25 @@ public sealed partial class SpaceViewModel : ObservableObject
     private readonly Action _openCleanup;
     private readonly Func<string?>? _pickFolder;
     private readonly Action<string>? _revealInExplorer;
+    private readonly IExtensionStatsAnalyzer _extensionStatsAnalyzer;
     private SpaceSnapshot? _loaded;
+    private int _extStatsSeq;
+
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".bmp", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".ico", ".heic", ".heif", ".avif",
+    };
+
+    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus",
+    };
+
+    private static readonly HashSet<string> CodeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".cs", ".js", ".ts", ".jsx", ".tsx", ".py", ".json", ".xml", ".yaml", ".yml",
+        ".html", ".css", ".cpp", ".c", ".h", ".hpp", ".java", ".go", ".rs", ".sql", ".ps1", ".sh",
+    };
 
     public SpaceViewModel(
         SpaceSession session,
@@ -53,7 +82,9 @@ public sealed partial class SpaceViewModel : ObservableObject
         Func<string?>? pickFolder = null,
         Action<string>? revealInExplorer = null,
         LargeFilesViewModel? largeFiles = null,
-        DuplicateFilesViewModel? duplicates = null)
+        DuplicateFilesViewModel? duplicates = null,
+        SimilarImagesViewModel? similarImages = null,
+        IExtensionStatsAnalyzer? extensionStatsAnalyzer = null)
     {
         Session = session;
         _openCleanup = openCleanup;
@@ -61,6 +92,8 @@ public sealed partial class SpaceViewModel : ObservableObject
         _revealInExplorer = revealInExplorer;
         LargeFiles = largeFiles;
         Duplicates = duplicates;
+        SimilarImages = similarImages;
+        _extensionStatsAnalyzer = extensionStatsAnalyzer ?? new ExtensionStatsAnalyzer();
 
         foreach (var root in roots)
         {
@@ -96,21 +129,27 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public DuplicateFilesViewModel? Duplicates { get; }
 
+    public SimilarImagesViewModel? SimilarImages { get; }
+
     public bool HasLargeFilesTab => LargeFiles is not null;
 
     public bool HasDuplicatesTab => Duplicates is not null;
 
-    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab;
+    public bool HasSimilarImagesTab => SimilarImages is not null;
+
+    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab || HasSimilarImagesTab;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMapTab))]
     [NotifyPropertyChangedFor(nameof(IsLargeFilesTab))]
     [NotifyPropertyChangedFor(nameof(IsDuplicatesTab))]
+    [NotifyPropertyChangedFor(nameof(IsSimilarImagesTab))]
     public partial SpaceTab ActiveTab { get; set; } = SpaceTab.Map;
 
     public bool IsMapTab => ActiveTab == SpaceTab.Map;
     public bool IsLargeFilesTab => ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null;
     public bool IsDuplicatesTab => ActiveTab == SpaceTab.Duplicates && Duplicates is not null;
+    public bool IsSimilarImagesTab => ActiveTab == SpaceTab.SimilarImages && SimilarImages is not null;
 
     public ObservableCollection<SpaceRootOption> Roots { get; } = [];
 
@@ -122,6 +161,7 @@ public sealed partial class SpaceViewModel : ObservableObject
     {
         LargeFiles?.Refresh();
         Duplicates?.Refresh();
+        SimilarImages?.Refresh();
     }
 
     [ObservableProperty]
@@ -137,6 +177,20 @@ public sealed partial class SpaceViewModel : ObservableObject
     public partial IReadOnlyList<SpaceTopFolderRow> TopFolders { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasExtensionStats))]
+    public partial IReadOnlyList<ExtensionStatRow> ExtensionStats { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string ExtensionStatsSummaryText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsComputingExtensionStats { get; private set; }
+
+    public Task ExtensionStatsTask { get; private set; } = Task.CompletedTask;
+
+    public bool HasExtensionStats => ExtensionStats.Count > 0;
+
+    [ObservableProperty]
     public partial IReadOnlyList<SpaceBreadcrumb> Breadcrumbs { get; private set; } = [];
 
     [ObservableProperty]
@@ -148,8 +202,8 @@ public sealed partial class SpaceViewModel : ObservableObject
     public bool HasResult => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: > 0 };
     public bool IsEmpty => Session.Phase == SpacePhase.Done && Session.Snapshot is { Root.Bytes: 0 };
     public bool ShowState => !HasResult;
-    public bool CanStart => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false) && SelectedRoot is not null;
-    public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false);
+    public bool CanStart => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false) && !(SimilarImages?.IsScanning ?? false) && SelectedRoot is not null;
+    public bool CanChangeRoot => !IsScanning && !(LargeFiles?.IsScanning ?? false) && !(Duplicates?.IsScanning ?? false) && !(SimilarImages?.IsScanning ?? false);
     public bool CanPickFolder => _pickFolder is not null && CanChangeRoot;
     public bool CanReveal => _revealInExplorer is not null && CurrentNode is not null;
     public bool CanGoUp => Breadcrumbs.Count > 1;
@@ -276,6 +330,93 @@ public sealed partial class SpaceViewModel : ObservableObject
             .ToList();
 
         NavigateToChain([snap.Root]);
+        ExtensionStatsTask = ComputeExtensionStatsAsync(snap);
+    }
+
+    private async Task ComputeExtensionStatsAsync(SpaceSnapshot snap)
+    {
+        var seq = Interlocked.Increment(ref _extStatsSeq);
+        IsComputingExtensionStats = true;
+        try
+        {
+            var summary = await Task.Run(() => _extensionStatsAnalyzer.Analyze(snap, ExtensionStatsAnalyzer.DefaultTopN, includeOtherBucket: true));
+            if (seq != Volatile.Read(ref _extStatsSeq))
+            {
+                return;
+            }
+
+            ExtensionStats = summary.Items
+                .Select(item =>
+                {
+                    var isOther = string.Equals(item.Extension, ExtensionStatsSummary.OtherLabel, StringComparison.Ordinal);
+                    var isNoExt = string.Equals(item.Extension, ExtensionStatsSummary.NoExtensionLabel, StringComparison.Ordinal);
+                    var extLabel = isOther
+                        ? Loc.Get("Space_OtherShort")
+                        : isNoExt
+                            ? Loc.Get("Space_ExtNoExtension")
+                            : item.Extension;
+                    var (catLabel, catTone) = ClassifyExtensionCategory(item.Extension, isOther, isNoExt);
+                    return new ExtensionStatRow(
+                        extLabel,
+                        catLabel,
+                        catTone,
+                        Loc.Format("Space_FilesCount", item.FileCount),
+                        Text.Size(item.Bytes),
+                        $"{item.Share * 100:0.#}%",
+                        Math.Clamp(item.Share, 0d, 1d),
+                        isOther);
+                })
+                .ToList();
+            ExtensionStatsSummaryText = Loc.Format("Space_ExtSummary", summary.DistinctExtensionCount, summary.TotalFileCount);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            if (seq == Volatile.Read(ref _extStatsSeq))
+            {
+                ExtensionStats = [];
+                ExtensionStatsSummaryText = "";
+            }
+        }
+        finally
+        {
+            if (seq == Volatile.Read(ref _extStatsSeq))
+            {
+                IsComputingExtensionStats = false;
+            }
+        }
+    }
+
+    private static (string Label, Tone Tone) ClassifyExtensionCategory(string extension, bool isOther, bool isNoExt)
+    {
+        if (isOther || isNoExt)
+        {
+            return (Loc.Get("LargeFileCategory_Other"), Tone.Neutral);
+        }
+
+        if (ImageExtensions.Contains(extension))
+        {
+            return (Loc.Get("Space_ExtCategoryImage"), Tone.Good);
+        }
+
+        if (AudioExtensions.Contains(extension))
+        {
+            return (Loc.Get("Space_ExtCategoryAudio"), Tone.Brand);
+        }
+
+        if (CodeExtensions.Contains(extension))
+        {
+            return (Loc.Get("Space_ExtCategoryCode"), Tone.Neutral);
+        }
+
+        var category = UserFileSafetyPolicy.ClassifyCategory("file" + extension);
+        return category switch
+        {
+            LargeFileCategory.Video => (Loc.Get("LargeFileCategory_Video"), Tone.Brand),
+            LargeFileCategory.Archive => (Loc.Get("LargeFileCategory_Archive"), Tone.Warn),
+            LargeFileCategory.InstallerImage => (Loc.Get("LargeFileCategory_InstallerImage"), Tone.Warn),
+            LargeFileCategory.Document => (Loc.Get("LargeFileCategory_Document"), Tone.Good),
+            _ => (Loc.Get("LargeFileCategory_Other"), Tone.Neutral),
+        };
     }
 
     private void NavigateToChain(IReadOnlyList<SpaceNode> chain)
@@ -368,6 +509,10 @@ public sealed partial class SpaceViewModel : ObservableObject
         {
             await Duplicates.StartAt(existing.Path);
         }
+        else if (ActiveTab == SpaceTab.SimilarImages && SimilarImages is not null)
+        {
+            await SimilarImages.StartAt(existing.Path);
+        }
         else
         {
             await Session.StartAsync(existing.Path);
@@ -387,6 +532,11 @@ public sealed partial class SpaceViewModel : ObservableObject
             return;
         }
 
+        if (tab == SpaceTab.SimilarImages && SimilarImages is null)
+        {
+            return;
+        }
+
         ActiveTab = tab;
         if (tab == SpaceTab.LargeFiles)
         {
@@ -395,6 +545,10 @@ public sealed partial class SpaceViewModel : ObservableObject
         else if (tab == SpaceTab.Duplicates)
         {
             Duplicates?.Refresh();
+        }
+        else if (tab == SpaceTab.SimilarImages)
+        {
+            SimilarImages?.Refresh();
         }
         else
         {
