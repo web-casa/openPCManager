@@ -9,13 +9,14 @@ namespace OpenPCManager.Core.Diagnostics;
 
 /// <summary>
 /// Pure-managed, read-only PE32/PE32+ dependency analyzer built on <see cref="PEReader"/>.
-/// Parses normal imports, delay-load imports, CLI/CorHeader presence, API-Set virtual DLLs,
-/// common Windows KnownDLLs, and <c>0xc000007b</c> bitness mismatches without native P/Invoke
-/// or extra packages.
+/// Streams PE headers and bounded import/delay-import tables directly from disk without
+/// allocating the entire image into memory. Parses normal imports, delay-load imports,
+/// CLI/CorHeader presence, API-Set virtual DLLs, common Windows KnownDLLs, and
+/// <c>0xc000007b</c> bitness mismatches without native P/Invoke or extra packages.
 /// </summary>
 public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
 {
-    /// <summary>Maximum file size accepted by <see cref="Analyze"/> to avoid unbounded memory reads.</summary>
+    /// <summary>Maximum file size accepted by <see cref="Analyze"/> to avoid unbounded I/O.</summary>
     public const long MaxFileSizeBytes = 256L * 1024 * 1024;
 
     /// <summary>Maximum number of import descriptors parsed per table (normal or delay-load).</summary>
@@ -76,37 +77,66 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
         "ws2_32.dll",
     };
 
-    public PeDependencyReport Analyze(string filePath, IReadOnlyList<string>? additionalSearchDirectories = null)
+    public PeDependencyReport Analyze(string filePath, IReadOnlyList<string>? additionalSearchDirectories = null) =>
+        AnalyzeCancellable(filePath, additionalSearchDirectories, CancellationToken.None);
+
+    public PeDependencyReport AnalyzeCancellable(
+        string filePath,
+        IReadOnlyList<string>? additionalSearchDirectories = null,
+        CancellationToken cancel = default)
     {
+        if (cancel.IsCancellationRequested)
+        {
+            return InvalidReport(filePath ?? string.Empty, "Operation cancelled.");
+        }
+
         if (!LocalFilePathGuard.TryValidateLocalRegularFile(filePath, out var fullPath, out var validationError))
         {
             return InvalidReport(filePath ?? string.Empty, validationError);
         }
 
-        byte[] bytes;
+        if (cancel.IsCancellationRequested)
+        {
+            return InvalidReport(fullPath, "Operation cancelled.");
+        }
+
         try
         {
             using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaxFileSizeBytes)
+            var imageLength = stream.Length;
+            if (imageLength > MaxFileSizeBytes)
             {
                 return InvalidReport(fullPath, $"File exceeds maximum supported size ({MaxFileSizeBytes} bytes).");
             }
 
-            if (stream.Length == 0)
+            if (imageLength == 0)
             {
                 return InvalidReport(fullPath, "File is empty.");
             }
 
-            bytes = new byte[stream.Length];
-            stream.ReadExactly(bytes);
+            PEHeaders headers;
+            using (var reader = new PEReader(stream, PEStreamOptions.LeaveOpen))
+            {
+                headers = reader.PEHeaders;
+            }
+
+            if (cancel.IsCancellationRequested)
+            {
+                return InvalidReport(fullPath, "Operation cancelled.");
+            }
+
+            var searchDirs = BuildSearchDirectories(Path.GetDirectoryName(fullPath), additionalSearchDirectories);
+            var image = PeImageAccessor.FromStream(stream, imageLength, headers);
+            return AnalyzeHeaders(headers, image, fullPath, searchDirs, cancel);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             return InvalidReport(fullPath, $"Unable to read file: {ex.Message}");
         }
-
-        var searchDirs = BuildSearchDirectories(Path.GetDirectoryName(fullPath), additionalSearchDirectories);
-        return AnalyzeCore(bytes, fullPath, searchDirs);
+        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentException or IndexOutOfRangeException)
+        {
+            return InvalidReport(fullPath, $"Invalid or malformed PE image: {ex.Message}");
+        }
     }
 
     public PeDependencyReport AnalyzeBytes(ReadOnlySpan<byte> peBytes, string label, IReadOnlyList<string>? additionalSearchDirectories = null)
@@ -119,69 +149,73 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
 
         var copy = peBytes.ToArray();
         var searchDirs = BuildSearchDirectories(ownerDirectory: null, additionalSearchDirectories);
-        return AnalyzeCore(copy, safeLabel, searchDirs);
+        try
+        {
+            var immutable = ImmutableCollectionsMarshal.AsImmutableArray(copy);
+            using var reader = new PEReader(immutable);
+            var headers = reader.PEHeaders;
+            var image = PeImageAccessor.FromBytes(copy, headers);
+            return AnalyzeHeaders(headers, image, safeLabel, searchDirs, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentException or IndexOutOfRangeException)
+        {
+            return InvalidReport(safeLabel, $"Invalid or malformed PE image: {ex.Message}");
+        }
     }
 
-    private static PeDependencyReport AnalyzeCore(byte[] imageBytes, string label, IReadOnlyList<string> searchDirs)
+    private static PeDependencyReport AnalyzeHeaders(
+        PEHeaders headers,
+        PeImageAccessor image,
+        string label,
+        IReadOnlyList<string> searchDirs,
+        CancellationToken cancel)
     {
         var warnings = new List<string>();
         var dependencies = new List<PeImportedModule>();
 
-        PEHeaders headers;
-        bool isPe64;
-        bool isDotNetManaged;
-        PeArchitecture architecture;
-
-        try
+        if (headers.PEHeader is null)
         {
-            var immutable = ImmutableCollectionsMarshal.AsImmutableArray(imageBytes);
-            using var reader = new PEReader(immutable);
-            headers = reader.PEHeaders;
+            return InvalidReport(label, "Missing PE optional header.");
+        }
 
-            if (headers.PEHeader is null)
+        var isPe64 = headers.PEHeader.Magic == PEMagic.PE32Plus;
+        if (headers.PEHeader.Magic is not (PEMagic.PE32 or PEMagic.PE32Plus))
+        {
+            return InvalidReport(label, $"Unsupported PE optional header magic: 0x{(ushort)headers.PEHeader.Magic:X4}.");
+        }
+
+        CorHeader? corHeader = null;
+        if (headers.PEHeader.CorHeaderTableDirectory.Size > 0)
+        {
+            try
             {
-                return InvalidReport(label, "Missing PE optional header.");
+                corHeader = headers.CorHeader;
             }
-
-            isPe64 = headers.PEHeader.Magic == PEMagic.PE32Plus;
-            if (headers.PEHeader.Magic is not (PEMagic.PE32 or PEMagic.PE32Plus))
+            catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException)
             {
-                return InvalidReport(label, $"Unsupported PE optional header magic: 0x{(ushort)headers.PEHeader.Magic:X4}.");
-            }
-
-            CorHeader? corHeader = null;
-            if (headers.PEHeader.CorHeaderTableDirectory.Size > 0)
-            {
-                try
-                {
-                    corHeader = headers.CorHeader;
-                }
-                catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException)
-                {
-                    warnings.Add($"Corrupt CLI/COR header ignored: {ex.Message}");
-                }
-            }
-
-            isDotNetManaged = corHeader is not null;
-            architecture = MapArchitecture(headers.CoffHeader.Machine, corHeader);
-
-            var image = new PeImageAccessor(imageBytes, headers);
-
-            var normalDir = headers.PEHeader.ImportTableDirectory;
-            if (normalDir.RelativeVirtualAddress > 0 && normalDir.Size > 0)
-            {
-                ParseNormalImports(image, normalDir, isPe64, architecture, searchDirs, dependencies, warnings);
-            }
-
-            var delayDir = headers.PEHeader.DelayImportTableDirectory;
-            if (delayDir.RelativeVirtualAddress > 0 && delayDir.Size > 0)
-            {
-                ParseDelayImports(image, delayDir, headers.PEHeader.ImageBase, isPe64, architecture, searchDirs, dependencies, warnings);
+                warnings.Add($"Corrupt CLI/COR header ignored: {ex.Message}");
             }
         }
-        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentException or IndexOutOfRangeException)
+
+        var isDotNetManaged = corHeader is not null;
+        var architecture = MapArchitecture(headers.CoffHeader.Machine, corHeader);
+
+        var normalDir = headers.PEHeader.ImportTableDirectory;
+        if (normalDir.RelativeVirtualAddress > 0 && normalDir.Size > 0)
         {
-            return InvalidReport(label, $"Invalid or malformed PE image: {ex.Message}");
+            if (!ParseNormalImports(image, normalDir, isPe64, architecture, searchDirs, dependencies, warnings, cancel))
+            {
+                return InvalidReport(label, "Operation cancelled.");
+            }
+        }
+
+        var delayDir = headers.PEHeader.DelayImportTableDirectory;
+        if (delayDir.RelativeVirtualAddress > 0 && delayDir.Size > 0)
+        {
+            if (!ParseDelayImports(image, delayDir, headers.PEHeader.ImageBase, isPe64, architecture, searchDirs, dependencies, warnings, cancel))
+            {
+                return InvalidReport(label, "Operation cancelled.");
+            }
         }
 
         return new PeDependencyReport(
@@ -195,21 +229,28 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             Error: null);
     }
 
-    private static void ParseNormalImports(
+    private static bool ParseNormalImports(
         PeImageAccessor image,
         DirectoryEntry importDir,
         bool isPe64,
         PeArchitecture rootArch,
         IReadOnlyList<string> searchDirs,
         List<PeImportedModule> dependencies,
-        List<string> warnings)
+        List<string> warnings,
+        CancellationToken cancel)
     {
         var baseRva = unchecked((uint)importDir.RelativeVirtualAddress);
         var seenModuleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seenDescriptorRvas = new HashSet<uint>();
+        Span<byte> desc = stackalloc byte[ImportDescriptorSize];
 
         for (var i = 0; i < MaxImportedModulesPerTable; i++)
         {
+            if (cancel.IsCancellationRequested)
+            {
+                return false;
+            }
+
             var descriptorOffsetLong = (long)baseRva + (long)i * ImportDescriptorSize;
             if (descriptorOffsetLong < 0 || descriptorOffsetLong > uint.MaxValue)
             {
@@ -224,7 +265,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 break;
             }
 
-            if (!image.TryGetSpan(descriptorRva, ImportDescriptorSize, out var desc))
+            if (!image.TryReadBytes(descriptorRva, desc))
             {
                 warnings.Add($"Normal import descriptor at RVA 0x{descriptorRva:X} is out of bounds.");
                 break;
@@ -261,21 +302,37 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 continue;
             }
 
+            IReadOnlyList<string> functions;
             var lookupRva = originalFirstThunk != 0 ? originalFirstThunk : firstThunk;
-            var functions = lookupRva != 0
-                ? ReadImportFunctions(image, lookupRva, isPe64, dllName, "normal", warnings)
-                : Array.Empty<string>();
+            if (lookupRva != 0)
+            {
+                if (!TryReadImportFunctions(image, lookupRva, isPe64, dllName, "normal", warnings, cancel, out functions))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                functions = Array.Empty<string>();
+            }
 
-            dependencies.Add(ResolveModule(dllName, PeDependencyKind.NormalImport, rootArch, searchDirs, functions, warnings));
+            if (!TryResolveModule(dllName, PeDependencyKind.NormalImport, rootArch, searchDirs, functions, warnings, cancel, out var resolved))
+            {
+                return false;
+            }
+
+            dependencies.Add(resolved);
 
             if (i == MaxImportedModulesPerTable - 1)
             {
                 warnings.Add($"Normal import table reached the maximum cap of {MaxImportedModulesPerTable} modules.");
             }
         }
+
+        return true;
     }
 
-    private static void ParseDelayImports(
+    private static bool ParseDelayImports(
         PeImageAccessor image,
         DirectoryEntry delayDir,
         ulong imageBase,
@@ -283,14 +340,21 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
         PeArchitecture rootArch,
         IReadOnlyList<string> searchDirs,
         List<PeImportedModule> dependencies,
-        List<string> warnings)
+        List<string> warnings,
+        CancellationToken cancel)
     {
         var baseRva = unchecked((uint)delayDir.RelativeVirtualAddress);
         var seenModuleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seenDescriptorRvas = new HashSet<uint>();
+        Span<byte> desc = stackalloc byte[DelayImportDescriptorSize];
 
         for (var i = 0; i < MaxImportedModulesPerTable; i++)
         {
+            if (cancel.IsCancellationRequested)
+            {
+                return false;
+            }
+
             var descriptorOffsetLong = (long)baseRva + (long)i * DelayImportDescriptorSize;
             if (descriptorOffsetLong < 0 || descriptorOffsetLong > uint.MaxValue)
             {
@@ -305,7 +369,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 break;
             }
 
-            if (!image.TryGetSpan(descriptorRva, DelayImportDescriptorSize, out var desc))
+            if (!image.TryReadBytes(descriptorRva, desc))
             {
                 warnings.Add($"Delay-load import descriptor at RVA 0x{descriptorRva:X} is out of bounds.");
                 break;
@@ -348,7 +412,10 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             {
                 if (TryNormalizeDelayAddress(rawIntAddr, isRva, imageBase, out var intRva))
                 {
-                    functions = ReadImportFunctions(image, intRva, isPe64, dllName, "delay-load", warnings);
+                    if (!TryReadImportFunctions(image, intRva, isPe64, dllName, "delay-load", warnings, cancel, out functions))
+                    {
+                        return false;
+                    }
                 }
                 else
                 {
@@ -356,13 +423,20 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 }
             }
 
-            dependencies.Add(ResolveModule(dllName, PeDependencyKind.DelayLoadImport, rootArch, searchDirs, functions, warnings));
+            if (!TryResolveModule(dllName, PeDependencyKind.DelayLoadImport, rootArch, searchDirs, functions, warnings, cancel, out var resolved))
+            {
+                return false;
+            }
+
+            dependencies.Add(resolved);
 
             if (i == MaxImportedModulesPerTable - 1)
             {
                 warnings.Add($"Delay-load import table reached the maximum cap of {MaxImportedModulesPerTable} modules.");
             }
         }
+
+        return true;
     }
 
     private static bool TryNormalizeDelayAddress(uint rawAddress, bool isRva, ulong imageBase, out uint rva)
@@ -383,20 +457,30 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
         return false;
     }
 
-    private static IReadOnlyList<string> ReadImportFunctions(
+    private static bool TryReadImportFunctions(
         PeImageAccessor image,
         uint tableRva,
         bool isPe64,
         string dllName,
         string tableKind,
-        List<string> warnings)
+        List<string> warnings,
+        CancellationToken cancel,
+        out IReadOnlyList<string> result)
     {
         var functions = new List<string>();
         var entrySize = isPe64 ? 8 : 4;
         var seenEntryRvas = new HashSet<uint>();
+        Span<byte> entryBytes = stackalloc byte[8];
+        var entrySlice = entryBytes.Slice(0, entrySize);
 
         for (var i = 0; i < MaxFunctionsPerModule; i++)
         {
+            if (cancel.IsCancellationRequested)
+            {
+                result = Array.Empty<string>();
+                return false;
+            }
+
             var entryRvaLong = (long)tableRva + (long)i * entrySize;
             if (entryRvaLong < 0 || entryRvaLong > uint.MaxValue)
             {
@@ -411,7 +495,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 break;
             }
 
-            if (!image.TryGetSpan(entryRva, entrySize, out var entryBytes))
+            if (!image.TryReadBytes(entryRva, entrySlice))
             {
                 warnings.Add($"Import lookup entry #{i} for '{dllName}' ({tableKind}) at RVA 0x{entryRva:X} is out of bounds.");
                 break;
@@ -419,7 +503,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
 
             if (isPe64)
             {
-                var raw = BinaryPrimitives.ReadUInt64LittleEndian(entryBytes);
+                var raw = BinaryPrimitives.ReadUInt64LittleEndian(entrySlice);
                 if (raw == 0)
                 {
                     break;
@@ -442,7 +526,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             }
             else
             {
-                var raw = BinaryPrimitives.ReadUInt32LittleEndian(entryBytes);
+                var raw = BinaryPrimitives.ReadUInt32LittleEndian(entrySlice);
                 if (raw == 0)
                 {
                     break;
@@ -470,7 +554,8 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             }
         }
 
-        return functions;
+        result = functions;
+        return true;
     }
 
     private static bool TryReadHintName(
@@ -499,30 +584,34 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
         return true;
     }
 
-    private static PeImportedModule ResolveModule(
+    private static bool TryResolveModule(
         string dllName,
         PeDependencyKind kind,
         PeArchitecture rootArch,
         IReadOnlyList<string> searchDirs,
         IReadOnlyList<string> functions,
-        List<string> warnings)
+        List<string> warnings,
+        CancellationToken cancel,
+        out PeImportedModule module)
     {
         var trimmed = dllName.Trim();
 
         if (IsApiSetDll(trimmed))
         {
-            return new PeImportedModule(trimmed, kind, PeDependencyStatus.VirtualApiSet, null, null, null, functions);
+            module = new PeImportedModule(trimmed, kind, PeDependencyStatus.VirtualApiSet, null, null, null, functions);
+            return true;
         }
 
         if (KnownDlls.Contains(trimmed))
         {
-            return new PeImportedModule(trimmed, kind, PeDependencyStatus.KnownDll, null, null, null, functions);
+            module = new PeImportedModule(trimmed, kind, PeDependencyStatus.KnownDll, null, null, null, functions);
+            return true;
         }
 
         if (!IsSafeModuleFileName(trimmed))
         {
             warnings.Add($"Skipped filesystem lookup for suspicious module name '{trimmed}'.");
-            return new PeImportedModule(
+            module = new PeImportedModule(
                 trimmed,
                 kind,
                 PeDependencyStatus.Unknown,
@@ -530,10 +619,17 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 null,
                 RuntimeDependencyCatalog.FindHintId(trimmed, rootArch),
                 functions);
+            return true;
         }
 
         foreach (var dir in searchDirs)
         {
+            if (cancel.IsCancellationRequested)
+            {
+                module = default!;
+                return false;
+            }
+
             if (!TryResolveCandidatePath(dir, trimmed, out var candidatePath))
             {
                 continue;
@@ -549,10 +645,11 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             var status = isMismatch ? PeDependencyStatus.BitnessMismatch : PeDependencyStatus.Resolved;
             var hintId = isMismatch ? RuntimeDependencyCatalog.FindHintId(trimmed, rootArch) : null;
 
-            return new PeImportedModule(trimmed, kind, status, candidatePath, resolvedArch, hintId, functions);
+            module = new PeImportedModule(trimmed, kind, status, candidatePath, resolvedArch, hintId, functions);
+            return true;
         }
 
-        return new PeImportedModule(
+        module = new PeImportedModule(
             trimmed,
             kind,
             PeDependencyStatus.Missing,
@@ -560,6 +657,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             null,
             RuntimeDependencyCatalog.FindHintId(trimmed, rootArch),
             functions);
+        return true;
     }
 
     private static bool IsBitnessMismatch(PeArchitecture rootArch, PeArchitecture? resolvedArch)
@@ -726,30 +824,46 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
 
     private sealed class PeImageAccessor
     {
-        private readonly byte[] _bytes;
+        private readonly byte[]? _bytes;
+        private readonly Stream? _stream;
+        private readonly long _imageLength;
         private readonly PEHeaders _headers;
+        private readonly byte[]? _scratch;
 
-        public PeImageAccessor(byte[] bytes, PEHeaders headers)
+        private PeImageAccessor(byte[]? bytes, Stream? stream, long imageLength, PEHeaders headers)
         {
             _bytes = bytes;
+            _stream = stream;
+            _imageLength = imageLength;
             _headers = headers;
+            _scratch = stream is not null ? new byte[MaxAsciiStringLength] : null;
         }
 
-        public bool TryGetSpan(uint rva, int length, out ReadOnlySpan<byte> span)
+        public static PeImageAccessor FromBytes(byte[] bytes, PEHeaders headers) =>
+            new(bytes, stream: null, bytes.Length, headers);
+
+        public static PeImageAccessor FromStream(Stream stream, long imageLength, PEHeaders headers) =>
+            new(bytes: null, stream, imageLength, headers);
+
+        public bool TryReadBytes(uint rva, Span<byte> destination)
         {
-            span = default;
-            if (length < 0 || !TryMapRvaToFileOffset(rva, out var fileOffset, out var available))
+            if (!TryMapRvaToFileOffset(rva, out var fileOffset, out var available))
             {
                 return false;
             }
 
-            if (length > available)
+            if (destination.Length > available)
             {
                 return false;
             }
 
-            span = _bytes.AsSpan(fileOffset, length);
-            return true;
+            if (_bytes is not null)
+            {
+                _bytes.AsSpan((int)fileOffset, destination.Length).CopyTo(destination);
+                return true;
+            }
+
+            return ReadExactFromStream(fileOffset, destination) == destination.Length;
         }
 
         public bool TryReadNullTerminatedAscii(uint rva, out string value, out bool truncated)
@@ -761,8 +875,24 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 return false;
             }
 
-            var scanLimit = Math.Min(available, MaxAsciiStringLength);
-            var span = _bytes.AsSpan(fileOffset, scanLimit);
+            var scanLimit = (int)Math.Min(available, MaxAsciiStringLength);
+            ReadOnlySpan<byte> span;
+            if (_bytes is not null)
+            {
+                span = _bytes.AsSpan((int)fileOffset, scanLimit);
+            }
+            else
+            {
+                var buffer = _scratch!.AsSpan(0, scanLimit);
+                var read = ReadExactFromStream(fileOffset, buffer);
+                if (read <= 0)
+                {
+                    return false;
+                }
+
+                span = buffer.Slice(0, read);
+            }
+
             var nullIndex = span.IndexOf((byte)0);
             if (nullIndex >= 0)
             {
@@ -775,7 +905,7 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 return true;
             }
 
-            if (scanLimit == MaxAsciiStringLength)
+            if (span.Length == MaxAsciiStringLength)
             {
                 truncated = true;
                 value = Encoding.ASCII.GetString(span);
@@ -786,7 +916,25 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
             return false;
         }
 
-        private bool TryMapRvaToFileOffset(uint rva, out int fileOffset, out int availableBytes)
+        private int ReadExactFromStream(long fileOffset, Span<byte> destination)
+        {
+            _stream!.Position = fileOffset;
+            var totalRead = 0;
+            while (totalRead < destination.Length)
+            {
+                var read = _stream.Read(destination.Slice(totalRead));
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+            }
+
+            return totalRead;
+        }
+
+        private bool TryMapRvaToFileOffset(uint rva, out long fileOffset, out long availableBytes)
         {
             fileOffset = 0;
             availableBytes = 0;
@@ -819,23 +967,23 @@ public sealed class PeDependencyAnalyzer : IPeDependencyAnalyzer
                 }
 
                 var offsetLong = (long)rawPointer + (long)delta;
-                if (offsetLong < 0 || offsetLong >= _bytes.Length)
+                if (offsetLong < 0 || offsetLong >= _imageLength)
                 {
                     return false;
                 }
 
-                fileOffset = (int)offsetLong;
-                var remainingInSection = rawSize - (uint)delta;
-                var remainingInFile = (uint)(_bytes.Length - fileOffset);
-                availableBytes = (int)Math.Min(Math.Min(remainingInSection, remainingInFile), int.MaxValue);
+                fileOffset = offsetLong;
+                var remainingInSection = (long)(rawSize - (uint)delta);
+                var remainingInFile = _imageLength - fileOffset;
+                availableBytes = Math.Min(remainingInSection, remainingInFile);
                 return availableBytes > 0;
             }
 
             var headerSize = _headers.PEHeader?.SizeOfHeaders ?? 0;
-            if (headerSize > 0 && rva < (uint)headerSize && rva < (uint)_bytes.Length)
+            if (headerSize > 0 && rva < (uint)headerSize && rva < _imageLength)
             {
-                fileOffset = (int)rva;
-                availableBytes = Math.Min(headerSize, _bytes.Length) - fileOffset;
+                fileOffset = rva;
+                availableBytes = Math.Min(headerSize, _imageLength) - fileOffset;
                 return availableBytes > 0;
             }
 

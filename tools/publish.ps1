@@ -2,14 +2,14 @@
 # and optionally stages installed builds (app + pcctl + OpenPCManager.Helper.exe) into
 # artifacts\installer-stage\<variant>, compiling tools\installer.iss when ISCC.exe is available.
 # With -IncludeFrameworkDependent, also publishes framework-dependent (fd) variants.
-# With -PackageRelease, zips portable builds, copies setup EXEs, and writes SHA256SUMS.txt into artifacts\release\.
+# With -PackageRelease, zips portable builds, copies setup EXEs, and writes SHA256SUMS.txt and winget-hashes.txt into artifacts\release\.
 # The app goes last so that where the projects share a runtime file the desktop one stays.
 # Close an instance running from the target folder first.
 param(
     [ValidateSet('win-arm64', 'win-x64')][string[]]$Rid = @('win-arm64', 'win-x64'),
     [string]$Out = (Join-Path $PSScriptRoot '..\artifacts'),
     [string]$DotNet = 'dotnet',
-    [string]$AppVersion = '0.5.0',
+    [string]$AppVersion = '0.5.1',
     [switch]$IncludeInstallerStage,
     [switch]$IncludeFrameworkDependent,
     [switch]$PackageRelease)
@@ -130,7 +130,7 @@ foreach ($runtime in $Rid) {
 
 if ($PackageRelease) {
     $sumLines = Get-ChildItem -Path $releaseDir -File |
-        Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+        Where-Object { $_.Name -notin @('SHA256SUMS.txt', 'winget-hashes.txt') } |
         Sort-Object Name |
         ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
@@ -138,4 +138,19 @@ if ($PackageRelease) {
     $sumPath = Join-Path $releaseDir 'SHA256SUMS.txt'
     $sumLines | Set-Content -Path $sumPath -Encoding ascii
     "SHA256SUMS -> $sumPath"
+
+    $wingetLines = @("# openPCManager $AppVersion WinGet InstallerSha256 values")
+    foreach ($wingetArch in @('x64', 'arm64')) {
+        $setupName = "openPCManager-$AppVersion-win-$wingetArch-setup.exe"
+        $setupPath = Join-Path $releaseDir $setupName
+        if (Test-Path $setupPath) {
+            $hash = (Get-FileHash $setupPath -Algorithm SHA256).Hash
+            $wingetLines += "${wingetArch}: $setupName  InstallerSha256: $hash"
+        } else {
+            $wingetLines += "# ${wingetArch}: $setupName (not built)"
+        }
+    }
+    $wingetPath = Join-Path $releaseDir 'winget-hashes.txt'
+    $wingetLines | Set-Content -Path $wingetPath -Encoding ascii
+    "WinGet hashes -> $wingetPath"
 }
