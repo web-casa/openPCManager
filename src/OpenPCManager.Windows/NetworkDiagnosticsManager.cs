@@ -389,14 +389,16 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
         }
     }
 
+    private sealed record ProcessSnapshotEntry(string Name, string? ExecutablePath, DateTime? StartTimeUtc);
+
     private static List<NetworkConnectionRow> ReadConnections()
     {
-        var names = SnapshotProcessNames();
+        var procs = SnapshotProcesses();
         var rows = new List<NetworkConnectionRow>();
-        ReadTcpV4(rows, names);
-        ReadTcpV6(rows, names);
-        ReadUdpV4(rows, names);
-        ReadUdpV6(rows, names);
+        ReadTcpV4(rows, procs);
+        ReadTcpV6(rows, procs);
+        ReadUdpV4(rows, procs);
+        ReadUdpV6(rows, procs);
 
         return rows
             .OrderByDescending(r => r.IsEstablished)
@@ -407,9 +409,13 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             .ToList();
     }
 
-    private static Dictionary<int, string> SnapshotProcessNames()
+    private static Dictionary<int, ProcessSnapshotEntry> SnapshotProcesses()
     {
-        var map = new Dictionary<int, string> { [0] = "System Idle", [4] = "System" };
+        var map = new Dictionary<int, ProcessSnapshotEntry>
+        {
+            [0] = new("System Idle", null, null),
+            [4] = new("System", null, null),
+        };
         Process[]? procs = null;
         try
         {
@@ -418,7 +424,19 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             {
                 try
                 {
-                    map[p.Id] = p.ProcessName;
+                    var pid = p.Id;
+                    var name = p.ProcessName;
+                    DateTime? startTimeUtc = null;
+                    try
+                    {
+                        startTimeUtc = p.StartTime.ToUniversalTime();
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+                    {
+                    }
+
+                    var exePath = ProcessManager.TryReadExecutablePath(pid);
+                    map[pid] = new(name, exePath, startTimeUtc);
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
@@ -442,10 +460,19 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
         return map;
     }
 
-    private static string ResolveProcessName(Dictionary<int, string> names, int pid) =>
-        names.TryGetValue(pid, out var name) && !string.IsNullOrWhiteSpace(name) ? name : $"PID {pid}";
+    private static NetworkConnectionRow BuildConnectionRow(
+        string protocol, string localAddr, int localPort, string remoteAddr, int remotePort, string state,
+        int pid, Dictionary<int, ProcessSnapshotEntry> procs)
+    {
+        if (procs.TryGetValue(pid, out var info) && !string.IsNullOrWhiteSpace(info.Name))
+        {
+            return new(protocol, localAddr, localPort, remoteAddr, remotePort, state, pid, info.Name, info.ExecutablePath, info.StartTimeUtc);
+        }
 
-    private static void ReadTcpV4(List<NetworkConnectionRow> rows, Dictionary<int, string> names)
+        return new(protocol, localAddr, localPort, remoteAddr, remotePort, state, pid, $"PID {pid}", null, null);
+    }
+
+    private static void ReadTcpV4(List<NetworkConnectionRow> rows, Dictionary<int, ProcessSnapshotEntry> procs)
     {
         var buffer = QueryTable((IntPtr ptr, ref int size) => GetExtendedTcpTable(ptr, ref size, true, AfInet, TcpTableOwnerPidAll, 0));
         if (buffer.Length < 4)
@@ -469,11 +496,11 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             var remoteAddr = new IPAddress(buffer.AsSpan(offset + 12, 4)).ToString();
             var remotePort = DecodeNetworkPort(buffer, offset + 16);
             var pid = unchecked((int)BitConverter.ToUInt32(buffer, offset + 20));
-            rows.Add(new("TCP", localAddr, localPort, remoteAddr, remotePort, state, pid, ResolveProcessName(names, pid)));
+            rows.Add(BuildConnectionRow("TCP", localAddr, localPort, remoteAddr, remotePort, state, pid, procs));
         }
     }
 
-    private static void ReadTcpV6(List<NetworkConnectionRow> rows, Dictionary<int, string> names)
+    private static void ReadTcpV6(List<NetworkConnectionRow> rows, Dictionary<int, ProcessSnapshotEntry> procs)
     {
         var buffer = QueryTable((IntPtr ptr, ref int size) => GetExtendedTcpTable(ptr, ref size, true, AfInet6, TcpTableOwnerPidAll, 0));
         if (buffer.Length < 4)
@@ -497,11 +524,11 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             var remotePort = DecodeNetworkPort(buffer, offset + 44);
             var state = TcpStateName(BitConverter.ToUInt32(buffer, offset + 48));
             var pid = unchecked((int)BitConverter.ToUInt32(buffer, offset + 52));
-            rows.Add(new("TCPv6", localAddr, localPort, remoteAddr, remotePort, state, pid, ResolveProcessName(names, pid)));
+            rows.Add(BuildConnectionRow("TCPv6", localAddr, localPort, remoteAddr, remotePort, state, pid, procs));
         }
     }
 
-    private static void ReadUdpV4(List<NetworkConnectionRow> rows, Dictionary<int, string> names)
+    private static void ReadUdpV4(List<NetworkConnectionRow> rows, Dictionary<int, ProcessSnapshotEntry> procs)
     {
         var buffer = QueryTable((IntPtr ptr, ref int size) => GetExtendedUdpTable(ptr, ref size, true, AfInet, UdpTableOwnerPid, 0));
         if (buffer.Length < 4)
@@ -522,11 +549,11 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             var localAddr = new IPAddress(buffer.AsSpan(offset, 4)).ToString();
             var localPort = DecodeNetworkPort(buffer, offset + 4);
             var pid = unchecked((int)BitConverter.ToUInt32(buffer, offset + 8));
-            rows.Add(new("UDP", localAddr, localPort, "*", 0, "UDP", pid, ResolveProcessName(names, pid)));
+            rows.Add(BuildConnectionRow("UDP", localAddr, localPort, "*", 0, "UDP", pid, procs));
         }
     }
 
-    private static void ReadUdpV6(List<NetworkConnectionRow> rows, Dictionary<int, string> names)
+    private static void ReadUdpV6(List<NetworkConnectionRow> rows, Dictionary<int, ProcessSnapshotEntry> procs)
     {
         var buffer = QueryTable((IntPtr ptr, ref int size) => GetExtendedUdpTable(ptr, ref size, true, AfInet6, UdpTableOwnerPid, 0));
         if (buffer.Length < 4)
@@ -547,7 +574,7 @@ public sealed class NetworkDiagnosticsManager : INetworkDiagnosticsReader
             var localAddr = new IPAddress(buffer.AsSpan(offset, 16), BitConverter.ToUInt32(buffer, offset + 16)).ToString();
             var localPort = DecodeNetworkPort(buffer, offset + 20);
             var pid = unchecked((int)BitConverter.ToUInt32(buffer, offset + 24));
-            rows.Add(new("UDPv6", localAddr, localPort, "*", 0, "UDP", pid, ResolveProcessName(names, pid)));
+            rows.Add(BuildConnectionRow("UDPv6", localAddr, localPort, "*", 0, "UDP", pid, procs));
         }
     }
 

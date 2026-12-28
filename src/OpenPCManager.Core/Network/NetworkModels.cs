@@ -49,7 +49,8 @@ public sealed record NetworkConnectionRow(
     string State,
     int ProcessId,
     string ProcessName,
-    string? ExecutablePath = null)
+    string? ExecutablePath = null,
+    DateTime? ProcessStartTimeUtc = null)
 {
     public bool IsListening =>
         string.Equals(State, "LISTEN", StringComparison.OrdinalIgnoreCase)

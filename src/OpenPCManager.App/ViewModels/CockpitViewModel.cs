@@ -288,14 +288,21 @@ public sealed partial class CockpitViewModel : ObservableObject
             return;
         }
 
+        // HelperRequest.Validate requires DefenderTarget to be null for SetCfaMode and RollbackBackup.
+        var requestTarget = actionKind is DefenderPolicyActionKind.SetCfaMode or DefenderPolicyActionKind.RollbackBackup
+            ? null
+            : cmd.Target;
         var request = HelperRequest.ApplyDefenderPolicy(
             actionKind,
-            target: cmd.Target,
+            target: requestTarget,
             modeValue: cmd.ModeValue,
             exclusionKind: cmd.ExclusionKind,
             backupId: cmd.BackupId);
-        if (!request.Validate(out _))
+        if (!request.Validate(out var validationError))
         {
+            DefenderAdvanced.SetStatus(string.IsNullOrWhiteSpace(validationError)
+                ? "Defender policy request was rejected by validation."
+                : validationError);
             return;
         }
 
@@ -312,7 +319,7 @@ public sealed partial class CockpitViewModel : ObservableObject
             {
                 if (response.BackupId is { Length: > 0 } bid)
                 {
-                    if (!string.IsNullOrWhiteSpace(cmd.Target))
+                    if (actionKind != DefenderPolicyActionKind.RollbackBackup && !string.IsNullOrWhiteSpace(cmd.Target))
                     {
                         DefenderAdvanced.SetBackupId(cmd.Target!, bid);
                     }

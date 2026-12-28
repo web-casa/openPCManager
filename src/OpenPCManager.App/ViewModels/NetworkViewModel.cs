@@ -88,7 +88,8 @@ public sealed record ConnectionDisplayRow(
     string? ExecutablePath = null,
     bool CanGentleClose = false,
     string CloseToolTip = "",
-    bool IsProtectedProcess = false)
+    bool IsProtectedProcess = false,
+    DateTime? ProcessStartTimeUtc = null)
 {
     public string CloseAutomationId => $"Network_Close_{ProcessId}_{LocalPort}";
 
@@ -763,6 +764,7 @@ public sealed partial class NetworkViewModel : ObservableObject
 
         var list = filtered.ToList();
         var ownershipCache = new Dictionary<int, bool>();
+        var startTimeCache = new Dictionary<int, DateTime?>();
         Connections = list
             .Take(MaxDisplayedConnections)
             .Select(c =>
@@ -772,6 +774,7 @@ public sealed partial class NetworkViewModel : ObservableObject
                 var policy = PortProcessPolicy.EvaluateClose(c.ProcessId, c.ProcessName, _currentPid, _ancestorPids);
                 var canClose = false;
                 var closeToolTip = "";
+                DateTime? capturedStart = c.ProcessStartTimeUtc;
                 if (_executeProcessClose is not null && policy.Allowed)
                 {
                     if (!ownershipCache.TryGetValue(c.ProcessId, out var isCurrentUser))
@@ -780,10 +783,22 @@ public sealed partial class NetworkViewModel : ObservableObject
                         ownershipCache[c.ProcessId] = isCurrentUser;
                     }
 
-                    canClose = isCurrentUser;
-                    closeToolTip = isCurrentUser
+                    if (isCurrentUser && capturedStart is null)
+                    {
+                        if (!startTimeCache.TryGetValue(c.ProcessId, out capturedStart))
+                        {
+                            capturedStart = _getProcessStartTimeUtc?.Invoke(c.ProcessId);
+                            startTimeCache[c.ProcessId] = capturedStart;
+                        }
+                    }
+
+                    var hasPinnedIdentity = capturedStart is not null && !string.IsNullOrWhiteSpace(c.ExecutablePath);
+                    canClose = isCurrentUser && hasPinnedIdentity;
+                    closeToolTip = canClose
                         ? Loc.Get("Network_GentleCloseTip")
-                        : Loc.Get("Network_CloseOtherUser");
+                        : !isCurrentUser
+                            ? Loc.Get("Network_CloseOtherUser")
+                            : Loc.Get("Network_CloseProtected");
                 }
                 else if (!policy.Allowed)
                 {
@@ -804,7 +819,8 @@ public sealed partial class NetworkViewModel : ObservableObject
                     c.ExecutablePath,
                     canClose,
                     closeToolTip,
-                    !policy.Allowed);
+                    !policy.Allowed,
+                    capturedStart);
             })
             .ToList();
 
@@ -835,30 +851,32 @@ public sealed partial class NetworkViewModel : ObservableObject
             return;
         }
 
-        DateTime startTimeUtc;
+        // Fail closed when the snapshot did not capture a pinned process identity.
+        if (row.ProcessStartTimeUtc is not { } capturedStart || string.IsNullOrWhiteSpace(row.ExecutablePath))
+        {
+            _ = RefreshAsync();
+            return;
+        }
+
+        // Guard against PID reuse between connection snapshot capture and user click.
         if (_getProcessStartTimeUtc is not null)
         {
-            if (_getProcessStartTimeUtc(row.ProcessId) is not { } resolvedStart)
+            var liveStart = _getProcessStartTimeUtc(row.ProcessId);
+            if (liveStart is null || Math.Abs((liveStart.Value - capturedStart).TotalSeconds) > 2.0)
             {
                 _ = RefreshAsync();
                 return;
             }
-
-            startTimeUtc = resolvedStart;
-        }
-        else
-        {
-            startTimeUtc = DateTime.SpecifyKind(DateTime.UnixEpoch, DateTimeKind.Utc);
         }
 
-        var exePath = row.ExecutablePath ?? "";
+        var exePath = row.ExecutablePath;
         var displayName = Path.GetFileNameWithoutExtension(row.ProcessName);
         if (string.IsNullOrWhiteSpace(displayName))
         {
             displayName = row.ProcessName;
         }
 
-        var instance = new ProcessInstance(row.ProcessId, startTimeUtc, row.ProcessName, exePath, 0, true);
+        var instance = new ProcessInstance(row.ProcessId, capturedStart, row.ProcessName, exePath, 0, true);
         var group = new BackgroundAppGroup($"port-{row.ProcessId}-{row.LocalPort}", displayName, exePath, 0, 1, true, [instance]);
         _overlay.RequestProcessClose([group], _executeProcessClose, () => { _ = RefreshAsync(); });
     }

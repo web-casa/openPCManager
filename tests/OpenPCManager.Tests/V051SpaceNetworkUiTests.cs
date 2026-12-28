@@ -356,6 +356,52 @@ public sealed class V051SpaceNetworkUiTests
         Assert.False(overlay.IsOpen);
     }
 
+    [Fact]
+    public void NetworkViewModel_GentleClose_Refuses_PidReuse_And_Missing_Identity()
+    {
+        var originalStart = new DateTime(2026, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+        var reusedStart = originalStart.AddSeconds(10);
+        var currentStart = originalStart;
+
+        var snapshot = new NetworkLocalSnapshot(
+            BaseTime,
+            [],
+            new ProxyConfigSnapshot(false, null, null, null, false, [], false, null),
+            new HostsSnapshot(true, 0, [], null),
+            [
+                new NetworkConnectionRow("TCP", "127.0.0.1", 3001, "0.0.0.0", 0, "LISTEN", 8100, "node.exe", @"C:\Tools\node.exe", originalStart),
+                new NetworkConnectionRow("TCP", "127.0.0.1", 3002, "0.0.0.0", 0, "LISTEN", 8101, "noexe.exe", null, originalStart),
+                new NetworkConnectionRow("TCP", "127.0.0.1", 3003, "0.0.0.0", 0, "LISTEN", 8102, "nostart.exe", @"C:\Tools\nostart.exe", null),
+            ],
+            ListeningCount: 3,
+            EstablishedCount: 0);
+
+        var overlay = new OverlayViewModel();
+        var vm = new NetworkViewModel(
+            overlay,
+            new FakeNetworkReader(snapshot),
+            executeProcessClose: (_, _, _, _) => new ProcessCloseSummary(BaseTime, BaseTime, false, 0, 0, 0, []),
+            isCurrentUserProcess: _ => true,
+            currentPid: 5000,
+            getProcessStartTimeUtc: pid => pid == 8100 ? currentStart : null);
+
+        vm.Refresh();
+
+        var pinnedRow = vm.Connections.Single(r => r.ProcessId == 8100);
+        var noExeRow = vm.Connections.Single(r => r.ProcessId == 8101);
+        var noStartRow = vm.Connections.Single(r => r.ProcessId == 8102);
+
+        // Missing executable path or start time must fail closed.
+        Assert.False(noExeRow.CanGentleClose);
+        Assert.False(noStartRow.CanGentleClose);
+        Assert.True(pinnedRow.CanGentleClose);
+
+        // Simulate PID reuse after snapshot capture (start time shifted by >2s).
+        currentStart = reusedStart;
+        vm.CloseConnectionCommand.Execute(pinnedRow);
+        Assert.False(overlay.IsOpen);
+    }
+
     private sealed class FakeSimilarImageScanner(
         Func<string, SimilarImageScanOptions?, CancellationToken, IProgress<SimilarImageScanProgress>?, SimilarImageScanResult> scan)
         : ISimilarImageScanner

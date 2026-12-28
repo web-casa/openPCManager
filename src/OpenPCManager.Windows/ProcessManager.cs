@@ -334,6 +334,36 @@ public sealed class ProcessManager : IProcessReader, IProcessCloser
         }
     }
 
+    public static string? TryReadExecutablePath(int pid)
+    {
+        if (pid <= 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+            if (handle == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            try
+            {
+                return ReadImagePath(handle);
+            }
+            finally
+            {
+                CloseHandle(handle);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static bool BelongsToUser(IntPtr processHandle, SecurityIdentifier expected)
     {
         if (!OpenProcessToken(processHandle, TokenQuery, out var token))

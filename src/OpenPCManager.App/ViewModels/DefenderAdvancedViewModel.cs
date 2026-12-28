@@ -464,6 +464,8 @@ public sealed partial class DefenderAdvancedViewModel : ObservableObject
 
     public void SetLastBackupId(string? backupId) => LastBackupId = backupId;
 
+    public void SetStatus(string? message) => StatusText = message ?? string.Empty;
+
     [RelayCommand]
     private void SelectTab(DefenderAdvancedTab tab) => SelectedTab = tab;
 

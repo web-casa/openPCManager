@@ -213,6 +213,81 @@ public sealed class V051IntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task CockpitViewModel_DefenderAdvanced_CfaAndRollbackCommands_StripTargetAndPassValidation()
+    {
+        var overlay = new OverlayViewModel();
+        var requests = new List<HelperRequest>();
+        var cockpit = new CockpitViewModel(
+            new StubSecurityReader(),
+            new StubSystemMeter(),
+            overlay,
+            isInstalledBuild: true,
+            executeDefenderPolicy: (approved, _) =>
+            {
+                requests.Add(approved.Request);
+                return new HelperResponse(HelperStatus.Succeeded, BackupId: "def-bak-12345678");
+            });
+
+        // 1. ApplyCfaModeCommand passes "defender.cfa" as UI target; dispatcher MUST pass DefenderTarget == null.
+        cockpit.DefenderAdvanced.SelectedCfaMode = CfaMode.AuditMode;
+        cockpit.DefenderAdvanced.ApplyCfaModeCommand.Execute(null);
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+        overlay.CloseCommand.Execute(null);
+
+        Assert.Single(requests);
+        Assert.Equal(DefenderPolicyActionKind.SetCfaMode, requests[0].DefenderAction);
+        Assert.Null(requests[0].DefenderTarget);
+        Assert.True(requests[0].Validate(out _));
+        Assert.Equal("def-bak-12345678", cockpit.DefenderAdvanced.CfaBackupId);
+
+        // 2. RollbackCfaCommand passes "defender.cfa" as UI target; dispatcher MUST pass DefenderTarget == null.
+        cockpit.DefenderAdvanced.RollbackCfaCommand.Execute(null);
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+        overlay.CloseCommand.Execute(null);
+
+        Assert.Equal(2, requests.Count);
+        Assert.Equal(DefenderPolicyActionKind.RollbackBackup, requests[1].DefenderAction);
+        Assert.Null(requests[1].DefenderTarget);
+        Assert.Equal("def-bak-12345678", requests[1].BackupId);
+        Assert.True(requests[1].Validate(out _));
+
+        // 3. RollbackAsrRuleCommand passes rule GUID as UI target; dispatcher MUST pass DefenderTarget == null.
+        var asrDef = AsrCatalog.All[0];
+        var asrRow = new AsrRuleRow(
+            asrDef, AsrRuleMode.Audit, isConfigured: true, asrDef.Id, asrDef.Id,
+            "Audit", App.Controls.Tone.Brand, "asr-bak-87654321", canMutate: true);
+        cockpit.DefenderAdvanced.RollbackAsrRuleCommand.Execute(asrRow);
+        Assert.True(overlay.IsOpen);
+        overlay.ConfirmCommand.Execute(null);
+        await WaitUntilNotRunningAsync(overlay);
+        overlay.CloseCommand.Execute(null);
+
+        Assert.Equal(3, requests.Count);
+        Assert.Equal(DefenderPolicyActionKind.RollbackBackup, requests[2].DefenderAction);
+        Assert.Null(requests[2].DefenderTarget);
+        Assert.Equal("asr-bak-87654321", requests[2].BackupId);
+        Assert.True(requests[2].Validate(out _));
+
+        // 4. Invalid request must surface a visible StatusText error instead of silently returning.
+        var dispatch = typeof(CockpitViewModel).GetMethod("DispatchDefenderUiPolicy", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var invalidCmd = new DefenderUiPolicyCommand(
+            DefenderUiPolicyCommand.KindRollback,
+            Target: null,
+            ModeValue: null,
+            ExclusionKind: null,
+            BackupId: "../escape",
+            Summary: "Invalid rollback",
+            Detail: "../escape");
+        dispatch.Invoke(cockpit, [invalidCmd, () => { }]);
+        Assert.False(overlay.IsOpen);
+        Assert.True(cockpit.DefenderAdvanced.HasStatus);
+    }
+
+    [Fact]
     public void Toolbox_OpenOfficialRuntime_HandsOffToUninstallRuntimesTabAndHighlights()
     {
         var overlay = new OverlayViewModel();
