@@ -4,8 +4,8 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:l="clr-namespace:OpenPCManager.App"
         Title="{l:T DesktopMonitor_Title}"
-        Width="236"
-        Height="68"
+        Width="272"
+        Height="52"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -15,32 +15,49 @@
         ResizeMode="NoResize"
         MouseLeftButtonDown="HandleDragMove"
         MouseDoubleClick="HandleDoubleClick">
-    <Border Margin="4" CornerRadius="14" Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Opacity="0.94">
+    <Border Margin="4" CornerRadius="22" Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Opacity="0.96">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.16" Color="Black" />
+            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.18" Color="Black" />
         </Border.Effect>
-        <Grid Margin="12,8">
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="{l:T DesktopMonitor_OpenFlyout}" Click="HandleOpenFlyout" />
+                <MenuItem Header="{l:T DesktopMonitor_OpenMain}" Click="HandleOpenMain" />
+                <Separator />
+                <MenuItem x:Name="AlwaysOnTopMenuItem" Header="{l:T DesktopMonitor_AlwaysOnTop}" IsCheckable="True" Click="HandleToggleTopMost" />
+                <MenuItem Header="{l:T DesktopMonitor_Close}" Click="HandleCloseClick" />
+            </ContextMenu>
+        </Border.ContextMenu>
+        <Grid Margin="14,0,6,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Ellipse x:Name="HealthDot" Width="9" Height="9" Margin="0,0,10,0" VerticalAlignment="Center"
+            <Ellipse x:Name="HealthDot" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center"
                      Fill="{DynamicResource GoodBrush}" />
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock FontSize="10.5" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Cpu}" />
-                <TextBlock x:Name="CpuText" FontSize="14" FontWeight="SemiBold" Text="0%" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Cpu}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBlock x:Name="CpuText" FontSize="12.5" FontWeight="SemiBold" Text="0%" VerticalAlignment="Center" />
             </StackPanel>
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0">
-                <TextBlock FontSize="10.5" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Memory}" />
-                <TextBlock x:Name="RamText" FontSize="14" FontWeight="SemiBold" Text="0%" />
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Margin="6,0,0,0">
+                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Memory}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBlock x:Name="RamText" FontSize="12.5" FontWeight="SemiBold" Text="0%" VerticalAlignment="Center" />
             </StackPanel>
-            <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="6,0,0,0">
-                <TextBlock FontSize="10.5" Foreground="{DynamicResource InkSoftBrush}" Text="↓/↑" />
-                <TextBlock x:Name="NetText" FontSize="12" FontWeight="SemiBold" Text="0 B/s" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Margin="6,0,0,0">
+                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="⇅" VerticalAlignment="Center" Margin="0,0,3,0" />
+                <TextBlock x:Name="NetText" FontSize="11.5" FontWeight="SemiBold" Text="0B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             </StackPanel>
+            <Button Grid.Column="4" Style="{StaticResource Flat}" Width="26" Height="26" Padding="0" Margin="4,0,0,0"
+                    VerticalAlignment="Center" HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="DesktopMonitor_Close"
+                    ToolTip="{l:T DesktopMonitor_Close}"
+                    Click="HandleCloseClick">
+                <ui:SymbolIcon Symbol="Dismiss16" FontSize="12" Foreground="{DynamicResource InkSoftBrush}" />
+            </Button>
         </Grid>
     </Border>
 </Window>

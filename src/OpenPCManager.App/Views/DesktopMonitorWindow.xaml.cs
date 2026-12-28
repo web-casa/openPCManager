@@ -7,9 +7,9 @@ using OpenPCManager.Core;
 namespace OpenPCManager.App.Views;
 
 /// <summary>
-/// Optional lightweight floating desktop status monitor widget (off by default).
-/// Displays live CPU, RAM, and network throughput, snaps to screen edges, and opens the main
-/// window on double-click.
+/// Optional lightweight floating desktop status strip widget (Concept #9, off by default).
+/// Displays live CPU, RAM, and network throughput, supports drag/snap, right-click menu,
+/// double-click to open main window, and an inline close button.
 /// </summary>
 public partial class DesktopMonitorWindow : Window
 {
@@ -17,37 +17,53 @@ public partial class DesktopMonitorWindow : Window
     private readonly DesktopMonitorSettings _settings;
     private readonly Action _openMain;
     private readonly Action _saveSettings;
+    private readonly Action? _onOpenFlyout;
+    private readonly Action? _onCloseRequested;
     private readonly DispatcherTimer _timer;
 
     public DesktopMonitorWindow(
         ISystemMeter meter,
         DesktopMonitorSettings settings,
         Action openMain,
-        Action saveSettings)
+        Action saveSettings,
+        Action? onOpenFlyout = null,
+        Action? onCloseRequested = null)
     {
         InitializeComponent();
         _meter = meter;
         _settings = settings;
         _openMain = openMain;
         _saveSettings = saveSettings;
+        _onOpenFlyout = onOpenFlyout;
+        _onCloseRequested = onCloseRequested;
 
         ApplySettings();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += (_, _) => SampleNow();
         Loaded += (_, _) =>
         {
-            RestorePosition();
+            if (!StayOpenForScreenshot)
+            {
+                RestorePosition();
+            }
+
             SampleNow();
-            _timer.Start();
+            if (!StayOpenForScreenshot)
+            {
+                _timer.Start();
+            }
         };
         Closed += (_, _) => _timer.Stop();
     }
+
+    public bool StayOpenForScreenshot { get; set; }
 
     public void ApplySettings()
     {
         var clean = _settings.Sanitize();
         Topmost = clean.TopMost;
         Opacity = Math.Clamp(clean.Opacity, 0.5, 1.0);
+        AlwaysOnTopMenuItem.IsChecked = clean.TopMost;
     }
 
     private void RestorePosition()
@@ -122,6 +138,40 @@ public partial class DesktopMonitorWindow : Window
     {
         _openMain();
         e.Handled = true;
+    }
+
+    private void HandleOpenFlyout(object sender, RoutedEventArgs e)
+    {
+        if (_onOpenFlyout is not null)
+        {
+            _onOpenFlyout();
+        }
+        else
+        {
+            _openMain();
+        }
+    }
+
+    private void HandleOpenMain(object sender, RoutedEventArgs e) => _openMain();
+
+    private void HandleToggleTopMost(object sender, RoutedEventArgs e)
+    {
+        _settings.TopMost = !_settings.TopMost;
+        ApplySettings();
+        _saveSettings();
+    }
+
+    private void HandleCloseClick(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (_onCloseRequested is not null)
+        {
+            _onCloseRequested();
+        }
+        else
+        {
+            Close();
+        }
     }
 
     private static string FormatCompactRate(long bytesPerSec) => bytesPerSec switch

@@ -20,6 +20,8 @@ public static class Pages
     public static Page Services => Page.Services;
     public static Page Toolbox => Page.Toolbox;
     public static Page Boost => Page.Boost;
+    public static Page Startup => Page.Startup;
+    public static Page Uninstall => Page.Uninstall;
     public static Page Plans => Page.Plans;
     public static Page Report => Page.Report;
     public static Page Wizard => Page.Wizard;

@@ -337,4 +337,39 @@ public sealed class V060Tests
         var ok = new AppSettings { ThemeStyle = "emerald-forest" }.Sanitize();
         Assert.Equal("emerald-forest", ok.ThemeStyle);
     }
+
+    private sealed class FixedMeter(double cpu, long memUsed, long memTotal, long diskUsed, long diskTotal) : OpenPCManager.Core.ISystemMeter
+    {
+        public OpenPCManager.Core.ResourceSample Sample() =>
+            new(cpu, memUsed, memTotal, diskUsed, diskTotal, 0, 0);
+    }
+
+    [Fact]
+    public void TrayViewModel_PopulatesMeterRatiosAndTogglesMonitor()
+    {
+        var visible = false;
+        var openedPage = Page.Settings;
+        var vm = new TrayViewModel(
+            new FixedMeter(45, 8, 16, 75, 100),
+            () => OpenPCManager.Core.HealthSnapshot.Sample,
+            () => (true, 3, 1),
+            p => openedPage = p,
+            () => { },
+            () => { },
+            isMonitorVisible: () => visible,
+            toggleMonitor: () => visible = !visible);
+
+        Assert.True(vm.HasMonitorToggle);
+        Assert.False(vm.IsDesktopMonitorVisible);
+        Assert.Equal(0.45, vm.CpuRatio, 3);
+        Assert.Equal(0.50, vm.MemoryRatio, 3);
+        Assert.Equal(0.75, vm.DiskUsedRatio, 3);
+
+        vm.ToggleMonitorCommand.Execute(null);
+        Assert.True(visible);
+        Assert.True(vm.IsDesktopMonitorVisible);
+
+        vm.QuickCheckCommand.Execute(null);
+        Assert.Equal(Page.Home, openedPage);
+    }
 }

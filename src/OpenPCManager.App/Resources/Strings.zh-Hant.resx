@@ -5868,4 +5868,43 @@ SHA-256：{2}
   <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
     <value>淺紫與深靛夜色</value>
   </data>
+  <data name="Tray_QuickCheck" xml:space="preserve">
+    <value>體檢</value>
+  </data>
+  <data name="Tray_MonitorShow" xml:space="preserve">
+    <value>顯示懸浮條</value>
+  </data>
+  <data name="Tray_MonitorHide" xml:space="preserve">
+    <value>隱藏懸浮條</value>
+  </data>
+  <data name="Tray_QuickClean" xml:space="preserve">
+    <value>清理垃圾</value>
+  </data>
+  <data name="Tray_QuickBoost" xml:space="preserve">
+    <value>電腦加速</value>
+  </data>
+  <data name="Tray_QuickStartup" xml:space="preserve">
+    <value>開機啟動</value>
+  </data>
+  <data name="Tray_QuickUninstall" xml:space="preserve">
+    <value>軟體解除安裝</value>
+  </data>
+  <data name="Tray_QuickLeftovers" xml:space="preserve">
+    <value>殘留治理</value>
+  </data>
+  <data name="Tray_QuickHistory" xml:space="preserve">
+    <value>復原紀錄</value>
+  </data>
+  <data name="DesktopMonitor_OpenFlyout" xml:space="preserve">
+    <value>開啟右下角小面板</value>
+  </data>
+  <data name="DesktopMonitor_OpenMain" xml:space="preserve">
+    <value>開啟主畫面</value>
+  </data>
+  <data name="DesktopMonitor_AlwaysOnTop" xml:space="preserve">
+    <value>總是置頂</value>
+  </data>
+  <data name="DesktopMonitor_Close" xml:space="preserve">
+    <value>關閉懸浮條</value>
+  </data>
 </root>

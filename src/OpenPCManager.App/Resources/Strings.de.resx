@@ -5867,4 +5867,43 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
     <value>Lavendel &amp; Indigo</value>
   </data>
+  <data name="Tray_QuickCheck" xml:space="preserve">
+    <value>Prüfen</value>
+  </data>
+  <data name="Tray_MonitorShow" xml:space="preserve">
+    <value>Leiste zeigen</value>
+  </data>
+  <data name="Tray_MonitorHide" xml:space="preserve">
+    <value>Leiste ausblenden</value>
+  </data>
+  <data name="Tray_QuickClean" xml:space="preserve">
+    <value>Bereinigen</value>
+  </data>
+  <data name="Tray_QuickBoost" xml:space="preserve">
+    <value>Beschleunigen</value>
+  </data>
+  <data name="Tray_QuickStartup" xml:space="preserve">
+    <value>Autostart</value>
+  </data>
+  <data name="Tray_QuickUninstall" xml:space="preserve">
+    <value>Deinstallieren</value>
+  </data>
+  <data name="Tray_QuickLeftovers" xml:space="preserve">
+    <value>Rückstände</value>
+  </data>
+  <data name="Tray_QuickHistory" xml:space="preserve">
+    <value>Wiederherstellung</value>
+  </data>
+  <data name="DesktopMonitor_OpenFlyout" xml:space="preserve">
+    <value>Schnellpanel öffnen</value>
+  </data>
+  <data name="DesktopMonitor_OpenMain" xml:space="preserve">
+    <value>Hauptfenster öffnen</value>
+  </data>
+  <data name="DesktopMonitor_AlwaysOnTop" xml:space="preserve">
+    <value>Immer im Vordergrund</value>
+  </data>
+  <data name="DesktopMonitor_Close" xml:space="preserve">
+    <value>Schwebende Leiste schließen</value>
+  </data>
 </root>

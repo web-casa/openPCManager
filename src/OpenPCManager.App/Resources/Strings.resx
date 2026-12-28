@@ -5867,4 +5867,43 @@ Only import files downloaded from the official release page.</value>
   <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
     <value>Lavender &amp; indigo</value>
   </data>
+  <data name="Tray_QuickCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Tray_MonitorShow" xml:space="preserve">
+    <value>Show strip</value>
+  </data>
+  <data name="Tray_MonitorHide" xml:space="preserve">
+    <value>Hide strip</value>
+  </data>
+  <data name="Tray_QuickClean" xml:space="preserve">
+    <value>Cleanup</value>
+  </data>
+  <data name="Tray_QuickBoost" xml:space="preserve">
+    <value>Boost</value>
+  </data>
+  <data name="Tray_QuickStartup" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="Tray_QuickUninstall" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="Tray_QuickLeftovers" xml:space="preserve">
+    <value>Leftovers</value>
+  </data>
+  <data name="Tray_QuickHistory" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="DesktopMonitor_OpenFlyout" xml:space="preserve">
+    <value>Open quick panel</value>
+  </data>
+  <data name="DesktopMonitor_OpenMain" xml:space="preserve">
+    <value>Open main window</value>
+  </data>
+  <data name="DesktopMonitor_AlwaysOnTop" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="DesktopMonitor_Close" xml:space="preserve">
+    <value>Close floating strip</value>
+  </data>
 </root>

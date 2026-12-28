@@ -828,6 +828,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public void RefreshDesktopMonitorToggle() => OnPropertyChanged(nameof(DesktopMonitorEnabled));
+
     public bool DesktopMonitorEnabled
     {
         get => _settings.DesktopMonitor.Enabled;

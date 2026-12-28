@@ -4,7 +4,7 @@ using OpenPCManager.Core;
 
 namespace OpenPCManager.App.ViewModels;
 
-/// <summary>ViewModel for the compact system tray quick panel.</summary>
+/// <summary>ViewModel for the compact system tray quick panel (Concept #9).</summary>
 public sealed partial class TrayViewModel : ObservableObject
 {
     private readonly ISystemMeter _meter;
@@ -13,6 +13,8 @@ public sealed partial class TrayViewModel : ObservableObject
     private readonly Action<Page> _openPage;
     private readonly Action _showMain;
     private readonly Action _exitApp;
+    private readonly Func<bool>? _isMonitorVisible;
+    private readonly Action? _toggleMonitor;
 
     public TrayViewModel(
         ISystemMeter meter,
@@ -20,7 +22,9 @@ public sealed partial class TrayViewModel : ObservableObject
         Func<(bool Monitoring, int Recorded, int Blocked)> getPopupStats,
         Action<Page> openPage,
         Action showMain,
-        Action exitApp)
+        Action exitApp,
+        Func<bool>? isMonitorVisible = null,
+        Action? toggleMonitor = null)
     {
         _meter = meter;
         _getSnapshot = getSnapshot;
@@ -28,6 +32,8 @@ public sealed partial class TrayViewModel : ObservableObject
         _openPage = openPage;
         _showMain = showMain;
         _exitApp = exitApp;
+        _isMonitorVisible = isMonitorVisible;
+        _toggleMonitor = toggleMonitor;
         Refresh();
     }
 
@@ -53,7 +59,26 @@ public sealed partial class TrayViewModel : ObservableObject
     public partial string DiskFreeText { get; private set; } = "—";
 
     [ObservableProperty]
+    public partial double CpuRatio { get; private set; }
+
+    [ObservableProperty]
+    public partial double MemoryRatio { get; private set; }
+
+    [ObservableProperty]
+    public partial double DiskUsedRatio { get; private set; }
+
+    [ObservableProperty]
     public partial string PopupStatusText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsDesktopMonitorVisible { get; private set; }
+
+    public bool HasMonitorToggle => _toggleMonitor is not null;
+
+    public string MonitorToggleText => Loc.Get(IsDesktopMonitorVisible ? "Tray_MonitorHide" : "Tray_MonitorShow");
+
+    partial void OnIsDesktopMonitorVisibleChanged(bool value) =>
+        OnPropertyChanged(nameof(MonitorToggleText));
 
     public void Refresh()
     {
@@ -66,22 +91,73 @@ public sealed partial class TrayViewModel : ObservableObject
         try
         {
             var sample = _meter.Sample();
-            CpuText = sample.CpuPercent is double cpu ? $"{cpu:0}%" : "—";
-            MemoryText = sample.MemoryTotal > 0 ? $"{100.0 * sample.MemoryUsed / sample.MemoryTotal:0}%" : "—";
-            var freeBytes = Math.Max(0, sample.DiskTotal - sample.DiskUsed);
-            DiskFreeText = sample.DiskTotal > 0 ? Text.Size(freeBytes) : "—";
+            var cpu = sample.CpuPercent is double c ? Math.Clamp(c, 0, 100) : (double?)null;
+            CpuText = cpu is double cv ? $"{cv:0}%" : "—";
+            CpuRatio = cpu is double cr ? cr / 100.0 : 0;
+
+            if (sample.MemoryTotal > 0)
+            {
+                var ramPct = Math.Clamp(100.0 * sample.MemoryUsed / sample.MemoryTotal, 0, 100);
+                MemoryText = $"{ramPct:0}%";
+                MemoryRatio = ramPct / 100.0;
+            }
+            else
+            {
+                MemoryText = "—";
+                MemoryRatio = 0;
+            }
+
+            if (sample.DiskTotal > 0)
+            {
+                var freeBytes = Math.Max(0, sample.DiskTotal - sample.DiskUsed);
+                DiskFreeText = Text.Size(freeBytes);
+                DiskUsedRatio = Math.Clamp((double)sample.DiskUsed / sample.DiskTotal, 0, 1);
+            }
+            else
+            {
+                DiskFreeText = "—";
+                DiskUsedRatio = 0;
+            }
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             CpuText = "—";
             MemoryText = "—";
             DiskFreeText = "—";
+            CpuRatio = 0;
+            MemoryRatio = 0;
+            DiskUsedRatio = 0;
         }
 
         var (monitoring, recorded, blocked) = _getPopupStats();
         PopupStatusText = monitoring
             ? Loc.Format("Tray_PopupActive", recorded, blocked)
             : Loc.Get("Tray_PopupPaused");
+
+        if (_isMonitorVisible is not null)
+        {
+            IsDesktopMonitorVisible = _isMonitorVisible();
+            OnPropertyChanged(nameof(MonitorToggleText));
+        }
+    }
+
+    [RelayCommand]
+    private void QuickCheck() => _openPage(Page.Home);
+
+    [RelayCommand]
+    private void ToggleMonitor()
+    {
+        if (_toggleMonitor is null)
+        {
+            return;
+        }
+
+        _toggleMonitor();
+        if (_isMonitorVisible is not null)
+        {
+            IsDesktopMonitorVisible = _isMonitorVisible();
+            OnPropertyChanged(nameof(MonitorToggleText));
+        }
     }
 
     [RelayCommand]

@@ -851,7 +851,8 @@ public partial class App : Application
             && _languageInitialized
             && !themeOrContrastChanged
             && string.Equals(_appliedLanguage, _settings.Language, StringComparison.Ordinal)
-            && _args.GetValueOrDefault("open") != "tray";
+            && _args.GetValueOrDefault("open") != "tray"
+            && _args.GetValueOrDefault("open") != "monitor";
 
         if (canReuseMainWindow && _window is MainWindow reuseWindow)
         {
@@ -870,9 +871,23 @@ public partial class App : Application
                 () => (_settings.PopupMonitorEnabled, _popupEngine.TotalRecordedCount, _popupEngine.TotalBlockedCount),
                 _ => { },
                 () => { },
+                () => { },
+                () => _settings.DesktopMonitor.Enabled,
                 () => { });
             var flyout = new TrayFlyoutWindow(trayVm) { StayOpenForScreenshot = true };
             next = flyout;
+        }
+        else if (_args.GetValueOrDefault("open") == "monitor" && _args.ContainsKey("screenshot"))
+        {
+            var strip = new DesktopMonitorWindow(
+                new SystemMeter(),
+                _settings.DesktopMonitor,
+                () => { },
+                () => { })
+            {
+                StayOpenForScreenshot = true,
+            };
+            next = strip;
         }
         else if (_settings.Shell is null)
         {
@@ -1431,7 +1446,15 @@ public partial class App : Application
                     new SystemMeter(),
                     _settings.DesktopMonitor,
                     ShowMainWindow,
-                    SaveSettingsQuietly);
+                    SaveSettingsQuietly,
+                    onOpenFlyout: ToggleTrayFlyout,
+                    onCloseRequested: () =>
+                    {
+                        _settings.DesktopMonitor.Enabled = false;
+                        SaveSettingsQuietly();
+                        ApplyDesktopMonitorVisibility(false);
+                        _main?.RefreshDesktopMonitorToggle();
+                    });
             }
 
             _desktopMonitor.ApplySettings();
@@ -1496,7 +1519,16 @@ public partial class App : Application
                 () => (_settings.PopupMonitorEnabled, _popupEngine.TotalRecordedCount, _popupEngine.TotalBlockedCount),
                 OpenPageFromTray,
                 ShowMainWindow,
-                ExitFromTray);
+                ExitFromTray,
+                isMonitorVisible: () => _desktopMonitor is { IsVisible: true },
+                toggleMonitor: () =>
+                {
+                    var nextVisible = !(_desktopMonitor is { IsVisible: true });
+                    _settings.DesktopMonitor.Enabled = nextVisible;
+                    SaveSettingsQuietly();
+                    ApplyDesktopMonitorVisibility(nextVisible);
+                    _main?.RefreshDesktopMonitorToggle();
+                });
         }
 
         _trayFlyout ??= new TrayFlyoutWindow(_trayVm);
