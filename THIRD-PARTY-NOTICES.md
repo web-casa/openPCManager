@@ -6,6 +6,8 @@
 | [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)（图标字体，由 WPF-UI 打包） | 随 WPF-UI 4.3.0 | MIT | 随应用分发 |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | 8.4.2 | MIT | 随应用分发 |
 | [System.Management](https://github.com/dotnet/runtime) | 11.0.1 | MIT | 读取 Defender 状态（WMI），随应用分发 |
+| [System.IO.Hashing](https://github.com/dotnet/runtime) | 11.0.1 | MIT | 重复文件 `XxHash3` 局部指纹，随应用分发 |
+| [ModelContextProtocol.Core](https://github.com/modelcontextprotocol/csharp-sdk) | 2.5.0 | Apache-2.0 | `pcctl mcp` 本地 stdio 只读 MCP 服务器，仅随 `pcctl` 分发 |
 | [.NET 运行时](https://github.com/dotnet/runtime) 与 [WPF](https://github.com/dotnet/wpf) | 11.0 | MIT | 自带运行时版本分发 |
 | [xunit.v3](https://github.com/xunit/xunit) | 4.0.4 | Apache-2.0 | 仅测试 |
 
@@ -29,6 +31,7 @@
 | [ContextMenuManager](https://github.com/BluePointLilac/ContextMenuManager) | GPL-3.0 | 5 类资源管理器右键菜单位置分类与 `LegacyDisable` 非破坏禁用 |
 | [Harden Windows Security](https://github.com/HotCakeX/Harden-Windows-Security) | MIT | 面向家用电脑的精选加固项与可回滚思路 |
 | [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller) / [RogueCleaner](https://github.com/AetiasHax/RogueCleaner) | Apache-2.0 / MIT | 卸载前后快照差异对比与只读孤儿目录审查 |
+| [Czkawka](https://github.com/qarmin/czkawka) / [fclones](https://github.com/pkolaczk/fclones) | MIT / Apache-2.0 | v0.3 重复文件三级流水线（大小分组 → 硬链接去重 → 首尾指纹 → 流式 SHA-256） |
 
 FluentCleaner 的许可证：
 
@@ -59,7 +62,7 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2021-present Leszek Pomianowski (WPF-UI)
-Copyright (c) Microsoft Corporation (Fluent UI System Icons, .NET Runtime, WPF, System.Management)
+Copyright (c) Microsoft Corporation (Fluent UI System Icons, .NET Runtime, WPF, System.Management, System.IO.Hashing)
 Copyright (c) .NET Foundation and Contributors (CommunityToolkit.Mvvm)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -80,6 +83,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+### Apache License 2.0（ModelContextProtocol.Core）
+
+`pcctl` 引用官方 `ModelContextProtocol.Core`（2.5.0），遵循 [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0)，按原样使用，未修改其源码。
 
 ### Winapp2（CC-BY-SA-4.0）
 

@@ -9,7 +9,7 @@ param(
     [ValidateSet('win-arm64', 'win-x64')][string[]]$Rid = @('win-arm64', 'win-x64'),
     [string]$Out = (Join-Path $PSScriptRoot '..\artifacts'),
     [string]$DotNet = 'dotnet',
-    [string]$AppVersion = '0.2.0',
+    [string]$AppVersion = '0.3.0',
     [switch]$IncludeInstallerStage,
     [switch]$IncludeFrameworkDependent,
     [switch]$PackageRelease)
