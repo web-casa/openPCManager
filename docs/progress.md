@@ -1,6 +1,37 @@
 # 进度
 
-**当前状态（2026-12-28）：** **`v0.5.0`（合入 Wave 0–3 + 可选多引擎杀毒增强）已完成三方安全交叉审查修复、实机 `VM 720` 全链路验证与 8 包发布矩阵验证（`Release` 0 警告 / 0 错误、1,077/1,077 单元测试通过、双架构交互式 `tools/ui-smoke.ps1` 均 `PASS`、4 个便携版 `HelperLeaks=0, Missing=0`、8/8 `SHA256SUMS.txt` 校验一致）。** 准备打 `v0.5.0` 标签并推送至 `origin`。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-28）：** **`v0.5.1`（Defender 高级安全可视化闭环、官方运行库与软件更新中心、工具箱 7 标签、切壳内存泄漏根治、39 项 Defender 动态词条汉化、16 枚 Fluent 功能图标及 4 标签安全驾驶舱重设计）已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,131/1,131 单元测试通过、Codex 安全审查 3 项 P1 全部修复、双架构 40 次压力切壳内存稳定、`artifacts\v0.5.1-rc2` 8 包矩阵审计通过、快速 `ui-smoke.ps1` `PASS`、`VM 720` Ops 17–22 实机验证 `VM_VERIFY_V051_TOTAL_FAILURES=0`）。** 当前改动均为本地提交，尚未推送或打 `v0.5.1` 标签；`AppIcon.ico` 暂保持原状，待负责人从 `#01`–`#26` 候选中选定。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## v0.5.1 开发与本地验收（2026-12-28，未推送 / 未打标签）
+
+- **核心功能与界面集成（`4404074`、`d3fc5c4`）**：
+  - **Defender 高级安全可视化闭环（`DefenderAdvancedView`）**：ASR 规则（关闭/审核/阻止）、受控文件夹访问（CFA）、排除项风险审计、事件与持久化审计（IFEO / 非微软根证书 / 浏览器扩展），写操作仅在安装版经 `ApprovalGate` + Helper 执行并支持回滚，便携版严格只读。
+  - **官方运行库与软件更新中心（`Uninstall` 3 段标签）**：`已安装 | 软件更新 | 官方运行库`；WinGet 执行接入统一批准框与官方源确认（零静默同意参数）。
+  - **诊断与修复工具箱升级为 7 标签（`ToolboxView`）**：新增 BYOK DPAPI 哈希信誉查询（默认禁用，绝无硬编码密钥）、User/Machine PATH 编辑清理与恢复（`HelperOperation 18/19`）、结构化 Hosts 备份编辑器与关键域名保护（`HelperOperation 20/21`）；补齐 `HelperOperation 22`（Defender 策略与回滚）。
+  - **空间与进程增强**：相似图片感知哈希去重与扩展名占比面板（`SimilarImagesViewModel` / `ExtensionStatsAnalyzer`）、加速页可展开进程详情抽屉（`ProcessDetailInspector`）、端口占用温和关闭策略（`PortProcessPolicy`）。
+  - **App 单例与版本对齐**：`Directory.Build.props` 与 `PcctlMcpServer` 升至 `0.5.1`（保持 16 个严格只读 MCP 工具）。
+- **独立安全审查修复（`d48f8f0`）**：
+  - **Codex review（`bd76fa6..d3fc5c4`，`--focus security`）**：`partial`（diff 在 626 KB 截断），0 P0 / 3 项已核实 P1 全部修复并补回归测试：`SetCfaMode`/`RollbackBackup` 清空 `DefenderTarget`（`SetBackupId` 保留 UI 目标并展示校验错误）；网络连接关闭前固定 `ProcessStartTimeUtc` 与可执行路径并实行 PID 复用 >2s  fail-closed 保护。
+  - **未完成项（如实记录）**：`Pi DeepSeek` 与 `Pi Kimi` 评审请求均因 `opencode.hicyou.de:443` 连接超时未返回正文。
+- **切壳内存泄漏根治（`e0b28dd`）**：
+  - 根因为 `MainWindow.ShellHost` 每次切壳重建 `ClassicShell`/`SimpleShell` 导致 `TitleBar` 事件订阅残留。改为 `<Grid x:Name="ShellHost" />` 按窗口懒缓存两套外壳并切换 `Visibility`（主题/对比度变化时仍重建窗口）。
+  - **双架构 `tools/ui-smoke.ps1 -Stress`（40 次切壳）**：`win-arm64` 从 `415 → 572 MB (+157 MB)` 降至 **`292 → 275 MB (-17 MB)`**（句柄 `710 → 704`）；`win-x64` 从 `503 → 746 MB (+243 MB)` 降至 **`397 → 406 MB (+9 MB)`**（句柄 `784 → 773`），双架构均 `PASS`。
+- **本地化、图标与安全驾驶舱重设计（`fd5121a`、`b9fd2ef`）**：
+  - 补齐全部 **39 项 Defender 动态词条**（14 `Asr_*`、7 `cfa.*`、18 `exclusion.*`）四语 `.resx` 翻译及排除项原因本地化，并新增永久对齐回归测试 `DefenderAdvanced_AllDynamicKeys_ExistInAllFourResxFiles`；四语 `.resx` 增至 **1,742 键**（0 缺失、0 重复）。
+  - 新增 **16 枚统一风格 3D Fluent PNG 功能图标**（`160×160` 透明底，`Assets/Icons/*.png`），替换“更多”“清理”枢纽及服务/系统清理/整理/工具箱单色占位图标。
+  - 重设计 **4 标签安全驾驶舱**（`安全概览 | 病毒查杀 | 防护加固 | 安全审计`），移除旧版 CPU/内存/磁盘/网络折线图历史包袱与重复标题，6 张离屏截图均已核对通过。
+  - 生成 **26 枚产品图标（`AppIcon.ico`）候选方案**供负责人挑选（仓库内 `AppIcon.ico` 尚未替换）。
+
+| 检查 | 结果 |
+|---|---|
+| Release 构建（`TreatWarningsAsErrors`） | 通过，**0 警告 / 0 错误** |
+| 全量单元测试 | 通过，**1,131 / 1,131**（0 失败 / 0 跳过） |
+| 切壳压力测试（`ui-smoke.ps1 -Stress`，40 次） | `win-arm64` `292 → 275 MB (-17 MB)`、`win-x64` `397 → 406 MB (+9 MB)`，均 **`PASS`** |
+| 隔离 8 包发布矩阵（`artifacts\v0.5.1-rc2\release\`，避开运行中的 PID 484） | 4 个便携 ZIP 均 `HelperLeaks=0, Missing=0`，4 个安装包就绪，**8/8 `SHA256SUMS.txt` 与 `winget-hashes.txt` 校验一致**（x64 setup SHA-256 `9FE1E1D2...`、arm64 setup SHA-256 `A2DFB35C...`） |
+| 重设计安全页快速 `tools\ui-smoke.ps1`（`win-arm64`） | **`PASS`（`exit=0`）** |
+| `pcctl.exe mcp` 版本核验（本地） | `initialize` 返回 `serverInfo.version = "0.5.1"`（16 只读工具） |
+| `VM 720` Windows 11 x64 实机验证 | 第 1 轮：静默安装 `0`、6 项关键文件与三语卫星 DLL `True`、`Helper --pipe invalid!` 退出码 `2`、静默卸载 `0`（注：首轮测试脚本提前关闭 stdin 导致 MCP 输出为空，本地复测已确认 `0.5.1`）；第 2 轮：`VmOpVerifier.exe` **Op 17 `DismCheckHealth`、Op 18/19 机器 PATH 应用/可信备份/精确还原、Op 20 关键域名拦截与正常保存、Op 21 Hosts 精确还原、Op 22 非法回滚拒绝 + CFA 审核切换与精确回滚全部通过（`VM_VERIFY_V051_TOTAL_FAILURES=0`）**；已清理临时文件、停用临时 HTTP 服务并关机（`status: stopped`） |
+| 推送 / 打标签 / 替换 `AppIcon.ico` | **未执行**（待负责人确认与挑选图标编号 `#01`–`#26`） |
 
 ## v0.5.0 发布（合入 Wave 0–3 + 可选多引擎杀毒增强，2026-12-28）
 

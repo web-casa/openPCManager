@@ -6,18 +6,18 @@
 
 openPCManager：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。
 
-**`v0.5.0`（合入 Wave 0–3 + 可选多引擎杀毒增强）已完成验收（`Release` 0 警告 / 0 错误、1,077/1,077 单元测试通过、三方交叉安全审查 `Codex + Pi DeepSeek + Pi Kimi` 全部确认 P1/P2 已修复、`VM 720` Windows 11 x64 实机验证 Op 14–17 与 HKCU 冲突保护全绿、双架构交互式 `ui-smoke.ps1` 均 `PASS`、8 包发布矩阵与 `SHA256SUMS.txt` 审计通过）。** 当前规则库共 **102 条**（`BuiltInRevision = 6`），支持 16 个严格只读 `pcctl mcp` 工具（`serverInfo.version = "0.5.0"`）、`Toolbox` 六合一只读诊断与白名单修复箱（`HelperOperation 17`）、可选多引擎查杀增强（默认 `DefenderOnly` 关闭）以及手动更新检查（默认纯离线关闭）。
+**`v0.5.1` 已完成开发与本地验收（`Release` 0 警告 / 0 错误、1,131/1,131 单元测试通过、Codex `--focus security` 确认的 3 项 P1 全部修复、切壳内存增长根治［40 次压力切壳 ARM64 `-17 MB` / x64 `+9 MB`］、`artifacts\v0.5.1-rc2` 8 包矩阵审计与 `SHA256SUMS.txt` 通过、快速 `ui-smoke.ps1` `PASS`、`VM 720` Ops 17–22 实机验证 `VM_VERIFY_V051_TOTAL_FAILURES=0`；`Pi DeepSeek/Kimi` 因 `opencode.hicyou.de:443` 超时未完成）。** 本轮新增 Defender 高级安全可视化闭环、官方运行库与软件更新中心、工具箱 7 标签（含 BYOK DPAPI 哈希信誉 / PATH 编辑 / Hosts 备份编辑器）、39 项 Defender 动态词条四语汉化（**1,742 键** 0 差异）、16 枚统一风格 Fluent 功能图标与 4 标签安全驾驶舱重设计；规则库保持 **102 条**（`BuiltInRevision = 6`），支持 16 个严格只读 `pcctl mcp` 工具（`serverInfo.version = "0.5.1"`）与 `HelperOperation 14–22`。
 
-代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`），本轮版本标签为 **`v0.5.0`**（推送 `main` + `v0.5.0` 至 `origin` 后由 `.github/workflows/release.yml` 自动打包正式 `v0.5.0` 产物）。已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
+代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1` 所有提交目前仅在本地，未推送、未打标签；`Assets/AppIcon.ico` 尚未替换（待负责人从 `#01`–`#26` 候选中选定）。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 
 ### 哪些是真的，哪些是示例数据
 
 | 部分 | 数据 |
 |---|---|
 | 首页体检评分与模块概览 | **真实**（非 `--scan-root` 模式下由本机磁盘、扫描结果、后台进程、启动项、软件和残留汇总计算） |
-| 安全驾驶舱（“安全”页） | **真实**（Defender PUA 开关仅在安装版经 Helper 执行，原状态存入 `%ProgramData%\openPCManager\pua-backup`） |
+| 安全驾驶舱（“安全”页） | **真实**（4 标签：`安全概览 \| 病毒查杀 \| 防护加固 \| 安全审计`；PUA/ASR/CFA 等系统级策略仅在安装版经 Helper 执行并可回滚，便携版严格只读） |
 | 清理页、方案对比页、操作记录 | **真实**（普通用户真实模式仅开放 `Risk.Low` 规则；`--scan-root` 严格限定临时测试目录） |
-| `pcctl scan` / `clean inspect` / `plan` / `mcp` | **真实**，只读（10 个 MCP 工具，永不能批准或执行） |
+| `pcctl scan` / `clean inspect` / `plan` / `mcp` | **真实**，只读（16 个 MCP 工具，`0.5.1`，永不能批准或执行） |
 | 清理枢纽、网络诊断、硬件健康 | **真实**（网络默认纯离线，硬件零第三方内核驱动） |
 | 加速、启动项、软件卸载、残留治理 | **真实**（全机启动项/残留/服务仅禁用需安装版 Helper；卸载绝不经 Helper 且提权态禁用） |
 | 大字报告（非清理页）与向导示例模式 | 仅在 `--scan-root` 测试目录或无读取器单元测试中使用固定示例数据 |
@@ -74,7 +74,8 @@ powershell -ExecutionPolicy Bypass -File tools/publish.ps1     # artifacts/<架�
 ## 已知缺口和未验证项
 
 - **真实桌面会话安装版 UAC Helper 端到端交互测试**：需要在 RDP 登录桌面实测 UAC 弹窗、深度磁盘体检及提权修改/还原链路。
-- **`NetworkRepairManager` HKCU 代理冲突保护回归**：按安全规范未在宿主机单测写真实注册表，计划在 `v0.5` 的 `VM 720` 复验中实测。
+- **`Pi DeepSeek / Pi Kimi` 交叉安全审查**：`v0.5.1` 轮次请求 `opencode.hicyou.de:443` 超时未返回正文，待网关恢复后可补跑增量复审。
+- **产品图标选型**：已生成 26 枚候选图标（未替换 `src/OpenPCManager.App/Assets/AppIcon.ico`），待负责人确认编号 `#01`–`#26`。
 - **正式规则包签名公钥**：对外发布在线签名规则包前，须用离线生成的正式 ECDSA P-256 公钥替换内置占位配置。
 - **代码签名 / SignPath**：获批前在下载页明确展示 `SHA256SUMS.txt` 并说明 SmartScreen 提示。
 - **WinGet 官方源提交**：GitHub Release 上传 `0.4.0` 产物后，回填 `packaging/winget/` 中的 SHA-256 占位符。
