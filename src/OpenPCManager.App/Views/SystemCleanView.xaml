@@ -37,7 +37,7 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" Margin="0,0,16,0">
-                        <ui:SymbolIcon Symbol="Storage24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Style="{StaticResource Art}" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding Source={x:Static l:Art.SystemClean}}" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Title}" FontSize="20" Text="{Binding HeroTitle}" />

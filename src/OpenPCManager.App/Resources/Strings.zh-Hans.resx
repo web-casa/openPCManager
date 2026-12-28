@@ -5220,4 +5220,28 @@ SHA-256：{2}
   <data name="exclusion.specific" xml:space="preserve">
     <value>范围较窄的特定排除项</value>
   </data>
+  <data name="Sub_Security_Center" xml:space="preserve">
+    <value>统一查看防护状态、病毒查杀、Defender 加固策略与安全审计。</value>
+  </data>
+  <data name="Cockpit_TabScan" xml:space="preserve">
+    <value>病毒查杀</value>
+  </data>
+  <data name="Cockpit_TabHardening" xml:space="preserve">
+    <value>防护加固</value>
+  </data>
+  <data name="Cockpit_TabAudit" xml:space="preserve">
+    <value>安全审计</value>
+  </data>
+  <data name="Cockpit_PlatformBaseline" xml:space="preserve">
+    <value>平台硬件与系统安全基线</value>
+  </data>
+  <data name="Cockpit_GoScan" xml:space="preserve">
+    <value>去查杀</value>
+  </data>
+  <data name="Cockpit_GoHardening" xml:space="preserve">
+    <value>策略加固</value>
+  </data>
+  <data name="Cockpit_PolicySection" xml:space="preserve">
+    <value>Defender 进阶策略（排除项 / ASR / 受控文件夹）</value>
+  </data>
 </root>

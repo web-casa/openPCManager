@@ -5219,4 +5219,28 @@ Only import files downloaded from the official release page.</value>
   <data name="exclusion.specific" xml:space="preserve">
     <value>Narrow, specific exclusion</value>
   </data>
+  <data name="Sub_Security_Center" xml:space="preserve">
+    <value>Protection posture, virus scanning, Defender hardening policies, and security auditing in one place.</value>
+  </data>
+  <data name="Cockpit_TabScan" xml:space="preserve">
+    <value>Virus scan</value>
+  </data>
+  <data name="Cockpit_TabHardening" xml:space="preserve">
+    <value>Hardening</value>
+  </data>
+  <data name="Cockpit_TabAudit" xml:space="preserve">
+    <value>Security audit</value>
+  </data>
+  <data name="Cockpit_PlatformBaseline" xml:space="preserve">
+    <value>Platform security baseline</value>
+  </data>
+  <data name="Cockpit_GoScan" xml:space="preserve">
+    <value>Virus scan</value>
+  </data>
+  <data name="Cockpit_GoHardening" xml:space="preserve">
+    <value>Hardening policies</value>
+  </data>
+  <data name="Cockpit_PolicySection" xml:space="preserve">
+    <value>Defender policies (Exclusions / ASR / CFA)</value>
+  </data>
 </root>

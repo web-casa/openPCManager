@@ -5220,4 +5220,28 @@ SHA-256：{2}
   <data name="exclusion.specific" xml:space="preserve">
     <value>範圍較窄的特定排除項目</value>
   </data>
+  <data name="Sub_Security_Center" xml:space="preserve">
+    <value>統一檢視防護狀態、病毒掃描、Defender 加固原則與安全稽核。</value>
+  </data>
+  <data name="Cockpit_TabScan" xml:space="preserve">
+    <value>病毒掃描</value>
+  </data>
+  <data name="Cockpit_TabHardening" xml:space="preserve">
+    <value>防護加固</value>
+  </data>
+  <data name="Cockpit_TabAudit" xml:space="preserve">
+    <value>安全稽核</value>
+  </data>
+  <data name="Cockpit_PlatformBaseline" xml:space="preserve">
+    <value>平台硬體與系統安全基線</value>
+  </data>
+  <data name="Cockpit_GoScan" xml:space="preserve">
+    <value>前往掃描</value>
+  </data>
+  <data name="Cockpit_GoHardening" xml:space="preserve">
+    <value>原則加固</value>
+  </data>
+  <data name="Cockpit_PolicySection" xml:space="preserve">
+    <value>Defender 進階原則（排除項目 / ASR / 受控資料夾）</value>
+  </data>
 </root>

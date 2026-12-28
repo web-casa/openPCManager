@@ -10,7 +10,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <c:PageHeader Title="{l:T DefAdv_Title}" Subtitle="{l:T DefAdv_Subtitle}" Margin="0,0,0,16">
+        <c:PageHeader x:Name="StandaloneHeader" Title="{l:T DefAdv_Title}" Subtitle="{l:T DefAdv_Subtitle}" Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
                         AutomationProperties.AutomationId="DefAdv_RollbackLast"
@@ -40,6 +40,7 @@
             </DockPanel>
         </Border>
 
+        <StackPanel x:Name="PolicyChrome">
         <!-- KPI strip -->
         <UniformGrid Columns="4" Margin="-6,0,-6,14">
             <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
@@ -71,92 +72,100 @@
             </Border>
         </UniformGrid>
 
-        <!-- 4-Subtab segmented switcher -->
-        <Border Style="{StaticResource Card}" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal">
-                <Button Padding="16,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="DefAdv_TabExclusions"
-                        Command="{Binding SelectTabCommand}"
-                        CommandParameter="{x:Static vm:DefenderAdvancedTab.Exclusions}"
-                        Content="{l:T DefAdv_TabExclusions}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsExclusionsTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="16,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="DefAdv_TabAsr"
-                        Command="{Binding SelectTabCommand}"
-                        CommandParameter="{x:Static vm:DefenderAdvancedTab.AsrRules}"
-                        Content="{l:T DefAdv_TabAsr}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsAsrTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="16,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="DefAdv_TabCfa"
-                        Command="{Binding SelectTabCommand}"
-                        CommandParameter="{x:Static vm:DefenderAdvancedTab.Cfa}"
-                        Content="{l:T DefAdv_TabCfa}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsCfaTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="16,7"
-                        AutomationProperties.AutomationId="DefAdv_TabEvents"
-                        Command="{Binding SelectTabCommand}"
-                        CommandParameter="{x:Static vm:DefenderAdvancedTab.EventsAndPersistence}"
-                        Content="{l:T DefAdv_TabEvents}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsEventsTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-            </StackPanel>
-        </Border>
+        <!-- Policy subtab segmented switcher + inline Rollback -->
+        <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6" VerticalAlignment="Center"
+                    IsEnabled="{Binding CanRollbackLast}"
+                    Command="{Binding RollbackCommand}"
+                    CommandParameter="{Binding LastBackupId}"
+                    Content="{l:T DefAdv_Rollback}" />
+            <Border Style="{StaticResource Card}" Padding="4" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <Button Padding="16,7" Margin="0,0,4,0"
+                            AutomationProperties.AutomationId="DefAdv_TabExclusions"
+                            Command="{Binding SelectTabCommand}"
+                            CommandParameter="{x:Static vm:DefenderAdvancedTab.Exclusions}"
+                            Content="{l:T DefAdv_TabExclusions}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsExclusionsTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Padding="16,7" Margin="0,0,4,0"
+                            AutomationProperties.AutomationId="DefAdv_TabAsr"
+                            Command="{Binding SelectTabCommand}"
+                            CommandParameter="{x:Static vm:DefenderAdvancedTab.AsrRules}"
+                            Content="{l:T DefAdv_TabAsr}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAsrTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Padding="16,7" Margin="0,0,4,0"
+                            AutomationProperties.AutomationId="DefAdv_TabCfa"
+                            Command="{Binding SelectTabCommand}"
+                            CommandParameter="{x:Static vm:DefenderAdvancedTab.Cfa}"
+                            Content="{l:T DefAdv_TabCfa}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCfaTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button x:Name="EventsTabButton" Padding="16,7"
+                            AutomationProperties.AutomationId="DefAdv_TabEvents"
+                            Command="{Binding SelectTabCommand}"
+                            CommandParameter="{x:Static vm:DefenderAdvancedTab.EventsAndPersistence}"
+                            Content="{l:T DefAdv_TabEvents}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEventsTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </DockPanel>
+        </StackPanel>
 
         <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10" Foreground="{DynamicResource WarnInkBrush}"
                    Visibility="{Binding HasStatus, Converter={StaticResource Visible}}" Text="{Binding StatusText}" />
 
-        <!-- Subtab 1: Exclusions -->
+        <StackPanel x:Name="PolicySections">
         <StackPanel Visibility="{Binding IsExclusionsTab, Converter={StaticResource Visible}}">
             <DockPanel Margin="0,0,0,10">
                 <ui:TextBox MaxWidth="360" HorizontalAlignment="Left"
@@ -370,6 +379,10 @@
         </StackPanel>
 
         <!-- Subtab 4: Events & Persistence -->
+        </StackPanel>
+
+        <StackPanel x:Name="AuditSectionHost">
+        <StackPanel x:Name="AuditSubtabPanel" Visibility="Collapsed" />
         <StackPanel Visibility="{Binding IsEventsTab, Converter={StaticResource Visible}}">
             <!-- Persistence KPIs (explicit "?" when unreadable) -->
             <UniformGrid Columns="3" Margin="-6,0,-6,14">
@@ -488,6 +501,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+        </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

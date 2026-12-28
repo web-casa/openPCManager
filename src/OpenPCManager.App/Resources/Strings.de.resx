@@ -5219,4 +5219,28 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="exclusion.specific" xml:space="preserve">
     <value>Eng gefasster, spezifischer Ausschluss</value>
   </data>
+  <data name="Sub_Security_Center" xml:space="preserve">
+    <value>Schutzstatus, Virenscan, Defender-Härtungsrichtlinien und Sicherheitsaudit an einem Ort.</value>
+  </data>
+  <data name="Cockpit_TabScan" xml:space="preserve">
+    <value>Virenscan</value>
+  </data>
+  <data name="Cockpit_TabHardening" xml:space="preserve">
+    <value>Härtung</value>
+  </data>
+  <data name="Cockpit_TabAudit" xml:space="preserve">
+    <value>Sicherheitsaudit</value>
+  </data>
+  <data name="Cockpit_PlatformBaseline" xml:space="preserve">
+    <value>Plattform-Sicherheitsbasis</value>
+  </data>
+  <data name="Cockpit_GoScan" xml:space="preserve">
+    <value>Zum Scan</value>
+  </data>
+  <data name="Cockpit_GoHardening" xml:space="preserve">
+    <value>Richtlinien</value>
+  </data>
+  <data name="Cockpit_PolicySection" xml:space="preserve">
+    <value>Defender-Richtlinien (Ausschlüsse / ASR / CFA)</value>
+  </data>
 </root>

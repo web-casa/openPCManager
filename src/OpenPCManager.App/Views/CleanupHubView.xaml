@@ -60,7 +60,7 @@
                 <Border Style="{StaticResource Card}" Padding="28,26">
                     <StackPanel>
                         <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
-                            <ui:SymbolIcon Symbol="Storage24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image Style="{StaticResource Art}" Width="34" Height="34" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.SystemClean}}" />
                         </Border>
                         <TextBlock Style="{StaticResource Title}" FontSize="21" Margin="0,18,0,6" Text="{l:T CleanupHub_SystemCleanTitle}" />
                         <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="22" Text="{l:T CleanupHub_SystemCleanDesc}" />
@@ -81,7 +81,7 @@
                 <Border Style="{StaticResource Card}" Padding="28,26">
                     <StackPanel>
                         <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
-                            <ui:SymbolIcon Symbol="Folder24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image Style="{StaticResource Art}" Width="34" Height="34" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Tidy}}" />
                         </Border>
                         <TextBlock Style="{StaticResource Title}" FontSize="21" Margin="0,18,0,6" Text="{l:T CleanupHub_TidyTitle}" />
                         <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="22" Text="{l:T CleanupHub_TidyDesc}" />

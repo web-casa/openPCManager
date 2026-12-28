@@ -22,7 +22,7 @@
         <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,0,0,14">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Width="50" Height="50" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" Margin="0,0,16,0">
-                    <ui:SymbolIcon Symbol="Wrench24" FontSize="25" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image Style="{StaticResource Art}" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding Source={x:Static l:Art.Toolbox}}" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource Title}" FontSize="18" Text="{l:T Toolbox_HeroTitle}" />

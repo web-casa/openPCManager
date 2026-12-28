@@ -13,7 +13,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum CockpitTab { Overview, DefenderAdvanced }
+public enum CockpitTab { Overview, Scan, Hardening, Audit }
 
 public sealed record CheckCard(
     SecurityCheck Check, string Name, string State, string Detail, SymbolRegular Icon, string? Settings,
@@ -209,19 +209,54 @@ public sealed partial class CockpitViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
+    [NotifyPropertyChangedFor(nameof(IsScanTab))]
+    [NotifyPropertyChangedFor(nameof(IsHardeningTab))]
+    [NotifyPropertyChangedFor(nameof(IsAuditTab))]
     [NotifyPropertyChangedFor(nameof(IsDefenderAdvancedTab))]
     public partial CockpitTab ActiveTab { get; set; } = CockpitTab.Overview;
 
     public bool IsOverviewTab => ActiveTab == CockpitTab.Overview;
-    public bool IsDefenderAdvancedTab => ActiveTab == CockpitTab.DefenderAdvanced;
+    public bool IsScanTab => ActiveTab == CockpitTab.Scan;
+    public bool IsHardeningTab => ActiveTab == CockpitTab.Hardening;
+    public bool IsAuditTab => ActiveTab == CockpitTab.Audit;
+    public bool IsDefenderAdvancedTab => ActiveTab is CockpitTab.Hardening or CockpitTab.Audit;
 
     [RelayCommand]
     private void SelectTab(CockpitTab tab)
     {
         ActiveTab = tab;
-        if (tab == CockpitTab.DefenderAdvanced)
+        if (tab == CockpitTab.Hardening)
         {
+            if (DefenderAdvanced.SelectedTab == DefenderAdvancedTab.EventsAndPersistence)
+            {
+                DefenderAdvanced.SelectTabCommand.Execute(DefenderAdvancedTab.AsrRules);
+            }
+
             _ = DefenderAdvanced.RefreshAsync();
+        }
+        else if (tab == CockpitTab.Audit)
+        {
+            DefenderAdvanced.SelectTabCommand.Execute(DefenderAdvancedTab.EventsAndPersistence);
+            _ = DefenderAdvanced.RefreshAsync();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenScanTab() => SelectTab(CockpitTab.Scan);
+
+    [RelayCommand]
+    private void OpenHardeningTab() => SelectTab(CockpitTab.Hardening);
+
+    [RelayCommand]
+    private void OpenAuditTab() => SelectTab(CockpitTab.Audit);
+
+    [RelayCommand]
+    private void QuickScanFromHero()
+    {
+        SelectTab(CockpitTab.Scan);
+        if (QuickScanCommand.CanExecute(null))
+        {
+            _ = QuickScanCommand.ExecuteAsync(null);
         }
     }
 
@@ -576,6 +611,11 @@ public sealed partial class CockpitViewModel : ObservableObject
             if (_defenderAdvancedReader is { } advReader)
             {
                 _ = LoadAdvancedSecurityAsync(advReader);
+            }
+
+            if (ActiveTab is CockpitTab.Hardening or CockpitTab.Audit)
+            {
+                _ = DefenderAdvanced.RefreshAsync();
             }
 
             if (MultiEngineScanEnabled && _engineSetupManager is not null)
