@@ -1003,18 +1003,18 @@ public static partial class ConfigTransferService
         }
     }
 
-    [GeneratedRegex(@"(?i)\b[A-Z]:\\Users\\[^\\/\r\n""']+")]
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9])[A-Z]:\\Users\\[^\\/\r\n""']+")]
     private static partial Regex WindowsUsersBackslashRegex();
 
-    [GeneratedRegex(@"(?i)\b[A-Z]:/Users/[^/\r\n""']+")]
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9])[A-Z]:/Users/[^/\r\n""']+")]
     private static partial Regex WindowsUsersSlashRegex();
 
-    [GeneratedRegex(@"(?i)\b[A-Z]:\\Users\\[^\s\\/\r\n""']+")]
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9])[A-Z]:\\Users\\[^\s\\/\r\n""']+")]
     private static partial Regex WindowsUsersBackslashTextRegex();
 
-    [GeneratedRegex(@"(?i)\b[A-Z]:/Users/[^\s/\r\n""']+")]
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9])[A-Z]:/Users/[^\s/\r\n""']+")]
     private static partial Regex WindowsUsersSlashTextRegex();
 
-    [GeneratedRegex(@"(?i)\bC:[\\/]Users[\\/]<user>(?=[\\/]|$)")]
+    [GeneratedRegex(@"(?i)(?<![A-Za-z0-9])C:[\\/]Users[\\/]<user>(?=[\\/]|$)")]
     private static partial Regex UserTokenPrefixRegex();
 }

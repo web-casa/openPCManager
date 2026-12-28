@@ -595,8 +595,14 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var exclusions = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath).Load();
-        var bundle = ConfigTransferService.BuildBundle(_settings, cleanupExclusions: exclusions, appVersion: "0.6.0");
+        var exclusionStore = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath);
+        var exclusions = exclusionStore.Load();
+        var bundle = ConfigTransferService.BuildBundle(
+            _settings,
+            cleanupExclusions: exclusions,
+            appVersion: "0.6.0",
+            userName: Environment.UserName,
+            userProfilePath: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         if (ConfigTransferService.SaveToFileAtomic(dlg.FileName, bundle, out var err))
         {
             TransferMessage = Loc.Format("Settings_ExportOk", System.IO.Path.GetFileName(dlg.FileName));
@@ -637,13 +643,27 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            var res = ConfigTransferService.ApplyImport(parsed.Bundle, _settings);
+            var exclusionStore = new CleanupExclusionStore(CleanupExclusionStore.DefaultPath);
+            var exclusions = exclusionStore.Load().ToList();
+            var res = ConfigTransferService.ApplyImport(
+                parsed.Bundle,
+                _settings,
+                targetExclusions: exclusions,
+                targetUserProfilePath: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             if (res.Succeeded)
             {
                 _saveSettingsNow?.Invoke();
+                if (res.ImportedExclusionsCount > 0)
+                {
+                    exclusionStore.Save(exclusions);
+                }
+
                 _onTrayVisibilityChanged?.Invoke(_settings.ShowTrayIcon);
                 _onDesktopMonitorChanged?.Invoke(_settings.DesktopMonitor.Enabled);
-                TransferMessage = Loc.Format("Settings_ImportOk", res.AppliedSettingsCount);
+                var countNote = res.ImportedExclusionsCount > 0
+                    ? $"{res.AppliedSettingsCount} (+{res.ImportedExclusionsCount})"
+                    : res.AppliedSettingsCount.ToString();
+                TransferMessage = Loc.Format("Settings_ImportOk", countNote);
                 OnPropertyChanged(string.Empty);
             }
             else

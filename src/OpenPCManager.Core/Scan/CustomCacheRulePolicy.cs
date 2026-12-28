@@ -254,6 +254,16 @@ public static class CustomCacheRulePolicy
                 return CustomCacheRuleValidationResult.Reject("traversal_segment", "Parent directory traversal segments ('..') are not allowed.");
             }
 
+            if (segment.EndsWith('.') || segment.EndsWith(' '))
+            {
+                return CustomCacheRuleValidationResult.Reject("invalid_segment", $"Path segment '{segment}' cannot end with a dot or space.");
+            }
+
+            if (System.Text.RegularExpressions.Regex.IsMatch(segment, @"~\d+(\.|$)"))
+            {
+                return CustomCacheRuleValidationResult.Reject("short_name_alias", $"8.3 short-name segment '{segment}' is not allowed.");
+            }
+
             if (IsDosDeviceName(segment))
             {
                 return CustomCacheRuleValidationResult.Reject("device_name", $"Reserved DOS device name '{segment}' is not allowed.");

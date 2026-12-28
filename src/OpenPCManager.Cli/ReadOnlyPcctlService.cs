@@ -656,7 +656,7 @@ public sealed class ReadOnlyPcctlService(
             ActiveScheme = snap.ActiveScheme is null ? null : new
             {
                 snap.ActiveScheme.SchemeGuid,
-                snap.ActiveScheme.FriendlyName,
+                FriendlyName = RedactText(snap.ActiveScheme.FriendlyName),
             },
             snap.LastWakeReadable,
             LastWakeLines = snap.LastWakeLines.Select(RedactText),

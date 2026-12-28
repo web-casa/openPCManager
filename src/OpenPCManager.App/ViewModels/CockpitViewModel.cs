@@ -293,8 +293,19 @@ public sealed partial class CockpitViewModel : ObservableObject
                 var pSnap = await pAuditor.AuditAsync(200);
                 if (seq == Volatile.Read(ref _advSeq))
                 {
-                    var nonMsRoot = pSnap.RootCertificates.Count(c => !c.IsMicrosoftIssued);
-                    AdvPersistenceText = Loc.Format("Cockpit_AdvPersistSummary", pSnap.IfeoEntries.Count, nonMsRoot, pSnap.BrowserExtensions.Count);
+                    if (!pSnap.IfeoReadable && !pSnap.RootCertificatesReadable && !pSnap.BrowserExtensionsReadable)
+                    {
+                        AdvPersistenceText = Loc.Get("Cockpit_AdvUnavailable");
+                    }
+                    else
+                    {
+                        var ifeoTxt = pSnap.IfeoReadable ? pSnap.IfeoEntries.Count.ToString() : "?";
+                        var rootTxt = pSnap.RootCertificatesReadable ? pSnap.RootCertificates.Count(c => !c.IsMicrosoftIssued).ToString() : "?";
+                        var extTxt = pSnap.BrowserExtensionsReadable
+                            ? pSnap.BrowserExtensions.Count + (pSnap.ExtensionsTruncated ? "+" : "")
+                            : "?";
+                        AdvPersistenceText = Loc.Format("Cockpit_AdvPersistSummary", ifeoTxt, rootTxt, extTxt);
+                    }
                 }
             }
 

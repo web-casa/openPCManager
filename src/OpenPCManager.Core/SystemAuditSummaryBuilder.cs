@@ -390,7 +390,8 @@ public static class SystemAuditSummaryBuilder
             {
                 hasKnownSignal = true;
             }
-            else if (security.Unknown > 0 || security.Total == 0)
+
+            if (security.Unknown > 0 || security.Total == 0)
             {
                 unknownReasons.Add("security.unknown");
             }
@@ -506,6 +507,11 @@ public static class SystemAuditSummaryBuilder
         if (!hasKnownSignal)
         {
             return (AuditStatusTone.Unknown, unknownReasons);
+        }
+
+        if (unknownReasons.Count > 0)
+        {
+            return (AuditStatusTone.Attention, unknownReasons);
         }
 
         return (AuditStatusTone.Good, []);

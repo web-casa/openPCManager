@@ -165,12 +165,8 @@ public sealed class PersistenceAuditor : IPersistenceAuditor
 
                     var subject = cert.Subject ?? string.Empty;
                     var issuer = cert.Issuer ?? string.Empty;
-                    var isMicrosoft = IsMicrosoftCertificate(issuer, subject);
-                    if (isMicrosoft)
-                    {
-                        continue;
-                    }
-
+                    // Never trust spoofable DN text alone to suppress a Root CA from audit; report all
+                    // certs honestly with self-signed/expired metadata instead of skipping by subject/issuer string.
                     var isSelfSigned = string.Equals(subject, issuer, StringComparison.OrdinalIgnoreCase);
                     var notBeforeUtc = new DateTimeOffset(cert.NotBefore.ToUniversalTime(), TimeSpan.Zero);
                     var notAfterUtc = new DateTimeOffset(cert.NotAfter.ToUniversalTime(), TimeSpan.Zero);
@@ -282,35 +278,49 @@ public sealed class PersistenceAuditor : IPersistenceAuditor
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-        var chromiumRoots = new (string Browser, string Path)[]
+        var readable = true;
+        foreach (var (browser, root) in new[]
         {
             ("Chrome", Path.Combine(localAppData, "Google", "Chrome", "User Data")),
             ("Edge", Path.Combine(localAppData, "Microsoft", "Edge", "User Data")),
             ("Brave", Path.Combine(localAppData, "BraveSoftware", "Brave-Browser", "User Data")),
-        };
-
-        foreach (var (browser, root) in chromiumRoots)
+        })
         {
+            cancel.ThrowIfCancellationRequested();
             if (list.Count >= maxExtensions)
             {
                 truncated = true;
                 break;
             }
 
-            var remaining = maxExtensions - list.Count;
-            var found = ScanChromiumUserDataRoot(browser, root, remaining, ref truncated, cancel);
-            list.AddRange(found);
+            try
+            {
+                var remaining = maxExtensions - list.Count;
+                var found = ScanChromiumUserDataRoot(browser, root, remaining, ref truncated, cancel);
+                list.AddRange(found);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                readable = false;
+            }
         }
 
         if (list.Count < maxExtensions)
         {
-            var firefoxRoot = Path.Combine(appData, "Mozilla", "Firefox", "Profiles");
-            var remaining = maxExtensions - list.Count;
-            var found = ScanFirefoxProfilesRoot(firefoxRoot, remaining, ref truncated, cancel);
-            list.AddRange(found);
+            try
+            {
+                var firefoxRoot = Path.Combine(appData, "Mozilla", "Firefox", "Profiles");
+                var remaining = maxExtensions - list.Count;
+                var found = ScanFirefoxProfilesRoot(firefoxRoot, remaining, ref truncated, cancel);
+                list.AddRange(found);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                readable = false;
+            }
         }
 
-        return (list, true);
+        return (list, readable);
     }
 
     internal static IReadOnlyList<BrowserExtensionEntry> ScanChromiumUserDataRoot(
@@ -326,10 +336,10 @@ public sealed class PersistenceAuditor : IPersistenceAuditor
             return results;
         }
 
-        IEnumerable<string> profileDirs;
+        List<string> profileDirs;
         try
         {
-            profileDirs = Directory.EnumerateDirectories(userDataRoot);
+            profileDirs = Directory.EnumerateDirectories(userDataRoot, "*", new EnumerationOptions { IgnoreInaccessible = true }).ToList();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {

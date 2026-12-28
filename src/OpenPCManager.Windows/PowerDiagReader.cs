@@ -281,8 +281,10 @@ public sealed class PowerDiagReader : IPowerDiagReader
         var psi = new ProcessStartInfo
         {
             FileName = exePath,
+            WorkingDirectory = Environment.SystemDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -298,6 +300,14 @@ public sealed class PowerDiagReader : IPowerDiagReader
             if (process is null)
             {
                 return new PowerCfgResult(false, string.Empty, "Failed to start powercfg.exe.");
+            }
+
+            try
+            {
+                process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
             }
 
             var stdoutTask = ReadBoundedAsync(process.StandardOutput, MaxCommandOutputChars, timeoutCts.Token);

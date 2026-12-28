@@ -81,6 +81,26 @@ public sealed class Wave2IntegrationTests : IDisposable
         Assert.Equal(1, doc.RootElement.GetProperty("schemaVersion").GetInt32());
     }
 
+    [Fact]
+    public void Wave2ReviewFixes_Enforce83RejectionUnderscoreRedactionAndNoFalseGoodAudit()
+    {
+        // DeepSeek P1-1: 8.3 short names and trailing dots/spaces rejected
+        var env = new CustomCacheRuleEnvironment(@"C:\Windows", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\ProgramData", @"C:\Users\Alice", @"C:\Users\Alice\AppData\Local", @"C:\Users\Alice\AppData\Roaming");
+        Assert.False(CustomCacheRulePolicy.ValidateFolder(@"C:\PROGRA~1\Vendor\App\Cache", env).IsValid);
+        Assert.False(CustomCacheRulePolicy.ValidateFolder(@"C:\Windows.\System32\App\Cache", env).IsValid);
+        Assert.False(CustomCacheRulePolicy.ValidateFolder(@"C:\Users\Alice\DOCUME~1\App\Cache", env).IsValid);
+
+        // DeepSeek P2-2: underscore-prefixed Windows user paths redacted
+        var redacted = ConfigTransferService.RedactText(@"file:_C:\Users\Bob\secret.txt");
+        Assert.DoesNotContain("Bob", redacted, StringComparison.OrdinalIgnoreCase);
+
+        // Codex P1-4: unknown check prevents overall Good tone
+        var summary = SystemAuditSummaryBuilder.Build(
+            securityChecks: [new SecurityCheck("av", CheckState.Good, ""), new SecurityCheck("fw", CheckState.Unknown, "")]);
+        Assert.NotEqual(AuditStatusTone.Good, summary.OverallTone);
+        Assert.NotEmpty(summary.ReasonKeys);
+    }
+
     private sealed class FakeReader : IFileReader
     {
         public RootState Probe(string path) => RootState.Missing;
