@@ -173,8 +173,9 @@ public partial class App : Application
             _args[pair[0].TrimStart('-')] = pair[1];
         }
 
-        var isInstalled = RuntimeEnvironmentDetector.Detect(allowHelper: false).IsInstalledBuild;
-        if (isInstalled)
+        var detectedEnv = RuntimeEnvironmentDetector.Detect(allowHelper: false);
+        var isRestrictedBuild = detectedEnv.IsInstalledBuild || detectedEnv.IsPackagedMsix;
+        if (isRestrictedBuild)
         {
             _args.Remove("screenshot");
             _args.Remove("settings");
@@ -199,9 +200,10 @@ public partial class App : Application
 
         if (_args.TryGetValue("scan-root", out var rawRoot))
         {
-            if (RuntimeEnvironmentDetector.Detect(allowHelper: false).IsInstalledBuild)
+            var checkEnv = RuntimeEnvironmentDetector.Detect(allowHelper: false);
+            if (checkEnv.IsInstalledBuild || checkEnv.IsPackagedMsix)
             {
-                Console.Error.WriteLine("Development switch --scan-root is disabled on installed builds.");
+                Console.Error.WriteLine("Development switch --scan-root is disabled on installed or packaged builds.");
                 Shutdown(2);
                 return;
             }

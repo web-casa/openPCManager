@@ -69,11 +69,33 @@ public static class RuntimeEnvironmentDetector
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
 
+    private const int ErrorInsufficientBuffer = 122;
+    private const int AppModelErrorNoPackage = 15700;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, System.Text.StringBuilder? packageFullName);
+
+    /// <summary>Returns true when running inside an MSIX / Microsoft Store package identity.</summary>
+    public static bool IsPackagedMsix()
+    {
+        try
+        {
+            var length = 0;
+            var rc = GetCurrentPackageFullName(ref length, null);
+            return rc is 0 or ErrorInsufficientBuffer && rc != AppModelErrorNoPackage;
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
     public static AppRuntimeEnvironment Detect(bool allowHelper = true)
     {
         var elevated = IsCurrentProcessElevated();
+        var isPackaged = IsPackagedMsix();
         string? helperPath = null;
-        if (allowHelper)
+        if (allowHelper && !isPackaged)
         {
             helperPath = InstallLayout.ResolveInstalledHelper(
                 Environment.ProcessPath,
@@ -83,6 +105,6 @@ public static class RuntimeEnvironmentDetector
                 File.Exists);
         }
 
-        return new AppRuntimeEnvironment(elevated, helperPath is not null, helperPath);
+        return new AppRuntimeEnvironment(elevated, !isPackaged && helperPath is not null, helperPath, isPackaged);
     }
 }

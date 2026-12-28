@@ -828,7 +828,8 @@ public sealed record DefenderPuaState(
 public sealed record AppRuntimeEnvironment(
     bool IsElevated,
     bool IsInstalledBuild,
-    string? HelperPath);
+    string? HelperPath,
+    bool IsPackagedMsix = false);
 
 public interface IHelperBackend
 {

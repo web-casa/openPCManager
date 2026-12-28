@@ -386,4 +386,54 @@ public sealed class V060Tests
         Assert.False(MainViewModel.IsAllowedProjectUrl("file:///C:/Windows/System32/calc.exe"));
         Assert.False(MainViewModel.IsAllowedProjectUrl("javascript:alert(1)"));
     }
+
+    [Fact]
+    public void MsixPackaging_ManifestTemplateAndVisualAssetsAreValid()
+    {
+        var dir = AppContext.BaseDirectory;
+        var repoRoot = dir;
+        while (repoRoot is not null && !File.Exists(Path.Combine(repoRoot, "OpenPCManager.slnx")))
+        {
+            repoRoot = Directory.GetParent(repoRoot)?.FullName;
+        }
+
+        Assert.NotNull(repoRoot);
+        var msixDir = Path.Combine(repoRoot!, "packaging", "msix");
+        var templatePath = Path.Combine(msixDir, "Package.appxmanifest.template");
+        Assert.True(File.Exists(templatePath));
+
+        var expanded = File.ReadAllText(templatePath)
+            .Replace("__VERSION__", "0.6.0")
+            .Replace("__ARCH__", "x64");
+        var doc = XDocument.Parse(expanded);
+        var ns = XNamespace.Get("http://schemas.microsoft.com/appx/manifest/foundation/windows10");
+        var identity = doc.Root!.Element(ns + "Identity");
+        Assert.NotNull(identity);
+        Assert.Equal("53660AlanM.openpcmanager", identity!.Attribute("Name")?.Value);
+        Assert.Equal("CN=84AC3716-04E0-4D67-8951-0D3E51674CA0", identity.Attribute("Publisher")?.Value);
+        Assert.Equal("0.6.0.0", identity.Attribute("Version")?.Value);
+        Assert.Equal("x64", identity.Attribute("ProcessorArchitecture")?.Value);
+
+        var props = doc.Root.Element(ns + "Properties");
+        Assert.Equal("AlanM.", props?.Element(ns + "PublisherDisplayName")?.Value);
+
+        var assetsDir = Path.Combine(msixDir, "Assets");
+        var expectedAssets = new (string File, int Width, int Height)[]
+        {
+            ("StoreLogo.png", 50, 50),
+            ("Square44x44Logo.png", 44, 44),
+            ("Square150x150Logo.png", 150, 150),
+            ("Wide310x150Logo.png", 310, 150),
+            ("Square310x310Logo.png", 310, 310),
+            ("SplashScreen.png", 620, 300),
+        };
+        foreach (var (file, w, h) in expectedAssets)
+        {
+            var full = Path.Combine(assetsDir, file);
+            Assert.True(File.Exists(full), $"Missing MSIX asset: {file}");
+            using var img = System.Drawing.Image.FromFile(full);
+            Assert.Equal(w, img.Width);
+            Assert.Equal(h, img.Height);
+        }
+    }
 }

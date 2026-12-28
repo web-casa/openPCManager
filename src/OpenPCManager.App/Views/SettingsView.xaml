@@ -276,7 +276,7 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
-                <Border Style="{StaticResource Setting}">
+                <Border Style="{StaticResource Setting}" Visibility="{Binding ShowOnlineUpdateSection, Converter={StaticResource Visible}}">
                     <DockPanel>
                         <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="ArrowDownload24" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">

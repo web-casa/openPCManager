@@ -17,7 +17,11 @@
 - **加速与启动项**：优雅关闭后台程序组（不强杀，含可展开进程详情）与端口关联温和关闭；当前用户启动项可逆禁用与恢复（系统级操作仅限安装版 Helper）。
 - **只读命令行与 MCP 服务 `pcctl`**：输出脱敏 JSON，提供 `scan` / `clean inspect` / `plan` / `health` / `network` / `hardware` / `audit` 与 `pcctl mcp`（16 个严格只读本地 stdio 工具，`0.6.0`，永不能批准、修改或执行删除）。
 
-## 安装版与便携版区别
+- **主题风格与桌面小工具**：内置 4 套主题风格（晴空蔚蓝、森屿青岚、暮光暖橘、星夜幻紫）与安全外部主题包框架（[docs/theming-guide.md](docs/theming-guide.md)）；设计稿 `#9` 桌面右下角托盘小面板（3×2 快捷操作 + 实时仪表条 + 体检按钮）与可拖动/可关闭悬浮条。
+- **微软商店 MSIX 渠道**：支持无 Helper 纯用户态 MSIX 打包（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](packaging/msix/README.md)），商店签名版自动隐藏外部更新器以符合 Microsoft Store 政策。
+- **关于与开源鸣谢**：「更多」页提供完整开源项目鸣谢、WebCasa（`web.casa`）出品说明与官网 `openpcmanager.com` 入口。
+
+## 安装版、便携版与微软商店版区别
 
 - **便携版（`*-portable.zip`）**：仅包含 `openPCManager.exe` 与 `pcctl.exe`，**不包含**提权组件 `OpenPCManager.Helper.exe`；当前用户功能可用，系统级设置保持只读。
 - **安装版（`*-setup.exe`）**：安装到 `Program Files\openPCManager` 并附带 `OpenPCManager.Helper.exe`，在管理员独占写的 `%ProgramData%\openPCManager\*` 下保存系统级备份；按需支持全机启动项、系统级右键菜单、失效服务仅禁用、Defender PUA/云保护/网络保护与关闭远程桌面。

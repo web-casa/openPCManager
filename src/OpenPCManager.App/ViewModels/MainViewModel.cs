@@ -204,6 +204,7 @@ public sealed partial class MainViewModel : ObservableObject
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
         IsInstalledBuild = env.IsInstalledBuild;
+        IsPackagedMsix = env.IsPackagedMsix;
         _uiContext = SynchronizationContext.Current;
         _popupEngine = popupEngine;
         _onTrayVisibilityChanged = onTrayVisibilityChanged;
@@ -737,6 +738,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsElevated { get; }
     public bool IsInstalledBuild { get; }
+    public bool IsPackagedMsix { get; }
+
+    /// <summary>External GitHub Release update checker is hidden inside MS Store MSIX packages (Policy 10.2.3).</summary>
+    public bool ShowOnlineUpdateSection => !IsPackagedMsix;
     public CockpitViewModel Cockpit { get; }
     public BoostViewModel Boost { get; }
     public StartupViewModel Startup { get; }

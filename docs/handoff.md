@@ -6,7 +6,7 @@
 
 **OpenPCManager（开放电脑管家）**：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。内部可执行文件名、数据目录（`%LocalAppData%\openPCManager`、`%ProgramData%\openPCManager`）、`ProductName`、`UserAgent` 与 WinGet `PackageIdentifier` 保持 `openPCManager` / `WebCasa.openPCManager` 以保证兼容性。
 
-**`v0.6.0` 核心里程碑已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,144/1,144 单元测试通过、四语 `.resx` 1,940 键 0 差异、`tools/ui-smoke.ps1` `PASS`、4 张 `v060-*.png` 截图目检通过）。** 已完成：`#03` 产品图标替换（7 帧 `AppIcon.ico`）、`OpenPCManager / 开放电脑管家` 品牌升级、超大 ViewModel 拆分（`ListPages.cs` / `OverlayViewModel.cs`）、**M1 统一恢复中心**、**M2 磁盘空间变化追踪**（`SpaceView` 第 5 标签）、**M3 清理规则通俗解释与一键加入排除列表**。此前 `v0.5.1`（Option #1 六宫格安全枢纽、i18n 全面走查、7 项 Review 可靠性修复）亦已并入本地 `main`。
+**`v0.6.0` 核心与生态增强已完成本地开发与验证。** 除 M1–M3 外，已完成：多套主题风格框架（[theming-guide.md](theming-guide.md)，供 Claude Code 继续补图与扩主题）、设计稿 `#9` 托盘小面板与可关闭悬浮条、「更多」页开源鸣谢与 `openpcmanager.com` / `web.casa`、中文双分辨率换行走查修复，以及 Microsoft Store MSIX 打包基建（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](../packaging/msix/README.md)）。已确认下一阶段为 **`v0.7.0` 故障诊断向导与开发者增强**。
 
 代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1` 与 `v0.6.0` 所有提交目前仅在本地，未推送、未打标签。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 

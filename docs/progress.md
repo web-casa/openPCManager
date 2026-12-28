@@ -1,6 +1,14 @@
 # 进度
 
-**当前状态（2026-12-29）：** **`v0.6.0` 核心里程碑（`#03` 产品图标替换、`OpenPCManager / 开放电脑管家` 品牌升级、超大 ViewModel 拆分、M1 统一恢复中心、M2 磁盘空间变化追踪、M3 清理规则通俗解释与一键排除）已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,144/1,144 单元测试通过、四语言 `.resx` 1,940 键 0 差异、`tools/ui-smoke.ps1` `PASS`、4 张离屏截图目检通过）。** 当前所有 `v0.5.1`/`v0.6.0` 改动均为本地提交，尚未推送或打标签。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-29）：** **`v0.6.0` 核心与生态增强已全部完成本地开发与验证（`#03` 图标、`OpenPCManager / 开放电脑管家` 品牌升级、M1 统一恢复中心、M2 磁盘空间变化追踪、M3 清理规则通俗解释、中文双分辨率换行走查修复 `9f3e769`、多套主题风格框架 `d3fda31`、设计稿 `#9` 托盘小面板与悬浮条 `022c6bc`、「更多」页开源鸣谢与 `openpcmanager.com` `914f01b`、Microsoft Store MSIX 打包基建 `53660AlanM.openpcmanager` 与 `v0.7.0` 路线图）。** 当前均仅本地提交，未推送、未打标签。
+
+## v0.6.0 扩展交付（2026-12-29，未推送 / 未打标签）
+
+- **中文换行与孤字走查修复（`9f3e769`）**：21 张 `1280×820` / `960×620` 截图走查，修复 9 类孤字/断词/悬挂 `·`/品牌名前后多余空格并放宽居中空态容器。
+- **多套主题风格框架（`d3fda31`，交接 Claude Code）**：新增 `ThemeStyleRegistry`（4 套内置主题：`sky-blue`、`emerald-forest`、`sunset-amber`、`midnight-violet` + 外部 JSON 包安全加载）、`Palette` / `SkyScene` 动态换肤与渐变兜底、设置页色卡选择器与 [theming-guide.md](theming-guide.md)。
+- **设计稿 `#9` 桌面右下角小面板与可关闭悬浮条（`022c6bc`）**：`TrayFlyoutWindow` 升级为 3×2 快捷操作 + 带进度条实时仪表 + 白色「体检」胶囊 + 悬浮条开关；`DesktopMonitorWindow` 重做为 272×52 圆角悬浮条，带内联 `×` 关闭与右键菜单。
+- **「更多」页开源鸣谢、WebCasa 与 `openpcmanager.com`（`914f01b`）**：新增严格 HTTPS 白名单外链跳转、8 项核心依赖鸣谢与 8 项设计灵感致谢，并在设置页底部横幅、`README.md`、`THIRD-PARTY-NOTICES.md`、`WinGet` 模板与 `installer.iss` 补充 `openpcmanager.com` / `web.casa`。
+- **Microsoft Store MSIX 打包基建（本地提交）**：新增 `RuntimeEnvironmentDetector.IsPackagedMsix()`（商店包自动禁 Helper 与外部更新器以符合 Policy 10.2.3）、`packaging/msix/Package.appxmanifest.template`（`53660AlanM.openpcmanager` / `CN=84AC3716-04E0-4D67-8951-0D3E51674CA0` / `AlanM.` / Store ID `9N115CJ0V05T`）、6 张 `#03` 视觉资源 PNG、`tools/package-msix.ps1` 与 [packaging/msix/README.md](../packaging/msix/README.md)。
 
 ## v0.6.0 开发与本地验证（2026-12-29，未推送 / 未打标签）
 
