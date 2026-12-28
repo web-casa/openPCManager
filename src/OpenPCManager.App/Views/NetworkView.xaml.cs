@@ -37,6 +37,11 @@ public partial class NetworkView : UserControl
             {
                 _timer.Start();
             }
+
+            if (DataContext is NetworkViewModel vm)
+            {
+                _ = vm.EnsureLoadedAsync(TimeSpan.FromSeconds(10));
+            }
         }
         else if (_timer.IsEnabled)
         {

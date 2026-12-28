@@ -171,7 +171,7 @@ public sealed class HardwareReader : IHardwareReader
         try
         {
             using var classKey = Registry.LocalMachine.OpenSubKey(
-                @"SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}", writable: false);
+                @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}", writable: false);
             if (classKey is null)
             {
                 return map;
@@ -536,10 +536,19 @@ public sealed class HardwareReader : IHardwareReader
                 4 => "Stressed",
                 5 => "Predictive Failure",
                 6 => "Error",
+                7 => "Non-Recoverable Error",
                 10 => "Stopped",
-                15 => "Lost Communication",
+                12 => "No Contact",
+                13 => "Lost Communication",
+                14 => "Lost Power",
+                15 => "Offline",
                 _ => arr[0].ToString(CultureInfo.InvariantCulture),
             };
+        }
+
+        if (raw is string[] strArr && strArr.Length > 0)
+        {
+            return CleanText(strArr[0], "Unknown");
         }
 
         return CleanText(raw?.ToString(), "Unknown");

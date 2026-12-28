@@ -40,7 +40,7 @@ public static class NetworkPolicy
             return false;
         }
 
-        if (trimmed.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\' or '?' or '#' or '@' or ':'))
+        if (trimmed.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\' or '?' or '#' or '@'))
         {
             return false;
         }
@@ -54,6 +54,11 @@ public static class NetworkPolicy
 
             host = ip.ToString();
             return true;
+        }
+
+        if (trimmed.Contains(':'))
+        {
+            return false;
         }
 
         var labels = trimmed.Split('.');
@@ -135,6 +140,7 @@ public static class NetworkPolicy
 
         var entries = new List<HostsEntry>();
         var total = 0;
+        var suspiciousTotal = 0;
         var lines = content.Split('\n');
         for (var i = 0; i < lines.Length; i++)
         {
@@ -162,13 +168,18 @@ public static class NetworkPolicy
             total++;
 
             var (suspicious, reason) = CheckSuspiciousHostsEntry(hostnames);
+            if (suspicious)
+            {
+                suspiciousTotal++;
+            }
+
             if (entries.Count < MaxHostsEntries)
             {
                 entries.Add(new HostsEntry(i + 1, address, hostnames, suspicious, reason));
             }
         }
 
-        return new HostsSnapshot(true, total, entries, null);
+        return new HostsSnapshot(true, total, entries, null, suspiciousTotal);
     }
 
     private static (bool IsSuspicious, string? Reason) CheckSuspiciousHostsEntry(IReadOnlyList<string> hostnames)

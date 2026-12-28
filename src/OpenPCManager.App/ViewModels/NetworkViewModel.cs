@@ -89,6 +89,8 @@ public sealed partial class NetworkViewModel : ObservableObject
     private readonly List<double> _upHistory = [];
     private NetworkLocalSnapshot? _snapshot;
     private ConnectivityProbeResult? _lastProbe;
+    private DateTimeOffset _lastLoadedAtUtc;
+    private int _loadSeq;
 
     public NetworkViewModel(
         OverlayViewModel overlay,
@@ -116,6 +118,9 @@ public sealed partial class NetworkViewModel : ObservableObject
     }
 
     public bool IsSupported => _reader is not null;
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
@@ -329,6 +334,26 @@ public sealed partial class NetworkViewModel : ObservableObject
         }
     }
 
+    public Task EnsureLoadedAsync(TimeSpan? maxAge = null)
+    {
+        if (IsLoading)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_snapshot is null)
+        {
+            return RefreshAsync();
+        }
+
+        if (maxAge is { } age && DateTimeOffset.UtcNow - _lastLoadedAtUtc >= age)
+        {
+            return RefreshAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
     public void SampleTraffic()
     {
         if (_meter is null)
@@ -357,7 +382,6 @@ public sealed partial class NetworkViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
     public void Refresh()
     {
         if (_reader is null)
@@ -365,9 +389,51 @@ public sealed partial class NetworkViewModel : ObservableObject
             return;
         }
 
-        _snapshot = _reader.ReadLocalSnapshot();
-        ApplySnapshot(_snapshot);
+        _ = Interlocked.Increment(ref _loadSeq);
+        var snap = _reader.ReadLocalSnapshot();
+        _snapshot = snap;
+        _lastLoadedAtUtc = DateTimeOffset.UtcNow;
+        ApplySnapshot(snap);
         SampleTraffic();
+    }
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        if (_reader is null)
+        {
+            return;
+        }
+
+        var seq = Interlocked.Increment(ref _loadSeq);
+        IsLoading = true;
+        try
+        {
+            var reader = _reader;
+            var snap = await Task.Run(reader.ReadLocalSnapshot);
+            if (seq == Volatile.Read(ref _loadSeq))
+            {
+                _snapshot = snap;
+                _lastLoadedAtUtc = DateTimeOffset.UtcNow;
+                ApplySnapshot(snap);
+                SampleTraffic();
+            }
+        }
+        catch (Exception e) when (e is System.IO.IOException
+            or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception
+            or System.Runtime.InteropServices.COMException
+            or InvalidOperationException
+            or NotSupportedException)
+        {
+        }
+        finally
+        {
+            if (seq == Volatile.Read(ref _loadSeq))
+            {
+                IsLoading = false;
+            }
+        }
     }
 
     private void ApplySnapshot(NetworkLocalSnapshot snapshot)
@@ -630,7 +696,11 @@ public sealed partial class NetworkViewModel : ObservableObject
                     s.Detail);
             }).ToList();
         }
-        catch (Exception ex) when (ex is ArgumentException or OperationCanceledException)
+        catch (OperationCanceledException ex)
+        {
+            ProbeError = ex.Message;
+        }
+        catch (Exception ex)
         {
             ProbeError = ex.Message;
         }
@@ -654,7 +724,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             Loc.Get("Network_FlushDns"),
             Loc.Get("Network_FlushDnsSummary"),
             _executeFix,
-            _ => Refresh());
+            result => { _ = RefreshAsync(); });
     }
 
     [RelayCommand]
@@ -667,14 +737,14 @@ public sealed partial class NetworkViewModel : ObservableObject
 
         var request = new NetworkFixRequest(
             NetworkFixKind.DisableUserProxy,
-            _snapshot.Proxy.ProxyServer,
-            _snapshot.Proxy.AutoConfigUrl);
+            _snapshot.Proxy.ProxyServer ?? "",
+            _snapshot.Proxy.AutoConfigUrl ?? "");
         _overlay.RequestNetworkFix(
             request,
             Loc.Get("Network_DisableProxy"),
             Loc.Get("Network_DisableProxySummary"),
             _executeFix,
-            _ => Refresh());
+            result => { _ = RefreshAsync(); });
     }
 
     [RelayCommand]
@@ -691,7 +761,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             Loc.Get("Network_RestoreProxy"),
             Loc.Get("Network_RestoreProxySummary"),
             _executeFix,
-            _ => Refresh());
+            result => { _ = RefreshAsync(); });
     }
 
     [RelayCommand]

@@ -106,6 +106,7 @@ public static class HardwarePolicy
             byId[item.DeviceId.Trim()] = item;
         }
 
+        var matchedCount = 0;
         var updatedDisks = snapshot.Disks.Select(disk =>
         {
             var key = disk.DeviceId.Trim();
@@ -114,6 +115,7 @@ public static class HardwarePolicy
                 return disk;
             }
 
+            matchedCount++;
             int? wmiHint = disk.Health switch
             {
                 HardwareHealthLevel.Healthy => 0,
@@ -128,7 +130,7 @@ public static class HardwarePolicy
         return snapshot with
         {
             Disks = updatedDisks,
-            HasDeepStorageData = true,
+            HasDeepStorageData = matchedCount > 0,
         };
     }
 
@@ -192,5 +194,5 @@ public static class HardwarePolicy
         rawCelsius is > 0 and <= 150 ? rawCelsius : null;
 
     public static int? NormalizeWearPercent(int? rawWear) =>
-        rawWear is >= 0 and <= 100 ? rawWear : null;
+        rawWear is >= 0 and <= 255 ? rawWear : null;
 }

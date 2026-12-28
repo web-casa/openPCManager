@@ -200,7 +200,8 @@ public partial class App : Application
         }
         _networkReader = new NetworkDiagnosticsManager();
         _hardwareReader = new HardwareReader();
-        if (_testSpaceRoot is null)
+        // Fail closed: only wire mutating network fixes when the session initialized cleanly with an OperationJournal.
+        if (_testSpaceRoot is null && _executeClean is not null && _journal is not null)
         {
             var netRepair = new NetworkRepairManager();
             var netEngine = new NetworkFixEngine(netRepair, _journal, TimeProvider.System);
@@ -776,6 +777,18 @@ public partial class App : Application
             else if (open == "hwbattery")
             {
                 _main.Hardware.SelectTabCommand.Execute(HardwareTab.Battery);
+            }
+        }
+
+        if (_main is not null && _args.ContainsKey("screenshot"))
+        {
+            if (_page == Page.Network)
+            {
+                _main.Network.EnsureLoaded();
+            }
+            else if (_page == Page.Hardware)
+            {
+                _main.Hardware.EnsureLoaded();
             }
         }
 

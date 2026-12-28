@@ -71,6 +71,10 @@ public sealed class NetworkFixEngine(INetworkRepairService repair, OperationJour
                 {
                     writer.RecordFinish(clock.GetUtcNow(), false, 0, 0, null);
                 }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or ObjectDisposedException or InvalidOperationException)
+                {
+                    // Journal close failures must not mask an already-completed network repair result.
+                }
                 finally
                 {
                     writer.Dispose();

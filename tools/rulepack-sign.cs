@@ -4,7 +4,9 @@
 // Private signing keys must ALWAYS be stored outside the git repository.
 
 using System.Globalization;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 
@@ -51,6 +53,27 @@ static byte[] BuildSignedMessage(ReadOnlySpan<byte> payloadBytes)
     return message;
 }
 
+static void RestrictPrivateKeyAcl(string path)
+{
+    if (!OperatingSystem.IsWindows())
+    {
+        return;
+    }
+
+    var info = new FileInfo(path);
+    var security = new FileSecurity();
+    security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+    var currentUser = WindowsIdentity.GetCurrent().User;
+    if (currentUser is not null)
+    {
+        security.AddAccessRule(new FileSystemAccessRule(currentUser, FileSystemRights.FullControl, AccessControlType.Allow));
+    }
+
+    security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, AccessControlType.Allow));
+    security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl, AccessControlType.Allow));
+    info.SetAccessControl(security);
+}
+
 try
 {
     var command = args[0].ToLowerInvariant();
@@ -74,14 +97,52 @@ try
                 return 3;
             }
 
+            if (string.Equals(privOut, pubOut, StringComparison.OrdinalIgnoreCase))
+            {
+                Console.Error.WriteLine("REFUSED: Private and public key output paths must differ.");
+                return 2;
+            }
+
+            if (File.Exists(privOut) || File.Exists(pubOut))
+            {
+                Console.Error.WriteLine("REFUSED: Output key file already exists; refusing to overwrite.");
+                return 3;
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(privOut)!);
             Directory.CreateDirectory(Path.GetDirectoryName(pubOut)!);
 
             using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            var privPem = ecdsa.ExportPkcs8PrivateKeyPem();
-            var pubPem = ecdsa.ExportSubjectPublicKeyInfoPem();
-            File.WriteAllText(privOut, privPem, new UTF8Encoding(false));
-            File.WriteAllText(pubOut, pubPem, new UTF8Encoding(false));
+            var privBytes = new UTF8Encoding(false).GetBytes(ecdsa.ExportPkcs8PrivateKeyPem());
+            var pubBytes = new UTF8Encoding(false).GetBytes(ecdsa.ExportSubjectPublicKeyInfoPem());
+
+            var privCreated = false;
+            try
+            {
+                using (var privFs = new FileStream(privOut, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    privCreated = true;
+                    privFs.Write(privBytes);
+                    privFs.Flush(flushToDisk: true);
+                }
+
+                RestrictPrivateKeyAcl(privOut);
+
+                using (var pubFs = new FileStream(pubOut, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    pubFs.Write(pubBytes);
+                    pubFs.Flush(flushToDisk: true);
+                }
+            }
+            catch
+            {
+                if (privCreated)
+                {
+                    try { File.Delete(privOut); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+
+                throw;
+            }
 
             Console.WriteLine($"Generated ECDSA P-256 keypair.");
             Console.WriteLine($"  Public key:  {pubOut}");

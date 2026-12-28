@@ -34,9 +34,10 @@ public sealed record HostsSnapshot(
     bool Readable,
     int TotalActiveEntries,
     IReadOnlyList<HostsEntry> Entries,
-    string? Error)
+    string? Error,
+    int? SuspiciousTotal = null)
 {
-    public int SuspiciousCount => Entries.Count(e => e.IsSuspicious);
+    public int SuspiciousCount => SuspiciousTotal ?? Entries.Count(e => e.IsSuspicious);
 }
 
 public sealed record NetworkConnectionRow(
@@ -52,7 +53,7 @@ public sealed record NetworkConnectionRow(
 {
     public bool IsListening =>
         string.Equals(State, "LISTEN", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(Protocol, "UDP", StringComparison.OrdinalIgnoreCase);
+        || Protocol.StartsWith("UDP", StringComparison.OrdinalIgnoreCase);
 
     public bool IsEstablished =>
         string.Equals(State, "ESTABLISHED", StringComparison.OrdinalIgnoreCase);

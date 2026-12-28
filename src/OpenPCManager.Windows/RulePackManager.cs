@@ -30,7 +30,8 @@ public sealed class RulePackHttpFetcher : IRulePackFetcher, IDisposable
             {
                 Timeout = TimeSpan.FromSeconds(15),
             };
-            _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("openPCManager", "0.3.0"));
+            var appVersion = typeof(RulePackHttpFetcher).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
+            _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("openPCManager", appVersion));
             _ownsClient = true;
         }
     }

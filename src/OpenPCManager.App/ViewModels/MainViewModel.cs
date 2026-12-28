@@ -830,16 +830,17 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Wizard.Restart();
         }
-        else if (page == Page.Network)
+
+        CurrentPage = page;
+
+        if (page == Page.Network)
         {
-            Network.EnsureLoaded();
+            _ = Network.EnsureLoadedAsync();
         }
         else if (page == Page.Hardware)
         {
-            Hardware.EnsureLoaded();
+            _ = Hardware.EnsureLoadedAsync();
         }
-
-        CurrentPage = page;
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch

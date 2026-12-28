@@ -526,9 +526,15 @@ public sealed class ReadOnlyPcctlService(
         {
             return action();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException
+            or UnauthorizedAccessException
+            or System.Runtime.InteropServices.COMException
+            or System.ComponentModel.Win32Exception
+            or InvalidOperationException
+            or PlatformNotSupportedException
+            or System.Security.SecurityException)
         {
-            // File error messages can include full paths, so only the exception type name is returned.
+            // File/system error messages can include full paths or identifiers, so only the exception type name is returned.
             return new PcctlResult(false, Failed, null, $"Failed: {e.GetType().Name}");
         }
     }

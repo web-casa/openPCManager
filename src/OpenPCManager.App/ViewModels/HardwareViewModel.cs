@@ -65,8 +65,11 @@ public sealed partial class HardwareViewModel : ObservableObject
     private readonly bool _isInstalledBuild;
     private readonly ISystemMeter? _meter;
     private readonly List<double> _cpuHistory = [];
+    private HardwareSnapshot? _baseSnapshot;
     private HardwareSnapshot? _snapshot;
     private IReadOnlyList<DiskReliabilityInfo>? _cachedReliability;
+    private bool _deepProbeAttempted;
+    private int _loadSeq;
 
     public HardwareViewModel(
         OverlayViewModel overlay,
@@ -85,6 +88,9 @@ public sealed partial class HardwareViewModel : ObservableObject
     public bool IsSupported => _reader is not null;
     public bool CanDeepDiskProbe => _isInstalledBuild && _executeStorageReliability is not null;
     public bool ShowPortableHint => !CanDeepDiskProbe;
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
@@ -265,11 +271,14 @@ public sealed partial class HardwareViewModel : ObservableObject
 
     public void EnsureLoaded()
     {
-        if (_snapshot is null)
+        if (_baseSnapshot is null)
         {
             Refresh();
         }
     }
+
+    public Task EnsureLoadedAsync() =>
+        IsLoading || _baseSnapshot is not null ? Task.CompletedTask : RefreshAsync();
 
     public void SampleMetrics()
     {
@@ -304,7 +313,6 @@ public sealed partial class HardwareViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
     public void Refresh()
     {
         if (_reader is null)
@@ -312,15 +320,57 @@ public sealed partial class HardwareViewModel : ObservableObject
             return;
         }
 
+        _ = Interlocked.Increment(ref _loadSeq);
         var snap = _reader.ReadBasicSnapshot();
-        if (_cachedReliability is { Count: > 0 })
+        ApplyBasicSnapshot(snap);
+        SampleMetrics();
+    }
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        if (_reader is null)
         {
-            snap = HardwarePolicy.MergeReliability(snap, _cachedReliability);
+            return;
         }
 
-        _snapshot = snap;
-        ApplySnapshot(snap);
-        SampleMetrics();
+        var seq = Interlocked.Increment(ref _loadSeq);
+        IsLoading = true;
+        try
+        {
+            var reader = _reader;
+            var snap = await Task.Run(reader.ReadBasicSnapshot);
+            if (seq == Volatile.Read(ref _loadSeq))
+            {
+                ApplyBasicSnapshot(snap);
+                SampleMetrics();
+            }
+        }
+        catch (Exception e) when (e is System.IO.IOException
+            or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception
+            or System.Runtime.InteropServices.COMException
+            or InvalidOperationException
+            or NotSupportedException)
+        {
+        }
+        finally
+        {
+            if (seq == Volatile.Read(ref _loadSeq))
+            {
+                IsLoading = false;
+            }
+        }
+    }
+
+    private void ApplyBasicSnapshot(HardwareSnapshot rawSnapshot)
+    {
+        _baseSnapshot = rawSnapshot;
+        var merged = _cachedReliability is { Count: > 0 }
+            ? HardwarePolicy.MergeReliability(rawSnapshot, _cachedReliability)
+            : rawSnapshot;
+        _snapshot = merged;
+        ApplySnapshot(merged);
     }
 
     [RelayCommand(CanExecute = nameof(CanDeepDiskProbe))]
@@ -348,10 +398,11 @@ public sealed partial class HardwareViewModel : ObservableObject
             return;
         }
 
+        _deepProbeAttempted = true;
         _cachedReliability = response.StorageReliability;
-        if (_snapshot is not null)
+        if (_baseSnapshot is not null)
         {
-            _snapshot = HardwarePolicy.MergeReliability(_snapshot, _cachedReliability);
+            _snapshot = HardwarePolicy.MergeReliability(_baseSnapshot, _cachedReliability);
             ApplySnapshot(_snapshot);
         }
     }
@@ -470,7 +521,7 @@ public sealed partial class HardwareViewModel : ObservableObject
             DiskKpiSubtitle = Loc.Get("Hardware_NotRead");
         }
 
-        Disks = snap.Disks.Select(d => MapDiskCard(d, snap.HasDeepStorageData)).ToList();
+        Disks = snap.Disks.Select(d => MapDiskCard(d, snap.HasDeepStorageData || _deepProbeAttempted)).ToList();
 
         // Battery
         ApplyBattery(snap.Battery);
@@ -482,7 +533,7 @@ public sealed partial class HardwareViewModel : ObservableObject
         var missingLabel = Loc.Get(deepAttempted ? "Hardware_Unsupported" : CanDeepDiskProbe ? "Hardware_NeedsDeepProbe" : "Hardware_PortableBasicOnly");
 
         var tempText = rel?.TemperatureCelsius is { } temp ? $"{temp} °C" : missingLabel;
-        var hasLife = rel?.WearPercent is >= 0 and <= 100;
+        var hasLife = rel?.WearPercent is >= 0 and <= 255;
         var remaining = hasLife ? Math.Clamp(100 - rel!.WearPercent!.Value, 0, 100) : 0;
         var lifeText = hasLife ? $"{remaining}%" : missingLabel;
         var lifeTone = !hasLife ? Tone.Neutral

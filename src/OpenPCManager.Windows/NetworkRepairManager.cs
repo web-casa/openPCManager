@@ -71,8 +71,9 @@ public sealed class NetworkRepairManager(string? backupFilePath = null, string? 
                 return new NetworkFixResult(NetworkFixKind.DisableUserProxy, NetworkFixStatus.VerifyFailed, "AutoConfigURL changed since confirmation.");
             }
 
-            // Always persist the original state before modifying HKCU. Preserve an earlier un-restored backup.
-            if (!File.Exists(_backupFilePath) && !SaveBackup(current))
+            // Always persist the current active proxy state before modifying HKCU so a later restore
+            // reflects what was actually disabled (avoiding stale backups if the user enabled a new proxy).
+            if (!SaveBackup(current))
             {
                 return new NetworkFixResult(NetworkFixKind.DisableUserProxy, NetworkFixStatus.BackupFailed, "Could not save proxy backup.");
             }
@@ -124,6 +125,16 @@ public sealed class NetworkRepairManager(string? backupFilePath = null, string? 
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(_registrySubKey, writable: true);
+            var currentEnable = key.GetValue("ProxyEnable") is int ce && ce != 0;
+            var currentPac = key.GetValue("AutoConfigURL") as string;
+            if (currentEnable || !string.IsNullOrWhiteSpace(currentPac))
+            {
+                return new NetworkFixResult(
+                    NetworkFixKind.RestoreUserProxy,
+                    NetworkFixStatus.VerifyFailed,
+                    "Current proxy settings were modified after disable; refusing to overwrite.");
+            }
+
             RestoreDword(key, "ProxyEnable", backup.HadProxyEnable, backup.ProxyEnable);
             RestoreString(key, "ProxyServer", backup.HadProxyServer, backup.ProxyServer);
             RestoreString(key, "ProxyOverride", backup.HadProxyOverride, backup.ProxyOverride);
