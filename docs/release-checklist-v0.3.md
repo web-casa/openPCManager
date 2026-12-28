@@ -17,6 +17,7 @@
   - **Pass B**（`a4196f8..6d139fd`，`App + ViewModels + Views`，148 KB，双路 `Codex + Pi DeepSeek`，零截断、零解析错误）。
   - **核实修复（18 项 + 计划复审加固）**：`AllowOnlineRuleCheck` 持久化；真实用户会话降级 fail-closed；规则包通配符/敏感路径重叠校验、`MinAppVersion` 校验、15s 响应体超时、同 revision 异 SHA-256 防降级、随机临时文件原子替换；`FileReader.TryOpenVerifiedRead` 收紧 `FileShare.Read`；`RecycleBinMover` 扩展浏览器/用户程序保护前缀与 8.3 短路径展开；`LargeFileScanner`/`DuplicateFileScanner` 溢出修复与进度节流；`ApprovalGate` 恢复 `ApprovedUserFileRecycle` `internal` 构造函数并将 `KeptCopies` 纳入规范化校验与 `TargetsHash` 绑定；`OverlayViewModel` `_lastWasRecycle` 复位与父目录预览；`SpaceView.xaml` 嵌套绑定与切换根目录隐藏陈旧结果；补充 `StageV03M5RegressionTests.cs` 回归测试。
 - [x] **编译与测试**：`Release` 构建 **0 警告、0 错误**；单元测试 **503 / 503** 通过。
+- [x] **双架构交互式界面冒烟（`tools/ui-smoke.ps1`）**：`win-arm64` 便携版与 `win-x64` 便携版顺序实测均返回 **`PASS`（`exit=0`）**，覆盖首启选壳、经典/简约安全中心、扫描与工作台、加速/启动项/卸载/残留/历史记录、方案对比、键盘导航与设置持久化。
 - [x] **8 包发布矩阵与校验和**：`tools/publish.ps1 -DotNet ... -AppVersion 0.3.0 -IncludeInstallerStage -IncludeFrameworkDependent -PackageRelease` 生成 `x64`/`arm64` × 便携/安装 × 自包含/`fd` 共 8 包及 [SHA256SUMS.txt](../artifacts/release/SHA256SUMS.txt)：
   - `openPCManager-0.3.0-win-arm64-fd-portable.zip`: `DB727C89B694AA7E354C9F20BEE0CBA773BD6D8C271682A847116F892BAB1E2A`（`entries=27, HelperLeaks=0, Missing=0`）
   - `openPCManager-0.3.0-win-arm64-fd-setup.exe`: `6D48ABEBCAF5086D67C1E453FD7272CBA74DBA285F9A8E8538F939EC54B8669E`
@@ -38,9 +39,8 @@
 
 ## 仍需人工确认或后续补齐的事项
 
-- [ ] **双架构交互式界面冒烟（`tools/ui-smoke.ps1`）**：当前为避免抢占用户桌面焦点尚未执行，可在电脑空闲时补跑 `win-x64` 与 `win-arm64`。
 - [ ] **规则包正式发布公钥**：当前内置 `ECDsa` 公钥为占位/测试配置，正式对外发布签名规则包前须替换为离线保存的正式发布公钥并留存轮换流程。
 - [ ] **Shell `IFileOperation` 路径-句柄 TOCTOU 边界说明**：已通过调用前 `FileReader.Identify`、`TryMoveVerifiedToRecycleBin` 复查、`PreDeleteItem` `TSF_DELETE_RECYCLE_IF_POSSIBLE` 与 `PostDeleteItem` 校验最大限度收敛风险，但受限于 Windows Shell COM 仅接收 `IShellItem` 路径而非开放文件句柄，仍存在极短的内核路径级 TOCTOU 理论上限。
 - [ ] **真实桌面会话安装版 UAC Helper 端到端测试**：在 RDP 登录桌面确认 UAC 弹窗及提权修改/还原链路。
 - [ ] **代码签名 / SignPath**：首个公开发布后申请 SignPath；获批前在下载页明确展示 `SHA256SUMS.txt` 并说明 SmartScreen 提示。
-- [ ] **推送与发版标签**：本地 6 个 v0.3 提交尚未推送至 `origin/main`，亦未创建 `v0.3.0` 标签。
+
