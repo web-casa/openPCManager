@@ -65,7 +65,9 @@ public sealed record FirewallAuditSnapshot(
     IReadOnlyList<FirewallRuleEntry> Rules,
     int TotalRuleCount,
     bool Truncated,
-    string? Error = null);
+    string? Error = null,
+    int TotalHighRiskCount = -1,
+    int TotalMediumRiskCount = -1);
 
 public sealed record FirewallRuleBackupEntry(
     string RuleName,

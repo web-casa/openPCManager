@@ -501,7 +501,8 @@ public sealed class ReadOnlyPcctlService(
             Entries = audit.Entries.Select(e => new
             {
                 e.Kind,
-                Value = RedactText(e.Value),
+                // Redact paths, process paths, and IP addresses by default; only non-PII extensions are emitted.
+                Value = e.Kind == DefenderExclusionKind.Extension ? RedactText(e.Value) : null,
                 e.Risk,
                 e.ReasonKeys,
             }),
@@ -533,7 +534,9 @@ public sealed class ReadOnlyPcctlService(
             Error = RedactText(snap.Error),
             snap.TotalRuleCount,
             snap.Truncated,
-            HighRiskCount = highRisk.Count(r => r.RiskLevel == FirewallRiskLevel.High),
+            CountsComplete = !snap.Truncated,
+            HighRiskCount = snap.TotalHighRiskCount >= 0 ? snap.TotalHighRiskCount : highRisk.Count(r => r.RiskLevel == FirewallRiskLevel.High),
+            MediumRiskCount = snap.TotalMediumRiskCount >= 0 ? snap.TotalMediumRiskCount : highRisk.Count(r => r.RiskLevel == FirewallRiskLevel.Medium),
             Profiles = snap.Profiles.Select(p => new
             {
                 p.Profile,
@@ -560,6 +563,10 @@ public sealed class ReadOnlyPcctlService(
         return new PcctlResult(true, Ok, payload, null);
     });
 
+    private static readonly System.Text.RegularExpressions.Regex UserProfilePathRegex = new(
+        @"(?i)([A-Z]:\\Users\\)[^\\/\r\n""]+",
+        System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public string RedactText(string? value)
     {
         if (string.IsNullOrEmpty(value))
@@ -567,9 +574,10 @@ public sealed class ReadOnlyPcctlService(
             return "";
         }
 
+        var redacted = UserProfilePathRegex.Replace(value, "$1<user>");
         return userName.Length == 0
-            ? value
-            : value.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
+            ? redacted
+            : redacted.Replace(userName, "<user>", StringComparison.OrdinalIgnoreCase);
     }
 
     private static object Summary(Guid scanId, ScanCandidate c) => new

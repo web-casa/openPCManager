@@ -52,11 +52,19 @@ public sealed class Wave1IntegrationTests : IDisposable
         Assert.True(defResult.Ok);
         Assert.NotNull(defResult.JsonPayload);
         Assert.DoesNotContain("Alice", defResult.JsonPayload!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SecretClient", defResult.JsonPayload!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Bob", defResult.JsonPayload!, StringComparison.OrdinalIgnoreCase);
         using (var doc = JsonDocument.Parse(defResult.JsonPayload!))
         {
             Assert.Equal("defender_exclusions", doc.RootElement.GetProperty("kind").GetString());
             Assert.Equal(1, doc.RootElement.GetProperty("highCount").GetInt32());
+            var entries = doc.RootElement.GetProperty("entries");
+            Assert.Equal(JsonValueKind.Null, entries[0].GetProperty("value").ValueKind);
+            Assert.Equal(".tmp", entries[1].GetProperty("value").GetString());
         }
+
+        // Cross-user path segment redaction
+        Assert.Equal(@"C:\Users\<user>\docs", svc.RedactText(@"C:\Users\Bob\docs"));
 
         var fwResult = svc.GetFirewallSummary(limit: 25, cancel: TestContext.Current.CancellationToken);
         Assert.True(fwResult.Ok);
@@ -209,6 +217,27 @@ public sealed class Wave1IntegrationTests : IDisposable
         Assert.Contains(summary.Files, r => r.Path == keepFile && r.Outcome == CleanOutcome.Skipped);
     }
 
+    [Fact]
+    public void ServiceBackupStore_CorruptFile_RefusesOverwrite()
+    {
+        var path = Path.Combine(_root.FullName, "service-backups.json");
+        const string corrupt = "{ not valid json";
+        File.WriteAllText(path, corrupt);
+        var store = new ServiceBackupStore(path);
+
+        Assert.Throws<JsonException>(() => store.SaveOriginalIfAbsent(
+            new ServiceBackupEntry("AcmeUpdater", "Acme Updater", ServiceStartMode.Auto, @"C:\Program Files\Acme\u.exe", DateTimeOffset.UtcNow)));
+        Assert.Equal(corrupt, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void ThirdPartyServicePolicy_ProtectsSystem32CatalogSignedBuiltIns()
+    {
+        Assert.True(ThirdPartyServicePolicy.IsProtectedService("ALG", @"C:\Windows\System32\alg.exe", isMicrosoftSigned: false, out _, @"C:\Windows"));
+        Assert.True(ThirdPartyServicePolicy.IsProtectedService("wbengine", "\"C:\\Windows\\system32\\wbengine.exe\"", isMicrosoftSigned: false, out _, @"C:\Windows"));
+        Assert.False(ThirdPartyServicePolicy.IsProtectedService("AcmeUpdater", @"C:\Program Files\Acme\updater.exe", isMicrosoftSigned: false, out _, @"C:\Windows"));
+    }
+
     private sealed class TempTreeReader(string cacheDir, string keepFile) : IFileReader
     {
         public RootState Probe(string path) =>
@@ -256,7 +285,10 @@ public sealed class Wave1IntegrationTests : IDisposable
             Task.FromResult(new DefenderExclusionAudit(
                 IsAvailable: true,
                 AccessDenied: false,
-                [new DefenderExclusionEntry(DefenderExclusionKind.Path, @"C:\Users\Alice\Downloads", DefenderExclusionRisk.High, ["user_downloads"])],
+                [
+                    new DefenderExclusionEntry(DefenderExclusionKind.Path, @"D:\SecretClient\ProjectX\Users\Bob", DefenderExclusionRisk.High, ["user_downloads"]),
+                    new DefenderExclusionEntry(DefenderExclusionKind.Extension, ".tmp", DefenderExclusionRisk.Low, ["specific"]),
+                ],
                 DateTimeOffset.UtcNow,
                 UnavailableReason: null));
 

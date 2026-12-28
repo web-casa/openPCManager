@@ -160,8 +160,8 @@ public static class WinGetPolicy
     public static string[] BuildUpgradeArgs(
         string packageId,
         bool exact = true,
-        bool acceptPackageAgreements = true,
-        bool acceptSourceAgreements = true)
+        bool acceptPackageAgreements = false,
+        bool acceptSourceAgreements = false)
     {
         if (!IsValidPackageId(packageId))
         {

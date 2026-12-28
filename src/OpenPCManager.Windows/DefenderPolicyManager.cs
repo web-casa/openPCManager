@@ -312,6 +312,15 @@ public sealed class DefenderPolicyManager : IDefenderPolicyWriter
             return new(DefenderPolicyChangeStatus.InvalidInput, backupPath ?? string.Empty, ErrorMessage: "Backup file not found.");
         }
 
+        // Constrain rollback strictly to the configured backup directory.
+        var fullDir = Path.GetFullPath(_backupDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var fullBackup = Path.GetFullPath(backupPath);
+        if (!fullBackup.StartsWith(fullDir, StringComparison.OrdinalIgnoreCase))
+        {
+            return new(DefenderPolicyChangeStatus.InvalidInput, backupPath, ErrorMessage: "Backup path must reside inside the configured backup directory.");
+        }
+
         DefenderPolicyBackupRecord? record;
         try
         {

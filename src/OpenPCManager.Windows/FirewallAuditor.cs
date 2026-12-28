@@ -105,10 +105,13 @@ public sealed class FirewallAuditor(FirewallBackupStore? backupStore = null) : I
             }
 
             var totalCount = GetInt32(rulesCollection, "Count", 0);
-            var rules = new List<FirewallRuleEntry>(Math.Min(Math.Max(totalCount, 0), maxRules));
+            const int hardScanLimit = 10_000;
+            var allScanned = new List<FirewallRuleEntry>(Math.Min(Math.Max(totalCount, 0), hardScanLimit));
+            var totalHigh = 0;
+            var totalMedium = 0;
             var truncated = false;
 
-            if (maxRules > 0 && rulesCollection is IEnumerable enumerable)
+            if (rulesCollection is IEnumerable enumerable)
             {
                 enumerator = enumerable.GetEnumerator();
                 while (enumerator.MoveNext())
@@ -122,14 +125,23 @@ public sealed class FirewallAuditor(FirewallBackupStore? backupStore = null) : I
 
                     try
                     {
-                        if (rules.Count >= maxRules)
+                        if (allScanned.Count >= hardScanLimit)
                         {
                             truncated = true;
                             break;
                         }
 
-                        var entry = ReadRule(ruleObj);
-                        rules.Add(FirewallPolicy.Annotate(entry));
+                        var entry = FirewallPolicy.Annotate(ReadRule(ruleObj));
+                        if (entry.RiskLevel == FirewallRiskLevel.High)
+                        {
+                            totalHigh++;
+                        }
+                        else if (entry.RiskLevel == FirewallRiskLevel.Medium)
+                        {
+                            totalMedium++;
+                        }
+
+                        allScanned.Add(entry);
                     }
                     finally
                     {
@@ -137,19 +149,26 @@ public sealed class FirewallAuditor(FirewallBackupStore? backupStore = null) : I
                     }
                 }
             }
-            else if (totalCount > 0 && maxRules == 0)
-            {
-                truncated = true;
-            }
+
+            var shown = maxRules <= 0
+                ? []
+                : allScanned
+                    .OrderByDescending(r => r.RiskLevel)
+                    .ThenByDescending(r => r.Enabled)
+                    .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+                    .Take(maxRules)
+                    .ToList();
 
             return new FirewallAuditSnapshot(
                 capturedAt,
                 Readable: true,
                 HasElevatedAccess: elevated,
                 Profiles: profiles,
-                Rules: rules,
-                TotalRuleCount: Math.Max(totalCount, rules.Count),
-                Truncated: truncated || totalCount > rules.Count);
+                Rules: shown,
+                TotalRuleCount: Math.Max(totalCount, allScanned.Count),
+                Truncated: truncated || allScanned.Count > shown.Count,
+                TotalHighRiskCount: truncated ? -1 : totalHigh,
+                TotalMediumRiskCount: truncated ? -1 : totalMedium);
         }
         catch (OperationCanceledException)
         {

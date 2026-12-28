@@ -69,10 +69,15 @@ public sealed class Wave1SoftwareServicesTests : IDisposable
     [Fact]
     public void WinGetPolicy_BuildUpgradeArgs_BuildsArgumentArrayAndRejectsBadId()
     {
-        var args = WinGetPolicy.BuildUpgradeArgs("Git.Git");
+        var defaultArgs = WinGetPolicy.BuildUpgradeArgs("Git.Git");
+        Assert.Equal(
+            ["upgrade", "--id", "Git.Git", "--exact", "--disable-interactivity"],
+            defaultArgs);
+
+        var explicitArgs = WinGetPolicy.BuildUpgradeArgs("Git.Git", acceptPackageAgreements: true, acceptSourceAgreements: true);
         Assert.Equal(
             ["upgrade", "--id", "Git.Git", "--exact", "--disable-interactivity", "--accept-source-agreements", "--accept-package-agreements"],
-            args);
+            explicitArgs);
 
         var checkArgs = WinGetPolicy.BuildCheckUpgradesArgs();
         Assert.Equal(["upgrade", "--accept-source-agreements", "--disable-interactivity"], checkArgs);
@@ -338,20 +343,21 @@ public sealed class Wave1SoftwareServicesTests : IDisposable
     }
 
     [Fact]
-    public void ServiceBackupStore_RecoversFromCorruptJsonAndFiltersInvalidEntries()
+    public void ServiceBackupStore_RefusesOverwriteOnCorruptJsonAndFiltersInvalidEntries()
     {
         var path = Path.Combine(_tempDir.FullName, "corrupt-backups.json");
-        File.WriteAllText(path, "{not valid json!!!");
+        const string corrupt = "{not valid json!!!";
+        File.WriteAllText(path, corrupt);
 
         var store = new ServiceBackupStore(path);
         Assert.Empty(store.LoadAll());
 
-        // Subsequent atomic save replaces the corrupt file cleanly.
+        // Strict write refuses to overwrite a corrupt backup file (Codex P1-3).
         var entry = new ServiceBackupEntry(
             "ValidSvc", "Valid Service", ServiceStartMode.Manual, @"C:\Valid\svc.exe",
             new DateTimeOffset(2026, 12, 28, 6, 30, 0, TimeSpan.Zero));
-        Assert.True(store.SaveOriginalIfAbsent(entry));
-        Assert.Single(store.LoadAll());
+        Assert.Throws<System.Text.Json.JsonException>(() => store.SaveOriginalIfAbsent(entry));
+        Assert.Equal(corrupt, File.ReadAllText(path));
 
         // Invalid entries inside valid JSON array are ignored on load.
         File.WriteAllText(path, """

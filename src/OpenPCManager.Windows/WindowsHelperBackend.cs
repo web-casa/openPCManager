@@ -40,6 +40,9 @@ public sealed class WindowsHelperBackend : IHelperBackend
     public static string TrustedContextMenuBackupDir =>
         Path.Combine(TrustedPuaRootDir, "contextmenu-backups");
 
+    public static string TrustedServiceBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "service-backups");
+
     public static HardeningBackupRecord? TryReadTrustedHardeningBackup(string id)
     {
         if (!HardeningCatalog.IsMachineHelperItem(id))
@@ -1541,10 +1544,17 @@ public sealed class WindowsHelperBackend : IHelperBackend
             }
         }
 
-        var wasRunning = TryStopServiceBestEffort(serviceName, TimeSpan.FromSeconds(10));
+        var stopResult = TryStopServiceVerified(serviceName, TimeSpan.FromSeconds(10));
+        if (!stopResult.ReadyToClean)
+        {
+            return new(target, HelperStatus.Failed, 0, 0, 0, stopResult.Error ?? $"Service '{serviceName}' could not be stopped safely.");
+        }
+
         long freedBytes = 0;
         var removedFiles = 0;
         var skippedFiles = 0;
+        string? restartError = null;
+        var cancelled = false;
 
         try
         {
@@ -1560,14 +1570,25 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
         catch (OperationCanceledException)
         {
-            return new(target, HelperStatus.Cancelled, freedBytes, removedFiles, skippedFiles, "Cancelled.");
+            cancelled = true;
         }
         finally
         {
-            if (wasRunning)
+            if (stopResult.WasRunning)
             {
-                TryStartServiceBestEffort(serviceName);
+                restartError = TryStartServiceVerified(serviceName, TimeSpan.FromSeconds(10));
             }
+        }
+
+        if (cancelled)
+        {
+            var detail = restartError is null ? "Cancelled." : $"Cancelled. {restartError}";
+            return new(target, HelperStatus.Cancelled, freedBytes, removedFiles, skippedFiles, detail);
+        }
+
+        if (restartError is not null)
+        {
+            return new(target, HelperStatus.Failed, freedBytes, removedFiles, skippedFiles, restartError);
         }
 
         return new(target, HelperStatus.Succeeded, freedBytes, removedFiles, skippedFiles);
@@ -1754,12 +1775,12 @@ public sealed class WindowsHelperBackend : IHelperBackend
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseServiceHandle(IntPtr handle);
 
-    private static bool TryStopServiceBestEffort(string serviceName, TimeSpan timeout)
+    private static (bool ReadyToClean, bool WasRunning, string? Error) TryStopServiceVerified(string serviceName, TimeSpan timeout)
     {
         var scm = OpenSCManagerW(null, null, ScManagerConnect);
         if (scm == IntPtr.Zero)
         {
-            return false;
+            return (false, false, $"Cannot open Service Control Manager to inspect '{serviceName}'.");
         }
 
         try
@@ -1767,33 +1788,48 @@ public sealed class WindowsHelperBackend : IHelperBackend
             var svc = OpenServiceW(scm, serviceName, ServiceQueryStatus | ServiceStopAccess);
             if (svc == IntPtr.Zero)
             {
-                return false;
+                var err = Marshal.GetLastWin32Error();
+                // 1060 = ERROR_SERVICE_DOES_NOT_EXIST
+                return err == 1060
+                    ? (true, false, null)
+                    : (false, false, $"Cannot open service '{serviceName}' (error {err}).");
             }
 
             try
             {
-                if (!QueryServiceStatus(svc, out var status) || status.CurrentState != ServiceStateRunning)
+                if (!QueryServiceStatus(svc, out var status))
                 {
-                    return false;
+                    return (false, false, $"Cannot query status of service '{serviceName}'.");
                 }
 
-                if (!ControlService(svc, ServiceControlStop, out _))
+                if (status.CurrentState == ServiceStateStopped)
                 {
-                    return false;
+                    return (true, false, null);
+                }
+
+                var wasRunning = status.CurrentState == ServiceStateRunning;
+                if (wasRunning && !ControlService(svc, ServiceControlStop, out _))
+                {
+                    return (false, true, $"Failed to send stop control to service '{serviceName}'.");
                 }
 
                 var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
                 while (Environment.TickCount64 < deadline)
                 {
-                    if (QueryServiceStatus(svc, out status) && status.CurrentState == ServiceStateStopped)
+                    if (!QueryServiceStatus(svc, out status))
                     {
-                        break;
+                        return (false, wasRunning, $"Lost status while stopping service '{serviceName}'.");
+                    }
+
+                    if (status.CurrentState == ServiceStateStopped)
+                    {
+                        return (true, wasRunning, null);
                     }
 
                     Thread.Sleep(200);
                 }
 
-                return true;
+                return (false, wasRunning, $"Timed out waiting for service '{serviceName}' to stop.");
             }
             finally
             {
@@ -1806,12 +1842,12 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
     }
 
-    private static void TryStartServiceBestEffort(string serviceName)
+    private static string? TryStartServiceVerified(string serviceName, TimeSpan timeout)
     {
         var scm = OpenSCManagerW(null, null, ScManagerConnect);
         if (scm == IntPtr.Zero)
         {
-            return;
+            return $"Failed to open SCM to restart service '{serviceName}'.";
         }
 
         try
@@ -1819,12 +1855,58 @@ public sealed class WindowsHelperBackend : IHelperBackend
             var svc = OpenServiceW(scm, serviceName, ServiceQueryStatus | ServiceStartAccess);
             if (svc == IntPtr.Zero)
             {
-                return;
+                return $"Failed to open service '{serviceName}' for restart.";
             }
 
             try
             {
-                _ = StartServiceW(svc, 0, IntPtr.Zero);
+                // If still transitioning out of StopPending, wait briefly before requesting start.
+                var waitStopDeadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+                while (Environment.TickCount64 < waitStopDeadline)
+                {
+                    if (!QueryServiceStatus(svc, out var cur))
+                    {
+                        break;
+                    }
+
+                    if (cur.CurrentState is ServiceStateRunning or ServiceStateStartPending)
+                    {
+                        return null;
+                    }
+
+                    if (cur.CurrentState == ServiceStateStopped)
+                    {
+                        break;
+                    }
+
+                    Thread.Sleep(200);
+                }
+
+                if (!StartServiceW(svc, 0, IntPtr.Zero))
+                {
+                    var err = Marshal.GetLastWin32Error();
+                    // 1056 = ERROR_SERVICE_ALREADY_RUNNING
+                    if (err == 1056)
+                    {
+                        return null;
+                    }
+
+                    return $"Failed to restart service '{serviceName}' (error {err}).";
+                }
+
+                var startDeadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+                while (Environment.TickCount64 < startDeadline)
+                {
+                    if (QueryServiceStatus(svc, out var status)
+                        && status.CurrentState is ServiceStateRunning or ServiceStateStartPending)
+                    {
+                        return null;
+                    }
+
+                    Thread.Sleep(200);
+                }
+
+                return $"Service '{serviceName}' did not return to running state after cleanup.";
             }
             finally
             {
@@ -1837,18 +1919,64 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
     }
 
-    private static ThirdPartyServiceManager CreateElevatedServiceManager()
+    private const uint ServiceStateStartPending = 0x00000002;
+
+    private static ThirdPartyServiceManager CreateElevatedServiceManager(bool forWrite)
     {
-        var backupPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "openPCManager",
-            "service-backups.json");
+        var root = TrustedPuaRootDir;
+        var dir = TrustedServiceBackupDir;
+        var backupPath = Path.Combine(dir, "service-backups.json");
+
+        if (FileCleaner.HasReparsePointOnPath(root)
+            || FileCleaner.HasReparsePointOnPath(dir)
+            || FileCleaner.HasReparsePointOnPath(backupPath))
+        {
+            throw new IOException("Trusted service backup path cannot be or sit beneath a link.");
+        }
+
+        if (forWrite)
+        {
+            FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+            FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+            if (!FileCleaner.IsPathAdminProtected(root) || !FileCleaner.IsPathAdminProtected(dir))
+            {
+                throw new UnauthorizedAccessException("Trusted service backup directory is not admin-protected.");
+            }
+        }
+        else
+        {
+            if (!FileCleaner.IsPathAdminProtected(root)
+                || !FileCleaner.IsPathAdminProtected(dir)
+                || (File.Exists(backupPath) && !FileCleaner.IsPathAdminProtected(backupPath)))
+            {
+                throw new UnauthorizedAccessException("Trusted service backup file or directory failed admin ACL validation.");
+            }
+        }
+
         return new ThirdPartyServiceManager(new ServiceBackupStore(backupPath));
     }
 
-    public ServiceActionResult DisableThirdPartyService(string serviceName, CancellationToken cancel = default) =>
-        CreateElevatedServiceManager().DisableService(serviceName, cancel);
+    public ServiceActionResult DisableThirdPartyService(string serviceName, CancellationToken cancel = default)
+    {
+        try
+        {
+            return CreateElevatedServiceManager(forWrite: true).DisableService(serviceName, cancel);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return new(false, serviceName, null, null, $"Backup store rejected: {e.Message}");
+        }
+    }
 
-    public ServiceActionResult RestoreThirdPartyService(string serviceName, CancellationToken cancel = default) =>
-        CreateElevatedServiceManager().RestoreService(serviceName, cancel);
+    public ServiceActionResult RestoreThirdPartyService(string serviceName, CancellationToken cancel = default)
+    {
+        try
+        {
+            return CreateElevatedServiceManager(forWrite: false).RestoreService(serviceName, cancel);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return new(false, serviceName, null, null, $"Backup store rejected: {e.Message}");
+        }
+    }
 }

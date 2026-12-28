@@ -211,6 +211,16 @@ public static class ThirdPartyServicePolicy
                 reason = "Microsoft-signed binary under SystemRoot.";
                 return true;
             }
+
+            // Windows catalog-signed built-ins (e.g. alg.exe, wbengine.exe) may report Unsigned via
+            // embedded WinVerifyTrust checks; treat System32 / SysWOW64 binaries as protected OS services.
+            if (!string.IsNullOrEmpty(resolvedSystemRoot)
+                && (IsUnderDirectory(exePath, Path.Combine(resolvedSystemRoot, "System32"))
+                    || IsUnderDirectory(exePath, Path.Combine(resolvedSystemRoot, "SysWOW64"))))
+            {
+                reason = "Binary resides under Windows System32/SysWOW64.";
+                return true;
+            }
         }
 
         reason = "";
@@ -398,7 +408,7 @@ public sealed class ServiceBackupStore(string filePath)
 
         lock (_lock)
         {
-            var map = LoadMapUnsafe();
+            var map = LoadMapStrictUnsafe();
             if (map.ContainsKey(entry.ServiceName))
             {
                 return false;
@@ -419,7 +429,7 @@ public sealed class ServiceBackupStore(string filePath)
 
         lock (_lock)
         {
-            var map = LoadMapUnsafe();
+            var map = LoadMapStrictUnsafe();
             if (!map.Remove(serviceName))
             {
                 return false;
@@ -428,6 +438,34 @@ public sealed class ServiceBackupStore(string filePath)
             SaveMapAtomicUnsafe(map);
             return true;
         }
+    }
+
+    private Dictionary<string, ServiceBackupEntry> LoadMapStrictUnsafe()
+    {
+        var map = new Dictionary<string, ServiceBackupEntry>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(filePath))
+        {
+            return map;
+        }
+
+        var bytes = File.ReadAllBytes(filePath);
+        if (bytes.Length == 0)
+        {
+            throw new InvalidDataException("Service backup file is empty or truncated; refusing to overwrite.");
+        }
+
+        var list = JsonSerializer.Deserialize<List<ServiceBackupEntry>>(bytes, Options)
+            ?? throw new InvalidDataException("Service backup file deserialized to null; refusing to overwrite.");
+
+        foreach (var entry in list)
+        {
+            if (IsValidEntry(entry) && !map.ContainsKey(entry.ServiceName))
+            {
+                map[entry.ServiceName] = entry;
+            }
+        }
+
+        return map;
     }
 
     private Dictionary<string, ServiceBackupEntry> LoadMapUnsafe()
