@@ -162,7 +162,7 @@
 
             <!-- Pre-scan, running, empty or failed state -->
             <Border Style="{StaticResource Card}" Padding="32,36" Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
-                <StackPanel MaxWidth="520" HorizontalAlignment="Center">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Center">
                     <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Files}}" />
                     <TextBlock Style="{StaticResource Title}" FontSize="22" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
                     <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
@@ -435,7 +435,7 @@
 
             <!-- Pre-scan, running, empty or failed state -->
             <Border Style="{StaticResource Card}" Padding="32,36" Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
-                <StackPanel MaxWidth="540" HorizontalAlignment="Center">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Center">
                     <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Files}}" />
                     <TextBlock Style="{StaticResource Title}" FontSize="22" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
                     <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
@@ -590,7 +590,7 @@
 
             <!-- Pre-scan, running, empty or failed state -->
             <Border Style="{StaticResource Card}" Padding="32,36" Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
-                <StackPanel MaxWidth="560" HorizontalAlignment="Center">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Center">
                     <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Files}}" />
                     <TextBlock Style="{StaticResource Title}" FontSize="22" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
                     <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
@@ -792,7 +792,7 @@
 
                 <!-- Pre-scan, running, empty or failed state -->
                 <Border Style="{StaticResource Card}" Padding="32,36" Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
-                    <StackPanel MaxWidth="560" HorizontalAlignment="Center">
+                    <StackPanel MaxWidth="620" HorizontalAlignment="Center">
                         <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Files}}" />
                         <TextBlock Style="{StaticResource Title}" FontSize="22" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
                         <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
@@ -988,7 +988,7 @@
             <!-- Empty / guide state -->
             <Border Style="{StaticResource Card}" Padding="28,32"
                     Visibility="{Binding ShowHistoryEmptyState, Converter={StaticResource Visible}}">
-                <StackPanel MaxWidth="520" HorizontalAlignment="Center">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Center">
                     <ui:SymbolIcon Symbol="History24" FontSize="36" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
                     <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,12,0,6" TextAlignment="Center" Text="{l:T Space_History_EmptyTitle}" />
                     <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding HistoryStatusText}" />

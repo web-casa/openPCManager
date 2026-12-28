@@ -8,7 +8,7 @@
     </UserControl.Resources>
     <!-- Before a scan, while it runs, and when there is nothing to list. Both interfaces use it. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel DataContext="{Binding Scan}" MaxWidth="480" Margin="32,28" VerticalAlignment="Center">
+        <StackPanel DataContext="{Binding Scan}" MaxWidth="560" Margin="32,28" VerticalAlignment="Center">
             <Image Style="{StaticResource Art}" Width="72" Height="72" HorizontalAlignment="Center" Source="{Binding Source={x:Static l:Art.Clean}}" />
             <TextBlock Style="{StaticResource Title}" FontSize="24" Margin="0,16,0,8" TextAlignment="Center" Text="{Binding Title}" />
             <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" AutomationProperties.AutomationId="Scan_Message" Text="{Binding Message}" />

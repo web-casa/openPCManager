@@ -859,10 +859,10 @@
     <value>已解除安裝軟體留下的項目，每一項都附上依據</value>
   </data>
   <data name="Sub_History" xml:space="preserve">
-    <value>開放電腦管家 做過的每一件事，以及哪些還能復原</value>
+    <value>開放電腦管家做過的每一件事，以及哪些還能復原</value>
   </data>
   <data name="Sub_Settings" xml:space="preserve">
-    <value>開放電腦管家 的外觀與語言</value>
+    <value>開放電腦管家的外觀與語言</value>
   </data>
   <data name="Boost_Memory" xml:space="preserve">
     <value>佔用 {0} 記憶體</value>
@@ -1883,7 +1883,7 @@
     <value>失敗</value>
   </data>
   <data name="Classic_TitlePerfect" xml:space="preserve">
-    <value>電腦狀態很好，目前沒有發現需要最佳化的項目</value>
+    <value>電腦狀態很好，暫無需要最佳化的項目</value>
   </data>
   <data name="Home_DiskTotalLive" xml:space="preserve">
     <value>共 {0}，檢查時間 {1}</value>
@@ -2126,7 +2126,7 @@
     <value>空間分析</value>
   </data>
   <data name="Sub_Space" xml:space="preserve">
-    <value>檢視磁碟空間分佈、大檔案與重複檔案。略過連結，不開啟雲端預留位置檔案。</value>
+    <value>檢視空間分佈、大檔案與重複檔案，自動跳過連結與雲端檔案。</value>
   </data>
   <data name="Status_SpaceIdle" xml:space="preserve">
     <value>分析大目錄（唯讀）</value>
@@ -2165,7 +2165,7 @@
     <value>檢視空間佔用</value>
   </data>
   <data name="Space_IdleMessage" xml:space="preserve">
-    <value>選擇磁碟或資料夾並開始唯讀分析，以矩形樹狀圖快速找出佔用空間最大的目錄。</value>
+    <value>選擇磁碟或資料夾後開始唯讀分析，用矩形樹圖找出最佔空間的目錄。</value>
   </data>
   <data name="Space_RunningTitle" xml:space="preserve">
     <value>正在分析磁碟空間…</value>
@@ -2417,7 +2417,7 @@
     <value>右鍵選單管理</value>
   </data>
   <data name="Sub_ContextMenu" xml:space="preserve">
-    <value>透過 LegacyDisable 無損停用不需要的右鍵選單項目，變更前會先備份原狀態。</value>
+    <value>透過 LegacyDisable 無損停用右鍵選單項，改動前自動備份。</value>
   </data>
   <data name="DefenderScan_Heading" xml:space="preserve">
     <value>Microsoft Defender 掃描</value>
@@ -2762,7 +2762,7 @@
     <value>遺留安裝目錄（唯讀檢視）</value>
   </data>
   <data name="Uninstall_DiffFolderNote" xml:space="preserve">
-    <value>可開啟目錄確認後手動處理；開放電腦管家 絕不會自動刪除安裝目錄。</value>
+    <value>可開啟目錄確認後手動處理；開放電腦管家絕不會自動刪除安裝目錄。</value>
   </data>
   <data name="Uninstall_DiffFolderDetail" xml:space="preserve">
     <value>{0} · {1} 個檔案</value>
@@ -3131,7 +3131,7 @@
     <value>空間分析</value>
   </data>
   <data name="CleanupHub_SpaceDesc" xml:space="preserve">
-    <value>檢視目錄空間分布、尋找大檔案與重複檔案，並安全移入 Windows 資源回收筒。</value>
+    <value>檢視空間分佈、大檔案、重複檔案與變化追蹤。</value>
   </data>
   <data name="CleanupHub_Open" xml:space="preserve">
     <value>進入</value>
@@ -3146,10 +3146,10 @@
     <value>低頻維護工具、備份還原與操作記錄。</value>
   </data>
   <data name="More_LeftoversDesc" xml:space="preserve">
-    <value>檢查並備份失效的啟動項、右鍵選單、工作排程與服務殘留。</value>
+    <value>檢查並備份失效啟動項、右鍵選單與服務殘留。</value>
   </data>
   <data name="More_HistoryDesc" xml:space="preserve">
-    <value>檢視歷史操作記錄，還原或清空隔離區項目。</value>
+    <value>集中檢視操作日誌，一鍵復原隔離區與系統備份。</value>
   </data>
   <data name="More_PopupsDesc" xml:space="preserve">
     <value>觀察廣告彈窗並設定使用者模式關閉規則。</value>
@@ -4142,7 +4142,7 @@
     <value>操作失敗，可能需要系統管理員權限。</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>開放電腦管家 懸浮監控</value>
+    <value>開放電腦管家懸浮監控</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
     <value>桌面懸浮狀態小窗</value>
@@ -5314,13 +5314,13 @@ SHA-256：{2}
     <value>家用系統強化清單</value>
   </data>
   <data name="Cockpit_HubHardeningDesc" xml:space="preserve">
-    <value>副檔名顯示、自動執行、雲端保護與網路防護等可逆強化項目。</value>
+    <value>副檔名、自動執行、雲端保護與網路防護可逆加固。</value>
   </data>
   <data name="Cockpit_HubPolicyTitle" xml:space="preserve">
     <value>Defender 進階原則</value>
   </data>
   <data name="Cockpit_HubPolicyDesc" xml:space="preserve">
-    <value>ASR 攻擊面縮減規則 · 受控資料夾 · 排除項目風險稽核。</value>
+    <value>ASR 規則 · 受控資料夾 · 排除項目風險稽核。</value>
   </data>
   <data name="Cockpit_HubAuditTitle" xml:space="preserve">
     <value>安全稽核與彈窗守護</value>
@@ -5686,7 +5686,7 @@ SHA-256：{2}
     <value>程序 ID 無效</value>
   </data>
   <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
-    <value>不能攔截 開放電腦管家 自身視窗</value>
+    <value>不能攔截開放電腦管家自身視窗</value>
   </data>
   <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
     <value>不能攔截父程序視窗</value>

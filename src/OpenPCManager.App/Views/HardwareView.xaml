@@ -638,7 +638,7 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <StackPanel HorizontalAlignment="Center" MaxWidth="420">
+                <StackPanel HorizontalAlignment="Center" MaxWidth="540">
                     <Border Width="58" Height="58" CornerRadius="16" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Center">
                         <ui:SymbolIcon Symbol="PlugConnected24" FontSize="28" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
                     </Border>
