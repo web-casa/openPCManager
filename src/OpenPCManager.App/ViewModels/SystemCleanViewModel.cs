@@ -244,7 +244,7 @@ public sealed partial class SystemCleanViewModel : ObservableObject
         }
         else if (response.Status != HelperStatus.Cancelled)
         {
-            LastStatusText = Loc.Format("SystemClean_Failed", response.Detail ?? response.Status.ToString());
+            LastStatusText = Loc.Format("SystemClean_Failed", response.Detail ?? Loc.Get("HelperStatus_" + response.Status));
             HasLastStatus = true;
         }
 

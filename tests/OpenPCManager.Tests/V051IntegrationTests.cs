@@ -6,6 +6,8 @@ using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Diagnostics;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Network;
+using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
@@ -616,6 +618,74 @@ public sealed class V051IntegrationTests : IDisposable
             RemoteDesktop = false,
             Threats = [],
         };
+    }
+
+    [Fact]
+    public void DynamicUiEnumAndCatalogKeys_ExistInAllFourResxFiles()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "openPCManager.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var resDir = Path.Combine(dir!.FullName, "src", "OpenPCManager.App", "Resources");
+        string[] resxFiles = ["Strings.resx", "Strings.zh-Hans.resx", "Strings.zh-Hant.resx", "Strings.de.resx"];
+
+        var required = new List<string>
+        {
+            "Runtime_PrivateAppDllTitle",
+            "Runtime_Guidance_VcRedist",
+            "Runtime_Guidance_DirectX",
+            "Runtime_Guidance_WebView2",
+            "Runtime_Guidance_DotNet",
+            "Runtime_Guidance_PrivateDll",
+            "MultiAv_PeScorerBadge",
+            "MultiAv_Name_PeHeuristic",
+            "MultiAv_Desc_LokiRs",
+            "MultiAv_Desc_SylvodeSd",
+            "MultiAv_Desc_ClamAv",
+            "MultiAv_Desc_YaraX",
+            "MultiAv_Desc_PeHeuristic",
+            "DefAdv_ValidationRejected",
+            "DefAdv_Arch64Bit",
+            "Toolbox_PeArchInvalid",
+            "Toolbox_PeKindImport",
+            "Toolbox_PeKindDelay",
+            "Toolbox_RegDeleteKey",
+            "Toolbox_RegValueCount",
+            "Toolbox_EnvOk",
+            "Toolbox_EnvChars",
+            "Toolbox_EnvMachinePath",
+            "Toolbox_EnvUserPath",
+            "Toolbox_HostsActiveCount",
+            "Services_StartBoot",
+            "Services_StartSystem",
+            "Services_Paused",
+        };
+        required.AddRange(Enum.GetNames<VbsStatus>().Select(n => "Cockpit_Vbs_" + n));
+        required.AddRange(Enum.GetNames<AuthenticodeStatus>().Select(n => "Authenticode_" + n));
+        required.AddRange(Enum.GetNames<PeDependencyStatus>().Select(n => "Toolbox_PeDepStatus_" + n));
+        required.AddRange(Enum.GetNames<RegRiskLevel>().Select(n => "Toolbox_RegRisk_" + n));
+        required.AddRange(Enum.GetNames<EnvPathEntryIssue>().Where(n => n != nameof(EnvPathEntryIssue.None)).Select(n => "Toolbox_EnvIssue_" + n));
+        required.AddRange(Enum.GetNames<FirewallRiskLevel>().Select(n => "FirewallRisk_" + n));
+        required.AddRange(Enum.GetNames<WindowPickerRefusalReason>().Select(n => "Popups_PickerReason_" + n));
+        required.AddRange(Enum.GetNames<DefenderPolicyChangeStatus>().Select(n => "DefenderPolicyStatus_" + n));
+        required.AddRange(Enum.GetNames<EngineFindingSeverity>().Select(n => "MultiAv_Sev_" + n));
+        required.AddRange(Enum.GetNames<WinGetAvailabilityStatus>().Select(n => "WinGetAvail_" + n));
+        required.AddRange(Enum.GetNames<HashReputationStatus>().Select(n => "Toolbox_HashRepStatus_" + n));
+
+        foreach (var file in resxFiles)
+        {
+            var doc = System.Xml.Linq.XDocument.Load(Path.Combine(resDir, file));
+            var existing = doc.Root!.Elements("data")
+                .Select(e => e.Attribute("name")?.Value)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .ToHashSet(StringComparer.Ordinal);
+            var missing = required.Where(k => !existing.Contains(k)).ToList();
+            Assert.True(missing.Count == 0, $"{file} missing UI i18n keys: {string.Join(", ", missing)}");
+        }
     }
 
     private static async Task WaitUntilNotRunningAsync(OverlayViewModel overlay)

@@ -80,10 +80,10 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
             var hasUrl = IsAllowedOfficialUrl(rec.OfficialDownloadUrl);
             _allRuntimes.Add(new RuntimeCatalogRow(
                 rec.Id,
-                rec.DisplayName,
+                UiLabels.RuntimeDisplayName(rec),
                 rec.WingetPackageId,
                 rec.OfficialDownloadUrl,
-                rec.Guidance,
+                UiLabels.RuntimeGuidance(rec),
                 rec.IsPrivateAppDll,
                 installCmd,
                 IsHighlighted: false,
@@ -207,7 +207,7 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
             {
                 Upgrades.Clear();
                 OnPropertyChanged(nameof(HasUpgrades));
-                UpgradesStatusText = Loc.Format("Uninstall_WinGetError", availability.Detail ?? availability.Status.ToString());
+                UpgradesStatusText = Loc.Format("Uninstall_WinGetError", availability.Detail ?? Loc.Get("WinGetAvail_" + availability.Status));
                 return;
             }
 

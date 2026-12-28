@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OpenPCManager.App;
 using OpenPCManager.App.Controls;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
@@ -192,7 +193,7 @@ public sealed class Wave3IntegrationTests : IDisposable
         vm.PreviewRegFile();
         Assert.True(vm.HasRegReport);
         Assert.Single(vm.RegRows);
-        Assert.Equal("High", vm.RegRiskText);
+        Assert.Equal(Loc.Get("Toolbox_RegRisk_High"), vm.RegRiskText);
 
         vm.Sha256Text = new string('a', 64);
         Assert.False(vm.AllowHashLookupOnline);

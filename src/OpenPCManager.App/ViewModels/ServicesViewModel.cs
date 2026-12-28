@@ -25,8 +25,8 @@ public sealed class ServiceRowViewModel(ThirdPartyServiceInfo info)
         ServiceStartMode.Auto => Loc.Get("Services_StartAuto"),
         ServiceStartMode.Manual => Loc.Get("Services_StartManual"),
         ServiceStartMode.Disabled => Loc.Get("Services_StartDisabled"),
-        ServiceStartMode.Boot => "Boot",
-        ServiceStartMode.System => "System",
+        ServiceStartMode.Boot => Loc.Get("Services_StartBoot"),
+        ServiceStartMode.System => Loc.Get("Services_StartSystem"),
         _ => Loc.Get("Services_StartUnknown"),
     };
 
@@ -34,8 +34,8 @@ public sealed class ServiceRowViewModel(ThirdPartyServiceInfo info)
     {
         ServiceRunState.Running => Loc.Get("Services_Running"),
         ServiceRunState.Stopped => Loc.Get("Services_Stopped"),
-        ServiceRunState.Paused => "Paused",
-        _ => Info.RunState.ToString(),
+        ServiceRunState.Paused => Loc.Get("Services_Paused"),
+        _ => Loc.Get("Services_StartUnknown"),
     };
 
     public string StateTone => IsRunning ? "Good" : IsDisabled ? "Neutral" : "Warn";

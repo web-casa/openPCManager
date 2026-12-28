@@ -702,7 +702,7 @@ public sealed partial class DefenderAdvancedViewModel : ObservableObject
                 IfeoEntries.Add(new PersistenceIfeoRow(
                     e.ExecutableName,
                     e.DebuggerValue,
-                    e.IsWow6432 ? "WOW6432" : "64-bit",
+                    e.IsWow6432 ? "WOW6432" : Loc.Get("DefAdv_Arch64Bit"),
                     e.RegistryPath));
             }
 

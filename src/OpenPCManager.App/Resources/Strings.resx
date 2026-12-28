@@ -5330,4 +5330,271 @@ Only import files downloaded from the official release page.</value>
   <data name="Cockpit_OpenPopups" xml:space="preserve">
     <value>Open Popup Guard</value>
   </data>
+  <data name="Runtime_PrivateAppDllTitle" xml:space="preserve">
+    <value>Private Application DLL</value>
+  </data>
+  <data name="Runtime_Guidance_VcRedist" xml:space="preserve">
+    <value>Install the official {0} via WinGet or Microsoft Learn. Never download loose DLL files.</value>
+  </data>
+  <data name="Runtime_Guidance_DirectX" xml:space="preserve">
+    <value>Install the official DirectX End-User Runtime (June 2010) via WinGet or Microsoft Download Center. Never download loose DLL files.</value>
+  </data>
+  <data name="Runtime_Guidance_WebView2" xml:space="preserve">
+    <value>Install the official Microsoft Edge WebView2 Runtime via WinGet or Microsoft Developer portal. Never download loose DLL files.</value>
+  </data>
+  <data name="Runtime_Guidance_DotNet" xml:space="preserve">
+    <value>Install the matching major version of the official {0} from Microsoft. Never download loose DLL files.</value>
+  </data>
+  <data name="Runtime_Guidance_PrivateDll" xml:space="preserve">
+    <value>'{0}' is not a known shared Microsoft runtime component. Reinstall or repair the owning application; do not download loose DLL files.</value>
+  </data>
+  <data name="WinGetAvail_Available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="WinGetAvail_NotInstalled" xml:space="preserve">
+    <value>WinGet is not installed on this PC.</value>
+  </data>
+  <data name="WinGetAvail_Unavailable" xml:space="preserve">
+    <value>WinGet is currently unavailable.</value>
+  </data>
+  <data name="MultiAv_PeScorerBadge" xml:space="preserve">
+    <value>PE Heuristic Scorer · pe-heuristic-v1 (EMBER2024 ready)</value>
+  </data>
+  <data name="MultiAv_Name_PeHeuristic" xml:space="preserve">
+    <value>PE Heuristic Scorer</value>
+  </data>
+  <data name="MultiAv_Desc_LokiRs" xml:space="preserve">
+    <value>Recommended secondary IOC/YARA scanner powered by YARA-X and YARA-Forge Core.</value>
+  </data>
+  <data name="MultiAv_Desc_SylvodeSd" xml:space="preserve">
+    <value>Optional fast Rust-based malware scanner invoked strictly in read-only mode.</value>
+  </data>
+  <data name="MultiAv_Desc_ClamAv" xml:space="preserve">
+    <value>Optional standalone clamscan.exe CLI invoked out-of-process in read-only mode.</value>
+  </data>
+  <data name="MultiAv_Desc_YaraX" xml:space="preserve">
+    <value>Optional VirusTotal YARA-X CLI rule scanner executed against user-provided rule sets.</value>
+  </data>
+  <data name="MultiAv_Desc_PeHeuristic" xml:space="preserve">
+    <value>Built-in zero-dependency pure-managed advisory PE heuristic scorer.</value>
+  </data>
+  <data name="MultiAv_Sev_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="MultiAv_Sev_Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="MultiAv_Sev_Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="MultiAv_Sev_High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="MultiAv_Sev_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Cockpit_Vbs_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Cockpit_Vbs_NotEnabled" xml:space="preserve">
+    <value>Not enabled</value>
+  </data>
+  <data name="Cockpit_Vbs_EnabledNotRunning" xml:space="preserve">
+    <value>Enabled (not running)</value>
+  </data>
+  <data name="Cockpit_Vbs_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="DefAdv_ValidationRejected" xml:space="preserve">
+    <value>Defender policy request was rejected by validation.</value>
+  </data>
+  <data name="DefAdv_Arch64Bit" xml:space="preserve">
+    <value>64-bit</value>
+  </data>
+  <data name="DefenderPolicyStatus_Applied" xml:space="preserve">
+    <value>Applied</value>
+  </data>
+  <data name="DefenderPolicyStatus_Restored" xml:space="preserve">
+    <value>Restored</value>
+  </data>
+  <data name="DefenderPolicyStatus_AlreadyInState" xml:space="preserve">
+    <value>Already in requested state</value>
+  </data>
+  <data name="DefenderPolicyStatus_InvalidInput" xml:space="preserve">
+    <value>Invalid input</value>
+  </data>
+  <data name="DefenderPolicyStatus_BackupFailed" xml:space="preserve">
+    <value>Backup failed</value>
+  </data>
+  <data name="DefenderPolicyStatus_AccessDenied" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="DefenderPolicyStatus_TamperProtected" xml:space="preserve">
+    <value>Blocked by Tamper Protection</value>
+  </data>
+  <data name="DefenderPolicyStatus_VerifyFailed" xml:space="preserve">
+    <value>Verification failed</value>
+  </data>
+  <data name="DefenderPolicyStatus_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="DefenderPolicyStatus_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Toolbox_PeArchInvalid" xml:space="preserve">
+    <value>Invalid</value>
+  </data>
+  <data name="Authenticode_NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Authenticode_Valid" xml:space="preserve">
+    <value>Valid signature</value>
+  </data>
+  <data name="Authenticode_ValidMicrosoft" xml:space="preserve">
+    <value>Signed by Microsoft</value>
+  </data>
+  <data name="Authenticode_Unsigned" xml:space="preserve">
+    <value>Unsigned</value>
+  </data>
+  <data name="Authenticode_Untrusted" xml:space="preserve">
+    <value>Untrusted signature</value>
+  </data>
+  <data name="Authenticode_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Toolbox_PeRisk_Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Toolbox_PeRisk_Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Toolbox_PeRisk_High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Toolbox_PeRisk_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Toolbox_PeKindImport" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Toolbox_PeKindDelay" xml:space="preserve">
+    <value>Delay-load</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Resolved" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_VirtualApiSet" xml:space="preserve">
+    <value>API Set</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_KnownDll" xml:space="preserve">
+    <value>Known DLL</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Missing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_BitnessMismatch" xml:space="preserve">
+    <value>Architecture mismatch</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Toolbox_RegRisk_Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Toolbox_RegRisk_Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Toolbox_RegRisk_High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Toolbox_RegDeleteKey" xml:space="preserve">
+    <value>(Delete key)</value>
+  </data>
+  <data name="Toolbox_RegValueCount" xml:space="preserve">
+    <value>{0} value(s)</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_OfflineRefused" xml:space="preserve">
+    <value>Offline mode</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_InvalidHash" xml:space="preserve">
+    <value>Invalid hash</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Found" xml:space="preserve">
+    <value>Found</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_NotFound" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Error" xml:space="preserve">
+    <value>Lookup failed</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Toolbox_EnvOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Toolbox_EnvIssue_MissingDirectory" xml:space="preserve">
+    <value>Missing directory</value>
+  </data>
+  <data name="Toolbox_EnvIssue_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Toolbox_EnvIssue_RelativePath" xml:space="preserve">
+    <value>Relative path</value>
+  </data>
+  <data name="Toolbox_EnvChars" xml:space="preserve">
+    <value>{0} chars</value>
+  </data>
+  <data name="Toolbox_EnvMachinePath" xml:space="preserve">
+    <value>System PATH</value>
+  </data>
+  <data name="Toolbox_EnvUserPath" xml:space="preserve">
+    <value>User PATH</value>
+  </data>
+  <data name="Toolbox_HostsActiveCount" xml:space="preserve">
+    <value>{0} active entries</value>
+  </data>
+  <data name="Services_StartBoot" xml:space="preserve">
+    <value>Boot</value>
+  </data>
+  <data name="Services_StartSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Services_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="FirewallRisk_None" xml:space="preserve">
+    <value>Low risk</value>
+  </data>
+  <data name="FirewallRisk_Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="FirewallRisk_Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="FirewallRisk_High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Popups_PickerReason_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Popups_PickerReason_InvalidHandle" xml:space="preserve">
+    <value>Invalid window handle</value>
+  </data>
+  <data name="Popups_PickerReason_InvalidPid" xml:space="preserve">
+    <value>Invalid process ID</value>
+  </data>
+  <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
+    <value>Cannot target openPCManager itself</value>
+  </data>
+  <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
+    <value>Cannot target a parent process</value>
+  </data>
+  <data name="Popups_PickerReason_ProtectedWindowClass" xml:space="preserve">
+    <value>Protected system window</value>
+  </data>
+  <data name="Popups_PickerReason_CriticalSystemProcess" xml:space="preserve">
+    <value>Critical Windows system process</value>
+  </data>
 </root>

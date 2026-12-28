@@ -96,7 +96,7 @@ public sealed partial class PopupsViewModel : ObservableObject
 
             if (!decision.Allowed)
             {
-                PickerStatusText = Loc.Format("Popups_PickerRefused", info.ProcessName, decision.Reason.ToString());
+                PickerStatusText = Loc.Format("Popups_PickerRefused", info.ProcessName, Loc.Get("Popups_PickerReason_" + decision.Reason));
                 return;
             }
 

@@ -481,7 +481,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             HasPeReport = true;
             if (!report.IsValidPe)
             {
-                PeArchText = "Invalid";
+                PeArchText = Loc.Get("Toolbox_PeArchInvalid");
                 PeSignatureText = "—";
                 PeSignatureTone = Tone.Neutral;
                 PeMissingText = "—";
@@ -492,7 +492,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             }
 
             PeArchText = report.Architecture.ToString();
-            PeSignatureText = sig?.AuthenticodeStatus.ToString() ?? "—";
+            PeSignatureText = sig is null ? "—" : UiLabels.AuthenticodeLabel(sig.AuthenticodeStatus);
             PeSignatureTone = sig?.AuthenticodeStatus switch
             {
                 Core.Uninstall.AuthenticodeStatus.Valid or Core.Uninstall.AuthenticodeStatus.ValidMicrosoft => Tone.Good,
@@ -502,7 +502,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             };
             var missingCount = report.Dependencies.Count(d => d.Status is PeDependencyStatus.Missing or PeDependencyStatus.BitnessMismatch);
             PeMissingText = missingCount.ToString();
-            PeRiskScoreText = $"{score.Score}/100 ({score.Level})";
+            PeRiskScoreText = $"{score.Score}/100 ({Loc.Get("Toolbox_PeRisk_" + score.Level)})";
             PeRiskTone = score.Score >= 50 ? Tone.Danger : score.Score >= 25 ? Tone.Warn : Tone.Good;
 
             foreach (var dep in report.Dependencies)
@@ -519,11 +519,13 @@ public sealed partial class ToolboxViewModel : ObservableObject
                     : "");
                 PeDependencies.Add(new PeDependencyRow(
                     dep.Name,
-                    dep.Kind == PeDependencyKind.DelayLoadImport ? "Delay" : "Import",
-                    dep.Status.ToString(),
+                    Loc.Get(dep.Kind == PeDependencyKind.DelayLoadImport ? "Toolbox_PeKindDelay" : "Toolbox_PeKindImport"),
+                    Loc.Get("Toolbox_PeDepStatus_" + dep.Status),
                     statusTone,
                     detail,
-                    dep.Status is PeDependencyStatus.Missing or PeDependencyStatus.BitnessMismatch ? rec.Guidance : rec.DisplayName,
+                    dep.Status is PeDependencyStatus.Missing or PeDependencyStatus.BitnessMismatch
+                        ? UiLabels.RuntimeGuidance(rec, dep.Name)
+                        : UiLabels.RuntimeDisplayName(rec),
                     rec.WingetPackageId,
                     !string.IsNullOrWhiteSpace(rec.WingetPackageId),
                     rec.Id));
@@ -569,7 +571,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 }
                 else
                 {
-                    SetStatus(response.Detail ?? response.Status.ToString());
+                    SetStatus(response.Detail ?? Loc.Get("HelperStatus_" + response.Status));
                 }
             });
     }
@@ -668,7 +670,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
         var doc = parsed.Document;
         HasRegReport = true;
         RegSummaryText = Loc.Format("Toolbox_RegSummary", doc.Format.ToString(), doc.KeyCount, doc.ValueCount);
-        RegRiskText = doc.HighestRisk.ToString();
+        RegRiskText = Loc.Get("Toolbox_RegRisk_" + doc.HighestRisk);
         RegRiskTone = doc.HighestRisk switch
         {
             RegRiskLevel.High => Tone.Danger,
@@ -678,12 +680,12 @@ public sealed partial class ToolboxViewModel : ObservableObject
 
         foreach (var k in doc.Keys.Take(200))
         {
-            var valSummary = k.IsDelete ? "(Delete Key)" : $"{k.Values.Count} value(s)";
+            var valSummary = k.IsDelete ? Loc.Get("Toolbox_RegDeleteKey") : Loc.Format("Toolbox_RegValueCount", k.Values.Count);
             var reasons = k.RiskReasons.Count > 0 ? string.Join("; ", k.RiskReasons) : "";
             RegRows.Add(new RegPreviewRow(
                 k.Path,
                 valSummary,
-                k.RiskLevel.ToString(),
+                Loc.Get("Toolbox_RegRisk_" + k.RiskLevel),
                 k.RiskLevel switch
                 {
                     RegRiskLevel.High => Tone.Danger,
@@ -729,7 +731,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             Sha256Text = result.Sha256;
             Sha512Text = result.Sha512;
             Md5Text = result.Md5;
-            HashSignatureText = result.SignatureStatus.ToString();
+            HashSignatureText = UiLabels.AuthenticodeLabel(result.SignatureStatus);
             HasHashResult = true;
             VerifyExpectedHash();
         }
@@ -795,7 +797,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 HashReputationStatus.OfflineRefused => Loc.Get("Toolbox_HashLookupOffline"),
                 HashReputationStatus.Found => $"{res.Provider}: {res.Positives}/{res.TotalEngines}",
                 HashReputationStatus.NotFound => Loc.Get("Toolbox_HashLookupNotFound"),
-                _ => res.Detail ?? res.Status.ToString(),
+                _ => res.Detail ?? Loc.Get("Toolbox_HashRepStatus_" + res.Status),
             };
         }
         finally
@@ -935,7 +937,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
         foreach (var e in diag.Entries)
         {
             var tone = e.HasIssues ? Tone.Warn : Tone.Good;
-            var label = e.HasIssues ? e.Issues.ToString() : "OK";
+            var label = UiLabels.EnvPathIssuesLabel(e.Issues);
             EnvPathEntries.Add(new EnvPathRow(e.Index, e.RawValue, e.ExpandedValue, label, tone));
         }
 
@@ -1040,7 +1042,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 req,
                 "envpath-machine",
                 summary,
-                [new ResultLine("HKLM\\...\\Environment\\Path", $"{newRaw.Length} chars")],
+                [new ResultLine("HKLM\\...\\Environment\\Path", Loc.Format("Toolbox_EnvChars", newRaw.Length))],
                 "Toolbox_EnvConfirmNote",
                 _executeMachineEnvPath!,
                 onFinished: AnalyzeEnvPath);
@@ -1051,7 +1053,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             _overlay.RequestUserEnvPathChange(
                 req,
                 summary,
-                [new ResultLine("HKCU\\Environment\\Path", $"{newRaw.Length} chars")],
+                [new ResultLine("HKCU\\Environment\\Path", Loc.Format("Toolbox_EnvChars", newRaw.Length))],
                 _userEnvPathEngine!.Execute,
                 onFinished: AnalyzeEnvPath);
         }
@@ -1068,7 +1070,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 {
                     foreach (var r in _loadMachineEnvBackups().Where(x => x.Scope == EnvPathScope.Machine).OrderByDescending(x => x.CreatedAtUtc).Take(10))
                     {
-                        EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? "Machine PATH"}", IsMachine: true));
+                        EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? Loc.Get("Toolbox_EnvMachinePath")}", IsMachine: true));
                     }
                 }
                 catch (Exception)
@@ -1082,7 +1084,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             {
                 foreach (var r in records.Where(x => x.Scope == EnvPathScope.User).OrderByDescending(x => x.CreatedAtUtc).Take(10))
                 {
-                    EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? "PATH"}", IsMachine: false));
+                    EnvBackups.Add(new EnvPathBackupRow(r.BackupId, $"{r.CreatedAtUtc.ToLocalTime():g} · {r.Note ?? Loc.Get("Toolbox_EnvUserPath")}", IsMachine: false));
                 }
             }
         }
@@ -1198,7 +1200,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             req,
             "hosts-save",
             Loc.Get("Toolbox_HostsSaveSummary"),
-            [new ResultLine("hosts", $"{reparsed.EnabledEntryCount} active entries")],
+            [new ResultLine("hosts", Loc.Format("Toolbox_HostsActiveCount", reparsed.EnabledEntryCount))],
             "Toolbox_HostsConfirmNote",
             _executeHosts!,
             onFinished: LoadHosts);

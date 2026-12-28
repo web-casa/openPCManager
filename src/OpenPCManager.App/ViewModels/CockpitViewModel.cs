@@ -366,7 +366,7 @@ public sealed partial class CockpitViewModel : ObservableObject
                     _ => Tone.Neutral,
                 };
                 HubScanSummary = sig is not null && !string.IsNullOrWhiteSpace(sig.Detail)
-                    ? $"{av.Detail} · {sig.Detail}"
+                    ? $"{av.Detail.TrimEnd('.', '。')} · {sig.Detail}"
                     : av.Detail;
             }
             else
@@ -515,7 +515,7 @@ public sealed partial class CockpitViewModel : ObservableObject
     }
 
     public bool HasYaraXRulesPath => !string.IsNullOrWhiteSpace(YaraXRulesPath);
-    public string PeScorerBadgeText => "IPeRiskScorer · pe-heuristic-v1 (EMBER2024 ready)";
+    public string PeScorerBadgeText => Loc.Get("MultiAv_PeScorerBadge");
 
     [RelayCommand]
     private void PickYaraXRulesFile()
@@ -573,7 +573,7 @@ public sealed partial class CockpitViewModel : ObservableObject
         if (!request.Validate(out var validationError))
         {
             DefenderAdvanced.SetStatus(string.IsNullOrWhiteSpace(validationError)
-                ? "Defender policy request was rejected by validation."
+                ? Loc.Get("DefAdv_ValidationRejected")
                 : validationError);
             return;
         }
@@ -781,8 +781,8 @@ public sealed partial class CockpitViewModel : ObservableObject
                 : Tone.Good;
             var asrBlocked = snap.AsrRules.Count(r => r.Mode == AsrRuleMode.Block);
             AdvAsrText = $"{asrBlocked}/{snap.AsrRules.Count}";
-            AdvCfaText = snap.Cfa.IsAvailable ? snap.Cfa.Mode.ToString() : Loc.Get("Cockpit_AdvUnavailable");
-            AdvVbsText = snap.Baseline.DeviceGuard.IsAvailable ? snap.Baseline.DeviceGuard.VbsStatus.ToString() : Loc.Get("Cockpit_AdvUnavailable");
+            AdvCfaText = snap.Cfa.IsAvailable ? UiLabels.CfaModeLabel(snap.Cfa.Mode) : Loc.Get("Cockpit_AdvUnavailable");
+            AdvVbsText = snap.Baseline.DeviceGuard.IsAvailable ? UiLabels.VbsStatusLabel(snap.Baseline.DeviceGuard.VbsStatus) : Loc.Get("Cockpit_AdvUnavailable");
             var protectedVols = snap.Baseline.BitLocker.Volumes.Count(v => v.ProtectionStatus == BitLockerProtectionState.On);
             AdvBitLockerText = snap.Baseline.BitLocker.IsAvailable
                 ? $"{protectedVols}/{snap.Baseline.BitLocker.Volumes.Count}"
@@ -1297,9 +1297,9 @@ public sealed partial class CockpitViewModel : ObservableObject
                 var canImport = desc.Kind != ScanEngineKind.PeHeuristic && _pickFile is not null;
                 EngineCards.Add(new MultiEngineCard(
                     desc.Kind,
-                    desc.DisplayName,
+                    UiLabels.MultiEngineName(desc.Kind),
                     desc.License,
-                    desc.Description,
+                    UiLabels.MultiEngineDesc(desc.Kind, desc.Description),
                     desc.IsRecommendedSecondary,
                     ready,
                     Loc.Get(ready ? "MultiAv_Ready" : "MultiAv_NotInstalled"),
@@ -1459,8 +1459,8 @@ public sealed partial class CockpitViewModel : ObservableObject
                     _ => Tone.Neutral,
                 };
                 MultiEngineFindings.Add(new MultiEngineFindingRow(
-                    f.Engine.ToString(),
-                    f.Severity.ToString(),
+                    UiLabels.MultiEngineName(f.Engine),
+                    UiLabels.MultiEngineSeverity(f.Severity),
                     tone,
                     f.TargetPath,
                     f.Message));

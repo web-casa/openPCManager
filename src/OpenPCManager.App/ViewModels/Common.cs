@@ -1,7 +1,89 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Diagnostics;
+using OpenPCManager.Core.Security;
+using OpenPCManager.Core.Tools;
+using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.App.ViewModels;
+
+public static class UiLabels
+{
+    public static string RuntimeDisplayName(RuntimeRecommendation rec) =>
+        rec.IsPrivateAppDll ? Loc.Get("Runtime_PrivateAppDllTitle") : rec.DisplayName;
+
+    public static string RuntimeGuidance(RuntimeRecommendation rec, string? dllName = null) => rec.Id switch
+    {
+        RuntimeDependencyCatalog.DirectXJune2010Id => Loc.Get("Runtime_Guidance_DirectX"),
+        RuntimeDependencyCatalog.EdgeWebView2Id => Loc.Get("Runtime_Guidance_WebView2"),
+        RuntimeDependencyCatalog.DotNetDesktopRuntimeX64Id
+            or RuntimeDependencyCatalog.DotNetDesktopRuntimeX86Id
+            or RuntimeDependencyCatalog.DotNetDesktopRuntimeArm64Id => Loc.Format("Runtime_Guidance_DotNet", rec.DisplayName),
+        RuntimeDependencyCatalog.PrivateAppDllId => Loc.Format("Runtime_Guidance_PrivateDll", string.IsNullOrWhiteSpace(dllName) ? "DLL" : dllName.Trim()),
+        _ => Loc.Format("Runtime_Guidance_VcRedist", rec.DisplayName),
+    };
+
+    public static string AuthenticodeLabel(AuthenticodeStatus status) => Loc.Get("Authenticode_" + status);
+
+    public static string VbsStatusLabel(VbsStatus status) => Loc.Get("Cockpit_Vbs_" + status);
+
+    public static string CfaModeLabel(CfaMode mode) => mode switch
+    {
+        CfaMode.Disabled => Loc.Get("DefAdv_ModeOff"),
+        CfaMode.AuditMode => Loc.Get("DefAdv_ModeAudit"),
+        CfaMode.Enabled => Loc.Get("DefAdv_ModeBlock"),
+        _ => Loc.Get("Cockpit_AdvUnavailable"),
+    };
+
+    public static string MultiEngineName(ScanEngineKind kind) => kind switch
+    {
+        ScanEngineKind.PeHeuristic => Loc.Get("MultiAv_Name_PeHeuristic"),
+        ScanEngineKind.Defender => "Microsoft Defender",
+        ScanEngineKind.LokiRs => "Loki-RS",
+        ScanEngineKind.SylvodeSd => "Sylvode SD",
+        ScanEngineKind.ClamAv => "ClamAV",
+        ScanEngineKind.YaraX => "YARA-X",
+        _ => kind.ToString(),
+    };
+
+    public static string MultiEngineDesc(ScanEngineKind kind, string fallback) => kind switch
+    {
+        ScanEngineKind.LokiRs => Loc.Get("MultiAv_Desc_LokiRs"),
+        ScanEngineKind.SylvodeSd => Loc.Get("MultiAv_Desc_SylvodeSd"),
+        ScanEngineKind.ClamAv => Loc.Get("MultiAv_Desc_ClamAv"),
+        ScanEngineKind.YaraX => Loc.Get("MultiAv_Desc_YaraX"),
+        ScanEngineKind.PeHeuristic => Loc.Get("MultiAv_Desc_PeHeuristic"),
+        _ => fallback,
+    };
+
+    public static string MultiEngineSeverity(EngineFindingSeverity sev) => Loc.Get("MultiAv_Sev_" + sev);
+
+    public static string EnvPathIssuesLabel(EnvPathEntryIssue issues)
+    {
+        if (issues == EnvPathEntryIssue.None)
+        {
+            return Loc.Get("Toolbox_EnvOk");
+        }
+
+        var parts = new List<string>(3);
+        if (issues.HasFlag(EnvPathEntryIssue.MissingDirectory))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_MissingDirectory"));
+        }
+
+        if (issues.HasFlag(EnvPathEntryIssue.Duplicate))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_Duplicate"));
+        }
+
+        if (issues.HasFlag(EnvPathEntryIssue.RelativePath))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_RelativePath"));
+        }
+
+        return parts.Count > 0 ? string.Join(" · ", parts) : Loc.Get("Toolbox_EnvOk");
+    }
+}
 
 public static class Text
 {

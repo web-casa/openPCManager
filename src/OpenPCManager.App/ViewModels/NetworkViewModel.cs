@@ -243,7 +243,7 @@ public sealed partial class NetworkViewModel : ObservableObject
                     r.Action == FirewallAction.Allow ? Loc.Get("Network_FwAllow") : Loc.Get("Network_FwBlock"),
                     string.Join(", ", r.Profiles),
                     $"{r.Protocol} {r.LocalPorts}",
-                    r.IsProtected ? Loc.Get("Startup_ProtectedBadge") : r.RiskLevel.ToString(),
+                    r.IsProtected ? Loc.Get("Startup_ProtectedBadge") : Loc.Get("FirewallRisk_" + r.RiskLevel),
                     r.RiskLevel == FirewallRiskLevel.High ? Tone.Danger
                         : r.RiskLevel == FirewallRiskLevel.Medium ? Tone.Warn
                         : r.IsProtected ? Tone.Neutral

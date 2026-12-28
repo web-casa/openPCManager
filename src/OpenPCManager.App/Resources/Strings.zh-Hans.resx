@@ -5331,4 +5331,271 @@ SHA-256：{2}
   <data name="Cockpit_OpenPopups" xml:space="preserve">
     <value>打开弹窗守护</value>
   </data>
+  <data name="Runtime_PrivateAppDllTitle" xml:space="preserve">
+    <value>应用私有 DLL</value>
+  </data>
+  <data name="Runtime_Guidance_VcRedist" xml:space="preserve">
+    <value>通过 WinGet 或 Microsoft Learn 安装官方 {0}。绝不下载散装 DLL 文件。</value>
+  </data>
+  <data name="Runtime_Guidance_DirectX" xml:space="preserve">
+    <value>通过 WinGet 或微软下载中心安装官方 DirectX 最终用户运行库（2010 年 6 月版）。绝不下载散装 DLL 文件。</value>
+  </data>
+  <data name="Runtime_Guidance_WebView2" xml:space="preserve">
+    <value>通过 WinGet 或微软开发者官网安装官方 Microsoft Edge WebView2 运行时。绝不下载散装 DLL 文件。</value>
+  </data>
+  <data name="Runtime_Guidance_DotNet" xml:space="preserve">
+    <value>从微软官方安装匹配主版本的 {0}。绝不下载散装 DLL 文件。</value>
+  </data>
+  <data name="Runtime_Guidance_PrivateDll" xml:space="preserve">
+    <value>“{0}”不是已知的微软共享运行库组件。请重新安装或修复对应软件，切勿从第三方网站下载散装 DLL。</value>
+  </data>
+  <data name="WinGetAvail_Available" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="WinGetAvail_NotInstalled" xml:space="preserve">
+    <value>本机未安装 WinGet。</value>
+  </data>
+  <data name="WinGetAvail_Unavailable" xml:space="preserve">
+    <value>WinGet 当前不可用。</value>
+  </data>
+  <data name="MultiAv_PeScorerBadge" xml:space="preserve">
+    <value>本地 PE 启发式评分器 · pe-heuristic-v1（预留 EMBER2024 接口）</value>
+  </data>
+  <data name="MultiAv_Name_PeHeuristic" xml:space="preserve">
+    <value>PE 启发式评分器</value>
+  </data>
+  <data name="MultiAv_Desc_LokiRs" xml:space="preserve">
+    <value>推荐的辅助 IOC/YARA 扫描器，基于 YARA-X 与 YARA-Forge Core。</value>
+  </data>
+  <data name="MultiAv_Desc_SylvodeSd" xml:space="preserve">
+    <value>可选的快速 Rust 恶意软件扫描器，仅以只读子进程方式调用。</value>
+  </data>
+  <data name="MultiAv_Desc_ClamAv" xml:space="preserve">
+    <value>可选的独立 clamscan.exe 命令行引擎，仅以只读外部进程方式调用。</value>
+  </data>
+  <data name="MultiAv_Desc_YaraX" xml:space="preserve">
+    <value>可选的 VirusTotal YARA-X 规则扫描器，针对用户指定的规则集执行只读扫描。</value>
+  </data>
+  <data name="MultiAv_Desc_PeHeuristic" xml:space="preserve">
+    <value>内置零依赖纯托管 PE 启发式风险评分器（仅作参考提示）。</value>
+  </data>
+  <data name="MultiAv_Sev_Info" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="MultiAv_Sev_Low" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="MultiAv_Sev_Medium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="MultiAv_Sev_High" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="MultiAv_Sev_Critical" xml:space="preserve">
+    <value>严重</value>
+  </data>
+  <data name="Cockpit_Vbs_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Cockpit_Vbs_NotEnabled" xml:space="preserve">
+    <value>未开启</value>
+  </data>
+  <data name="Cockpit_Vbs_EnabledNotRunning" xml:space="preserve">
+    <value>已开启（未运行）</value>
+  </data>
+  <data name="Cockpit_Vbs_Running" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="DefAdv_ValidationRejected" xml:space="preserve">
+    <value>Defender 策略请求未通过安全校验。</value>
+  </data>
+  <data name="DefAdv_Arch64Bit" xml:space="preserve">
+    <value>64 位</value>
+  </data>
+  <data name="DefenderPolicyStatus_Applied" xml:space="preserve">
+    <value>已应用</value>
+  </data>
+  <data name="DefenderPolicyStatus_Restored" xml:space="preserve">
+    <value>已回滚</value>
+  </data>
+  <data name="DefenderPolicyStatus_AlreadyInState" xml:space="preserve">
+    <value>已处于目标状态</value>
+  </data>
+  <data name="DefenderPolicyStatus_InvalidInput" xml:space="preserve">
+    <value>参数无效</value>
+  </data>
+  <data name="DefenderPolicyStatus_BackupFailed" xml:space="preserve">
+    <value>备份失败</value>
+  </data>
+  <data name="DefenderPolicyStatus_AccessDenied" xml:space="preserve">
+    <value>权限不足</value>
+  </data>
+  <data name="DefenderPolicyStatus_TamperProtected" xml:space="preserve">
+    <value>受篡改防护拦截</value>
+  </data>
+  <data name="DefenderPolicyStatus_VerifyFailed" xml:space="preserve">
+    <value>校验失败</value>
+  </data>
+  <data name="DefenderPolicyStatus_Unavailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="DefenderPolicyStatus_Failed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Toolbox_PeArchInvalid" xml:space="preserve">
+    <value>无效</value>
+  </data>
+  <data name="Authenticode_NotChecked" xml:space="preserve">
+    <value>未检查</value>
+  </data>
+  <data name="Authenticode_Valid" xml:space="preserve">
+    <value>签名有效</value>
+  </data>
+  <data name="Authenticode_ValidMicrosoft" xml:space="preserve">
+    <value>微软签名</value>
+  </data>
+  <data name="Authenticode_Unsigned" xml:space="preserve">
+    <value>未签名</value>
+  </data>
+  <data name="Authenticode_Untrusted" xml:space="preserve">
+    <value>签名不受信任</value>
+  </data>
+  <data name="Authenticode_Unavailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="Toolbox_PeRisk_Low" xml:space="preserve">
+    <value>低风险</value>
+  </data>
+  <data name="Toolbox_PeRisk_Medium" xml:space="preserve">
+    <value>中风险</value>
+  </data>
+  <data name="Toolbox_PeRisk_High" xml:space="preserve">
+    <value>高风险</value>
+  </data>
+  <data name="Toolbox_PeRisk_Critical" xml:space="preserve">
+    <value>严重风险</value>
+  </data>
+  <data name="Toolbox_PeKindImport" xml:space="preserve">
+    <value>静态导入</value>
+  </data>
+  <data name="Toolbox_PeKindDelay" xml:space="preserve">
+    <value>延迟加载</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Resolved" xml:space="preserve">
+    <value>已找到</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_VirtualApiSet" xml:space="preserve">
+    <value>API 集</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_KnownDll" xml:space="preserve">
+    <value>系统 DLL</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Missing" xml:space="preserve">
+    <value>缺失</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_BitnessMismatch" xml:space="preserve">
+    <value>位数不匹配</value>
+  </data>
+  <data name="Toolbox_PeDepStatus_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Toolbox_RegRisk_Low" xml:space="preserve">
+    <value>低风险</value>
+  </data>
+  <data name="Toolbox_RegRisk_Medium" xml:space="preserve">
+    <value>中风险</value>
+  </data>
+  <data name="Toolbox_RegRisk_High" xml:space="preserve">
+    <value>高风险</value>
+  </data>
+  <data name="Toolbox_RegDeleteKey" xml:space="preserve">
+    <value>（删除键）</value>
+  </data>
+  <data name="Toolbox_RegValueCount" xml:space="preserve">
+    <value>{0} 个值</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_OfflineRefused" xml:space="preserve">
+    <value>离线模式</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_InvalidHash" xml:space="preserve">
+    <value>哈希无效</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Found" xml:space="preserve">
+    <value>已查到</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_NotFound" xml:space="preserve">
+    <value>未收录</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Error" xml:space="preserve">
+    <value>查询失败</value>
+  </data>
+  <data name="Toolbox_HashRepStatus_Cancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="Toolbox_EnvOk" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Toolbox_EnvIssue_MissingDirectory" xml:space="preserve">
+    <value>目录不存在</value>
+  </data>
+  <data name="Toolbox_EnvIssue_Duplicate" xml:space="preserve">
+    <value>重复项</value>
+  </data>
+  <data name="Toolbox_EnvIssue_RelativePath" xml:space="preserve">
+    <value>相对路径</value>
+  </data>
+  <data name="Toolbox_EnvChars" xml:space="preserve">
+    <value>{0} 个字符</value>
+  </data>
+  <data name="Toolbox_EnvMachinePath" xml:space="preserve">
+    <value>系统 PATH</value>
+  </data>
+  <data name="Toolbox_EnvUserPath" xml:space="preserve">
+    <value>用户 PATH</value>
+  </data>
+  <data name="Toolbox_HostsActiveCount" xml:space="preserve">
+    <value>{0} 条生效项</value>
+  </data>
+  <data name="Services_StartBoot" xml:space="preserve">
+    <value>引导</value>
+  </data>
+  <data name="Services_StartSystem" xml:space="preserve">
+    <value>系统</value>
+  </data>
+  <data name="Services_Paused" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="FirewallRisk_None" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="FirewallRisk_Low" xml:space="preserve">
+    <value>低风险</value>
+  </data>
+  <data name="FirewallRisk_Medium" xml:space="preserve">
+    <value>中风险</value>
+  </data>
+  <data name="FirewallRisk_High" xml:space="preserve">
+    <value>高风险</value>
+  </data>
+  <data name="Popups_PickerReason_None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Popups_PickerReason_InvalidHandle" xml:space="preserve">
+    <value>窗口句柄无效</value>
+  </data>
+  <data name="Popups_PickerReason_InvalidPid" xml:space="preserve">
+    <value>进程 ID 无效</value>
+  </data>
+  <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
+    <value>不能拦截 openPCManager 自身窗口</value>
+  </data>
+  <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
+    <value>不能拦截父进程窗口</value>
+  </data>
+  <data name="Popups_PickerReason_ProtectedWindowClass" xml:space="preserve">
+    <value>受保护的系统窗口</value>
+  </data>
+  <data name="Popups_PickerReason_CriticalSystemProcess" xml:space="preserve">
+    <value>Windows 关键系统进程</value>
+  </data>
 </root>

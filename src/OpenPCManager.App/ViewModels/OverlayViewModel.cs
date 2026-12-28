@@ -1269,7 +1269,8 @@ public sealed partial class OverlayViewModel : ObservableObject
 
                 if (response.DefenderPolicyResult is { } defResult)
                 {
-                    lines.Add(new ResultLine(string.IsNullOrWhiteSpace(defResult.TargetId) ? defResult.Status.ToString() : defResult.TargetId, defResult.Status.ToString()));
+                    var defStatus = Loc.Get("DefenderPolicyStatus_" + defResult.Status);
+                    lines.Add(new ResultLine(string.IsNullOrWhiteSpace(defResult.TargetId) ? defStatus : defResult.TargetId, defStatus));
                 }
 
                 if (response.HostsResult is { } hostsResult)
