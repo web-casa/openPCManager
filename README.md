@@ -2,7 +2,7 @@
 
 开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
 
-## 当前版本：v0.5.1
+## 当前版本：v0.6.0（开发中）
 
 - **安全中心（六宫格 Bento 枢纽）**：顶部态势卡 + 6 张对称下钻卡片（病毒与威胁查杀、实时防护与防火墙、系统与硬件基线、家用系统加固清单、Defender 高级策略、安全审计与弹窗守护）；支持 ASR 攻击面减少规则、受控文件夹访问（CFA）、排除项风险审计、近 30 天拦截事件与 IFEO/非微软根证书/浏览器扩展持久化审计（系统级修改仅限安装版经 Helper 备份并可回滚）；提供可选多引擎只读查杀增强（默认关闭，仅使用 Microsoft Defender）。
 - **安全清理与系统整理（102 条规则）**：精选规则库 + 离线 ECDSA P-256 签名规则包（`tools/rulepack-sign.ps1`）；扫描 → 方案 → 一次性审批（`ApprovalGate`）→ 文件句柄身份校验；拒绝重解析点与云端占位文件，真实模式默认仅开放 `Risk.Low` 规则，保留 30 天隔离区与操作日志；新增系统缓存评估清理（安装版 `HelperOperation 14`）与空目录/失效快捷方式整理（仅移入回收站）。
@@ -13,7 +13,7 @@
 - **免驱动硬件健康与电源诊断**：基于 `Hardware.Info`（MIT）与 Windows 原生电池/存储接口（零第三方内核驱动，禁止捆绑 `WinRing0`）读取硬件健康与电池趋势；安装版按需经 Helper 只读提权读取 S.M.A.R.T. / NVMe 健康日志；支持轻量桌面悬浮状态小窗（默认关闭）与脱敏报告导出。
 - **更多守护工具**：残留治理、操作记录、用户态弹窗守护（默认仅记录、温和 `WM_CLOSE`、准星定位）、5 类资源管理器右键菜单管理（`LegacyDisable` 可逆禁用）与第三方服务治理（仅禁用、硬锁系统核心服务、`HelperOperation 15/16`）。
 - **加速与启动项**：优雅关闭后台程序组（不强杀，含可展开进程详情）与端口关联温和关闭；当前用户启动项可逆禁用与恢复（系统级操作仅限安装版 Helper）。
-- **只读命令行与 MCP 服务 `pcctl`**：输出脱敏 JSON，提供 `scan` / `clean inspect` / `plan` / `health` / `network` / `hardware` / `audit` 与 `pcctl mcp`（16 个严格只读本地 stdio 工具，`0.5.1`，永不能批准、修改或执行删除）。
+- **只读命令行与 MCP 服务 `pcctl`**：输出脱敏 JSON，提供 `scan` / `clean inspect` / `plan` / `health` / `network` / `hardware` / `audit` 与 `pcctl mcp`（16 个严格只读本地 stdio 工具，`0.6.0`，永不能批准、修改或执行删除）。
 
 ## 安装版与便携版区别
 
@@ -45,7 +45,7 @@ dotnet run --project src/OpenPCManager.App
 powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -IncludeInstallerStage
 
 # 发布完整 8 包发版矩阵并生成 artifacts/release/SHA256SUMS.txt
-powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -AppVersion 0.5.1 -IncludeInstallerStage -IncludeFrameworkDependent -PackageRelease
+powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -AppVersion 0.6.0 -IncludeInstallerStage -IncludeFrameworkDependent -PackageRelease
 ```
 
 界面自动化冒烟测试（需要已登录桌面，使用临时设置与测试目录）：

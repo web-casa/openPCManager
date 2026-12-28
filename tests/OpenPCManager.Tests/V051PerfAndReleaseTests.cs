@@ -308,6 +308,11 @@ public sealed class V051PerfAndReleaseTests : IDisposable
     public void WingetManifestsAndPublishScript_MatchVersion051()
     {
         var repoRoot = FindRepoRoot();
+        var propsText = File.ReadAllText(Path.Combine(repoRoot, "Directory.Build.props"));
+        var versionMatch = System.Text.RegularExpressions.Regex.Match(propsText, @"<Version>([^<]+)</Version>");
+        Assert.True(versionMatch.Success);
+        var ver = versionMatch.Groups[1].Value;
+
         var wingetDir = Path.Combine(repoRoot, "packaging", "winget");
         string[] manifestFiles =
         [
@@ -322,19 +327,19 @@ public sealed class V051PerfAndReleaseTests : IDisposable
             var path = Path.Combine(wingetDir, file);
             Assert.True(File.Exists(path), $"Missing WinGet manifest: {path}");
             var text = File.ReadAllText(path);
-            Assert.Contains("PackageVersion: 0.5.1", text, StringComparison.Ordinal);
+            Assert.Contains($"PackageVersion: {ver}", text, StringComparison.Ordinal);
             Assert.DoesNotContain("0.4.0", text, StringComparison.Ordinal);
             Assert.DoesNotContain("0.5.0", text, StringComparison.Ordinal);
         }
 
         var installerText = File.ReadAllText(Path.Combine(wingetDir, "WebCasa.openPCManager.installer.yaml"));
-        Assert.Contains("v0.5.1/openPCManager-0.5.1-win-x64-setup.exe", installerText, StringComparison.Ordinal);
-        Assert.Contains("v0.5.1/openPCManager-0.5.1-win-arm64-setup.exe", installerText, StringComparison.Ordinal);
+        Assert.Contains($"v{ver}/openPCManager-{ver}-win-x64-setup.exe", installerText, StringComparison.Ordinal);
+        Assert.Contains($"v{ver}/openPCManager-{ver}-win-arm64-setup.exe", installerText, StringComparison.Ordinal);
         Assert.Contains("REPLACE_WITH_SHA256_WIN_X64_SETUP", installerText, StringComparison.Ordinal);
         Assert.Contains("REPLACE_WITH_SHA256_WIN_ARM64_SETUP", installerText, StringComparison.Ordinal);
 
         var publishScript = File.ReadAllText(Path.Combine(repoRoot, "tools", "publish.ps1"));
-        Assert.Contains("$AppVersion = '0.5.1'", publishScript, StringComparison.Ordinal);
+        Assert.Contains($"$AppVersion = '{ver}'", publishScript, StringComparison.Ordinal);
         Assert.Contains("winget-hashes.txt", publishScript, StringComparison.Ordinal);
     }
 
