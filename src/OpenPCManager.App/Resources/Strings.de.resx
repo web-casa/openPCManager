@@ -5744,4 +5744,97 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Space_History_NoShrink" xml:space="preserve">
     <value>Im Vergleich zum Referenz-Snapshot wurden keine Ordner kleiner.</value>
   </data>
+  <data name="Work_WhyCleanable" xml:space="preserve">
+    <value>Warum bereinigbar</value>
+  </data>
+  <data name="Work_RecoveryMethod" xml:space="preserve">
+    <value>Wiederherstellung</value>
+  </data>
+  <data name="Work_ProtectedHeading" xml:space="preserve">
+    <value>Wird niemals berührt</value>
+  </data>
+  <data name="Work_ExcludeRule" xml:space="preserve">
+    <value>Zur Ausschlussliste</value>
+  </data>
+  <data name="Work_ExcludedBadge" xml:space="preserve">
+    <value>Ausgeschlossen</value>
+  </data>
+  <data name="Work_ExcludedStatus" xml:space="preserve">
+    <value>„{0}“ wurde zur Ausschlussliste hinzugefügt und abgewählt.</value>
+  </data>
+  <data name="Explain_Recovery_Quarantine" xml:space="preserve">
+    <value>Quarantäne (30 Tage wiederherstellbar)</value>
+  </data>
+  <data name="Explain_Recovery_Redownload" xml:space="preserve">
+    <value>Direkt gelöscht; bei Bedarf erneut geladen</value>
+  </data>
+  <data name="Explain_Recovery_Regenerate" xml:space="preserve">
+    <value>Direkt gelöscht; wird automatisch neu erstellt</value>
+  </data>
+  <data name="Explain_Why_BrowserCache" xml:space="preserve">
+    <value>Temporäre Bilder, Skripte und Web-Assets für schnelleres erneutes Laden.</value>
+  </data>
+  <data name="Explain_Why_WindowsTemp" xml:space="preserve">
+    <value>Über 24 Stunden alte temporäre Dateien von Apps und Installern.</value>
+  </data>
+  <data name="Explain_Why_Thumbnails" xml:space="preserve">
+    <value>Zwischengespeicherte Vorschaubilder des Datei-Explorers.</value>
+  </data>
+  <data name="Explain_Why_CrashReports" xml:space="preserve">
+    <value>Diagnose-Absturzabbilder und Fehlerberichte vergangener Abstürze.</value>
+  </data>
+  <data name="Explain_Why_DevPackageCache" xml:space="preserve">
+    <value>Heruntergeladene Paketarchive und Build-Caches ohne Einfluss auf Projekte.</value>
+  </data>
+  <data name="Explain_Why_DevToolCache" xml:space="preserve">
+    <value>Automatisch erzeugte Editor-, Compiler- und Diagnose-Caches bzw. Protokolle.</value>
+  </data>
+  <data name="Explain_Why_AppLogs" xml:space="preserve">
+    <value>Historische Diagnoseprotokolle der Anwendung ohne Chatverläufe.</value>
+  </data>
+  <data name="Explain_Why_AppCache" xml:space="preserve">
+    <value>Temporäre Medien-, Shader- und UI-Caches von Desktop-Anwendungen.</value>
+  </data>
+  <data name="Explain_Why_GenericCache" xml:space="preserve">
+    <value>Wiederherstellbare Cache- oder Temporärdateien gemäß strenger Bereinigungsregel.</value>
+  </data>
+  <data name="Explain_Prot_Bookmarks" xml:space="preserve">
+    <value>Lesezeichen und Favoriten</value>
+  </data>
+  <data name="Explain_Prot_Passwords" xml:space="preserve">
+    <value>Gespeicherte Passwörter</value>
+  </data>
+  <data name="Explain_Prot_History" xml:space="preserve">
+    <value>Browserverlauf</value>
+  </data>
+  <data name="Explain_Prot_SignIns" xml:space="preserve">
+    <value>Angemeldete Konten</value>
+  </data>
+  <data name="Explain_Prot_PersonalFiles" xml:space="preserve">
+    <value>Dokumente, Fotos und Downloads</value>
+  </data>
+  <data name="Explain_Prot_InstalledApps" xml:space="preserve">
+    <value>Installierte Anwendungen</value>
+  </data>
+  <data name="Explain_Prot_SystemSettings" xml:space="preserve">
+    <value>Windows-Systemeinstellungen</value>
+  </data>
+  <data name="Explain_Prot_Originals" xml:space="preserve">
+    <value>Originalfotos und -videos</value>
+  </data>
+  <data name="Explain_Prot_SourceCode" xml:space="preserve">
+    <value>Projekt-Quellcode</value>
+  </data>
+  <data name="Explain_Prot_GitRepos" xml:space="preserve">
+    <value>Git-Repositories</value>
+  </data>
+  <data name="Explain_Prot_AppSettings" xml:space="preserve">
+    <value>App- und IDE-Einstellungen</value>
+  </data>
+  <data name="Explain_Prot_ChatHistory" xml:space="preserve">
+    <value>Chatverläufe und Dateien</value>
+  </data>
+  <data name="Explain_Prot_UserData" xml:space="preserve">
+    <value>Notizen, Projekte und Daten</value>
+  </data>
 </root>

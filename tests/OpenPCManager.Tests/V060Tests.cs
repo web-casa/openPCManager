@@ -1,6 +1,9 @@
+using System.Xml.Linq;
 using OpenPCManager.App.Controls;
 using OpenPCManager.App.ViewModels;
+using OpenPCManager.Core;
 using OpenPCManager.Core.Recovery;
+using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using Xunit;
 
@@ -176,5 +179,91 @@ public sealed class V060Tests
         {
             tempDir.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public void RuleExplanationCatalog_AllDefaultRulesResolveValidFourLangKeysAndTruthfulRecovery()
+    {
+        var dir = AppContext.BaseDirectory;
+        var repoRoot = dir;
+        while (repoRoot is not null && !File.Exists(Path.Combine(repoRoot, "OpenPCManager.slnx")))
+        {
+            repoRoot = Directory.GetParent(repoRoot)?.FullName;
+        }
+
+        Assert.NotNull(repoRoot);
+        var resxDir = Path.Combine(repoRoot!, "src", "OpenPCManager.App", "Resources");
+        var resxFiles = new[] { "Strings.resx", "Strings.zh-Hans.resx", "Strings.zh-Hant.resx", "Strings.de.resx" };
+        var keyMaps = resxFiles.ToDictionary(
+            f => f,
+            f => XDocument.Load(Path.Combine(resxDir, f))
+                .Root!.Elements("data")
+                .Select(e => e.Attribute("name")?.Value)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .ToHashSet(StringComparer.Ordinal)!);
+
+        foreach (var rule in ScanRules.Default)
+        {
+            var exp = RuleExplanationCatalog.Resolve(rule.Id, rule.Risk, rule.Action, rule.NeedsNetwork);
+            Assert.NotEmpty(exp.ProtectedKeys);
+
+            if (rule.Action == CleanAction.Quarantine)
+            {
+                Assert.Equal("Explain_Recovery_Quarantine", exp.RecoveryKey);
+            }
+            else
+            {
+                Assert.NotEqual("Explain_Recovery_Quarantine", exp.RecoveryKey);
+            }
+
+            foreach (var key in exp.ProtectedKeys.Append(exp.WhyCleanableKey).Append(exp.RecoveryKey))
+            {
+                foreach (var (file, keys) in keyMaps)
+                {
+                    Assert.True(keys.Contains(key), $"Missing key '{key}' in {file} for rule '{rule.Id}'.");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task WorkbenchViewModel_ExcludeCurrentRule_UnselectsAndMarksExcluded()
+    {
+        var rule = new ScanRule("browser.edge.cache", Risk.Low, false, @"%LocalAppData%\Microsoft\Edge\User Data\Default\Cache");
+        var file = new ScannedFile(
+            @"C:\Users\demo\AppData\Local\Microsoft\Edge\User Data\Default\Cache\a.bin",
+            new FileFacts(new FileIdentity(1, 0, 1), 4096, DateTime.UtcNow.AddDays(-2), 1),
+            Counted: true,
+            FreesSpace: true);
+        var snapshot = new ScanSnapshot(
+            Guid.NewGuid(),
+            DateTimeOffset.UtcNow,
+            "S-1-5-21-test",
+            ScanRules.Version,
+            ScanStatus.Complete,
+            [new ScanCandidate(rule, [new ScanBase("%LocalAppData%", @"C:\Users\demo\AppData\Local")], [file])],
+            []);
+
+        var session = new ScanSession((_, _) => snapshot);
+        await session.StartAsync();
+
+        string? excludedId = null;
+        var vm = new WorkbenchViewModel(
+            new OverlayViewModel(),
+            session,
+            excludeRule: (id, _) => { excludedId = id; return true; },
+            isRuleExcluded: id => string.Equals(id, excludedId, StringComparison.OrdinalIgnoreCase));
+
+        Assert.NotNull(vm.Current);
+        Assert.True(vm.Current!.IsSelected);
+        Assert.True(vm.CanExcludeCurrentRule);
+        Assert.NotEmpty(vm.Current.ProtectedItems);
+
+        vm.ExcludeCurrentRuleCommand.Execute(null);
+        Assert.Equal("browser.edge.cache", excludedId);
+        Assert.True(vm.Current.IsRuleExcluded);
+        Assert.False(vm.Current.IsSelected);
+        Assert.False(vm.CanExcludeCurrentRule);
+        Assert.DoesNotContain("browser.edge.cache", session.Chosen);
     }
 }

@@ -1,14 +1,14 @@
 # 交接说明
 
-最后更新：2026-12-28。接手开发先读本页，再读 [roadmap.md](roadmap.md)。本机专用信息（工具路径、评审脚本、密钥文件位置）在 `docs/local/notes.md`，该目录不提交到仓库。
+最后更新：2026-12-29。接手开发先读本页，再读 [roadmap.md](roadmap.md)。本机专用信息（工具路径、评审脚本、密钥文件位置）在 `docs/local/notes.md`，该目录不提交到仓库。
 
 ## 现状
 
-openPCManager：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。
+**OpenPCManager（开放电脑管家）**：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。内部可执行文件名、数据目录（`%LocalAppData%\openPCManager`、`%ProgramData%\openPCManager`）、`ProductName`、`UserAgent` 与 WinGet `PackageIdentifier` 保持 `openPCManager` / `WebCasa.openPCManager` 以保证兼容性。
 
-**`v0.5.1` 已完成开发与本地验收（`Release` 0 警告 / 0 错误、1,131/1,131 单元测试通过、Codex `--focus security` 确认的 3 项 P1 全部修复、切壳内存增长根治［40 次压力切壳 ARM64 `-17 MB` / x64 `+9 MB`］、`artifacts\v0.5.1-rc2` 8 包矩阵审计与 `SHA256SUMS.txt` 通过、快速 `ui-smoke.ps1` `PASS`、`VM 720` Ops 17–22 实机验证 `VM_VERIFY_V051_TOTAL_FAILURES=0`；`Pi DeepSeek/Kimi` 因 `opencode.hicyou.de:443` 超时未完成）。** 本轮新增 Defender 高级安全可视化闭环、官方运行库与软件更新中心、工具箱 7 标签（含 BYOK DPAPI 哈希信誉 / PATH 编辑 / Hosts 备份编辑器）、39 项 Defender 动态词条四语汉化（**1,742 键** 0 差异）、16 枚统一风格 Fluent 功能图标与 4 标签安全驾驶舱重设计；规则库保持 **102 条**（`BuiltInRevision = 6`），支持 16 个严格只读 `pcctl mcp` 工具（`serverInfo.version = "0.5.1"`）与 `HelperOperation 14–22`。
+**`v0.6.0` 核心里程碑已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,144/1,144 单元测试通过、四语 `.resx` 1,940 键 0 差异、`tools/ui-smoke.ps1` `PASS`、4 张 `v060-*.png` 截图目检通过）。** 已完成：`#03` 产品图标替换（7 帧 `AppIcon.ico`）、`OpenPCManager / 开放电脑管家` 品牌升级、超大 ViewModel 拆分（`ListPages.cs` / `OverlayViewModel.cs`）、**M1 统一恢复中心**、**M2 磁盘空间变化追踪**（`SpaceView` 第 5 标签）、**M3 清理规则通俗解释与一键加入排除列表**。此前 `v0.5.1`（Option #1 六宫格安全枢纽、i18n 全面走查、7 项 Review 可靠性修复）亦已并入本地 `main`。
 
-代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1` 所有提交目前仅在本地，未推送、未打标签；`Assets/AppIcon.ico` 尚未替换（待负责人从 `#01`–`#26` 候选中选定）。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
+代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1` 与 `v0.6.0` 所有提交目前仅在本地，未推送、未打标签。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 
 ### 哪些是真的，哪些是示例数据
 
@@ -17,7 +17,7 @@ openPCManager：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI�
 | 首页体检评分与模块概览 | **真实**（非 `--scan-root` 模式下由本机磁盘、扫描结果、后台进程、启动项、软件和残留汇总计算） |
 | 安全驾驶舱（“安全”页） | **真实**（4 标签：`安全概览 \| 病毒查杀 \| 防护加固 \| 安全审计`；PUA/ASR/CFA 等系统级策略仅在安装版经 Helper 执行并可回滚，便携版严格只读） |
 | 清理页、方案对比页、操作记录 | **真实**（普通用户真实模式仅开放 `Risk.Low` 规则；`--scan-root` 严格限定临时测试目录） |
-| `pcctl scan` / `clean inspect` / `plan` / `mcp` | **真实**，只读（16 个 MCP 工具，`0.5.1`，永不能批准或执行） |
+| `pcctl scan` / `clean inspect` / `plan` / `mcp` | **真实**，只读（16 个 MCP 工具，`0.6.0`，永不能批准或执行） |
 | 清理枢纽、网络诊断、硬件健康 | **真实**（网络默认纯离线，硬件零第三方内核驱动） |
 | 加速、启动项、软件卸载、残留治理 | **真实**（全机启动项/残留/服务仅禁用需安装版 Helper；卸载绝不经 Helper 且提权态禁用） |
 | 大字报告（非清理页）与向导示例模式 | 仅在 `--scan-root` 测试目录或无读取器单元测试中使用固定示例数据 |
@@ -75,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File tools/publish.ps1     # artifacts/<架�
 
 - **真实桌面会话安装版 UAC Helper 端到端交互测试**：需要在 RDP 登录桌面实测 UAC 弹窗、深度磁盘体检及提权修改/还原链路。
 - **`Pi DeepSeek / Pi Kimi` 交叉安全审查**：`v0.5.1` 轮次请求 `opencode.hicyou.de:443` 超时未返回正文，待网关恢复后可补跑增量复审。
-- **产品图标选型**：已生成 26 枚候选图标（未替换 `src/OpenPCManager.App/Assets/AppIcon.ico`），待负责人确认编号 `#01`–`#26`。
+- **产品图标选型**：已完成，已选用 `#03` 并替换为 7 帧多分辨率 `src/OpenPCManager.App/Assets/AppIcon.ico`。
 - **正式规则包签名公钥**：对外发布在线签名规则包前，须用离线生成的正式 ECDSA P-256 公钥替换内置占位配置。
 - **代码签名 / SignPath**：获批前在下载页明确展示 `SHA256SUMS.txt` 并说明 SmartScreen 提示。
 - **WinGet 官方源提交**：GitHub Release 上传 `0.4.0` 产物后，回填 `packaging/winget/` 中的 SHA-256 占位符。

@@ -356,7 +356,54 @@ public sealed partial class MainViewModel : ObservableObject
                 executeMachineEnvPath is not null, executeHosts is not null, executeNetworkFix is not null),
             invokeRecoveryAction: item => InvokeRecoveryCenterItem(
                 item, quarantine, userEnvPathEngine, executeMachineEnvPath, executeHosts, executeNetworkFix));
-        Workbench = new(Overlay, session);
+        var memExcludedRules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ruleExclusionStore = isTestRoot ? null : new CleanupExclusionStore(CleanupExclusionStore.DefaultPath);
+        Workbench = new(
+            Overlay,
+            session,
+            excludeRule: (ruleId, note) =>
+            {
+                if (string.IsNullOrWhiteSpace(ruleId))
+                {
+                    return false;
+                }
+
+                if (ruleExclusionStore is null)
+                {
+                    return memExcludedRules.Add(ruleId);
+                }
+
+                var current = ruleExclusionStore.Load().ToList();
+                if (current.Any(e => e.Kind == CleanupExclusionKind.RuleId && string.Equals(e.Pattern, ruleId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return true;
+                }
+
+                current.Add(new CleanupExclusionEntry(
+                    Id: Guid.NewGuid().ToString("N"),
+                    Kind: CleanupExclusionKind.RuleId,
+                    Pattern: ruleId,
+                    Enabled: true,
+                    Note: note,
+                    CreatedAt: DateTimeOffset.UtcNow));
+                return ruleExclusionStore.Save(current);
+            },
+            isRuleExcluded: ruleId =>
+            {
+                if (string.IsNullOrWhiteSpace(ruleId))
+                {
+                    return false;
+                }
+
+                if (ruleExclusionStore is null)
+                {
+                    return memExcludedRules.Contains(ruleId);
+                }
+
+                return ruleExclusionStore.Load().Any(e =>
+                    e.Enabled && e.Kind == CleanupExclusionKind.RuleId
+                    && string.Equals(e.Pattern, ruleId, StringComparison.OrdinalIgnoreCase));
+            });
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
         Wizard = isTestRoot ? new() : new(session, executeClean, maxExecutableRisk, startupReader, executeStartup);

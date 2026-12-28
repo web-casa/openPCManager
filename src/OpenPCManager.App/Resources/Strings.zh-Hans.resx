@@ -5745,4 +5745,97 @@ SHA-256：{2}
   <data name="Space_History_NoShrink" xml:space="preserve">
     <value>相比所选基线，没有目录发生减少。</value>
   </data>
+  <data name="Work_WhyCleanable" xml:space="preserve">
+    <value>为什么可以清理</value>
+  </data>
+  <data name="Work_RecoveryMethod" xml:space="preserve">
+    <value>恢复方式</value>
+  </data>
+  <data name="Work_ProtectedHeading" xml:space="preserve">
+    <value>绝不会影响</value>
+  </data>
+  <data name="Work_ExcludeRule" xml:space="preserve">
+    <value>加入排除列表</value>
+  </data>
+  <data name="Work_ExcludedBadge" xml:space="preserve">
+    <value>已排除</value>
+  </data>
+  <data name="Work_ExcludedStatus" xml:space="preserve">
+    <value>已将“{0}”加入排除列表并取消勾选。</value>
+  </data>
+  <data name="Explain_Recovery_Quarantine" xml:space="preserve">
+    <value>移入隔离区（30 天内可恢复）</value>
+  </data>
+  <data name="Explain_Recovery_Redownload" xml:space="preserve">
+    <value>直接释放，下次按需重新下载</value>
+  </data>
+  <data name="Explain_Recovery_Regenerate" xml:space="preserve">
+    <value>直接释放，应用会自动重建缓存</value>
+  </data>
+  <data name="Explain_Why_BrowserCache" xml:space="preserve">
+    <value>浏览器为了加快重复打开网页速度而保存的临时图片、脚本和资源副本。</value>
+  </data>
+  <data name="Explain_Why_WindowsTemp" xml:space="preserve">
+    <value>系统与安装程序留下的超过 24 小时的过期临时文件。</value>
+  </data>
+  <data name="Explain_Why_Thumbnails" xml:space="preserve">
+    <value>文件资源管理器生成的预览缩略图缓存，删除后仅在浏览目录时重新生成。</value>
+  </data>
+  <data name="Explain_Why_CrashReports" xml:space="preserve">
+    <value>用于排查历史崩溃的诊断转储和错误报告，日常使用无需保留。</value>
+  </data>
+  <data name="Explain_Why_DevPackageCache" xml:space="preserve">
+    <value>包管理器下载的离线安装包与构建缓存，不会影响现有项目依赖。</value>
+  </data>
+  <data name="Explain_Why_DevToolCache" xml:space="preserve">
+    <value>开发工具与编译器自动生成的缓存和诊断日志，按需会自动重建。</value>
+  </data>
+  <data name="Explain_Why_AppLogs" xml:space="preserve">
+    <value>应用运行时产生的历史诊断日志文件，不包含聊天内容或用户文档。</value>
+  </data>
+  <data name="Explain_Why_AppCache" xml:space="preserve">
+    <value>桌面应用缓存的媒体、着色器和界面临时文件，不影响个人数据。</value>
+  </data>
+  <data name="Explain_Why_GenericCache" xml:space="preserve">
+    <value>由精选规则锁定的可重建缓存或临时文件，不覆盖用户文档。</value>
+  </data>
+  <data name="Explain_Prot_Bookmarks" xml:space="preserve">
+    <value>收藏夹与书签</value>
+  </data>
+  <data name="Explain_Prot_Passwords" xml:space="preserve">
+    <value>已保存的密码</value>
+  </data>
+  <data name="Explain_Prot_History" xml:space="preserve">
+    <value>浏览历史记录</value>
+  </data>
+  <data name="Explain_Prot_SignIns" xml:space="preserve">
+    <value>账号登录状态</value>
+  </data>
+  <data name="Explain_Prot_PersonalFiles" xml:space="preserve">
+    <value>文档、照片与下载文件</value>
+  </data>
+  <data name="Explain_Prot_InstalledApps" xml:space="preserve">
+    <value>已安装的程序</value>
+  </data>
+  <data name="Explain_Prot_SystemSettings" xml:space="preserve">
+    <value>Windows 系统设置</value>
+  </data>
+  <data name="Explain_Prot_Originals" xml:space="preserve">
+    <value>原始照片与视频</value>
+  </data>
+  <data name="Explain_Prot_SourceCode" xml:space="preserve">
+    <value>项目源代码</value>
+  </data>
+  <data name="Explain_Prot_GitRepos" xml:space="preserve">
+    <value>Git 仓库与提交记录</value>
+  </data>
+  <data name="Explain_Prot_AppSettings" xml:space="preserve">
+    <value>应用与编辑器配置</value>
+  </data>
+  <data name="Explain_Prot_ChatHistory" xml:space="preserve">
+    <value>聊天记录与接收文件</value>
+  </data>
+  <data name="Explain_Prot_UserData" xml:space="preserve">
+    <value>笔记、项目与个人数据</value>
+  </data>
 </root>

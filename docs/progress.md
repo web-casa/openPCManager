@@ -1,6 +1,32 @@
 # 进度
 
-**当前状态（2026-12-28）：** **`v0.5.1`（Defender 高级安全可视化闭环、官方运行库与软件更新中心、工具箱 7 标签、切壳内存泄漏根治、39 项 Defender 动态词条汉化、16 枚 Fluent 功能图标及 4 标签安全驾驶舱重设计）已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,131/1,131 单元测试通过、Codex 安全审查 3 项 P1 全部修复、双架构 40 次压力切壳内存稳定、`artifacts\v0.5.1-rc2` 8 包矩阵审计通过、快速 `ui-smoke.ps1` `PASS`、`VM 720` Ops 17–22 实机验证 `VM_VERIFY_V051_TOTAL_FAILURES=0`）。** 当前改动均为本地提交，尚未推送或打 `v0.5.1` 标签；`AppIcon.ico` 暂保持原状，待负责人从 `#01`–`#26` 候选中选定。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-29）：** **`v0.6.0` 核心里程碑（`#03` 产品图标替换、`OpenPCManager / 开放电脑管家` 品牌升级、超大 ViewModel 拆分、M1 统一恢复中心、M2 磁盘空间变化追踪、M3 清理规则通俗解释与一键排除）已完成开发与本地验证（`Release` 0 警告 / 0 错误、1,144/1,144 单元测试通过、四语言 `.resx` 1,940 键 0 差异、`tools/ui-smoke.ps1` `PASS`、4 张离屏截图目检通过）。** 当前所有 `v0.5.1`/`v0.6.0` 改动均为本地提交，尚未推送或打标签。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## v0.6.0 开发与本地验证（2026-12-29，未推送 / 未打标签）
+
+- **产品图标 `#03`、版本升级与 ViewModel 拆分（`f67fb9d`）**：
+  - 将选定的 `#03` 候选图转换为 7 帧多分辨率 `src/OpenPCManager.App/Assets/AppIcon.ico`（16/24/32/48/64/128/256 px，`111,102` 字节）。
+  - 跳过 `v0.5.1` 打包，版本直接升至 `0.6.0`（`Directory.Build.props`、`PcctlMcpServer`、`tools/publish.ps1`、`packaging/winget/*.yaml`、`tools/installer.iss`、`MainViewModel` 配置导出）。
+  - 拆分 `ListPages.cs` 为 5 个独立文件，拆分 `OverlayViewModel.cs` 为 4 个 `partial` 文件，提升可维护性。
+- **M1 统一恢复中心与品牌命名（`fde8b84`）**：
+  - 新增 `src/OpenPCManager.Core/Recovery/RecoveryModels.cs` 并在 `HistoryViewModel` / `MainViewModel` / `PagesView.xaml` 聚合隔离区、用户/系统 PATH 备份、Hosts 快照、代理备份、残留备份、右键菜单备份与操作日志；提供 KPI 概览与 4 类筛选标签（`全部` / `隔离区` / `系统备份` / `清理日志`）。
+  - 按负责人要求统一面向用户的展示品牌名：**英文/德文 `OpenPCManager`**、**简体中文 `开放电脑管家`**、**繁體中文 `開放電腦管家`**（覆盖四语 `.resx`、规则包筛选、`WinGet` 清单显示名、`installer.iss` `AppName` 与 `README.md`），同时保留 `%LocalAppData%\openPCManager`、`%ProgramData%\openPCManager`、`openPCManager.exe`、`<Product>openPCManager</Product>`、`UserAgent` 与 `WebCasa.openPCManager` 包标识以保障数据目录与现有测试兼容性。
+- **M2 磁盘空间变化追踪（`2fc0144`）**：
+  - 新增 `src/OpenPCManager.Core/Space/SpaceChangeTracker.cs`（`SpaceSnapshotStore` 限制最多 30 份快照与 5 MB 总上限，含重解析点防护与写后读回验真；`SpaceDiffAnalyzer` 计算增长/减少排行）。
+  - 在 `SpaceViewModel` 与 `SpaceView.xaml` 新增第 5 个标签 **`变化追踪`**（`SpaceTab.History`），真实扫描完成自动记录快照，支持基线选择、KPI 概览、增长/减少目录列表与定位目录（`--scan-root` 测试模式不写入真实快照文件）。
+- **M3 清理规则通俗解释与一键排除（本地提交）**：
+  - 新增 `src/OpenPCManager.Core/Scan/RuleExplanationCatalog.cs`，按规则族提供“为什么可以清理 / 如实恢复方式 / 绝不会影响清单”（`Quarantine` 标示 30 天可恢复，`Delete` 绝不误标为可恢复）。
+  - 在 `WorkbenchViewModel` / `WorkbenchView.xaml` 右侧详情栏新增解释卡片、绿色勾选保护清单与 **`加入排除列表`** 按钮（真实模式持久化至 `CleanupExclusionStore`，测试模式仅用内存集合）。
+  - 四语 `.resx` 增至 **1,940 键**（0 缺失、0 重复）。
+
+| 检查 | 结果 |
+|---|---|
+| Release 构建（`TreatWarningsAsErrors`） | 通过，**0 警告 / 0 错误** |
+| 全量单元测试（`OpenPCManager.Tests`） | 通过，**1,144 / 1,144**（0 失败 / 0 跳过） |
+| 四语 `.resx` 键名一致性检查 | 通过，**1,940 键**（0 缺失、0 重复） |
+| 交互式 `tools\ui-smoke.ps1`（`win-arm64`） | **`PASS`（`exit=0`）** |
+| 离屏截图目检（`zh-Hans`） | `v060-home-icon03-zh.png`、`v060-recovery-center-zh.png`、`v060-space-history-zh.png`、`v060-workbench-explain-zh.png` 均已核对通过 |
+| 推送 / 打标签 | **未执行**（待负责人确认） |
 
 ## v0.5.1 开发与本地验收（2026-12-28，未推送 / 未打标签）
 

@@ -29,7 +29,7 @@
         <Grid Visibility="{Binding Scan.HasResult, Converter={StaticResource Visible}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
-            <ColumnDefinition x:Name="SideColumn" Width="300" />
+            <ColumnDefinition x:Name="SideColumn" Width="320" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition />
@@ -118,8 +118,44 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel Margin="22,20" DataContext="{Binding Workbench.Current}">
                     <TextBlock FontSize="21" FontWeight="Light" TextWrapping="Wrap" Text="{Binding Name}" />
-                    <c:Chip Margin="0,10,0,0" Text="{Binding GroupName}" Tone="{Binding Tone}" />
-                    <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Text="{Binding Impact}" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <c:Chip Text="{Binding GroupName}" Tone="{Binding Tone}" Margin="0,0,6,4" />
+                        <c:Chip Text="{l:T Work_ExcludedBadge}" Tone="Neutral" Margin="0,0,0,4"
+                                Visibility="{Binding IsRuleExcluded, Converter={StaticResource Visible}}" />
+                    </WrapPanel>
+                    <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding Impact}" />
+
+                    <!-- Plain-language rule explanation -->
+                    <Border Margin="0,14,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource GroundBrush}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{l:T Work_WhyCleanable}" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap" Text="{Binding WhyCleanable}" />
+                            <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,4" Text="{l:T Work_RecoveryMethod}" />
+                            <c:Chip HorizontalAlignment="Left" Text="{Binding RecoveryMethod}" Tone="{Binding RecoveryTone}" />
+                            <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,10,0,4" Text="{l:T Work_ProtectedHeading}" />
+                            <ItemsControl ItemsSource="{Binding ProtectedItems}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <ui:SymbolIcon Symbol="CheckmarkCircle16" Foreground="{DynamicResource CleanBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock FontSize="12" Text="{Binding}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource Outline}" HorizontalAlignment="Left" Padding="12,6"
+                                AutomationProperties.AutomationId="Work_ExcludeRule"
+                                Command="{Binding DataContext.Workbench.ExcludeCurrentRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                Content="{l:T Work_ExcludeRule}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource CleanBrush}"
+                                   Text="{Binding DataContext.Workbench.ExcludeStatusMessage, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Visibility="{Binding DataContext.Workbench.HasExcludeStatus, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
+                    </StackPanel>
                     <Border Margin="0,14,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource WarnSoftBrush}">
                         <Border.Style>
                             <Style TargetType="Border">
