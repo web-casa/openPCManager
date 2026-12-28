@@ -5243,4 +5243,91 @@ Only import files downloaded from the official release page.</value>
   <data name="Cockpit_PolicySection" xml:space="preserve">
     <value>Defender policies (Exclusions / ASR / CFA)</value>
   </data>
+  <data name="Cockpit_BackToHub" xml:space="preserve">
+    <value>Back to Security Center</value>
+  </data>
+  <data name="Cockpit_HubQuickScan" xml:space="preserve">
+    <value>Quick scan</value>
+  </data>
+  <data name="Cockpit_HubStatusGood" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Cockpit_HubStatusAllGood" xml:space="preserve">
+    <value>All good</value>
+  </data>
+  <data name="Cockpit_HubStatusAttention" xml:space="preserve">
+    <value>Attention</value>
+  </data>
+  <data name="Cockpit_HubStatusChecked" xml:space="preserve">
+    <value>Checked</value>
+  </data>
+  <data name="Cockpit_HubProblemsBadge" xml:space="preserve">
+    <value>{0} to review</value>
+  </data>
+  <data name="Cockpit_HubHardeningBadge" xml:space="preserve">
+    <value>{0}/{1} hardened</value>
+  </data>
+  <data name="Cockpit_HubPolicyRollback" xml:space="preserve">
+    <value>Rollback ready</value>
+  </data>
+  <data name="Cockpit_HubReadOnly" xml:space="preserve">
+    <value>Read-only (portable)</value>
+  </data>
+  <data name="Cockpit_HubReadOnlyAudit" xml:space="preserve">
+    <value>Read-only audit</value>
+  </data>
+  <data name="Cockpit_HubScanTitle" xml:space="preserve">
+    <value>Virus &amp; threat scan</value>
+  </data>
+  <data name="Cockpit_HubScanDesc" xml:space="preserve">
+    <value>On-demand Microsoft Defender scan, optional multi-engine check and recent threats.</value>
+  </data>
+  <data name="Cockpit_HubProtectionTitle" xml:space="preserve">
+    <value>Real-time protection &amp; firewall</value>
+  </data>
+  <data name="Cockpit_HubProtectionDesc" xml:space="preserve">
+    <value>Review Defender protection, firewall, PUA blocking, SmartScreen and system checks.</value>
+  </data>
+  <data name="Cockpit_HubProtectionIssuesFmt" xml:space="preserve">
+    <value>Needs attention: {0}</value>
+  </data>
+  <data name="Cockpit_HubBaselineTitle" xml:space="preserve">
+    <value>System &amp; hardware baseline</value>
+  </data>
+  <data name="Cockpit_HubBaselineDesc" xml:space="preserve">
+    <value>VBS / HVCI · BitLocker · LSA credential protection</value>
+  </data>
+  <data name="Cockpit_HubBaselineVbsDesc" xml:space="preserve">
+    <value>Virtualization-based security and memory integrity help isolate kernel drivers from tampering.</value>
+  </data>
+  <data name="Cockpit_HubBaselineBitLockerDesc" xml:space="preserve">
+    <value>Disk encryption protects data if a laptop or drive is lost or accessed offline.</value>
+  </data>
+  <data name="Cockpit_HubBaselineLsaDesc" xml:space="preserve">
+    <value>Running LSA as a Protected Process Light (RunAsPPL) blocks unsigned code from reading credentials.</value>
+  </data>
+  <data name="Cockpit_OpenDeviceSecurity" xml:space="preserve">
+    <value>Open Windows Device Security</value>
+  </data>
+  <data name="Cockpit_HubHardeningTitle" xml:space="preserve">
+    <value>Home PC hardening</value>
+  </data>
+  <data name="Cockpit_HubHardeningDesc" xml:space="preserve">
+    <value>File extensions, AutoRun, cloud &amp; network protection and other reversible tweaks.</value>
+  </data>
+  <data name="Cockpit_HubPolicyTitle" xml:space="preserve">
+    <value>Defender advanced policy</value>
+  </data>
+  <data name="Cockpit_HubPolicyDesc" xml:space="preserve">
+    <value>Attack Surface Reduction (ASR), Controlled Folder Access and exclusion risk audit.</value>
+  </data>
+  <data name="Cockpit_HubAuditTitle" xml:space="preserve">
+    <value>Security audit &amp; popup guard</value>
+  </data>
+  <data name="Cockpit_HubAuditDesc" xml:space="preserve">
+    <value>30-day Defender events, IFEO, Root CA, browser extensions and popup blocker.</value>
+  </data>
+  <data name="Cockpit_OpenPopups" xml:space="preserve">
+    <value>Open Popup Guard</value>
+  </data>
 </root>

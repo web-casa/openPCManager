@@ -1,4 +1,6 @@
 using System.Reflection;
+using OpenPCManager.App;
+using OpenPCManager.App.Controls;
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Boost;
@@ -555,6 +557,65 @@ public sealed class V051IntegrationTests : IDisposable
             var missing = requiredKeys.Where(k => !existing.Contains(k)).ToList();
             Assert.True(missing.Count == 0, $"{file} missing Defender keys: {string.Join(", ", missing)}");
         }
+    }
+
+    [Fact]
+    public async Task Cockpit_BentoHub_NavigationAndBadges_ReflectBuildAndState()
+    {
+        var portable = new CockpitViewModel(new StubSecurityReader(), new StubSystemMeter(), isInstalledBuild: false);
+        Assert.True(portable.IsOverviewTab);
+        Assert.False(portable.IsSubView);
+        Assert.Equal(Tone.Neutral, portable.HubPolicyTone);
+        Assert.Equal(Loc.Get("Cockpit_HubReadOnly"), portable.HubPolicyBadge);
+
+        var installed = new CockpitViewModel(new HealthySecurityReader(), new StubSystemMeter(), isInstalledBuild: true);
+        Assert.Equal(Tone.Brand, installed.HubPolicyTone);
+        Assert.Equal(Loc.Get("Cockpit_HubPolicyRollback"), installed.HubPolicyBadge);
+
+        await installed.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(Tone.Good, installed.HubProtectionTone);
+        Assert.Equal(Loc.Get("Cockpit_HubStatusAllGood"), installed.HubProtectionBadge);
+
+        installed.OpenScanTabCommand.Execute(null);
+        Assert.True(installed.IsScanTab && installed.IsSubView && !installed.IsDefenderAdvancedTab);
+        installed.OpenProtectionTabCommand.Execute(null);
+        Assert.True(installed.IsProtectionTab && installed.IsSubView);
+        installed.OpenBaselineTabCommand.Execute(null);
+        Assert.True(installed.IsBaselineTab && installed.IsSubView);
+        installed.OpenHardeningTabCommand.Execute(null);
+        Assert.True(installed.IsHardeningTab && installed.IsSubView && !installed.IsDefenderAdvancedTab);
+        installed.OpenPolicyTabCommand.Execute(null);
+        Assert.True(installed.IsPolicyTab && installed.IsSubView && installed.IsDefenderAdvancedTab);
+        installed.OpenAuditTabCommand.Execute(null);
+        Assert.True(installed.IsAuditTab && installed.IsSubView && installed.IsDefenderAdvancedTab);
+        installed.BackToHubCommand.Execute(null);
+        Assert.True(installed.IsOverviewTab && !installed.IsSubView);
+    }
+
+    private sealed class HealthySecurityReader : ISecurityReader
+    {
+        public SecurityFacts Read() => new()
+        {
+            Antivirus = [new("Microsoft Defender Antivirus", AntivirusState.On, true)],
+            AntivirusHealthy = true,
+            FirewallHealthy = true,
+            Defender = new()
+            {
+                Active = true,
+                RealTime = true,
+                SignatureAgeDays = 1,
+                TamperProtected = true,
+                Pua = ProtectionMode.On,
+                NetworkProtection = ProtectionMode.Off,
+                FolderAccess = ProtectionMode.Off,
+            },
+            SmartScreen = true,
+            Uac = true,
+            DaysSinceUpdate = 3,
+            SecureBoot = true,
+            RemoteDesktop = false,
+            Threats = [],
+        };
     }
 
     private static async Task WaitUntilNotRunningAsync(OverlayViewModel overlay)

@@ -5244,4 +5244,91 @@ SHA-256：{2}
   <data name="Cockpit_PolicySection" xml:space="preserve">
     <value>Defender 進階原則（排除項目 / ASR / 受控資料夾）</value>
   </data>
+  <data name="Cockpit_BackToHub" xml:space="preserve">
+    <value>返回安全中心</value>
+  </data>
+  <data name="Cockpit_HubQuickScan" xml:space="preserve">
+    <value>快速掃描</value>
+  </data>
+  <data name="Cockpit_HubStatusGood" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Cockpit_HubStatusAllGood" xml:space="preserve">
+    <value>全部正常</value>
+  </data>
+  <data name="Cockpit_HubStatusAttention" xml:space="preserve">
+    <value>待關注</value>
+  </data>
+  <data name="Cockpit_HubStatusChecked" xml:space="preserve">
+    <value>已檢測</value>
+  </data>
+  <data name="Cockpit_HubProblemsBadge" xml:space="preserve">
+    <value>{0} 項建議處理</value>
+  </data>
+  <data name="Cockpit_HubHardeningBadge" xml:space="preserve">
+    <value>{0}/{1} 已強化</value>
+  </data>
+  <data name="Cockpit_HubPolicyRollback" xml:space="preserve">
+    <value>可復原</value>
+  </data>
+  <data name="Cockpit_HubReadOnly" xml:space="preserve">
+    <value>可攜版唯讀</value>
+  </data>
+  <data name="Cockpit_HubReadOnlyAudit" xml:space="preserve">
+    <value>唯讀稽核</value>
+  </data>
+  <data name="Cockpit_HubScanTitle" xml:space="preserve">
+    <value>病毒與威脅掃描</value>
+  </data>
+  <data name="Cockpit_HubScanDesc" xml:space="preserve">
+    <value>Microsoft Defender 隨選掃描、選用多引擎增強與近 30 天攔截紀錄。</value>
+  </data>
+  <data name="Cockpit_HubProtectionTitle" xml:space="preserve">
+    <value>即時防護與防火牆</value>
+  </data>
+  <data name="Cockpit_HubProtectionDesc" xml:space="preserve">
+    <value>檢視即時防護、防火牆、流氓軟體攔截、SmartScreen 與系統檢查項目。</value>
+  </data>
+  <data name="Cockpit_HubProtectionIssuesFmt" xml:space="preserve">
+    <value>待確認：{0}</value>
+  </data>
+  <data name="Cockpit_HubBaselineTitle" xml:space="preserve">
+    <value>系統與硬體基線</value>
+  </data>
+  <data name="Cockpit_HubBaselineDesc" xml:space="preserve">
+    <value>VBS / HVCI · BitLocker · LSA 認證保護</value>
+  </data>
+  <data name="Cockpit_HubBaselineVbsDesc" xml:space="preserve">
+    <value>以虛擬化為基礎的安全性與記憶體完整性，可隔離核心驅動程式。</value>
+  </data>
+  <data name="Cockpit_HubBaselineBitLockerDesc" xml:space="preserve">
+    <value>磁碟機加密可在裝置遺失或離線讀取時保護個人資料。</value>
+  </data>
+  <data name="Cockpit_HubBaselineLsaDesc" xml:space="preserve">
+    <value>以受保護程序執行 LSA（RunAsPPL），可防止未簽署程式碼讀取認證。</value>
+  </data>
+  <data name="Cockpit_OpenDeviceSecurity" xml:space="preserve">
+    <value>開啟 Windows 裝置安全性</value>
+  </data>
+  <data name="Cockpit_HubHardeningTitle" xml:space="preserve">
+    <value>家用系統強化清單</value>
+  </data>
+  <data name="Cockpit_HubHardeningDesc" xml:space="preserve">
+    <value>副檔名顯示、自動執行、雲端保護與網路防護等可逆強化項目。</value>
+  </data>
+  <data name="Cockpit_HubPolicyTitle" xml:space="preserve">
+    <value>Defender 進階原則</value>
+  </data>
+  <data name="Cockpit_HubPolicyDesc" xml:space="preserve">
+    <value>ASR 攻擊面縮減規則 · 受控資料夾 · 排除項目風險稽核。</value>
+  </data>
+  <data name="Cockpit_HubAuditTitle" xml:space="preserve">
+    <value>安全稽核與彈窗守護</value>
+  </data>
+  <data name="Cockpit_HubAuditDesc" xml:space="preserve">
+    <value>近 30 天攔截事件 · 持續性排查 · 彈窗攔截規則。</value>
+  </data>
+  <data name="Cockpit_OpenPopups" xml:space="preserve">
+    <value>開啟彈窗守護</value>
+  </data>
 </root>

@@ -953,14 +953,26 @@ public partial class App : Application
             {
                 _main.Tidy.SelectTabCommand.Execute(TidyTab.BrokenShortcuts);
             }
-            else if (open == "defadv" || open == "sec-hardening")
+            else if (open == "defadv" || open == "sec-policy")
             {
-                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Hardening);
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Policy);
             }
             else if (open == "defadv-asr")
             {
-                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Hardening);
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Policy);
                 _main.Cockpit.DefenderAdvanced.SelectTabCommand.Execute(DefenderAdvancedTab.AsrRules);
+            }
+            else if (open == "sec-hardening")
+            {
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Hardening);
+            }
+            else if (open == "sec-protection")
+            {
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Protection);
+            }
+            else if (open == "sec-baseline")
+            {
+                _main.Cockpit.SelectTabCommand.Execute(CockpitTab.Baseline);
             }
             else if (open == "sec-scan")
             {

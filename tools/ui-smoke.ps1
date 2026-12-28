@@ -145,7 +145,7 @@ function Send-Key($keys) {
 # Reads this PC only. The buttons that open Windows settings are never pressed.
 function Test-Cockpit {
     Invoke-Id 'Nav_Security'
-    $null = Find-Id 'Cockpit_firewall'
+    $null = Find-Id 'Cockpit_HubProtection'
     Invoke-Id 'Cockpit_Refresh'
     # The button is disabled while reading; the checks must be reachable again afterwards.
     Start-Sleep -Milliseconds 500
@@ -155,7 +155,10 @@ function Test-Cockpit {
         Start-Sleep -Milliseconds 200
     }
     Start-Sleep -Seconds 1
+    Invoke-Id 'Cockpit_HubProtection'
     $null = Find-Id 'Cockpit_firewall'
+    Invoke-Id 'Cockpit_Back'
+    $null = Find-Id 'Cockpit_HubProtection'
 }
 function Complete-Operation($expected) {
     Assert-Name 'Overlay_Summary' "*$expected*"

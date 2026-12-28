@@ -1230,6 +1230,11 @@ public sealed partial class MainViewModel : ObservableObject
             Wizard.Restart();
         }
 
+        if (page == Page.Security && CurrentPage == Page.Security && Cockpit.ActiveTab != CockpitTab.Overview)
+        {
+            Cockpit.BackToHubCommand.Execute(null);
+        }
+
         CurrentPage = page;
 
         if (page == Page.Network)

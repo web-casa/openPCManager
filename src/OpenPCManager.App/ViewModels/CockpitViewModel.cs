@@ -13,7 +13,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum CockpitTab { Overview, Scan, Hardening, Audit }
+public enum CockpitTab { Overview, Scan, Protection, Baseline, Hardening, Policy, Audit }
 
 public sealed record CheckCard(
     SecurityCheck Check, string Name, string State, string Detail, SymbolRegular Icon, string? Settings,
@@ -205,27 +205,249 @@ public sealed partial class CockpitViewModel : ObservableObject
             isInstalledBuild: isInstalledBuild,
             pickFolder: pickScanFolder,
             pickFile: pickFile);
+
+        InitializeHubDefaults();
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
+    [NotifyPropertyChangedFor(nameof(IsSubView))]
     [NotifyPropertyChangedFor(nameof(IsScanTab))]
+    [NotifyPropertyChangedFor(nameof(IsProtectionTab))]
+    [NotifyPropertyChangedFor(nameof(IsBaselineTab))]
     [NotifyPropertyChangedFor(nameof(IsHardeningTab))]
+    [NotifyPropertyChangedFor(nameof(IsPolicyTab))]
     [NotifyPropertyChangedFor(nameof(IsAuditTab))]
     [NotifyPropertyChangedFor(nameof(IsDefenderAdvancedTab))]
+    [NotifyPropertyChangedFor(nameof(ActiveSubTitle))]
+    [NotifyPropertyChangedFor(nameof(ActiveSubSubtitle))]
     public partial CockpitTab ActiveTab { get; set; } = CockpitTab.Overview;
 
     public bool IsOverviewTab => ActiveTab == CockpitTab.Overview;
+    public bool IsSubView => ActiveTab != CockpitTab.Overview;
     public bool IsScanTab => ActiveTab == CockpitTab.Scan;
+    public bool IsProtectionTab => ActiveTab == CockpitTab.Protection;
+    public bool IsBaselineTab => ActiveTab == CockpitTab.Baseline;
     public bool IsHardeningTab => ActiveTab == CockpitTab.Hardening;
+    public bool IsPolicyTab => ActiveTab == CockpitTab.Policy;
     public bool IsAuditTab => ActiveTab == CockpitTab.Audit;
-    public bool IsDefenderAdvancedTab => ActiveTab is CockpitTab.Hardening or CockpitTab.Audit;
+    public bool IsDefenderAdvancedTab => ActiveTab is CockpitTab.Policy or CockpitTab.Audit;
+
+    public string ActiveSubTitle => ActiveTab switch
+    {
+        CockpitTab.Scan => Loc.Get("Cockpit_HubScanTitle"),
+        CockpitTab.Protection => Loc.Get("Cockpit_HubProtectionTitle"),
+        CockpitTab.Baseline => Loc.Get("Cockpit_HubBaselineTitle"),
+        CockpitTab.Hardening => Loc.Get("Cockpit_HubHardeningTitle"),
+        CockpitTab.Policy => Loc.Get("Cockpit_HubPolicyTitle"),
+        CockpitTab.Audit => Loc.Get("Cockpit_HubAuditTitle"),
+        _ => Loc.Get("Title_Security"),
+    };
+
+    public string ActiveSubSubtitle => ActiveTab switch
+    {
+        CockpitTab.Scan => Loc.Get("Cockpit_HubScanDesc"),
+        CockpitTab.Protection => Loc.Get("Cockpit_HubProtectionDesc"),
+        CockpitTab.Baseline => Loc.Get("Cockpit_HubBaselineDesc"),
+        CockpitTab.Hardening => Loc.Get("Cockpit_HubHardeningDesc"),
+        CockpitTab.Policy => Loc.Get("Cockpit_HubPolicyDesc"),
+        CockpitTab.Audit => Loc.Get("Cockpit_HubAuditDesc"),
+        _ => Loc.Get("Sub_Security_Center"),
+    };
+
+    [ObservableProperty]
+    public partial string HubScanBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubScanTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string HubScanSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HubProtectionBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubProtectionTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string HubProtectionSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HubBaselineBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubBaselineTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string HubBaselineSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HubHardeningBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubHardeningTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string HubHardeningSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HubPolicyBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubPolicyTone { get; private set; } = Tone.Neutral;
+
+    [ObservableProperty]
+    public partial string HubPolicySummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string HubAuditBadge { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial Tone HubAuditTone { get; private set; } = Tone.Good;
+
+    [ObservableProperty]
+    public partial string HubAuditSummary { get; private set; } = "";
+
+    private void InitializeHubDefaults()
+    {
+        HubScanBadge = Loc.Get("Cockpit_HubStatusChecked");
+        HubScanTone = Tone.Neutral;
+        HubScanSummary = Loc.Get("Cockpit_HubScanDesc");
+
+        HubProtectionBadge = Loc.Get("Cockpit_HubStatusChecked");
+        HubProtectionTone = Tone.Neutral;
+        HubProtectionSummary = Loc.Get("Cockpit_HubProtectionDesc");
+
+        HubBaselineBadge = Loc.Get("Cockpit_HubStatusChecked");
+        HubBaselineTone = Tone.Neutral;
+        HubBaselineSummary = Loc.Get("Cockpit_HubBaselineDesc");
+
+        HubHardeningBadge = Loc.Get("Cockpit_HubStatusChecked");
+        HubHardeningTone = Tone.Neutral;
+        HubHardeningSummary = Loc.Get("Cockpit_HubHardeningDesc");
+
+        HubPolicyBadge = Loc.Get(_isInstalledBuild ? "Cockpit_HubPolicyRollback" : "Cockpit_HubReadOnly");
+        HubPolicyTone = _isInstalledBuild ? Tone.Brand : Tone.Neutral;
+        HubPolicySummary = Loc.Get("Cockpit_HubPolicyDesc");
+
+        HubAuditBadge = Loc.Get("Cockpit_HubReadOnlyAudit");
+        HubAuditTone = Tone.Good;
+        HubAuditSummary = Loc.Get("Cockpit_HubAuditDesc");
+    }
+
+    private void UpdateHubCards()
+    {
+        // 1. Scan card
+        if (IsDefenderScanning)
+        {
+            HubScanBadge = DefenderScanStatusText;
+            HubScanTone = Tone.Brand;
+            HubScanSummary = DefenderScanStatusText;
+        }
+        else
+        {
+            var av = Checks.FirstOrDefault(c => c.Check.Id == "antivirus");
+            var sig = Checks.FirstOrDefault(c => c.Check.Id == "signatures");
+            if (av is not null)
+            {
+                HubScanBadge = av.Check.State switch
+                {
+                    CheckState.Good => Loc.Get("Cockpit_HubStatusGood"),
+                    CheckState.Attention => Loc.Get("Cockpit_HubStatusAttention"),
+                    CheckState.Risk => av.State,
+                    _ => Loc.Get("Cockpit_HubStatusChecked"),
+                };
+                HubScanTone = av.Check.State switch
+                {
+                    CheckState.Good => Tone.Good,
+                    CheckState.Attention => Tone.Warn,
+                    CheckState.Risk => Tone.Danger,
+                    _ => Tone.Neutral,
+                };
+                HubScanSummary = sig is not null && !string.IsNullOrWhiteSpace(sig.Detail)
+                    ? $"{av.Detail} · {sig.Detail}"
+                    : av.Detail;
+            }
+            else
+            {
+                HubScanBadge = Loc.Get("Cockpit_HubStatusChecked");
+                HubScanTone = Tone.Neutral;
+                HubScanSummary = Loc.Get("Cockpit_HubScanDesc");
+            }
+        }
+
+        // 2. Protection card
+        if (Problems.Count > 0)
+        {
+            HubProtectionBadge = Loc.Format("Cockpit_HubProblemsBadge", Problems.Count);
+            HubProtectionTone = Problems.Any(p => p.Check.State == CheckState.Risk) ? Tone.Danger : Tone.Warn;
+            var names = string.Join(" · ", Problems.Take(2).Select(p => p.Name));
+            HubProtectionSummary = Loc.Format("Cockpit_HubProtectionIssuesFmt", names);
+        }
+        else if (Checks.Count > 0)
+        {
+            HubProtectionBadge = Loc.Get("Cockpit_HubStatusAllGood");
+            HubProtectionTone = Tone.Good;
+            HubProtectionSummary = Loc.Get("Cockpit_HubProtectionDesc");
+        }
+        else
+        {
+            HubProtectionBadge = Loc.Get("Cockpit_HubStatusChecked");
+            HubProtectionTone = Tone.Neutral;
+            HubProtectionSummary = Loc.Get("Cockpit_HubProtectionDesc");
+        }
+
+        // 3. Baseline card
+        if (HasAdvancedSecurity)
+        {
+            HubBaselineBadge = Loc.Get("Cockpit_HubStatusChecked");
+            HubBaselineTone = Tone.Brand;
+            HubBaselineSummary = $"VBS: {AdvVbsText} · BitLocker: {AdvBitLockerText} · LSA: {AdvLsaText}";
+        }
+        else
+        {
+            HubBaselineBadge = Loc.Get("Cockpit_HubStatusChecked");
+            HubBaselineTone = Tone.Neutral;
+            HubBaselineSummary = Loc.Get("Cockpit_HubBaselineDesc");
+        }
+
+        // 4. Hardening card
+        if (HardeningItems.Count > 0)
+        {
+            var hardened = HardeningItems.Count(i => i.Item.State == HardeningState.Hardened);
+            var weak = HardeningItems.Count(i => i.Item.State == HardeningState.Weak);
+            HubHardeningBadge = Loc.Format("Cockpit_HubHardeningBadge", hardened, HardeningItems.Count);
+            HubHardeningTone = weak > 0 ? Tone.Warn : (hardened == HardeningItems.Count ? Tone.Good : Tone.Neutral);
+            HubHardeningSummary = Loc.Get("Cockpit_HubHardeningDesc");
+        }
+        else
+        {
+            HubHardeningBadge = Loc.Get("Cockpit_HubStatusChecked");
+            HubHardeningTone = Tone.Neutral;
+            HubHardeningSummary = Loc.Get("Cockpit_HubHardeningDesc");
+        }
+
+        // 5. Policy card
+        HubPolicyBadge = Loc.Get(_isInstalledBuild ? "Cockpit_HubPolicyRollback" : "Cockpit_HubReadOnly");
+        HubPolicyTone = _isInstalledBuild ? Tone.Brand : Tone.Neutral;
+        HubPolicySummary = Loc.Get("Cockpit_HubPolicyDesc");
+
+        // 6. Audit card
+        HubAuditBadge = Loc.Get("Cockpit_HubReadOnlyAudit");
+        HubAuditTone = Tone.Good;
+        HubAuditSummary = HasAdvancedSecurity && AdvEventsText is not "" and not "—"
+            ? $"{AdvEventsText} · {Loc.Get("Cockpit_HubAuditDesc")}"
+            : Loc.Get("Cockpit_HubAuditDesc");
+    }
+
+    partial void OnIsDefenderScanningChanged(bool value) => UpdateHubCards();
 
     [RelayCommand]
     private void SelectTab(CockpitTab tab)
     {
         ActiveTab = tab;
-        if (tab == CockpitTab.Hardening)
+        if (tab == CockpitTab.Policy)
         {
             if (DefenderAdvanced.SelectedTab == DefenderAdvancedTab.EventsAndPersistence)
             {
@@ -242,13 +464,28 @@ public sealed partial class CockpitViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void BackToHub() => SelectTab(CockpitTab.Overview);
+
+    [RelayCommand]
     private void OpenScanTab() => SelectTab(CockpitTab.Scan);
+
+    [RelayCommand]
+    private void OpenProtectionTab() => SelectTab(CockpitTab.Protection);
+
+    [RelayCommand]
+    private void OpenBaselineTab() => SelectTab(CockpitTab.Baseline);
 
     [RelayCommand]
     private void OpenHardeningTab() => SelectTab(CockpitTab.Hardening);
 
     [RelayCommand]
+    private void OpenPolicyTab() => SelectTab(CockpitTab.Policy);
+
+    [RelayCommand]
     private void OpenAuditTab() => SelectTab(CockpitTab.Audit);
+
+    [RelayCommand]
+    private void OpenDeviceSecurity() => OpenSettings("windowsdefender://devicesecurity");
 
     [RelayCommand]
     private void QuickScanFromHero()
@@ -586,6 +823,7 @@ public sealed partial class CockpitViewModel : ObservableObject
             }
 
             HasAdvancedSecurity = true;
+            UpdateHubCards();
         }
         catch (Exception)
         {
@@ -613,7 +851,7 @@ public sealed partial class CockpitViewModel : ObservableObject
                 _ = LoadAdvancedSecurityAsync(advReader);
             }
 
-            if (ActiveTab is CockpitTab.Hardening or CockpitTab.Audit)
+            if (ActiveTab is CockpitTab.Policy or CockpitTab.Audit)
             {
                 _ = DefenderAdvanced.RefreshAsync();
             }
@@ -712,6 +950,7 @@ public sealed partial class CockpitViewModel : ObservableObject
             ? []
             : hardeningRaw.Select(item => ToHardeningRow(item, userBackups)).ToList();
         OnPropertyChanged(nameof(HasHardeningItems));
+        UpdateHubCards();
     }
 
     private HardeningRow ToHardeningRow(HardeningItem item, IReadOnlyDictionary<string, bool> userBackups)

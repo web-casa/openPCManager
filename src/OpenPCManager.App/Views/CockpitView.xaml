@@ -41,112 +41,27 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
+
     <StackPanel DataContext="{Binding Cockpit}">
-        <!-- Single top PageHeader across all 4 Security Center tabs -->
-        <c:PageHeader Title="{l:T Title_Security}" Subtitle="{l:T Sub_Security_Center}" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
-                        AutomationProperties.AutomationId="Cockpit_Popups"
-                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{x:Static l:Pages.Popups}"
-                        Content="{l:T Nav_Popups}" />
-                <Button Style="{StaticResource Outline}" AutomationProperties.AutomationId="Cockpit_Refresh" Command="{Binding RefreshCommand}" Content="{l:T Cockpit_Refresh}" />
-            </StackPanel>
-        </c:PageHeader>
-
-        <!-- Single-row 4-tab Security Center navigation -->
-        <Border Style="{StaticResource Card}" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,16">
-            <StackPanel Orientation="Horizontal">
-                <Button Padding="18,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="Cockpit_TabOverview"
-                        Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:CockpitTab.Overview}"
-                        Content="{l:T Cockpit_TabOverview}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsOverviewTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="18,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="Cockpit_TabScan"
-                        Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:CockpitTab.Scan}"
-                        Content="{l:T Cockpit_TabScan}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsScanTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="18,7" Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="Cockpit_TabHardening"
-                        Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:CockpitTab.Hardening}"
-                        Content="{l:T Cockpit_TabHardening}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsHardeningTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Padding="18,7"
-                        AutomationProperties.AutomationId="Cockpit_TabAudit"
-                        Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:CockpitTab.Audit}"
-                        Content="{l:T Cockpit_TabAudit}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsAuditTab}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="BorderThickness" Value="1.5" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-            </StackPanel>
-        </Border>
-
-        <!-- ==================== TAB 1: OVERVIEW ==================== -->
+        <!-- ==================== OPTION 1: BENTO HUB LANDING ==================== -->
         <StackPanel Visibility="{Binding IsOverviewTab, Converter={StaticResource Visible}}">
-            <!-- Hero Posture Card -->
-            <Border Style="{StaticResource Card}" Padding="24,22">
+            <!-- Top Compact Posture Strip Card -->
+            <Border Style="{StaticResource Card}" Padding="24,22" Margin="0,4,0,18">
                 <StackPanel>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                            <Button Style="{StaticResource Primary}" Padding="16,8" Margin="0,0,8,0"
-                                    Command="{Binding OpenScanTabCommand}" Content="{l:T Cockpit_GoScan}" />
-                            <Button Style="{StaticResource Outline}" Padding="14,8"
-                                    Command="{Binding OpenHardeningTabCommand}" Content="{l:T Cockpit_GoHardening}" />
+                            <Button Style="{StaticResource Primary}" Padding="18,8" Margin="0,0,8,0"
+                                    AutomationProperties.AutomationId="Cockpit_HeroQuickScan"
+                                    Command="{Binding QuickScanFromHeroCommand}"
+                                    Content="{l:T Cockpit_HubQuickScan}" />
+                            <Button Style="{StaticResource Outline}" Padding="16,8"
+                                    AutomationProperties.AutomationId="Cockpit_Refresh"
+                                    Command="{Binding RefreshCommand}"
+                                    Content="{l:T Cockpit_Refresh}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="54" Height="54" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" Margin="0,0,16,0">
-                                <Image Style="{StaticResource Art}" Width="38" Height="38" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Source="{Binding Source={x:Static l:Art.Security}}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center">
@@ -154,12 +69,13 @@
                                            AutomationProperties.AutomationId="Cockpit_Summary" Text="{Binding Summary}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                     <TextBlock Style="{StaticResource Caption}" Text="{Binding Counts}" />
-                                    <TextBlock Style="{StaticResource Caption}" Margin="12,0,0,0" Text="{Binding CheckedAt}" />
+                                    <TextBlock Style="{StaticResource Caption}" Margin="8,0" Text="·" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{Binding CheckedAt}" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
-                    <ItemsControl Focusable="False" Margin="0,16,-4,0" MinHeight="6" ItemsSource="{Binding Checks}" AutomationProperties.Name="{Binding Counts}">
+                    <ItemsControl Focusable="False" Margin="0,18,-4,0" MinHeight="6" ItemsSource="{Binding Checks}" AutomationProperties.Name="{Binding Counts}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <UniformGrid Rows="1" />
@@ -174,98 +90,188 @@
                 </StackPanel>
             </Border>
 
-            <!-- Actionable Problems -->
-            <ItemsControl Focusable="False" Margin="0,14,0,0" ItemsSource="{Binding Problems}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,10" l:Motion.Enter="True">
-                            <DockPanel>
-                                <ui:SymbolIcon DockPanel.Dock="Left" Width="42" Margin="-8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="26" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                    <Button Style="{StaticResource Primary}" Margin="0,0,8,0"
-                                            Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
-                                            AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
-                                            Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            Content="{Binding PuaActionLabel}" />
-                                    <Button Style="{StaticResource Outline}"
-                                            Visibility="{Binding HasSettings, Converter={StaticResource Visible}}"
-                                            AutomationProperties.AutomationId="{Binding AutomationId}"
-                                            AutomationProperties.Name="{Binding Name}"
-                                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding Settings}" Content="{l:T Cockpit_Open}" />
-                                </StackPanel>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                                        <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <TextBlock Style="{StaticResource Secondary}" Margin="0,3,0,0" Text="{Binding Detail}" />
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                               Visibility="{Binding HasPuaHint, Converter={StaticResource Visible}}"
-                                               Text="{Binding PuaHint}" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- 3x2 Bento Hub Grid -->
+            <c:TilePanel MinTileWidth="290" Gap="14">
+                <!-- Card 1: Virus & Threat Scan -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubScan"
+                        AutomationProperties.Name="{l:T Cockpit_HubScanTitle}"
+                        Command="{Binding OpenScanTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.Security}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubScanTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubScanBadge}" Tone="{Binding HubScanTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubScanSummary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Button>
 
-            <!-- Compact Platform Baseline (3 unique hardware/OS posture facts, zero duplication with Hardening/Audit) -->
-            <StackPanel Margin="0,8,0,0" Visibility="{Binding HasAdvancedSecurity, Converter={StaticResource Visible}}">
-                <TextBlock Style="{StaticResource Section}" Margin="0,4,0,10" Text="{l:T Cockpit_PlatformBaseline}" />
-                <UniformGrid Columns="3" Margin="-6,0">
-                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Text="VBS / HVCI" />
-                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0" Text="{Binding AdvVbsText}" />
-                        </StackPanel>
+                <!-- Card 2: Real-Time Protection & Firewall -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubProtection"
+                        AutomationProperties.Name="{l:T Cockpit_HubProtectionTitle}"
+                        Command="{Binding OpenProtectionTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.Web}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubProtectionTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubProtectionBadge}" Tone="{Binding HubProtectionTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubProtectionSummary}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Text="BitLocker" />
-                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0" Text="{Binding AdvBitLockerText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Text="LSA RunAsPPL" />
-                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0" Text="{Binding AdvLsaText}" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-            </StackPanel>
+                </Button>
 
-            <!-- Passing & Read-Only Checks -->
-            <TextBlock Style="{StaticResource Section}" Margin="0,18,0,10" Text="{l:T Cockpit_Others}" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Others}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <c:TilePanel MinTileWidth="290" Gap="10" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource Card}" Padding="16,12">
-                            <DockPanel>
-                                <ui:SymbolIcon DockPanel.Dock="Left" Width="34" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,1,0,0" FontSize="20" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,4" Margin="10,0,0,0" VerticalAlignment="Center"
-                                        Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
-                                        AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
-                                        Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        Content="{Binding PuaActionLabel}" />
-                                <StackPanel>
-                                    <TextBlock TextWrapping="Wrap" AutomationProperties.AutomationId="{Binding AutomationId}">
-                                        <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Detail}" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                <!-- Card 3: System & Hardware Baseline -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubBaseline"
+                        AutomationProperties.Name="{l:T Cockpit_HubBaselineTitle}"
+                        Command="{Binding OpenBaselineTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.Hardware}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubBaselineTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubBaselineBadge}" Tone="{Binding HubBaselineTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubBaselineSummary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Button>
+
+                <!-- Card 4: Home PC Hardening -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubHardening"
+                        AutomationProperties.Name="{l:T Cockpit_HubHardeningTitle}"
+                        Command="{Binding OpenHardeningTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.DefenderAdv}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubHardeningTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubHardeningBadge}" Tone="{Binding HubHardeningTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubHardeningSummary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Button>
+
+                <!-- Card 5: Defender Advanced Policy -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubPolicy"
+                        AutomationProperties.Name="{l:T Cockpit_HubPolicyTitle}"
+                        Command="{Binding OpenPolicyTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.Settings}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubPolicyTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubPolicyBadge}" Tone="{Binding HubPolicyTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubPolicySummary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Button>
+
+                <!-- Card 6: Security Audit & Popup Guard -->
+                <Button Style="{StaticResource Flat}" Padding="0"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="Cockpit_HubAudit"
+                        AutomationProperties.Name="{l:T Cockpit_HubAuditTitle}"
+                        Command="{Binding OpenAuditTabCommand}">
+                    <Border Style="{StaticResource Card}" Padding="20,18" MinHeight="128">
+                        <DockPanel>
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" FontSize="18"
+                                           Foreground="{DynamicResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                                    <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Source="{Binding Source={x:Static l:Art.History}}" />
+                                </Border>
+                                <WrapPanel Margin="0,14,0,6" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T Cockpit_HubAuditTitle}" VerticalAlignment="Center" />
+                                    <c:Chip Text="{Binding HubAuditBadge}" Tone="{Binding HubAuditTone}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding HubAuditSummary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Button>
+            </c:TilePanel>
         </StackPanel>
 
-        <!-- ==================== TAB 2: VIRUS SCAN ==================== -->
+        <!-- ==================== SUB-VIEW BREADCRUMB HEADER ==================== -->
+        <DockPanel Margin="0,0,0,16" Visibility="{Binding IsSubView, Converter={StaticResource Visible}}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,7" VerticalAlignment="Bottom"
+                    AutomationProperties.AutomationId="Cockpit_SubRefresh"
+                    Command="{Binding RefreshCommand}"
+                    Content="{l:T Cockpit_Refresh}" />
+            <StackPanel>
+                <Button Style="{StaticResource Flat}" Padding="6,4" Margin="-6,0,0,4" HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="Cockpit_Back"
+                        Command="{Binding BackToHubCommand}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="ChevronLeft20" FontSize="15" Foreground="{DynamicResource BrandInkBrush}" Margin="0,0,4,0" />
+                        <TextBlock Foreground="{DynamicResource BrandInkBrush}" FontWeight="SemiBold" FontSize="13.5"
+                                   Text="{l:T Cockpit_BackToHub}" />
+                    </StackPanel>
+                </Button>
+                <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding ActiveSubTitle}" />
+                <TextBlock Style="{StaticResource Secondary}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{Binding ActiveSubSubtitle}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ==================== SUB-VIEW 1: VIRUS SCAN ==================== -->
         <StackPanel Visibility="{Binding IsScanTab, Converter={StaticResource Visible}}">
             <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,14"
                     Visibility="{Binding ShowDefenderScanCard, Converter={StaticResource Visible}}">
@@ -273,8 +279,8 @@
                     <DockPanel Margin="0,0,0,14">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" Margin="0,0,16,0">
-                                <Image Style="{StaticResource Art}" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Source="{Binding Source={x:Static l:Art.DefenderAdv}}" />
+                                <Image Style="{StaticResource Art}" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Source="{Binding Source={x:Static l:Art.Security}}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock FontSize="18" FontWeight="SemiBold" Text="{l:T DefenderScan_Heading}" />
@@ -437,54 +443,182 @@
             </Border>
         </StackPanel>
 
-        <!-- ==================== TAB 3: HARDENING & POLICY ==================== -->
-        <StackPanel Visibility="{Binding IsHardeningTab, Converter={StaticResource Visible}}">
-            <StackPanel Visibility="{Binding HasHardeningItems, Converter={StaticResource Visible}}" Margin="0,0,0,18">
-                <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{l:T Hardening_Heading}" />
-                <Border Style="{StaticResource Card}">
-                    <ItemsControl Focusable="False" ItemsSource="{Binding HardeningItems}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource Line}" Padding="18,12">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6" Margin="14,0,0,0" VerticalAlignment="Center"
-                                                Visibility="{Binding CanAct, Converter={StaticResource Visible}}"
-                                                Command="{Binding DataContext.ApplyOrRestoreHardeningCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Content="{Binding ActionLabel}" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <WrapPanel VerticalAlignment="Center">
-                                                <TextBlock FontWeight="SemiBold" Margin="0,0,10,0" Text="{Binding Title}" TextWrapping="Wrap" />
-                                                <c:Chip Tone="{Binding StateTone}" Margin="0,0,6,0" Text="{Binding StateLabel}" />
-                                                <c:Chip Tone="Neutral" Text="{Binding ScopeLabel}" />
-                                            </WrapPanel>
-                                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
-                                            <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding HintText}">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HintText}" Value="">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-            </StackPanel>
+        <!-- ==================== SUB-VIEW 2: PROTECTION & FIREWALL ==================== -->
+        <StackPanel Visibility="{Binding IsProtectionTab, Converter={StaticResource Visible}}">
+            <ItemsControl Focusable="False" Margin="0,0,0,8" ItemsSource="{Binding Problems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,10" l:Motion.Enter="True">
+                            <DockPanel>
+                                <ui:SymbolIcon DockPanel.Dock="Left" Width="42" Margin="-8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="26" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                    <Button Style="{StaticResource Primary}" Margin="0,0,8,0"
+                                            Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
+                                            AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
+                                            Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Content="{Binding PuaActionLabel}" />
+                                    <Button Style="{StaticResource Outline}"
+                                            Visibility="{Binding HasSettings, Converter={StaticResource Visible}}"
+                                            AutomationProperties.AutomationId="{Binding AutomationId}"
+                                            AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding Settings}" Content="{l:T Cockpit_Open}" />
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                        <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Secondary}" Margin="0,3,0,0" Text="{Binding Detail}" />
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                               Visibility="{Binding HasPuaHint, Converter={StaticResource Visible}}"
+                                               Text="{Binding PuaHint}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
-            <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{l:T Cockpit_PolicySection}" />
+            <TextBlock Style="{StaticResource Section}" Margin="0,8,0,10" Text="{l:T Cockpit_Others}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding Others}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <c:TilePanel MinTileWidth="290" Gap="10" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="16,12">
+                            <DockPanel>
+                                <ui:SymbolIcon DockPanel.Dock="Left" Width="34" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,1,0,0" FontSize="20" Symbol="{Binding Icon}" Style="{StaticResource StateIcon}" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding HasPuaAction, Converter={StaticResource Visible}}"
+                                        AutomationProperties.AutomationId="{Binding PuaActionAutomationId}"
+                                        Command="{Binding DataContext.TogglePuaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        Content="{Binding PuaActionLabel}" />
+                                <StackPanel>
+                                    <TextBlock TextWrapping="Wrap" AutomationProperties.AutomationId="{Binding AutomationId}">
+                                        <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding State, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding Detail}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- ==================== SUB-VIEW 3: SYSTEM & HARDWARE BASELINE ==================== -->
+        <StackPanel Visibility="{Binding IsBaselineTab, Converter={StaticResource Visible}}">
+            <c:TilePanel MinTileWidth="280" Gap="14" Margin="0,0,0,16">
+                <Border Style="{StaticResource Card}" Padding="22,20">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="VBS / HVCI" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,8,0,8" Text="{Binding AdvVbsText}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="20"
+                                   Text="{l:T Cockpit_HubBaselineVbsDesc}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="22,20">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="BitLocker" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,8,0,8" Text="{Binding AdvBitLockerText}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="20"
+                                   Text="{l:T Cockpit_HubBaselineBitLockerDesc}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="22,20">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="LSA RunAsPPL" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,8,0,8" Text="{Binding AdvLsaText}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="20"
+                                   Text="{l:T Cockpit_HubBaselineLsaDesc}" />
+                    </StackPanel>
+                </Border>
+            </c:TilePanel>
+
+            <Border Style="{StaticResource Card}" Padding="20,16">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="16,8" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="Cockpit_OpenDeviceSecurity"
+                            Command="{Binding OpenDeviceSecurityCommand}"
+                            Content="{l:T Cockpit_OpenDeviceSecurity}" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock FontWeight="SemiBold" FontSize="15" Text="{l:T Cockpit_PlatformBaseline}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{l:T Cockpit_HubBaselineDesc}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- ==================== SUB-VIEW 4: HOME PC HARDENING ==================== -->
+        <StackPanel Visibility="{Binding IsHardeningTab, Converter={StaticResource Visible}}">
+            <Border Style="{StaticResource Card}" Visibility="{Binding HasHardeningItems, Converter={StaticResource Visible}}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding HardeningItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Line}" Padding="18,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6" Margin="14,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding CanAct, Converter={StaticResource Visible}}"
+                                            Command="{Binding DataContext.ApplyOrRestoreHardeningCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            Content="{Binding ActionLabel}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <TextBlock FontWeight="SemiBold" Margin="0,0,10,0" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <c:Chip Tone="{Binding StateTone}" Margin="0,0,6,0" Text="{Binding StateLabel}" />
+                                            <c:Chip Tone="Neutral" Text="{Binding ScopeLabel}" />
+                                        </WrapPanel>
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Note}" />
+                                        <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding HintText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HintText}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </StackPanel>
+
+        <!-- ==================== SUB-VIEW 5: DEFENDER ADVANCED POLICY ==================== -->
+        <StackPanel Visibility="{Binding IsPolicyTab, Converter={StaticResource Visible}}">
             <v:DefenderAdvancedView DataContext="{Binding DefenderAdvanced}" SectionMode="Policy" />
         </StackPanel>
 
-        <!-- ==================== TAB 4: SECURITY AUDIT ==================== -->
+        <!-- ==================== SUB-VIEW 6: SECURITY AUDIT & POPUP GUARD ==================== -->
         <StackPanel Visibility="{Binding IsAuditTab, Converter={StaticResource Visible}}">
+            <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,16">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="16,8" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="Cockpit_Popups"
+                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{x:Static l:Pages.Popups}"
+                            Content="{l:T Cockpit_OpenPopups}" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource BrandSoftBrush}" Margin="0,0,14,0">
+                            <Image Style="{StaticResource Art}" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Source="{Binding Source={x:Static l:Art.Popups}}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="15.5" FontWeight="SemiBold" Text="{l:T Nav_Popups}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{l:T More_PopupsDesc}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <v:DefenderAdvancedView DataContext="{Binding DefenderAdvanced}" SectionMode="Audit" />
         </StackPanel>
     </StackPanel>
