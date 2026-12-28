@@ -11,7 +11,7 @@ namespace OpenPCManager.Cli;
 public static class PcctlMcpServer
 {
     public const string ServerName = "openpcmanager-pcctl";
-    public const string ServerVersion = "0.3.0";
+    public const string ServerVersion = "0.4.0";
 
     public const string Instructions =
         "openPCManager read-only local diagnostics server. All tools only read local status or propose " +
@@ -112,6 +112,22 @@ public static class PcctlMcpServer
                         "list_installed_apps",
                         "List Installed Apps",
                         "Lists installed desktop and Store apps without exposing install folders or uninstall commands.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    () => ToResult(service.GetNetworkStatus()),
+                    ReadOnlyOptions(
+                        "get_network_status",
+                        "Get Network Status",
+                        "Reads offline local network status (active adapters, proxy flags, hosts summary, connection counts). Never sends outbound probe packets.",
+                        idempotent: true)),
+
+                McpServerTool.Create(
+                    () => ToResult(service.GetHardwareHealth()),
+                    ReadOnlyOptions(
+                        "get_hardware_health",
+                        "Get Hardware Health",
+                        "Reads driverless standard-user hardware overview (CPU, memory, GPU, motherboard/BIOS, disk health, battery health). Zero kernel drivers and zero elevation.",
                         idempotent: true)),
             ],
         };

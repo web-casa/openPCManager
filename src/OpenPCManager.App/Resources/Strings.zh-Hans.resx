@@ -1532,4 +1532,36 @@
   <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>无电池</value></data>
   <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>未检测到内置电池</value></data>
   <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>当前设备可能是台式机或虚拟机，仅由交流电源供电，因此无需监控电池健康度。</value></data>
+  <data name="Item_app.obsidian.cache" xml:space="preserve"><value>Obsidian 缓存</value></data>
+  <data name="Impact_app.obsidian.cache" xml:space="preserve"><value>仅浏览器内核缓存，不含笔记库与设置。</value></data>
+  <data name="Item_app.figma.cache" xml:space="preserve"><value>Figma 缓存</value></data>
+  <data name="Impact_app.figma.cache" xml:space="preserve"><value>仅应用缓存，不含登录态与本地设置。</value></data>
+  <data name="Item_dev.scoop.cache" xml:space="preserve"><value>Scoop 下载缓存</value></data>
+  <data name="Impact_dev.scoop.cache" xml:space="preserve"><value>重装软件时需重新下载，不含已安装应用。</value></data>
+  <data name="Item_dev.ruff.cache" xml:space="preserve"><value>Ruff 缓存</value></data>
+  <data name="Impact_dev.ruff.cache" xml:space="preserve"><value>下次代码检查会自动重建。</value></data>
+  <data name="Item_dev.pipx.logs" xml:space="preserve"><value>pipx 日志</value></data>
+  <data name="Impact_dev.pipx.logs" xml:space="preserve"><value>仅运行日志，不含已安装工具。</value></data>
+  <data name="Item_dev.turbo.cache" xml:space="preserve"><value>Turborepo 缓存</value></data>
+  <data name="Impact_dev.turbo.cache" xml:space="preserve"><value>下次构建会重新生成本地缓存。</value></data>
+  <data name="Item_app.powertoys.logs" xml:space="preserve"><value>PowerToys 日志</value></data>
+  <data name="Impact_app.powertoys.logs" xml:space="preserve"><value>仅日志与跟踪文件，不含设置与快捷键。</value></data>
+  <data name="Item_app.thunderbird.cache" xml:space="preserve"><value>Thunderbird 缓存</value></data>
+  <data name="Impact_app.thunderbird.cache" xml:space="preserve"><value>仅图形与浏览缓存，不含邮件、账户与密码。</value></data>
+  <data name="Item_app.handbrake.logs" xml:space="preserve"><value>HandBrake 日志与临时文件</value></data>
+  <data name="Impact_app.handbrake.logs" xml:space="preserve"><value>仅日志与临时文件，不含预设与输出视频。</value></data>
+  <data name="Item_app.audacity.logs" xml:space="preserve"><value>Audacity 日志与崩溃报告</value></data>
+  <data name="Impact_app.audacity.logs" xml:space="preserve"><value>仅日志与崩溃转储，不含音频工程文件。</value></data>
+  <data name="Item_app.libreoffice.logs" xml:space="preserve"><value>LibreOffice 临时与日志文件</value></data>
+  <data name="Impact_app.libreoffice.logs" xml:space="preserve"><value>仅日志、崩溃报告与临时文件，不含文档备份。</value></data>
+  <data name="Item_app.qbittorrent.cache" xml:space="preserve"><value>qBittorrent 缓存与日志</value></data>
+  <data name="Impact_app.qbittorrent.cache" xml:space="preserve"><value>仅缓存与日志，不含种子备份与下载文件。</value></data>
+  <data name="Item_app.potplayer.logs" xml:space="preserve"><value>PotPlayer 日志</value></data>
+  <data name="Impact_app.potplayer.logs" xml:space="preserve"><value>仅日志文件，不含播放历史与设置。</value></data>
+  <data name="Item_app.krita.cache" xml:space="preserve"><value>Krita 缓存</value></data>
+  <data name="Impact_app.krita.cache" xml:space="preserve"><value>仅软件缓存，不含画作与笔刷资源。</value></data>
+  <data name="Item_app.acrobatreader.cache" xml:space="preserve"><value>Adobe Acrobat Reader 缓存</value></data>
+  <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>仅缩略图与搜索缓存，不含离线文档与 Cookie。</value></data>
+  <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud 日志</value></data>
+  <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>仅各组件日志，不含工程文件与登录信息。</value></data>
 </root>

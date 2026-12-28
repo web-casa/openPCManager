@@ -34,7 +34,9 @@ if (args is ["mcp"])
         (IStartupReader)new StartupManager(),
         (IInstalledAppReader)new InstalledAppManager(),
         TimeProvider.System,
-        activeRules.RulesVersion);
+        activeRules.RulesVersion,
+        new NetworkDiagnosticsManager(),
+        new HardwareReader());
     await PcctlMcpServer.RunStdioAsync(service, cancel.Token);
     return CliRunner.Ok;
 }

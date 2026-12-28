@@ -60,6 +60,17 @@ public static class RuleCatalog
         new("Kingsoft Office", "app.wps.cache", Risk.Low, false),
         new("VLC Media Player", "app.vlc.logs", Risk.Low, false),
         new("Zoom", "app.zoom.logs", Risk.Low, false),
+        // Curated utilities, media, email & Adobe caches/logs added in v0.4 M3.
+        new("Microsoft PowerToys", "app.powertoys.logs", Risk.Low, false),
+        new("Thunderbird Caches", "app.thunderbird.cache", Risk.Low, false),
+        new("HandBrake", "app.handbrake.logs", Risk.Low, false),
+        new("Audacity", "app.audacity.logs", Risk.Low, false),
+        new("LibreOffice", "app.libreoffice.logs", Risk.Low, false),
+        new("qBittorrent", "app.qbittorrent.cache", Risk.Low, false),
+        new("PotPlayer", "app.potplayer.logs", Risk.Low, false),
+        new("Krita", "app.krita.cache", Risk.Low, false),
+        new("Adobe Acrobat Reader", "app.acrobatreader.cache", Risk.Low, false),
+        new("Adobe Creative Cloud", "app.adobecc.logs", Risk.Low, false),
     ];
 
     /// <summary>The reviewed entries, as shipped inside this assembly.</summary>

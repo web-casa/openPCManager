@@ -2,16 +2,16 @@
 
 开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
 
-## 当前版本：v0.2.0
+## 当前版本：v0.4（开发中）
 
 - **安全驾驶舱与系统加固**：读取杀毒软件、防火墙、PUA 防护、SmartScreen、UAC、系统更新等状态与 Defender 拦截记录；支持一键调用 Defender 快速/全盘/自定义查杀；提供精选家用电脑系统加固清单（先备份真实原值，支持逐条恢复，非 DWORD 注册表值拒绝覆盖）。
-- **安全清理（64 条规则）**：17 条自写规则 + 47 条逐字审核的 Winapp2.ini 规则，支持 `ExcludeKey`；扫描 → 方案 → 一次性审批（`ApprovalGate`）→ 文件句柄身份校验与删除；拒绝重解析点与云端占位文件；真实模式默认仅开放 `Risk.Low` 规则，保留 30 天隔离区与操作日志。
-- **只读磁盘空间地图（Treemap）**：按真实字节占比可视化大目录 Top 排行（硬链接去重、每目录有界 Top-12、不跟随联接、不打开云端占位），可一键跳转清理页。
-- **系统托盘与弹窗守护**：轻量托盘快捷面板（默认关闭“最小化到托盘”）；用户态窗口观察（无驱动、无注入），默认仅记录来源进程与证据，经用户批准后才按进程/窗口类温和发送 `WM_CLOSE`，无条件保护大型主窗口。
-- **加速与启动项**：优雅关闭后台程序组（不强杀）；当前用户启动项可逆禁用与恢复（系统级操作仅限安装版 Helper）。
-- **深度右键菜单管理**：覆盖 5 类资源管理器位置，采用非破坏 `LegacyDisable` 禁用并先备份后修改，可随时恢复。
-- **增强软件卸载与卸载后残留对比**：调用软件自带卸载器或 `Remove-AppxPackage`（普通权限，绝不经 Helper、绝不静默批量卸载）；支持类型筛选、排序、详情展开、卸载前后只读快照差异对比与归因校验（未归因项不进一键清理，遗留安装目录仅提供只读查看）。
-- **只读命令行 `pcctl`**：输出 JSON，用于扫描、查看详情与生成方案，永不能批准或执行删除。
+- **安全清理（80 条规则）**：23 条自写规则 + 57 条逐字审核的 Winapp2.ini 规则，支持 `ExcludeKey` 与离线 ECDSA P-256 签名规则包（`tools/rulepack-sign.ps1` + 设置页导入/可选联网更新）；扫描 → 方案 → 一次性审批（`ApprovalGate`）→ 文件句柄身份校验与删除；拒绝重解析点与云端占位文件；真实模式默认仅开放 `Risk.Low` 规则，保留 30 天隔离区与操作日志。
+- **清理枢纽与空间整理**：合并“垃圾清理”与“空间分析”（只读 Treemap 空间地图、大文件清理、三级哈希重复文件查找，移入 Windows 回收站且每组重复文件强制保留至少 1 份）。
+- **默认离线网络诊断**：读取本机网卡/代理/Hosts/活动连接（零外发包）；按需发起分层连通性排查（`DnsClient` + ICMP + TCP），提供可备份回滚的 DNS 刷新与用户代理关闭/恢复。
+- **免驱动硬件健康监控**：基于 `Hardware.Info`（MIT）与 Windows 原生电池/存储接口（零第三方内核驱动，禁止捆绑 `WinRing0`）读取 CPU/内存/显卡/主板/BIOS/磁盘基础健康与电池健康度；安装版按需经 Helper 只读提权读取 S.M.A.R.T. / NVMe 健康日志。
+- **更多工具与系统守护**：统一归集残留治理、操作记录、用户态弹窗守护（默认仅记录、温和 `WM_CLOSE`）与 5 类资源管理器右键菜单管理（`LegacyDisable` 可逆禁用）。
+- **加速、启动项与增强卸载**：优雅关闭后台程序组（不强杀）；当前用户启动项可逆禁用与恢复（系统级操作仅限安装版 Helper）；增强软件卸载与卸载后差异残留扫描（普通权限，绝不经 Helper）。
+- **只读命令行与 MCP 服务 `pcctl`**：输出脱敏 JSON，提供 `scan` / `clean inspect` / `plan` 与 `pcctl mcp`（10 个严格只读本地 stdio 工具，永不能批准、修改或执行删除）。
 
 ## 安装版与便携版区别
 
@@ -64,13 +64,15 @@ pcctl plan --scan-id <扫描编号> --free-gb 20
 
 ## 开发参数
 
-`--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|zh-Hant|de|pseudo`、`--page <名称>`、`--size 960x620`、`--workarea 960x516`、`--scan-root <目录>`（必须位于 `%LocalAppData%\Temp` 下且含 `.openpcmanager-test-root` 标记文件）、`--settings <文件>`、`--open palette|confirm|result|scan|preview|spacescan|tray`、`--plan <计划文件>`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`。已安装版本会自动禁用开发/截图覆盖参数。
+`--shell Simple|Classic`、`--theme System|Light|Dark`、`--lang en|zh-Hans|zh-Hant|de|pseudo`、`--page <名称>`、`--size 960x620`、`--workarea 960x516`、`--scan-root <目录>`（必须位于 `%LocalAppData%\Temp` 下且含 `.openpcmanager-test-root` 标记文件）、`--settings <文件>`、`--open palette|confirm|result|scan|preview|spacescan|largescan|dupscan|netprobe|netconn|hwstorage|hwbattery|tray`、`--plan <计划文件>`、`--query <文字>`、`--step <向导步骤>`、`--screenshot <png>`。已安装版本会自动禁用开发/截图覆盖参数。
 
 ## 文档
 
 - [交接说明](docs/handoff.md)
 - [v0.2 规划与审查记录](docs/v0.2-plan.md)
-- [v0.2 发布核查清单](docs/release-checklist-v0.2.md)
+- [v0.4 规划与里程碑](docs/v0.4-plan.md)
+- [v0.3 发布核查清单](docs/release-checklist-v0.3.md)
+- [WinGet 清单模板](packaging/winget/README.md)
 - [清理规则与审核记录](docs/rules.md)
 - [开发方案](docs/development-plan.md)
 - [测试策略](docs/testing.md)

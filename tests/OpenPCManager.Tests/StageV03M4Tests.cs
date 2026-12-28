@@ -32,8 +32,8 @@ public sealed class StageV03M4Tests : IDisposable
     }
 
     private RulePackPayload ValidPayload(
-        int revision = 5,
-        string rulesVersion = "5.0",
+        int revision = 6,
+        string rulesVersion = "6.0",
         DateTimeOffset? issuedAt = null,
         DateTimeOffset? expiresAt = null,
         IReadOnlyList<RulePackChoice>? choices = null,
@@ -92,8 +92,8 @@ public sealed class StageV03M4Tests : IDisposable
 
         Assert.Equal(RulePackStatus.Ok, result.Status);
         Assert.NotNull(result.Pack);
-        Assert.Equal(5, result.Pack.Metadata.Revision);
-        Assert.Equal("5.0", result.Pack.Metadata.RulesVersion);
+        Assert.Equal(6, result.Pack.Metadata.Revision);
+        Assert.Equal("6.0", result.Pack.Metadata.RulesVersion);
         Assert.Single(result.Pack.PackRules);
 
         var merged = RuleCatalog.MergeWithPack(result.Pack);
@@ -172,7 +172,7 @@ public sealed class StageV03M4Tests : IDisposable
 
         // Downgrade below built-in revision and below active revision
         Assert.Equal(RulePackStatus.Downgrade, Verify(Sign(ValidPayload(revision: RulePackPolicy.BuiltInRevision))).Status);
-        Assert.Equal(RulePackStatus.Downgrade, Verify(Sign(ValidPayload(revision: 5)), minInclusiveRevision: 6).Status);
+        Assert.Equal(RulePackStatus.Downgrade, Verify(Sign(ValidPayload(revision: 6)), minInclusiveRevision: 7).Status);
 
         // Oversized envelope
         var oversized = new byte[RulePackPolicy.MaxEnvelopeBytes + 1];
@@ -270,38 +270,38 @@ public sealed class StageV03M4Tests : IDisposable
         Assert.Equal(0, fetcher.Calls);
 
         // Valid offline import persists and reloads cleanly in a new store instance.
-        var rev5 = Sign(ValidPayload(revision: 5, rulesVersion: "5.0"));
-        var sourceFile = Path.Combine(_root.FullName, "import-v5.opcm-rules.json");
-        File.WriteAllBytes(sourceFile, rev5);
+        var rev6 = Sign(ValidPayload(revision: 6, rulesVersion: "6.0"));
+        var sourceFile = Path.Combine(_root.FullName, "import-v6.opcm-rules.json");
+        File.WriteAllBytes(sourceFile, rev6);
         var (importStatus, afterImport) = store.ImportFile(sourceFile);
         Assert.Equal(RulePackStatus.Ok, importStatus);
-        Assert.Equal(5, afterImport.ActivePack?.Revision);
+        Assert.Equal(6, afterImport.ActivePack?.Revision);
 
         var reloaded = new RulePackStore(storePath, _trustedKeys, new FixedClock(_now)).LoadActive();
         Assert.Equal(RulePackStatus.Ok, reloaded.FallbackStatus);
-        Assert.Equal(5, reloaded.ActivePack?.Revision);
+        Assert.Equal(6, reloaded.ActivePack?.Revision);
         Assert.Contains(reloaded.Rules, r => r.Id == "app.sample.cache");
 
         // Opt-in online check with identical payload reports UpToDate.
-        fetcher.Next = new(true, rev5);
+        fetcher.Next = new(true, rev6);
         var (upToDateStatus, _) = await store.CheckOnlineAsync(allowOnline: true, cancel: ct);
         Assert.Equal(RulePackStatus.UpToDate, upToDateStatus);
         Assert.Equal(1, fetcher.Calls);
 
-        // Tampered remote payload is rejected and leaves rev 5 active.
-        var badRemote = (byte[])rev5.Clone();
+        // Tampered remote payload is rejected and leaves rev 6 active.
+        var badRemote = (byte[])rev6.Clone();
         badRemote[badRemote.Length / 2] ^= 0x01;
         fetcher.Next = new(true, badRemote);
-        var (badRemoteStatus, stillRev5) = await store.CheckOnlineAsync(allowOnline: true, cancel: ct);
+        var (badRemoteStatus, stillRev6) = await store.CheckOnlineAsync(allowOnline: true, cancel: ct);
         Assert.NotEqual(RulePackStatus.Ok, badRemoteStatus);
-        Assert.Equal(5, stillRev5.ActivePack?.Revision);
+        Assert.Equal(6, stillRev6.ActivePack?.Revision);
 
-        // Newer signed remote payload rev 6 upgrades cleanly.
-        var rev6 = Sign(ValidPayload(revision: 6, rulesVersion: "6.0"));
-        fetcher.Next = new(true, rev6);
+        // Newer signed remote payload rev 7 upgrades cleanly.
+        var rev7 = Sign(ValidPayload(revision: 7, rulesVersion: "7.0"));
+        fetcher.Next = new(true, rev7);
         var (upgradeStatus, afterUpgrade) = await store.CheckOnlineAsync(allowOnline: true, cancel: ct);
         Assert.Equal(RulePackStatus.Ok, upgradeStatus);
-        Assert.Equal(6, afterUpgrade.ActivePack?.Revision);
+        Assert.Equal(7, afterUpgrade.ActivePack?.Revision);
 
         // Tampering the stored pack on disk forces LoadActive() to fall back to built-in rules.
         var diskBytes = File.ReadAllBytes(storePath);
@@ -321,7 +321,7 @@ public sealed class StageV03M4Tests : IDisposable
     public async Task MainViewModel_RulePackSettings_DefaultOfflineAndRespectBusyGuard()
     {
         var storePath = Path.Combine(_root.FullName, "vm-rules", "active-pack.opcm-rules.json");
-        var fetcher = new FakeRulePackFetcher { Next = new(true, Sign(ValidPayload(revision: 5, rulesVersion: "5.0"))) };
+        var fetcher = new FakeRulePackFetcher { Next = new(true, Sign(ValidPayload(revision: 6, rulesVersion: "6.0"))) };
         var store = new RulePackStore(storePath, _trustedKeys, new FixedClock(_now), fetcher);
         var active = store.LoadActive();
         var settings = new AppSettings();
@@ -366,7 +366,7 @@ public sealed class StageV03M4Tests : IDisposable
         await vm.CheckRuleUpdatesCommand.ExecuteAsync(null);
         Assert.Equal(1, fetcher.Calls);
         Assert.True(vm.HasActiveRulePack);
-        Assert.Equal(5, active.ActivePack?.Revision);
+        Assert.Equal(6, active.ActivePack?.Revision);
 
         // Reset returns to built-in rules.
         vm.ResetRulePackCommand.Execute(null);

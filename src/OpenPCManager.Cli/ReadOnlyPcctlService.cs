@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OpenPCManager.Core;
+using OpenPCManager.Core.Hardware;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Uninstall;
@@ -24,7 +26,9 @@ public sealed class ReadOnlyPcctlService(
     IStartupReader? startupReader = null,
     IInstalledAppReader? installedAppReader = null,
     TimeProvider? clock = null,
-    string? rulesVersion = null)
+    string? rulesVersion = null,
+    INetworkDiagnosticsReader? networkReader = null,
+    IHardwareReader? hardwareReader = null)
 {
     public const int SchemaVersion = 1;
     public const int Ok = 0, Partial = 1, BadArguments = 2, Failed = 3;
@@ -345,6 +349,127 @@ public sealed class ReadOnlyPcctlService(
             TotalCount = filteredList.Count,
             ShownCount = shown.Count,
             Apps = shown,
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetNetworkStatus() => Guard(() =>
+    {
+        if (networkReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Network diagnostics reader is unavailable in this environment.");
+        }
+
+        // Strictly offline local snapshot: never invokes RunConnectivityProbeAsync.
+        var snap = networkReader.ReadLocalSnapshot();
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "network_status",
+            snap.CapturedAt,
+            Adapters = snap.Adapters
+                .Where(a => !NetworkPolicy.IsVirtualOrInactiveNoise(a))
+                .Select(a => new
+                {
+                    Name = RedactText(a.Name),
+                    Description = RedactText(a.Description),
+                    a.InterfaceType,
+                    a.IsUp,
+                    a.SpeedBitsPerSecond,
+                    a.IPv4Addresses,
+                    a.Gateways,
+                    a.DnsServers,
+                }),
+            Proxy = new
+            {
+                Enabled = snap.Proxy.ProxyEnabled,
+                HasAutoConfig = !string.IsNullOrWhiteSpace(snap.Proxy.AutoConfigUrl),
+                snap.Proxy.HasSuspiciousProxy,
+                EnvVarCount = snap.Proxy.EnvProxyVariables.Count,
+            },
+            Hosts = new
+            {
+                snap.Hosts.Readable,
+                snap.Hosts.TotalActiveEntries,
+                snap.Hosts.SuspiciousCount,
+            },
+            snap.EstablishedCount,
+            snap.ListeningCount,
+        });
+        return new PcctlResult(true, Ok, payload, null);
+    });
+
+    public PcctlResult GetHardwareHealth() => Guard(() =>
+    {
+        if (hardwareReader is null)
+        {
+            return new PcctlResult(false, Failed, null, "Hardware reader is unavailable in this environment.");
+        }
+
+        // Strictly driverless standard-user snapshot: never triggers elevation or kernel drivers.
+        var snap = hardwareReader.ReadBasicSnapshot();
+        var (overall, warningCount, criticalCount) = HardwarePolicy.ComputeOverallHealth(snap);
+        var payload = Serialize(new
+        {
+            SchemaVersion,
+            Kind = "hardware_health",
+            snap.CapturedAt,
+            OverallHealth = overall,
+            WarningCount = warningCount,
+            CriticalCount = criticalCount,
+            Cpu = new
+            {
+                Name = RedactText(snap.Cpu.Name),
+                Manufacturer = RedactText(snap.Cpu.Manufacturer),
+                snap.Cpu.PhysicalCores,
+                snap.Cpu.LogicalProcessors,
+                snap.Cpu.MaxClockMHz,
+                snap.Cpu.CurrentClockMHz,
+                snap.Cpu.Architecture,
+            },
+            Memory = new
+            {
+                snap.Memory.TotalBytes,
+                snap.Memory.UsedBytes,
+                snap.Memory.AvailableBytes,
+                ModuleCount = snap.Memory.Modules.Count,
+            },
+            Gpus = snap.Gpus.Select(g => new
+            {
+                Name = RedactText(g.Name),
+                Manufacturer = RedactText(g.Manufacturer),
+                g.DedicatedVideoMemoryBytes,
+                g.DriverVersion,
+                g.Status,
+            }),
+            Motherboard = new
+            {
+                Manufacturer = RedactText(snap.Motherboard.Manufacturer),
+                Product = RedactText(snap.Motherboard.Product),
+                BiosVendor = RedactText(snap.Motherboard.BiosVendor),
+                snap.Motherboard.BiosVersion,
+                snap.Motherboard.BiosReleaseDate,
+            },
+            Disks = snap.Disks.Select(d => new
+            {
+                d.DeviceId,
+                FriendlyName = RedactText(d.FriendlyName),
+                d.MediaType,
+                d.BusType,
+                d.SizeBytes,
+                d.Health,
+                d.OperationalStatus,
+            }),
+            Battery = new
+            {
+                snap.Battery.Present,
+                Chemistry = RedactText(snap.Battery.Chemistry),
+                snap.Battery.ChargePercent,
+                snap.Battery.PowerStatus,
+                snap.Battery.HealthPercent,
+                snap.Battery.CycleCount,
+                snap.Battery.VoltageMv,
+            },
         });
         return new PcctlResult(true, Ok, payload, null);
     });

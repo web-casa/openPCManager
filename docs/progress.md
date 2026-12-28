@@ -1,6 +1,17 @@
 # 进度
 
-**当前状态（2026-12-27）：** 阶段 0、1A、1B、2、3（alpha 1 低风险真实目录清理）已完成；**阶段 4 第一批（真实加速页、真实当前用户启动项禁用/恢复、向导真实数据接入）已完成并本地提交（未推送）**；阶段 4 第二批（Helper 服务、Defender PUA 开关、管理员权限提示、安装程序及 `VM 720` 实测、集中 `pi-review` 与交互式 `ui-smoke`）待开始。下一步见 [next-steps.md](next-steps.md)，接手先读 [handoff.md](handoff.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-28）：** **`v0.3.0`（`2f7da2d`）已发布并推送标签；v0.4 M1（导航重组 + 离线网络诊断，`5836783`）与 M2（免驱动硬件健康监控 + 安装版只读 S.M.A.R.T. Helper，`9098dc7`）已在本地提交（未推送）；v0.4 M3 进行中**（80 条清理规则、离线签名脚本、10 个只读 MCP 工具、高对比度与文档对齐、`winget` 模板、`VM 720` 安装/MCP/卸载差异实测）。下一步见 [v0.4-plan.md](v0.4-plan.md)。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## v0.4 M1–M3 进展（2026-12-28，未推送）
+
+- **M1（`5836783`）**：清理与空间分析合并为“清理”枢纽，残留治理/操作记录/弹窗拦截/右键菜单归入“更多”；新增顶级“网络”诊断驾驶舱（`DnsClient 1.8.0` Apache-2.0、默认纯离线零外发包、分层连通性排查、TCP/UDP 活动连接与进程映射、可备份回滚 DNS 刷新与用户代理关闭/恢复）。
+- **M2（`9098dc7`）**：引入 `Hardware.Info 110.0.0.1`（MIT），零第三方内核驱动读取 CPU/内存/GPU/主板/BIOS、`MSFT_PhysicalDisk` 与原生 `IOCTL_BATTERY_QUERY_INFORMATION` 电池健康；扩展安装版 `OpenPCManager.Helper` 只读操作 `ReadStorageReliability = 13`（`MSFT_StorageReliabilityCounter` + NVMe Health Log `0x02`）；新增第 10 个经典顶部标签“硬件”（`960×620` 单行完整展示），537/537 单元测试通过。
+- **M3（进行中）**：清理规则从 64 条扩展至 **80 条**（23 自写 + 57 逐字审核 Winapp2.ini，版本 `5`）；新增离线 ECDSA P-256 签名脚本 `tools/rulepack-sign.ps1` / `rulepack-sign.cs`（拒绝将私钥写入仓库）；`pcctl mcp` 只读工具从 8 个扩展至 **10 个**（新增 `get_network_status`、`get_hardware_health`）；补齐高对比度分段标签选中框、`packaging/winget/` 模板与 `README`/`handoff`/`progress` 同步。
+
+## v0.3.0 发布完成（2026-12-27，`2f7da2d`）
+
+- 完成大文件清理、三级哈希重复文件查找（仅移入 Windows 回收站、强制保留每组至少 1 份）、8 工具只读 stdio MCP 服务器（`pcctl mcp`）、ECDSA P-256 签名规则包校验与导入。
+- 双架构交互式 `tools/ui-smoke.ps1`（`win-arm64` / `win-x64`）均 `PASS`（退出码 `0`）；`VM 720` Windows 11 x64 完成安装、`D:PAI` ACL、MCP JSON-RPC、回收站 `rb-probe.exe` 实测、升级与卸载，并已回滚至 `clean-baseline`。
 
 ## 阶段 4 第一批：加速、启动项与向导真实接入（2026-12-27）
 

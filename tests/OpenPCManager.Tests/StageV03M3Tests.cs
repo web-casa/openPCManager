@@ -7,7 +7,9 @@ using ModelContextProtocol.Protocol;
 using OpenPCManager.Cli;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Clean;
+using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
@@ -38,6 +40,8 @@ public sealed class StageV03M3Tests : IDisposable
         "propose_clean_plan",
         "list_startup_items",
         "list_installed_apps",
+        "get_network_status",
+        "get_hardware_health",
     ];
 
     public StageV03M3Tests()
@@ -74,7 +78,9 @@ public sealed class StageV03M3Tests : IDisposable
             new FakeSystemMeter(),
             new FakeStartupReader(),
             new FakeInstalledAppReader(),
-            tp);
+            tp,
+            networkReader: new FakeNetworkReader(),
+            hardwareReader: new FakeHardwareReader());
     }
 
     [Fact]
@@ -272,6 +278,29 @@ public sealed class StageV03M3Tests : IDisposable
                 Assert.False(app.TryGetProperty("iconLocation", out _));
             }
 
+            // 9. get_network_status stays strictly offline and hides raw proxy credentials/URLs.
+            var (netErr, netText) = await Call("get_network_status");
+            Assert.False(netErr);
+            using (var doc = JsonDocument.Parse(netText))
+            {
+                Assert.Equal("network_status", doc.RootElement.GetProperty("kind").GetString());
+                Assert.Equal(12, doc.RootElement.GetProperty("establishedCount").GetInt32());
+                Assert.False(doc.RootElement.GetProperty("proxy").TryGetProperty("proxyServer", out _));
+                Assert.False(doc.RootElement.GetProperty("proxy").TryGetProperty("autoConfigUrl", out _));
+                Assert.Equal("<user>-WiFi", doc.RootElement.GetProperty("adapters")[0].GetProperty("name").GetString());
+            }
+
+            // 10. get_hardware_health stays driverless and redacts usernames.
+            var (hwErr, hwText) = await Call("get_hardware_health");
+            Assert.False(hwErr);
+            using (var doc = JsonDocument.Parse(hwText))
+            {
+                Assert.Equal("hardware_health", doc.RootElement.GetProperty("kind").GetString());
+                Assert.Equal("healthy", doc.RootElement.GetProperty("overallHealth").GetString());
+                Assert.Equal("<user> Workstation", doc.RootElement.GetProperty("motherboard").GetProperty("product").GetString());
+                Assert.Equal(92, doc.RootElement.GetProperty("battery").GetProperty("healthPercent").GetDouble());
+            }
+
             // Redaction invariant across every response.
             Assert.All(allResponses, text =>
             {
@@ -407,6 +436,9 @@ public sealed class StageV03M3Tests : IDisposable
             typeof(IStartupWriter),
             typeof(IUninstallLauncher),
             typeof(IHelperTransport),
+            typeof(HelperEngine),
+            typeof(INetworkRepairService),
+            typeof(NetworkFixEngine),
         };
 
         foreach (var type in new[] { typeof(ReadOnlyPcctlService), typeof(PcctlMcpServer) })
@@ -529,5 +561,36 @@ public sealed class StageV03M3Tests : IDisposable
                 HelpLink: "https://example.invalid/help",
                 IconLocation: @"C:\Program Files\SecretApp\app.ico,0"),
         ];
+    }
+
+    private sealed class FakeNetworkReader : INetworkDiagnosticsReader
+    {
+        public NetworkLocalSnapshot ReadLocalSnapshot() => new(
+            DateTimeOffset.UtcNow,
+            [
+                new NetworkAdapterInfo(
+                    "ad-1", "Mallory-WiFi", "Mallory Wireless", "Wireless80211", true, 866_000_000, true,
+                    ["192.168.1.42"], [], ["192.168.1.1"], ["223.5.5.5"]),
+            ],
+            new ProxyConfigSnapshot(true, "http://user:secret@proxy.example:8080", null, "http://proxy.example/pac", false, ["HTTP_PROXY"], false, null),
+            new HostsSnapshot(true, 1, [], null),
+            [],
+            ListeningCount: 5,
+            EstablishedCount: 12);
+
+        public Task<ConnectivityProbeResult> RunConnectivityProbeAsync(ConnectivityProbeRequest request, CancellationToken cancel = default) =>
+            throw new InvalidOperationException("MCP get_network_status must never run outbound connectivity probes.");
+    }
+
+    private sealed class FakeHardwareReader : IHardwareReader
+    {
+        public HardwareSnapshot ReadBasicSnapshot() => new(
+            DateTimeOffset.UtcNow,
+            new CpuInfo("Sample CPU", "Contoso", 8, 16, 3600, 3200, "X64"),
+            new MemorySnapshot(16L * 1024 * 1024 * 1024, 8L * 1024 * 1024 * 1024, 8L * 1024 * 1024 * 1024, []),
+            [new GpuInfo("Sample GPU", "Contoso", 4L * 1024 * 1024 * 1024, "1.0.0", "OK")],
+            new MotherboardInfo("Contoso", "Mallory Workstation", "Contoso", "1.0", "2026-01-01"),
+            [new DiskHealthInfo("0", "Sample NVMe", "SSD", "NVMe", 512L * 1024 * 1024 * 1024, HardwareHealthLevel.Healthy, "OK")],
+            new BatteryHealthInfo(true, "BAT0", "LION", 88, "AC", 50000, 46000, 92, 20, 12100));
     }
 }

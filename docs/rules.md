@@ -1,6 +1,6 @@
 # 清理规则与审核记录
 
-最后更新：2026-12-27。当前共 64 条：17 条自写，47 条来自 Winapp2。规则版本 `4`。
+最后更新：2026-12-28。当前共 80 条：23 条自写，57 条来自 Winapp2。规则版本 `5`。
 
 ## 原则
 
@@ -55,6 +55,23 @@
 | Zoom | 低 | `Logs`、`Reports` | `data` 数据库/下载、WebviewCache 状态、安装包 |
 
 v0.2 M1 同时新增 9 条自写规则（均为纯缓存/日志目录）：`dev.uv.cache`、`dev.poetry.cache`、`dev.windsurf.cache`、`dev.zed.logs`、`app.qqnt.logs`、`app.dingtalk.logs`、`app.feishu.logs`、`app.bilibili.cache`、`app.neteasemusic.cache`。
+
+### v0.4 M3 新增规则（16 条：6 条自写 + 10 条 Winapp2，均低风险或明确标注需联网）
+
+**自写规则（6 条）**：`app.obsidian.cache`（仅 `Cache`/`Code Cache`/`GPUCache`，绝不碰笔记库）、`app.figma.cache`（仅 `Cache`/`Code Cache`/`GPUCache`）、`dev.scoop.cache`（需确认、需联网，仅 `scoop\cache`）、`dev.ruff.cache`、`dev.pipx.logs`、`dev.turbo.cache`。
+
+| 条目 | 风险 | 取了哪些 | 没取的和原因 |
+|---|---|---|---|
+| Microsoft PowerToys | 低 | `%LocalAppData%\Microsoft\PowerToys\*Logs\*.log`、`etw\PowerToys-*.etl` | 商店包配置与 `TempState` |
+| Thunderbird Caches | 低 | `shader-cache`、商店版 `*cache*` 与 `shader-cache` | 邮件目录、登录态、通知数据库、`.corrupt` 邮件修复文件 |
+| HandBrake | 低 | `HandBrake\*\*.tmp`、`logs` | `%ProgramFiles%` 崩溃转储 |
+| Audacity | 低 | `lastlog.txt`、`CrashReports` | `RegKey1` |
+| LibreOffice | 低 | `cache\*.log`、`crash`、`extensions\shared\log.*`、`User\temp`、`uno_packages\cache\log.*` | **`User\backup`（文档备份）** 与 `%ProgramFiles%` |
+| qBittorrent | 低 | `cache`、`logs` | `BT_backup` 种子备份与下载目录 |
+| PotPlayer | 低 | `%AppData%`/`%LocalAppData%\Daum\PotPlayer\Log` | **`History`（播放历史）** 与 `RegKey1/2` |
+| Krita | 低 | `%LocalAppData%\krita\cache` | 根目录 `%LocalAppData%\krita*.log` |
+| Adobe Acrobat Reader | 低 | `CRLCache`、`Cache\*.lst`、`thumbcache\reader\files`、`ToolsSearchCacheRdr`、`AcroCef\DC\Acrobat\Cache` | **`Cookie`、`OfflineDocs`、`Reviews`、`MRUFormsList`**、`CommonProgramFiles`、`ARM` |
+| Adobe Creative Cloud | 低 | 各组件 `logs` / `Log` / `clientLogs` | `com.adobe.dunamis`、`CommonProgramFiles`、`ProgramData`、`ProgramFiles` |
 
 ## 看过但不开放
 

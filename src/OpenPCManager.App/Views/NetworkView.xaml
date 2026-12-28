@@ -238,6 +238,8 @@
                                     <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -255,6 +257,8 @@
                                     <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -272,6 +276,8 @@
                                     <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                     <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -524,6 +530,8 @@
                                             <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                             <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="BorderThickness" Value="1.5" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -540,6 +548,8 @@
                                             <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                             <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="BorderThickness" Value="1.5" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -556,6 +566,8 @@
                                             <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
                                             <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="BorderThickness" Value="1.5" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

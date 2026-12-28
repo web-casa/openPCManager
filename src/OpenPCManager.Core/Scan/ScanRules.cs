@@ -6,7 +6,7 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public static class ScanRules
 {
-    public const string Version = "4";
+    public const string Version = "5";
 
     /// <summary>
     /// Whether a folder name directly below a known folder says enough: plain, or with a wildcard
@@ -41,6 +41,23 @@ public static class ScanRules
         new("app.feishu.logs", Risk.Low, false, @"%AppData%\LarkShell\sdk_storage\log"),
         new("app.bilibili.cache", Risk.Low, false, @"%LocalAppData%\bilibili\Cache"),
         new("app.neteasemusic.cache", Risk.Low, false, @"%LocalAppData%\NetEase\CloudMusic\Cache\Cache"),
+        // Productivity, design & modern dev caches/logs added in v0.4 M3 (strictly cache/log folders only).
+        new("app.obsidian.cache", Risk.Low, false,
+        [
+            new(@"%AppData%\obsidian\Cache"),
+            new(@"%AppData%\obsidian\Code Cache"),
+            new(@"%AppData%\obsidian\GPUCache"),
+        ], 0),
+        new("app.figma.cache", Risk.Low, false,
+        [
+            new(@"%AppData%\Figma\Cache"),
+            new(@"%AppData%\Figma\Code Cache"),
+            new(@"%AppData%\Figma\GPUCache"),
+        ], 0),
+        new("dev.scoop.cache", Risk.Review, true, @"%UserProfile%\scoop\cache"),
+        new("dev.ruff.cache", Risk.Low, false, @"%LocalAppData%\ruff\cache"),
+        new("dev.pipx.logs", Risk.Low, false, @"%LocalAppData%\pipx\Logs"),
+        new("dev.turbo.cache", Risk.Low, false, @"%LocalAppData%\turbo\cache"),
     ];
 
     // Every profile's caches, and nothing that holds sign-ins, history or what sites have stored.

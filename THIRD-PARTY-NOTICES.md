@@ -18,7 +18,7 @@
 | 来源 | 版本 | 许可证 | 用了什么 |
 |---|---|---|---|
 | [FluentCleaner](https://github.com/builtbybel/FluentCleaner) | 提交 `b2220019fd681494ca05236287ffc86a050e2abd`（git 子模块 `third_party/FluentCleaner`） | MIT | `FluentCleaner.Core` 中读取 Winapp2 格式的 5 个源文件，未修改；它的清理代码不编译进本程序 |
-| [Winapp2](https://github.com/MoscaDotTo/Winapp2) | 取自上述提交附带的 `Winapp2.ini`（文件头为 261208-custom） | [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 47 个条目，部分只取其中几行；改动见 `src/OpenPCManager.Windows/Rules/winapp2-reviewed.ini` 文件头和[审核记录](docs/rules.md) |
+| [Winapp2](https://github.com/MoscaDotTo/Winapp2) | 取自上述提交附带的 `Winapp2.ini`（文件头为 261208-custom） | [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 57 个条目，部分只取其中几行；改动见 `src/OpenPCManager.Windows/Rules/winapp2-reviewed.ini` 文件头和[审核记录](docs/rules.md) |
 
 `winapp2-reviewed.ini` 是 Winapp2 的改编内容，按 CC-BY-SA-4.0 分发，以资源形式嵌入 `openPCManager.Windows.dll`；原文可在上面的链接取得。
 

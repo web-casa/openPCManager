@@ -51,10 +51,11 @@ public sealed class StageV03M5RegressionTests : IDisposable
     [InlineData("invalid-ver")]
     public void RulePackVerifier_RejectsHigherOrInvalidMinAppVersion(string minAppVersion)
     {
+        var rev = RulePackPolicy.BuiltInRevision + 1;
         var payload = new RulePackPayload(
             RulePackPolicy.PayloadSchemaVersion,
-            Revision: 5,
-            RulesVersion: "5.0",
+            Revision: rev,
+            RulesVersion: $"{rev}.0",
             IssuedAtUtc: _now.AddMinutes(-1),
             ExpiresAtUtc: _now.AddDays(7),
             MinAppVersion: minAppVersion,
@@ -76,10 +77,11 @@ public sealed class StageV03M5RegressionTests : IDisposable
         var storePath = Path.Combine(_root.FullName, "rules", "active-pack.opcm-rules.json");
         var store = new RulePackStore(storePath, _trustedKeys, new FixedClock(_now));
 
+        var rev = RulePackPolicy.BuiltInRevision + 1;
         RulePackPayload Make(string appFolder) => new(
             RulePackPolicy.PayloadSchemaVersion,
-            Revision: 5,
-            RulesVersion: "5.0",
+            Revision: rev,
+            RulesVersion: $"{rev}.0",
             IssuedAtUtc: _now.AddMinutes(-1),
             ExpiresAtUtc: _now.AddDays(7),
             MinAppVersion: "0.3.0",
@@ -92,7 +94,7 @@ public sealed class StageV03M5RegressionTests : IDisposable
 
         var (s1, active1) = store.ImportBytes(RulePackSigner.Sign(Make("AppOne"), _signingKey, "test-key"));
         Assert.Equal(RulePackStatus.Ok, s1);
-        Assert.Equal(5, active1.ActivePack?.Revision);
+        Assert.Equal(rev, active1.ActivePack?.Revision);
 
         var (s2, active2) = store.ImportBytes(RulePackSigner.Sign(Make("AppTwo"), _signingKey, "test-key"));
         Assert.Equal(RulePackStatus.Downgrade, s2);

@@ -258,9 +258,9 @@ public sealed class RuleTests : IDisposable
     {
         var real = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
 
-        Assert.Equal(17, ScanRules.Default.Count);
-        Assert.Equal(47, RuleCatalog.Choices.Count);
-        Assert.Equal(64, RuleCatalog.All.Count);
+        Assert.Equal(23, ScanRules.Default.Count);
+        Assert.Equal(57, RuleCatalog.Choices.Count);
+        Assert.Equal(80, RuleCatalog.All.Count);
         Assert.Equal(ScanRules.Default.Count + RuleCatalog.Choices.Count, RuleCatalog.All.Count);
         Assert.Equal(RuleCatalog.All.Count, RuleCatalog.All.Select(r => r.Id).Distinct().Count());
         Assert.All(RuleCatalog.All.SelectMany(r => r.Targets), t => Assert.NotNull(real.Expand(t.Root)));
@@ -459,6 +459,20 @@ public sealed class RuleTests : IDisposable
             @"profile\.gradle\gradle.properties",
             @"profile\.nuget\NuGet\NuGet.Config",
             @"profile\.m2\repository\mine\lib.jar",
+            @"roaming\obsidian\Local Storage\leveldb\000003.log",
+            @"roaming\obsidian\obsidian.json",
+            @"roaming\Figma\settings.json",
+            @"profile\scoop\apps\git\current\git.exe",
+            @"local\Microsoft\PowerToys\settings.json",
+            @"roaming\Thunderbird\Profiles\x.default\logins.json",
+            @"roaming\Thunderbird\Profiles\x.default\Mail\Local Folders\Inbox",
+            @"roaming\LibreOffice\4\User\backup\important.odt",
+            @"local\qBittorrent\BT_backup\abc.torrent",
+            @"roaming\Daum\PotPlayer\History\recent.txt",
+            @"local\krita\brushes\mine.kpp",
+            @"roaming\Audacity\audacity.cfg",
+            @"local\Adobe\AcroCef\DC\Acrobat\Cookie\Cookies",
+            @"roaming\Adobe\Acrobat\6.0\Collab\OfflineDocs\doc.pdf",
         ];
         // One file for each kind of place, to show the rules do work on this made-up folder.
         string[] caches =
@@ -483,6 +497,22 @@ public sealed class RuleTests : IDisposable
             @"local\Spotify\Data\aa\cachefile",
             @"roaming\obs-studio\logs\a.txt",
             @"roaming\Kingsoft\office6\OfficeSpace\log\a.log",
+            @"roaming\obsidian\Cache\a",
+            @"roaming\Figma\GPUCache\a",
+            @"profile\scoop\cache\git#2.47#a.7z",
+            @"local\ruff\cache\a",
+            @"local\pipx\Logs\a.log",
+            @"local\turbo\cache\a",
+            @"local\Microsoft\PowerToys\FancyZonesLogs\a.log",
+            @"roaming\Thunderbird\Profiles\x.default\shader-cache\a",
+            @"roaming\HandBrake\logs\a.log",
+            @"local\Audacity\CrashReports\a.dmp",
+            @"roaming\LibreOffice\4\User\temp\a.tmp",
+            @"local\qBittorrent\cache\a",
+            @"roaming\Daum\PotPlayer\Log\a.log",
+            @"local\krita\cache\a",
+            @"local\Adobe\Acrobat\DC\thumbcache\reader\files\a",
+            @"roaming\Adobe\Adobe Media Encoder\25.0\logs\a.log",
         ];
         foreach (var file in precious.Concat(caches))
         {

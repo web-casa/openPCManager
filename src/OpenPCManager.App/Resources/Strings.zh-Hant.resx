@@ -1532,4 +1532,36 @@
   <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>無電池</value></data>
   <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>未偵測到內建電池</value></data>
   <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>目前裝置可能是桌上型電腦或虛擬機，僅由交流電源供電，因此無需監控電池健康度。</value></data>
+  <data name="Item_app.obsidian.cache" xml:space="preserve"><value>Obsidian 快取</value></data>
+  <data name="Impact_app.obsidian.cache" xml:space="preserve"><value>僅瀏覽器核心快取，不含筆記庫與設定。</value></data>
+  <data name="Item_app.figma.cache" xml:space="preserve"><value>Figma 快取</value></data>
+  <data name="Impact_app.figma.cache" xml:space="preserve"><value>僅應用程式快取，不含登入狀態與本機設定。</value></data>
+  <data name="Item_dev.scoop.cache" xml:space="preserve"><value>Scoop 下載快取</value></data>
+  <data name="Impact_dev.scoop.cache" xml:space="preserve"><value>重裝軟體時需重新下載，不含已安裝應用程式。</value></data>
+  <data name="Item_dev.ruff.cache" xml:space="preserve"><value>Ruff 快取</value></data>
+  <data name="Impact_dev.ruff.cache" xml:space="preserve"><value>下次程式碼檢查會自動重建。</value></data>
+  <data name="Item_dev.pipx.logs" xml:space="preserve"><value>pipx 記錄檔</value></data>
+  <data name="Impact_dev.pipx.logs" xml:space="preserve"><value>僅執行記錄檔，不含已安裝工具。</value></data>
+  <data name="Item_dev.turbo.cache" xml:space="preserve"><value>Turborepo 快取</value></data>
+  <data name="Impact_dev.turbo.cache" xml:space="preserve"><value>下次建置會重新產生本機快取。</value></data>
+  <data name="Item_app.powertoys.logs" xml:space="preserve"><value>PowerToys 記錄檔</value></data>
+  <data name="Impact_app.powertoys.logs" xml:space="preserve"><value>僅記錄與追蹤檔，不含設定與快速鍵。</value></data>
+  <data name="Item_app.thunderbird.cache" xml:space="preserve"><value>Thunderbird 快取</value></data>
+  <data name="Impact_app.thunderbird.cache" xml:space="preserve"><value>僅圖形與瀏覽快取，不含郵件、帳戶與密碼。</value></data>
+  <data name="Item_app.handbrake.logs" xml:space="preserve"><value>HandBrake 記錄與暫存檔</value></data>
+  <data name="Impact_app.handbrake.logs" xml:space="preserve"><value>僅記錄與暫存檔，不含預設與輸出影片。</value></data>
+  <data name="Item_app.audacity.logs" xml:space="preserve"><value>Audacity 記錄與當機報告</value></data>
+  <data name="Impact_app.audacity.logs" xml:space="preserve"><value>僅記錄與當機傾印，不含音訊專案檔。</value></data>
+  <data name="Item_app.libreoffice.logs" xml:space="preserve"><value>LibreOffice 暫存與記錄檔</value></data>
+  <data name="Impact_app.libreoffice.logs" xml:space="preserve"><value>僅記錄、當機報告與暫存檔，不含文件備份。</value></data>
+  <data name="Item_app.qbittorrent.cache" xml:space="preserve"><value>qBittorrent 快取與記錄</value></data>
+  <data name="Impact_app.qbittorrent.cache" xml:space="preserve"><value>僅快取與記錄，不含種子備份與下載檔案。</value></data>
+  <data name="Item_app.potplayer.logs" xml:space="preserve"><value>PotPlayer 記錄檔</value></data>
+  <data name="Impact_app.potplayer.logs" xml:space="preserve"><value>僅記錄檔，不含播放歷程與設定。</value></data>
+  <data name="Item_app.krita.cache" xml:space="preserve"><value>Krita 快取</value></data>
+  <data name="Impact_app.krita.cache" xml:space="preserve"><value>僅軟體快取，不含畫作與筆刷資源。</value></data>
+  <data name="Item_app.acrobatreader.cache" xml:space="preserve"><value>Adobe Acrobat Reader 快取</value></data>
+  <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>僅縮圖與搜尋快取，不含離線文件與 Cookie。</value></data>
+  <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud 記錄檔</value></data>
+  <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>僅各元件記錄檔，不含專案檔與登入資訊。</value></data>
 </root>

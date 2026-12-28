@@ -1532,4 +1532,36 @@
   <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>No battery</value></data>
   <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>No built-in battery detected</value></data>
   <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>This device appears to be a desktop PC or virtual machine running on AC power, so battery health monitoring does not apply.</value></data>
+  <data name="Item_app.obsidian.cache" xml:space="preserve"><value>Obsidian cache</value></data>
+  <data name="Impact_app.obsidian.cache" xml:space="preserve"><value>Renderer cache only. Vaults and settings are not included.</value></data>
+  <data name="Item_app.figma.cache" xml:space="preserve"><value>Figma cache</value></data>
+  <data name="Impact_app.figma.cache" xml:space="preserve"><value>App cache only. Sign-ins and settings are not included.</value></data>
+  <data name="Item_dev.scoop.cache" xml:space="preserve"><value>Scoop download cache</value></data>
+  <data name="Impact_dev.scoop.cache" xml:space="preserve"><value>Packages are downloaded again on reinstall. Installed apps stay untouched.</value></data>
+  <data name="Item_dev.ruff.cache" xml:space="preserve"><value>Ruff cache</value></data>
+  <data name="Impact_dev.ruff.cache" xml:space="preserve"><value>Rebuilt automatically on the next lint run.</value></data>
+  <data name="Item_dev.pipx.logs" xml:space="preserve"><value>pipx logs</value></data>
+  <data name="Impact_dev.pipx.logs" xml:space="preserve"><value>Logs only. Installed tools are not included.</value></data>
+  <data name="Item_dev.turbo.cache" xml:space="preserve"><value>Turborepo cache</value></data>
+  <data name="Impact_dev.turbo.cache" xml:space="preserve"><value>Local task cache is rebuilt on the next build.</value></data>
+  <data name="Item_app.powertoys.logs" xml:space="preserve"><value>PowerToys logs</value></data>
+  <data name="Impact_app.powertoys.logs" xml:space="preserve"><value>Logs and ETW traces only. Settings and shortcuts stay untouched.</value></data>
+  <data name="Item_app.thunderbird.cache" xml:space="preserve"><value>Thunderbird cache</value></data>
+  <data name="Impact_app.thunderbird.cache" xml:space="preserve"><value>Graphics and browsing cache only. Mail, accounts and passwords are not included.</value></data>
+  <data name="Item_app.handbrake.logs" xml:space="preserve"><value>HandBrake logs and temp files</value></data>
+  <data name="Impact_app.handbrake.logs" xml:space="preserve"><value>Logs and temporary files only. Presets and videos are not included.</value></data>
+  <data name="Item_app.audacity.logs" xml:space="preserve"><value>Audacity logs and crash reports</value></data>
+  <data name="Impact_app.audacity.logs" xml:space="preserve"><value>Logs and crash reports only. Audio projects are not included.</value></data>
+  <data name="Item_app.libreoffice.logs" xml:space="preserve"><value>LibreOffice temp and log files</value></data>
+  <data name="Impact_app.libreoffice.logs" xml:space="preserve"><value>Logs, crash reports and temp files only. Document backups are excluded.</value></data>
+  <data name="Item_app.qbittorrent.cache" xml:space="preserve"><value>qBittorrent cache and logs</value></data>
+  <data name="Impact_app.qbittorrent.cache" xml:space="preserve"><value>Cache and logs only. Torrent backups and downloads are not included.</value></data>
+  <data name="Item_app.potplayer.logs" xml:space="preserve"><value>PotPlayer logs</value></data>
+  <data name="Impact_app.potplayer.logs" xml:space="preserve"><value>Logs only. Playback history and settings are not included.</value></data>
+  <data name="Item_app.krita.cache" xml:space="preserve"><value>Krita cache</value></data>
+  <data name="Impact_app.krita.cache" xml:space="preserve"><value>App cache only. Artwork and brushes are not included.</value></data>
+  <data name="Item_app.acrobatreader.cache" xml:space="preserve"><value>Adobe Acrobat Reader cache</value></data>
+  <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>Thumbnail and search caches only. Offline docs and cookies are excluded.</value></data>
+  <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud logs</value></data>
+  <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>Component logs only. Projects and sign-ins are not included.</value></data>
 </root>

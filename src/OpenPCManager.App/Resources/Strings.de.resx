@@ -1532,4 +1532,36 @@
   <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>Kein Akku</value></data>
   <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>Kein interner Akku erkannt</value></data>
   <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>Dieses Gerät scheint ein Desktop-PC oder eine virtuelle Maschine mit Netzbetrieb zu sein.</value></data>
+  <data name="Item_app.obsidian.cache" xml:space="preserve"><value>Obsidian-Cache</value></data>
+  <data name="Impact_app.obsidian.cache" xml:space="preserve"><value>Nur Render-Cache. Tresore und Einstellungen bleiben erhalten.</value></data>
+  <data name="Item_app.figma.cache" xml:space="preserve"><value>Figma-Cache</value></data>
+  <data name="Impact_app.figma.cache" xml:space="preserve"><value>Nur App-Cache. Anmeldungen und Einstellungen bleiben erhalten.</value></data>
+  <data name="Item_dev.scoop.cache" xml:space="preserve"><value>Scoop-Download-Cache</value></data>
+  <data name="Impact_dev.scoop.cache" xml:space="preserve"><value>Pakete werden bei Neuinstallation erneut geladen. Installierte Apps bleiben erhalten.</value></data>
+  <data name="Item_dev.ruff.cache" xml:space="preserve"><value>Ruff-Cache</value></data>
+  <data name="Impact_dev.ruff.cache" xml:space="preserve"><value>Wird beim nächsten Linting automatisch neu aufgebaut.</value></data>
+  <data name="Item_dev.pipx.logs" xml:space="preserve"><value>pipx-Protokolle</value></data>
+  <data name="Impact_dev.pipx.logs" xml:space="preserve"><value>Nur Protokolle. Installierte Werkzeuge bleiben erhalten.</value></data>
+  <data name="Item_dev.turbo.cache" xml:space="preserve"><value>Turborepo-Cache</value></data>
+  <data name="Impact_dev.turbo.cache" xml:space="preserve"><value>Lokaler Build-Cache wird beim nächsten Lauf neu erstellt.</value></data>
+  <data name="Item_app.powertoys.logs" xml:space="preserve"><value>PowerToys-Protokolle</value></data>
+  <data name="Impact_app.powertoys.logs" xml:space="preserve"><value>Nur Protokolle und ETW-Traces. Einstellungen bleiben erhalten.</value></data>
+  <data name="Item_app.thunderbird.cache" xml:space="preserve"><value>Thunderbird-Cache</value></data>
+  <data name="Impact_app.thunderbird.cache" xml:space="preserve"><value>Nur Grafik- und Browser-Cache. E-Mails und Konten bleiben erhalten.</value></data>
+  <data name="Item_app.handbrake.logs" xml:space="preserve"><value>HandBrake-Protokolle und Temp-Dateien</value></data>
+  <data name="Impact_app.handbrake.logs" xml:space="preserve"><value>Nur Protokolle und temporäre Dateien. Vorlagen bleiben erhalten.</value></data>
+  <data name="Item_app.audacity.logs" xml:space="preserve"><value>Audacity-Protokolle und Absturzberichte</value></data>
+  <data name="Impact_app.audacity.logs" xml:space="preserve"><value>Nur Protokolle und Absturzberichte. Audioprojekte bleiben erhalten.</value></data>
+  <data name="Item_app.libreoffice.logs" xml:space="preserve"><value>LibreOffice-Temp- und Protokolldateien</value></data>
+  <data name="Impact_app.libreoffice.logs" xml:space="preserve"><value>Nur Protokolle, Absturzberichte und Temp-Dateien. Dokument-Backups ausgeschlossen.</value></data>
+  <data name="Item_app.qbittorrent.cache" xml:space="preserve"><value>qBittorrent-Cache und Protokolle</value></data>
+  <data name="Impact_app.qbittorrent.cache" xml:space="preserve"><value>Nur Cache und Protokolle. Torrent-Sicherungen und Downloads bleiben erhalten.</value></data>
+  <data name="Item_app.potplayer.logs" xml:space="preserve"><value>PotPlayer-Protokolle</value></data>
+  <data name="Impact_app.potplayer.logs" xml:space="preserve"><value>Nur Protokolle. Wiedergabeverlauf und Einstellungen bleiben erhalten.</value></data>
+  <data name="Item_app.krita.cache" xml:space="preserve"><value>Krita-Cache</value></data>
+  <data name="Impact_app.krita.cache" xml:space="preserve"><value>Nur App-Cache. Kunstwerke und Pinsel bleiben erhalten.</value></data>
+  <data name="Item_app.acrobatreader.cache" xml:space="preserve"><value>Adobe Acrobat Reader-Cache</value></data>
+  <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>Nur Miniaturansichts- und Such-Caches. Offlinedokumente ausgeschlossen.</value></data>
+  <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud-Protokolle</value></data>
+  <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>Nur Komponentenprotokolle. Projekte und Anmeldungen bleiben erhalten.</value></data>
 </root>
