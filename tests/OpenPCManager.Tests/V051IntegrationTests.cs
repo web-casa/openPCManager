@@ -9,6 +9,7 @@ using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Security;
+using OpenPCManager.Core.SystemClean;
 using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
 using OpenPCManager.Windows;
@@ -686,6 +687,144 @@ public sealed class V051IntegrationTests : IDisposable
             var missing = required.Where(k => !existing.Contains(k)).ToList();
             Assert.True(missing.Count == 0, $"{file} missing UI i18n keys: {string.Join(", ", missing)}");
         }
+    }
+
+    [Fact]
+    public void EnvPathManager_AnalyzeRaw_DistinguishesPreservedIssuesFromMissing()
+    {
+        var raw = string.Join(
+            ';',
+            @"C:\RealBin",
+            @"C:\RealBin\",
+            @"C:\DeniedBin",
+            @"\\fileserver\tools",
+            @"Z:\UnmountedTools",
+            @"%MISSING_SDK%\bin",
+            @"C:\DefinitelyGone",
+            @"relative\bin");
+
+        var diag = EnvPathManager.AnalyzeRaw(
+            EnvPathScope.User,
+            raw,
+            expandVariables: s => s,
+            directoryProbe: p => p switch
+            {
+                @"C:\RealBin" or @"C:\RealBin\" => EnvPathDirectoryProbeResult.Exists,
+                @"C:\DeniedBin" => EnvPathDirectoryProbeResult.AccessDenied,
+                @"\\fileserver\tools" => EnvPathDirectoryProbeResult.NetworkPath,
+                @"Z:\UnmountedTools" => EnvPathDirectoryProbeResult.UnmountedDrive,
+                _ => EnvPathDirectoryProbeResult.NotFound,
+            });
+
+        Assert.Equal(EnvPathEntryIssue.None, diag.Entries[0].Issues);
+        Assert.False(diag.Entries[0].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.Duplicate, diag.Entries[1].Issues);
+        Assert.True(diag.Entries[1].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.AccessDenied, diag.Entries[2].Issues);
+        Assert.False(diag.Entries[2].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.NetworkPath, diag.Entries[3].Issues);
+        Assert.False(diag.Entries[3].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.UnmountedDrive, diag.Entries[4].Issues);
+        Assert.False(diag.Entries[4].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.UnexpandedVariable, diag.Entries[5].Issues);
+        Assert.False(diag.Entries[5].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.MissingDirectory, diag.Entries[6].Issues);
+        Assert.True(diag.Entries[6].IsSafeAutoCleanCandidate);
+
+        Assert.Equal(EnvPathEntryIssue.RelativePath, diag.Entries[7].Issues);
+        Assert.False(diag.Entries[7].IsSafeAutoCleanCandidate);
+    }
+
+    [Fact]
+    public void EnvPathManager_CreateBackup_RotatesUnderSizeLimitAndVerifiesReadBack()
+    {
+        var backupFile = Path.Combine(_root.FullName, "rotate-backups.json");
+        var largeChinesePath = new string('中', 32_000);
+        var currentPath = largeChinesePath;
+        var mgr = new EnvPathManager(
+            readPath: _ => currentPath,
+            writePath: (_, val) => currentPath = val);
+
+        EnvPathBackupResult? last = null;
+        for (var i = 0; i < 35; i++)
+        {
+            currentPath = $"{largeChinesePath}_{i}";
+            last = mgr.CreateBackup(EnvPathScope.User, backupFile, $"backup-{i}");
+            Assert.True(last.Succeeded, last.Error);
+        }
+
+        var info = new FileInfo(backupFile);
+        Assert.True(info.Length <= EnvPathManager.MaxBackupFileBytes);
+        Assert.True(mgr.TryLoadBackups(backupFile, out var loaded, out var err), err);
+        Assert.Contains(loaded, r => r.BackupId == last!.Record!.BackupId);
+
+        currentPath = @"C:\Modified";
+        var rb = mgr.Rollback(backupFile, last!.Record!.BackupId);
+        Assert.True(rb.Succeeded, rb.Error);
+        Assert.Equal($"{largeChinesePath}_34", currentPath);
+
+        // Single record exceeding 5 MB must fail closed without destroying the existing backup store.
+        var preBytes = File.ReadAllBytes(backupFile);
+        currentPath = new string('x', (int)EnvPathManager.MaxBackupFileBytes + 1024);
+        var tooBig = mgr.CreateBackup(EnvPathScope.User, backupFile, "too-big");
+        Assert.False(tooBig.Succeeded);
+        Assert.True(preBytes.SequenceEqual(File.ReadAllBytes(backupFile)));
+    }
+
+    [Fact]
+    public void NetworkRepairManager_HasExternalProxyConflict_DetectsAllFiveFieldChanges()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var backup = new NetworkProxyBackupRecord(
+            now,
+            HadProxyEnable: true, ProxyEnable: 1,
+            HadProxyServer: true, ProxyServer: "127.0.0.1:7890",
+            HadProxyOverride: true, ProxyOverride: "localhost;<local>",
+            HadAutoConfigUrl: false, AutoConfigUrl: null,
+            HadAutoDetect: true, AutoDetect: 0);
+
+        var cleanAfterDisable = backup with { ProxyEnable = 0 };
+        Assert.False(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable));
+
+        Assert.True(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable with { ProxyEnable = 1 }));
+        Assert.True(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable with { AutoConfigUrl = "http://pac/a.pac", HadAutoConfigUrl = true }));
+        Assert.True(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable with { ProxyServer = "127.0.0.1:9999" }));
+        Assert.True(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable with { ProxyOverride = "*.local" }));
+        Assert.True(NetworkRepairManager.HasExternalProxyConflict(backup, cleanAfterDisable with { AutoDetect = 1 }));
+    }
+
+    [Fact]
+    public void ToolboxViewModel_BuildEnvPathDiffLines_ReportsRemovedDuplicatesAndAddedEntries()
+    {
+        var oldRaw = @"C:\Win;C:\Old;C:\Win";
+        var newRaw = @"C:\Win;C:\New";
+        var lines = ToolboxViewModel.BuildEnvPathDiffLines("HKCU\\Environment\\Path", oldRaw, newRaw);
+
+        Assert.Contains(lines, l => l.Name == @"- C:\Old");
+        Assert.Contains(lines, l => l.Name == @"- C:\Win");
+        Assert.Contains(lines, l => l.Name == @"+ C:\New");
+        Assert.DoesNotContain(lines, l => l.Name == @"+ C:\Win");
+    }
+
+    [Fact]
+    public async Task SystemCleanViewModel_RefreshAsync_SurfacesIoExceptionInsteadOfSwallowing()
+    {
+        var vm = new SystemCleanViewModel(new OverlayViewModel(), new ThrowingSystemCacheReader());
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.True(vm.HasLastStatus);
+        Assert.Contains("boom-io-failure", vm.LastStatusText, StringComparison.Ordinal);
+    }
+
+    private sealed class ThrowingSystemCacheReader : ISystemCacheReader
+    {
+        public SystemCacheSnapshot ReadEstimate(bool canExecuteElevated) =>
+            throw new IOException("boom-io-failure");
     }
 
     private static async Task WaitUntilNotRunningAsync(OverlayViewModel overlay)

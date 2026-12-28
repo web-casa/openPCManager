@@ -101,6 +101,46 @@ public sealed class NetworkRepairManager(string? backupFilePath = null, string? 
         }
     }
 
+    /// <summary>
+    /// Compares the saved backup snapshot with the live HKCU proxy values to detect any external
+    /// modification across all proxy fields (including server, bypass list, and auto-detect) made
+    /// after <see cref="DisableUserProxy"/> ran.
+    /// </summary>
+    public static bool HasExternalProxyConflict(NetworkProxyBackupRecord backup, NetworkProxyBackupRecord current)
+    {
+        ArgumentNullException.ThrowIfNull(backup);
+        ArgumentNullException.ThrowIfNull(current);
+
+        if ((current.ProxyEnable ?? 0) != 0)
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(current.AutoConfigUrl))
+        {
+            return true;
+        }
+
+        if (current.HadProxyServer != backup.HadProxyServer
+            || !string.Equals(current.ProxyServer, backup.ProxyServer, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (current.HadProxyOverride != backup.HadProxyOverride
+            || !string.Equals(current.ProxyOverride, backup.ProxyOverride, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (current.HadAutoDetect != backup.HadAutoDetect || current.AutoDetect != backup.AutoDetect)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     public NetworkFixResult RestoreUserProxy()
     {
         NetworkProxyBackupRecord? backup;
@@ -125,9 +165,8 @@ public sealed class NetworkRepairManager(string? backupFilePath = null, string? 
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(_registrySubKey, writable: true);
-            var currentEnable = key.GetValue("ProxyEnable") is int ce && ce != 0;
-            var currentPac = key.GetValue("AutoConfigURL") as string;
-            if (currentEnable || !string.IsNullOrWhiteSpace(currentPac))
+            var current = ReadBackupRecord(key);
+            if (HasExternalProxyConflict(backup, current))
             {
                 return new NetworkFixResult(
                     NetworkFixKind.RestoreUserProxy,
@@ -135,11 +174,9 @@ public sealed class NetworkRepairManager(string? backupFilePath = null, string? 
                     "Current proxy settings were modified after disable; refusing to overwrite.");
             }
 
+            // Only restore the two values DisableUserProxy actually modifies.
             RestoreDword(key, "ProxyEnable", backup.HadProxyEnable, backup.ProxyEnable);
-            RestoreString(key, "ProxyServer", backup.HadProxyServer, backup.ProxyServer);
-            RestoreString(key, "ProxyOverride", backup.HadProxyOverride, backup.ProxyOverride);
             RestoreString(key, "AutoConfigURL", backup.HadAutoConfigUrl, backup.AutoConfigUrl);
-            RestoreDword(key, "AutoDetect", backup.HadAutoDetect, backup.AutoDetect);
             NotifyWinInet();
 
             var actualEnable = key.GetValue("ProxyEnable") as int?;

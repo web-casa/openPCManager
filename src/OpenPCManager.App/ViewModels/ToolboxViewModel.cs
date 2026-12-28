@@ -158,6 +158,8 @@ public sealed partial class ToolboxViewModel : ObservableObject
         LoadByokConfig();
     }
 
+    private int _envSeq;
+
     public bool CanExecuteElevated => _isInstalledBuild && _executeRepairAction is not null && _overlay is not null;
     public bool CanExecuteMachineEnvPath => _isInstalledBuild && _executeMachineEnvPath is not null && _overlay is not null;
     public bool CanExecuteUserEnvPath => _userEnvPathEngine is not null && _overlay is not null;
@@ -373,7 +375,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
         ActiveTab = tab;
         if (tab == ToolboxTab.EnvPath && EnvPathEntries.Count == 0 && _envPathManager is not null)
         {
-            AnalyzeEnvPath();
+            _ = AnalyzeEnvPathAsync();
         }
         else if (tab == ToolboxTab.Hosts && HostsEntries.Count == 0 && _hostsEditorManager is not null)
         {
@@ -917,35 +919,61 @@ public sealed partial class ToolboxViewModel : ObservableObject
     private void SelectEnvScope(string scope)
     {
         IsMachineEnvScope = string.Equals(scope, "Machine", StringComparison.OrdinalIgnoreCase);
-        AnalyzeEnvPath();
+        _ = AnalyzeEnvPathAsync();
     }
 
     [RelayCommand]
-    public void AnalyzeEnvPath()
+    public async Task AnalyzeEnvPathAsync()
     {
         if (_envPathManager is null)
         {
             return;
         }
 
-        EnvPathEntries.Clear();
+        var seq = Interlocked.Increment(ref _envSeq);
         var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
-        var diag = _envPathManager.Analyze(scope);
-        EnvEntryCount = diag.Entries.Count;
-        EnvIssueCount = diag.IssueCount;
-        EnvPathEditText = diag.RawPath;
-        foreach (var e in diag.Entries)
+        IsBusy = true;
+        try
         {
-            var tone = e.HasIssues ? Tone.Warn : Tone.Good;
-            var label = UiLabels.EnvPathIssuesLabel(e.Issues);
-            EnvPathEntries.Add(new EnvPathRow(e.Index, e.RawValue, e.ExpandedValue, label, tone));
-        }
+            var diag = await Task.Run(() => _envPathManager.Analyze(scope));
+            if (seq != Volatile.Read(ref _envSeq))
+            {
+                return;
+            }
 
-        LoadEnvBackups();
+            EnvPathEntries.Clear();
+            EnvEntryCount = diag.Entries.Count;
+            EnvIssueCount = diag.IssueCount;
+            EnvPathEditText = diag.RawPath;
+            foreach (var e in diag.Entries)
+            {
+                var tone = e.IsSafeAutoCleanCandidate
+                    ? Tone.Warn
+                    : e.HasIssues ? Tone.Neutral : Tone.Good;
+                var label = UiLabels.EnvPathIssuesLabel(e.Issues);
+                EnvPathEntries.Add(new EnvPathRow(e.Index, e.RawValue, e.ExpandedValue, label, tone));
+            }
+
+            LoadEnvBackups();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            if (seq == Volatile.Read(ref _envSeq))
+            {
+                SetStatus(ex.Message);
+            }
+        }
+        finally
+        {
+            if (seq == Volatile.Read(ref _envSeq))
+            {
+                IsBusy = false;
+            }
+        }
     }
 
     [RelayCommand]
-    private void CleanEnvPath()
+    private async Task CleanEnvPathAsync()
     {
         if (_envPathManager is null || !CanEditActiveEnvScope)
         {
@@ -953,19 +981,34 @@ public sealed partial class ToolboxViewModel : ObservableObject
         }
 
         var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
-        var diag = _envPathManager.Analyze(scope);
+        IsBusy = true;
+        EnvPathDiagnostics diag;
+        try
+        {
+            diag = await Task.Run(() => _envPathManager.Analyze(scope));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            SetStatus(ex.Message);
+            return;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
         var cleaned = diag.Entries
-            .Where(e => !e.Issues.HasFlag(EnvPathEntryIssue.Duplicate) && !e.Issues.HasFlag(EnvPathEntryIssue.MissingDirectory))
+            .Where(e => !e.IsSafeAutoCleanCandidate)
             .Select(e => e.RawValue)
             .ToList();
         var newRaw = string.Join(';', cleaned);
-        if (string.Equals(newRaw, diag.RawPath, StringComparison.Ordinal))
+        if (cleaned.Count == diag.Entries.Count || string.Equals(newRaw, diag.RawPath, StringComparison.Ordinal))
         {
             SetStatus(Loc.Get("Toolbox_EnvNoIssues"));
             return;
         }
 
-        ProposeEnvPathApply(newRaw, Loc.Format("Toolbox_EnvCleanSummary", diag.Entries.Count - cleaned.Count));
+        ProposeEnvPathApply(diag.RawPath, newRaw, Loc.Format("Toolbox_EnvCleanSummary", diag.Entries.Count - cleaned.Count));
     }
 
     [RelayCommand]
@@ -983,7 +1026,8 @@ public sealed partial class ToolboxViewModel : ObservableObject
             return;
         }
 
-        ProposeEnvPathApply(candidate, Loc.Get("Toolbox_EnvApplySummary"));
+        var oldRaw = string.Join(';', EnvPathEntries.Select(e => e.RawValue));
+        ProposeEnvPathApply(oldRaw, candidate, Loc.Get("Toolbox_EnvApplySummary"));
     }
 
     [RelayCommand]
@@ -1009,7 +1053,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 [new ResultLine(row.Label, row.BackupId)],
                 "Toolbox_EnvConfirmNote",
                 _executeMachineEnvPath!,
-                onFinished: AnalyzeEnvPath);
+                onFinished: () => _ = AnalyzeEnvPathAsync());
         }
         else if (CanExecuteUserEnvPath)
         {
@@ -1019,11 +1063,78 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 Loc.Format("Toolbox_EnvRestoreSummary", row.BackupId),
                 [new ResultLine(row.Label, row.BackupId)],
                 _userEnvPathEngine!.Execute,
-                onFinished: AnalyzeEnvPath);
+                onFinished: () => _ = AnalyzeEnvPathAsync());
         }
     }
 
-    private void ProposeEnvPathApply(string newRaw, string summary)
+    public static IReadOnlyList<ResultLine> BuildEnvPathDiffLines(string scopeLabel, string oldRaw, string newRaw, int maxDiffLines = 25)
+    {
+        var lines = new List<ResultLine>
+        {
+            new(scopeLabel, Loc.Format("Toolbox_EnvChars", newRaw.Length)),
+        };
+
+        var oldList = SplitPathEntries(oldRaw);
+        var newList = SplitPathEntries(newRaw);
+        var newRemaining = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in newList)
+        {
+            newRemaining[item] = newRemaining.GetValueOrDefault(item) + 1;
+        }
+
+        var oldRemaining = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in oldList)
+        {
+            oldRemaining[item] = oldRemaining.GetValueOrDefault(item) + 1;
+        }
+
+        var diffs = new List<ResultLine>();
+        var removedLabel = Loc.Get("Toolbox_EnvDiffRemoved");
+        var addedLabel = Loc.Get("Toolbox_EnvDiffAdded");
+
+        foreach (var item in oldList)
+        {
+            if (newRemaining.TryGetValue(item, out var left) && left > 0)
+            {
+                newRemaining[item] = left - 1;
+            }
+            else
+            {
+                diffs.Add(new ResultLine($"- {item}", removedLabel));
+            }
+        }
+
+        foreach (var item in newList)
+        {
+            if (oldRemaining.TryGetValue(item, out var left) && left > 0)
+            {
+                oldRemaining[item] = left - 1;
+            }
+            else
+            {
+                diffs.Add(new ResultLine($"+ {item}", addedLabel));
+            }
+        }
+
+        var take = Math.Max(0, maxDiffLines);
+        lines.AddRange(diffs.Take(take));
+        if (diffs.Count > take)
+        {
+            lines.Add(new ResultLine(Loc.Format("Toolbox_EnvDiffMore", diffs.Count - take), ""));
+        }
+
+        return lines;
+    }
+
+    private static List<string> SplitPathEntries(string raw) =>
+        (raw ?? string.Empty)
+            .Split(';', StringSplitOptions.None)
+            .Select(p => p.Trim())
+            .Select(p => p.Length >= 2 && p[0] == '"' && p[^1] == '"' ? p[1..^1].Trim() : p)
+            .Where(p => p.Length > 0)
+            .ToList();
+
+    private void ProposeEnvPathApply(string oldRaw, string newRaw, string summary)
     {
         if (_overlay is null || !HelperRequest.IsValidEnvPathValue(newRaw))
         {
@@ -1042,10 +1153,10 @@ public sealed partial class ToolboxViewModel : ObservableObject
                 req,
                 "envpath-machine",
                 summary,
-                [new ResultLine("HKLM\\...\\Environment\\Path", Loc.Format("Toolbox_EnvChars", newRaw.Length))],
+                BuildEnvPathDiffLines("HKLM\\...\\Environment\\Path", oldRaw, newRaw),
                 "Toolbox_EnvConfirmNote",
                 _executeMachineEnvPath!,
-                onFinished: AnalyzeEnvPath);
+                onFinished: () => _ = AnalyzeEnvPathAsync());
         }
         else if (CanExecuteUserEnvPath)
         {
@@ -1053,9 +1164,9 @@ public sealed partial class ToolboxViewModel : ObservableObject
             _overlay.RequestUserEnvPathChange(
                 req,
                 summary,
-                [new ResultLine("HKCU\\Environment\\Path", Loc.Format("Toolbox_EnvChars", newRaw.Length))],
+                BuildEnvPathDiffLines("HKCU\\Environment\\Path", oldRaw, newRaw),
                 _userEnvPathEngine!.Execute,
-                onFinished: AnalyzeEnvPath);
+                onFinished: () => _ = AnalyzeEnvPathAsync());
         }
     }
 

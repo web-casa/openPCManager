@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using OpenPCManager.Core.Tools;
 
@@ -7,12 +9,30 @@ namespace OpenPCManager.Windows;
 
 /// <summary>
 /// Read-only analyzer for User and Machine <c>PATH</c> variables with strict atomic JSON backup
-/// persistence (refuses to overwrite corrupt backup files) and explicit rollback support.
+/// persistence (bounded rotation, write-time size check, read-back verification, and refuses to
+/// overwrite corrupt backup files) and explicit rollback support.
 /// </summary>
-public sealed class EnvPathManager : IEnvPathManager
+public sealed partial class EnvPathManager : IEnvPathManager
 {
     public const int CurrentSchemaVersion = 1;
+    public const int MaxBackupRecords = 50;
     public const long MaxBackupFileBytes = 5 * 1024 * 1024;
+
+    private const uint InvalidFileAttributes = uint.MaxValue;
+    private const uint FileAttributeDirectory = 0x10;
+    private const int ErrorFileNotFound = 2;
+    private const int ErrorPathNotFound = 3;
+    private const int ErrorAccessDenied = 5;
+    private const int ErrorNotReady = 21;
+    private const int ErrorSharingViolation = 32;
+    private const int ErrorBadNetPath = 53;
+    private const int ErrorDevNotExist = 55;
+    private const int ErrorBadNetName = 67;
+    private const int ErrorInvalidName = 123;
+    private const int ErrorDeviceNotConnected = 1167;
+    private const int ErrorNetworkUnreachable = 1231;
+
+    private static readonly Regex UnexpandedVarPattern = new(@"%[A-Za-z0-9_().\-\s]+%", RegexOptions.Compiled);
 
     private const string UserEnvironmentSubKey = @"Environment";
     private const string MachineEnvironmentSubKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
@@ -37,7 +57,8 @@ public sealed class EnvPathManager : IEnvPathManager
     private readonly Func<EnvPathScope, string?> _readPath;
     private readonly Action<EnvPathScope, string> _writePath;
     private readonly Func<string, string> _expandVariables;
-    private readonly Func<string, bool> _directoryExists;
+    private readonly Func<string, bool>? _directoryExists;
+    private readonly Func<string, EnvPathDirectoryProbeResult>? _directoryProbe;
     private readonly Func<DateTimeOffset> _clock;
 
     public EnvPathManager(
@@ -45,19 +66,21 @@ public sealed class EnvPathManager : IEnvPathManager
         Action<EnvPathScope, string>? writePath = null,
         Func<string, string>? expandVariables = null,
         Func<string, bool>? directoryExists = null,
-        Func<DateTimeOffset>? clock = null)
+        Func<DateTimeOffset>? clock = null,
+        Func<string, EnvPathDirectoryProbeResult>? directoryProbe = null)
     {
         _readPath = readPath ?? ReadRegistryPath;
         _writePath = writePath ?? WriteRegistryPath;
         _expandVariables = expandVariables ?? Environment.ExpandEnvironmentVariables;
-        _directoryExists = directoryExists ?? Directory.Exists;
+        _directoryExists = directoryExists;
+        _directoryProbe = directoryProbe;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
     }
 
     public EnvPathDiagnostics Analyze(EnvPathScope scope)
     {
         var rawPath = _readPath(scope) ?? string.Empty;
-        return AnalyzeRaw(scope, rawPath, _expandVariables, _directoryExists, _clock());
+        return AnalyzeRaw(scope, rawPath, _expandVariables, _directoryExists, _clock(), _directoryProbe);
     }
 
     public static EnvPathDiagnostics AnalyzeRaw(
@@ -65,10 +88,10 @@ public sealed class EnvPathManager : IEnvPathManager
         string? rawPath,
         Func<string, string>? expandVariables = null,
         Func<string, bool>? directoryExists = null,
-        DateTimeOffset? analyzedAtUtc = null)
+        DateTimeOffset? analyzedAtUtc = null,
+        Func<string, EnvPathDirectoryProbeResult>? directoryProbe = null)
     {
         var expand = expandVariables ?? Environment.ExpandEnvironmentVariables;
-        var exists = directoryExists ?? Directory.Exists;
         var raw = rawPath ?? string.Empty;
 
         var parts = raw.Split(';', StringSplitOptions.None);
@@ -94,17 +117,30 @@ public sealed class EnvPathManager : IEnvPathManager
             }
 
             var expanded = expand(unquoted);
-            var isFullyQualified = IsFullyQualifiedSafe(expanded);
+            var hasUnexpandedVar = ContainsUnexpandedVariable(expanded);
+            var isFullyQualified = !hasUnexpandedVar && IsFullyQualifiedSafe(expanded);
             var normalized = NormalizeEntry(expanded, isFullyQualified);
             var issues = EnvPathEntryIssue.None;
 
-            if (!isFullyQualified)
+            if (hasUnexpandedVar)
+            {
+                issues |= EnvPathEntryIssue.UnexpandedVariable;
+            }
+            else if (!isFullyQualified)
             {
                 issues |= EnvPathEntryIssue.RelativePath;
             }
-            else if (!DirectoryExistsSafe(exists, expanded))
+            else
             {
-                issues |= EnvPathEntryIssue.MissingDirectory;
+                var probe = ProbeDirectorySafe(expanded, directoryProbe, directoryExists);
+                issues |= probe switch
+                {
+                    EnvPathDirectoryProbeResult.NotFound => EnvPathEntryIssue.MissingDirectory,
+                    EnvPathDirectoryProbeResult.AccessDenied => EnvPathEntryIssue.AccessDenied,
+                    EnvPathDirectoryProbeResult.UnmountedDrive => EnvPathEntryIssue.UnmountedDrive,
+                    EnvPathDirectoryProbeResult.NetworkPath => EnvPathEntryIssue.NetworkPath,
+                    _ => EnvPathEntryIssue.None,
+                };
             }
 
             if (!seenNormalized.Add(normalized))
@@ -169,24 +205,58 @@ public sealed class EnvPathManager : IEnvPathManager
             Note: string.IsNullOrWhiteSpace(note) ? null : note.Trim());
 
         existingRecords.Add(record);
-        var document = new EnvPathBackupStoreDocument(CurrentSchemaVersion, existingRecords.AsReadOnly());
+
+        // Rotate oldest records so the store stays within both count and size bounds.
+        if (existingRecords.Count > MaxBackupRecords)
+        {
+            existingRecords.RemoveRange(0, existingRecords.Count - MaxBackupRecords);
+        }
 
         string? tempPath = null;
         try
         {
+            var document = new EnvPathBackupStoreDocument(CurrentSchemaVersion, existingRecords.AsReadOnly());
+            var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(document, WriteJsonOptions);
+
+            while (jsonBytes.Length > MaxBackupFileBytes && existingRecords.Count > 1)
+            {
+                existingRecords.RemoveAt(0);
+                document = new EnvPathBackupStoreDocument(CurrentSchemaVersion, existingRecords.AsReadOnly());
+                jsonBytes = JsonSerializer.SerializeToUtf8Bytes(document, WriteJsonOptions);
+            }
+
+            if (jsonBytes.Length > MaxBackupFileBytes)
+            {
+                return new EnvPathBackupResult(
+                    false,
+                    fullPath,
+                    null,
+                    $"Backup record exceeds maximum allowed size of {MaxBackupFileBytes} bytes.");
+            }
+
             var directory = Path.GetDirectoryName(fullPath);
             if (!string.IsNullOrEmpty(directory))
             {
                 Directory.CreateDirectory(directory);
             }
 
-            var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(document, WriteJsonOptions);
             tempPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
 
             using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(jsonBytes);
                 stream.Flush(flushToDisk: true);
+            }
+
+            // Read-back verify the staged backup before replacing the live backup store.
+            if (!TryLoadBackups(tempPath, out var verified, out var verifyError)
+                || !verified.Any(r => string.Equals(r.BackupId, record.BackupId, StringComparison.Ordinal)))
+            {
+                return new EnvPathBackupResult(
+                    false,
+                    fullPath,
+                    null,
+                    $"Backup read-back verification failed: {verifyError ?? "new record missing"}");
             }
 
             File.Move(tempPath, fullPath, overwrite: fileExisted);
@@ -369,17 +439,143 @@ public sealed class EnvPathManager : IEnvPathManager
         return trimmed;
     }
 
-    private static bool DirectoryExistsSafe(Func<string, bool> directoryExists, string path)
+    internal static bool ContainsUnexpandedVariable(string value) =>
+        value.IndexOf('%') >= 0 && UnexpandedVarPattern.IsMatch(value);
+
+    private static bool IsUncOrNetworkPath(string path)
     {
-        try
-        {
-            return directoryExists(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        if (string.IsNullOrWhiteSpace(path))
         {
             return false;
         }
+
+        if (path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            // Extended-length local paths (\\?\C:\...) are NOT network paths.
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)
+                && path.Length >= 6
+                && char.IsAsciiLetter(path[4])
+                && path[5] == ':')
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            if (!string.IsNullOrEmpty(root) && root.Length >= 2 && char.IsAsciiLetter(root[0]) && root[1] == ':')
+            {
+                var drive = new DriveInfo(root);
+                return drive.DriveType == DriveType.Network;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        {
+        }
+
+        return false;
     }
+
+    private static EnvPathDirectoryProbeResult ProbeDirectorySafe(
+        string path,
+        Func<string, EnvPathDirectoryProbeResult>? customProbe,
+        Func<string, bool>? customExists)
+    {
+        if (customProbe is not null)
+        {
+            try
+            {
+                return customProbe(path);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return EnvPathDirectoryProbeResult.AccessDenied;
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
+            {
+                return EnvPathDirectoryProbeResult.UnmountedDrive;
+            }
+        }
+
+        if (IsUncOrNetworkPath(path))
+        {
+            return EnvPathDirectoryProbeResult.NetworkPath;
+        }
+
+        if (customExists is not null)
+        {
+            try
+            {
+                return customExists(path)
+                    ? EnvPathDirectoryProbeResult.Exists
+                    : EnvPathDirectoryProbeResult.NotFound;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return EnvPathDirectoryProbeResult.AccessDenied;
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
+            {
+                return EnvPathDirectoryProbeResult.UnmountedDrive;
+            }
+        }
+
+        return ProbeDirectoryNative(path);
+    }
+
+    private static EnvPathDirectoryProbeResult ProbeDirectoryNative(string path)
+    {
+        if (IsUncOrNetworkPath(path))
+        {
+            return EnvPathDirectoryProbeResult.NetworkPath;
+        }
+
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            if (!string.IsNullOrEmpty(root) && root.Length >= 2 && char.IsAsciiLetter(root[0]) && root[1] == ':')
+            {
+                var drive = new DriveInfo(root);
+                if (drive.DriveType == DriveType.Network)
+                {
+                    return EnvPathDirectoryProbeResult.NetworkPath;
+                }
+
+                if (!drive.IsReady)
+                {
+                    return EnvPathDirectoryProbeResult.UnmountedDrive;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return EnvPathDirectoryProbeResult.UnmountedDrive;
+        }
+
+        var attrs = GetFileAttributesW(path);
+        if (attrs != InvalidFileAttributes)
+        {
+            return (attrs & FileAttributeDirectory) != 0
+                ? EnvPathDirectoryProbeResult.Exists
+                : EnvPathDirectoryProbeResult.NotFound;
+        }
+
+        var error = Marshal.GetLastWin32Error();
+        return error switch
+        {
+            ErrorFileNotFound or ErrorPathNotFound or ErrorInvalidName => EnvPathDirectoryProbeResult.NotFound,
+            ErrorAccessDenied or ErrorSharingViolation => EnvPathDirectoryProbeResult.AccessDenied,
+            ErrorNotReady or ErrorDevNotExist or ErrorDeviceNotConnected => EnvPathDirectoryProbeResult.UnmountedDrive,
+            ErrorBadNetPath or ErrorBadNetName or ErrorNetworkUnreachable => EnvPathDirectoryProbeResult.NetworkPath,
+            _ => EnvPathDirectoryProbeResult.AccessDenied,
+        };
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFileAttributesW(string lpFileName);
 
     private static string? ReadRegistryPath(EnvPathScope scope)
     {

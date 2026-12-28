@@ -10,6 +10,19 @@ public enum EnvPathScope
 }
 
 /// <summary>
+/// Outcome of safely probing a single fully-qualified <c>PATH</c> directory without conflating
+/// permission, offline-network, or unmounted-drive errors with a truly missing directory.
+/// </summary>
+public enum EnvPathDirectoryProbeResult
+{
+    Exists,
+    NotFound,
+    AccessDenied,
+    UnmountedDrive,
+    NetworkPath,
+}
+
+/// <summary>
 /// Diagnostic flags reported for an individual <c>PATH</c> entry.
 /// </summary>
 [Flags]
@@ -19,6 +32,10 @@ public enum EnvPathEntryIssue
     MissingDirectory = 1 << 0,
     Duplicate = 1 << 1,
     RelativePath = 1 << 2,
+    AccessDenied = 1 << 3,
+    NetworkPath = 1 << 4,
+    UnmountedDrive = 1 << 5,
+    UnexpandedVariable = 1 << 6,
 }
 
 /// <summary>
@@ -32,6 +49,19 @@ public sealed record EnvPathEntryInfo(
     EnvPathEntryIssue Issues)
 {
     public bool HasIssues => Issues != EnvPathEntryIssue.None;
+
+    /// <summary>
+    /// True only for duplicates or confirmed-missing directories on ready local volumes.
+    /// Entries with access-denied, network, unmounted-drive, unexpanded-variable, or relative-path
+    /// flags are always preserved during automatic cleanup.
+    /// </summary>
+    public bool IsSafeAutoCleanCandidate =>
+        Issues.HasFlag(EnvPathEntryIssue.Duplicate)
+        || (Issues.HasFlag(EnvPathEntryIssue.MissingDirectory)
+            && !Issues.HasFlag(EnvPathEntryIssue.AccessDenied)
+            && !Issues.HasFlag(EnvPathEntryIssue.NetworkPath)
+            && !Issues.HasFlag(EnvPathEntryIssue.UnmountedDrive)
+            && !Issues.HasFlag(EnvPathEntryIssue.UnexpandedVariable));
 }
 
 /// <summary>

@@ -5544,6 +5544,27 @@ SHA-256：{2}
   <data name="Toolbox_EnvIssue_RelativePath" xml:space="preserve">
     <value>相對路徑</value>
   </data>
+  <data name="Toolbox_EnvIssue_AccessDenied" xml:space="preserve">
+    <value>無存取權限（已保留）</value>
+  </data>
+  <data name="Toolbox_EnvIssue_NetworkPath" xml:space="preserve">
+    <value>網路路徑（已保留）</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnmountedDrive" xml:space="preserve">
+    <value>磁碟未就緒（已保留）</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnexpandedVariable" xml:space="preserve">
+    <value>未展開環境變數（已保留）</value>
+  </data>
+  <data name="Toolbox_EnvDiffRemoved" xml:space="preserve">
+    <value>將移除</value>
+  </data>
+  <data name="Toolbox_EnvDiffAdded" xml:space="preserve">
+    <value>將新增</value>
+  </data>
+  <data name="Toolbox_EnvDiffMore" xml:space="preserve">
+    <value>……另有 {0} 處變更</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} 個字元</value>
   </data>

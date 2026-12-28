@@ -200,6 +200,11 @@ public sealed partial class SystemCleanViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            if (seq == Volatile.Read(ref _loadSeq))
+            {
+                LastStatusText = Loc.Format("SystemClean_Failed", e.Message);
+                HasLastStatus = true;
+            }
         }
         finally
         {

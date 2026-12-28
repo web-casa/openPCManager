@@ -65,7 +65,27 @@ public static class UiLabels
             return Loc.Get("Toolbox_EnvOk");
         }
 
-        var parts = new List<string>(3);
+        var parts = new List<string>(7);
+        if (issues.HasFlag(EnvPathEntryIssue.UnexpandedVariable))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_UnexpandedVariable"));
+        }
+
+        if (issues.HasFlag(EnvPathEntryIssue.NetworkPath))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_NetworkPath"));
+        }
+
+        if (issues.HasFlag(EnvPathEntryIssue.UnmountedDrive))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_UnmountedDrive"));
+        }
+
+        if (issues.HasFlag(EnvPathEntryIssue.AccessDenied))
+        {
+            parts.Add(Loc.Get("Toolbox_EnvIssue_AccessDenied"));
+        }
+
         if (issues.HasFlag(EnvPathEntryIssue.MissingDirectory))
         {
             parts.Add(Loc.Get("Toolbox_EnvIssue_MissingDirectory"));

@@ -5543,6 +5543,27 @@ Only import files downloaded from the official release page.</value>
   <data name="Toolbox_EnvIssue_RelativePath" xml:space="preserve">
     <value>Relative path</value>
   </data>
+  <data name="Toolbox_EnvIssue_AccessDenied" xml:space="preserve">
+    <value>Access denied (kept)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_NetworkPath" xml:space="preserve">
+    <value>Network path (kept)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnmountedDrive" xml:space="preserve">
+    <value>Drive unavailable (kept)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnexpandedVariable" xml:space="preserve">
+    <value>Unexpanded variable (kept)</value>
+  </data>
+  <data name="Toolbox_EnvDiffRemoved" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Toolbox_EnvDiffAdded" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Toolbox_EnvDiffMore" xml:space="preserve">
+    <value>... and {0} more change(s)</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} chars</value>
   </data>

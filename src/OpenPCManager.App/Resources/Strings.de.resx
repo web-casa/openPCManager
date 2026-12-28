@@ -5543,6 +5543,27 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Toolbox_EnvIssue_RelativePath" xml:space="preserve">
     <value>Relativer Pfad</value>
   </data>
+  <data name="Toolbox_EnvIssue_AccessDenied" xml:space="preserve">
+    <value>Zugriff verweigert (behalten)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_NetworkPath" xml:space="preserve">
+    <value>Netzwerkpfad (behalten)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnmountedDrive" xml:space="preserve">
+    <value>Laufwerk nicht bereit (behalten)</value>
+  </data>
+  <data name="Toolbox_EnvIssue_UnexpandedVariable" xml:space="preserve">
+    <value>Nicht aufgelöste Variable (behalten)</value>
+  </data>
+  <data name="Toolbox_EnvDiffRemoved" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Toolbox_EnvDiffAdded" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="Toolbox_EnvDiffMore" xml:space="preserve">
+    <value>… und {0} weitere Änderung(en)</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} Zeichen</value>
   </data>
