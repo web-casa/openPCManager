@@ -204,8 +204,9 @@ try {
     Test-Cockpit
     'ok  simple security cockpit'
 
-    # Simple: scan -> tick -> preview. Scanning must leave every file as it was.
-    Invoke-Id 'Nav_Cleanup'
+    # Simple: cleanup hub -> junk cleanup -> scan -> tick -> preview. Scanning must leave every file as it was.
+    Invoke-Id 'Nav_CleanupHub'
+    Invoke-Id 'CleanupHub_Junk'
     $before = Get-Fixtures
     Invoke-Id 'Scan_Start'
     $null = Find-Id 'Work_Preview'
@@ -233,14 +234,18 @@ try {
     Assert-Gone 'Uninstall_games'
     Invoke-Id 'Uninstall_video'
     Complete-Operation 'Items: 1'
-    Invoke-Id 'Nav_Leftovers'
+    Invoke-Id 'Nav_More'
+    Invoke-Id 'More_Leftovers'
     if (Get-Ticked 'Row_task') { throw 'the leftover that needs an administrator should start unticked' }
     Invoke-Id 'Leftovers_Apply'
     Complete-Operation 'Items: 2'
-    Invoke-Id 'Nav_History'
+    Invoke-Id 'Leftovers_BackToMore'
+    Invoke-Id 'More_History'
     $null = Find-Id 'History_QuarantineSummary'
     $null = Find-Id 'History_EmptyText'
-    'ok  speed up, startup, uninstall, leftovers and history'
+    Invoke-Id 'Nav_Network'
+    $null = Find-Id 'Network_Refresh'
+    'ok  speed up, startup, uninstall, leftovers, history and network'
 
     # Command center -> plans; balanced stays blocked while offline is required
     Invoke-Id 'Nav_Palette'
@@ -264,7 +269,7 @@ try {
             Send-Key '{ESC}'
             Assert-Gone 'Palette_Query'
             Send-Key '^k'
-            # Home, Security, Popups, then Cleanup.
+            # Home, Security, CleanupHub, then Cleanup.
             Send-Key '{DOWN}'
             Send-Key '{DOWN}'
             Send-Key '{DOWN}'
@@ -349,7 +354,8 @@ try {
     'ok  settings survive rebuilds'
 
     # The scan outlived the language and interface changes: the list is there without scanning again.
-    Invoke-Id 'Nav_Cleanup'
+    Invoke-Id 'Nav_CleanupHub'
+    Invoke-Id 'CleanupHub_Junk'
     $null = Find-Id 'Report_Process'
     Assert-Gone 'Scan_Start'
     Invoke-Id 'Report_Process'

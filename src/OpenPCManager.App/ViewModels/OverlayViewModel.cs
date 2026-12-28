@@ -9,6 +9,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
@@ -45,6 +46,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (HardeningChangeRequest Request, string DisplayName, Func<ApprovedHardeningChange, HardeningChangeResult> Action, Action? OnFinished)? _pendingHardening;
     private (ContextMenuChangeRequest Request, string DisplayName, Func<ApprovedContextMenuChange, ContextMenuChangeResult> Action, Action? OnFinished)? _pendingContextMenu;
     private (UserFileRecycleSource Source, IReadOnlyList<UserFileRecycleTarget> Targets, Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> Action, Action<UserFileRecycleSummary>? OnFinished)? _pendingUserFileRecycle;
+    private (NetworkFixRequest Request, string Title, string Summary, Func<ApprovedNetworkFix, NetworkFixResult> Action, Action<NetworkFixResult>? OnFinished)? _pendingNetworkFix;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -150,6 +152,9 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingContextMenu is not null ? Loc.Get("ContextMenu_ConfirmEnableNote")
         : _pendingUserFileRecycle is { Source: UserFileRecycleSource.DuplicateFile } ? Loc.Get("Duplicates_ConfirmRecycleNote")
         : _pendingUserFileRecycle is not null ? Loc.Get("LargeFiles_ConfirmRecycleNote")
+        : _pendingNetworkFix is { Request.Kind: NetworkFixKind.DisableUserProxy } ? Loc.Get("Network_ConfirmDisableProxyNote")
+        : _pendingNetworkFix is { Request.Kind: NetworkFixKind.RestoreUserProxy } ? Loc.Get("Network_ConfirmRestoreProxyNote")
+        : _pendingNetworkFix is not null ? Loc.Get("Network_ConfirmFlushDnsNote")
         : Loc.Get("Result_Note");
 
     private bool _lastWasRecycle;
@@ -761,6 +766,44 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
 
         Lines = previewLines;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes a reversible current-user network fix through <see cref="ApprovalGate"/>.</summary>
+    public void RequestNetworkFix(
+        NetworkFixRequest request,
+        string title,
+        string summary,
+        Func<ApprovedNetworkFix, NetworkFixResult> action,
+        Action<NetworkFixResult>? onFinished = null)
+    {
+        if (IsRunning)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeNetworkFix(request))
+        {
+            return;
+        }
+
+        _pendingNetworkFix = (request, title, summary, action, onFinished);
+        _lastWasRecycle = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", $"network-{request.Kind.ToString().ToLowerInvariant()}");
+        Summary = summary;
+        Lines = [new ResultLine(title, "")];
         NeedsNetwork = false;
         SpaceDetail = "";
         ProgressText = "";
@@ -1414,6 +1457,56 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingNetworkFix is { } netJob)
+        {
+            ClearPending();
+            var approvedNet = _gate.ApproveNetworkFix(netJob.Request);
+            if (approvedNet is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            IsRunning = true;
+            ProgressText = netJob.Title;
+            try
+            {
+                var run = Task.Run(() => netJob.Action(approvedNet));
+                _activeTask = run;
+                var result = await run;
+                Loc.Use();
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = false;
+                IsFailedResult = result.Status is not NetworkFixStatus.Succeeded and not NetworkFixStatus.NoChangeNeeded;
+                var statusText = Loc.Get("NetworkFixStatus_" + result.Status);
+                Summary = $"{netJob.Title} · {statusText}";
+                Lines = string.IsNullOrWhiteSpace(result.Detail)
+                    ? [new ResultLine(netJob.Title, statusText)]
+                    : [new ResultLine(result.Detail, statusText)];
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                netJob.OnFinished?.Invoke(result);
+                NotifyRealCleanFinished();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Network_FixFailed");
+                NotifyRealCleanFinished();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -1569,6 +1662,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingHardening = null;
         _pendingContextMenu = null;
         _pendingUserFileRecycle = null;
+        _pendingNetworkFix = null;
         _lastWasRecycle = false;
     }
 

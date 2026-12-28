@@ -177,8 +177,8 @@
         "type": "Project",
         "dependencies": {
           "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "OpenPCManager.Core": "[0.2.0, )",
-          "OpenPCManager.Windows": "[0.2.0, )",
+          "OpenPCManager.Core": "[0.3.0, )",
+          "OpenPCManager.Windows": "[0.3.0, )",
           "WPF-UI": "[4.3.0, )"
         }
       },
@@ -191,7 +191,8 @@
       "openpcmanager.windows": {
         "type": "Project",
         "dependencies": {
-          "OpenPCManager.Core": "[0.2.0, )",
+          "DnsClient": "[1.8.0, )",
+          "OpenPCManager.Core": "[0.3.0, )",
           "System.Management": "[11.0.1, )"
         }
       },
@@ -199,8 +200,8 @@
         "type": "Project",
         "dependencies": {
           "ModelContextProtocol.Core": "[2.5.0, )",
-          "OpenPCManager.Core": "[0.2.0, )",
-          "OpenPCManager.Windows": "[0.2.0, )"
+          "OpenPCManager.Core": "[0.3.0, )",
+          "OpenPCManager.Windows": "[0.3.0, )"
         }
       },
       "CommunityToolkit.Mvvm": {
@@ -208,6 +209,12 @@
         "requested": "[8.4.2, )",
         "resolved": "8.4.2",
         "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
+      "DnsClient": {
+        "type": "CentralTransitive",
+        "requested": "[1.8.0, )",
+        "resolved": "1.8.0",
+        "contentHash": "RRwtaCXkXWsx0mmsReGDqCbRLtItfUbkRJlet1FpdciVhyMGKcPd57T1+8Jki9ojHlq9fntVhXQroOOgRak8DQ=="
       },
       "ModelContextProtocol.Core": {
         "type": "CentralTransitive",

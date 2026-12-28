@@ -1363,4 +1363,101 @@
   <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>無法取得線上規則套件，已保留現有規則。</value></data>
   <data name="RulePackMsg_Busy" xml:space="preserve"><value>請等待目前掃描或操作完成後再試。</value></data>
   <data name="RulePackMsg_IoError" xml:space="preserve"><value>無法讀取或儲存規則套件檔案。</value></data>
+  <data name="Nav_Network" xml:space="preserve"><value>網路</value></data>
+  <data name="Nav_More" xml:space="preserve"><value>更多</value></data>
+  <data name="Nav_BackToCleanup" xml:space="preserve"><value>← 返回清理</value></data>
+  <data name="Nav_BackToMore" xml:space="preserve"><value>← 返回更多功能</value></data>
+  <data name="Status_NetworkOffline" xml:space="preserve"><value>離線讀取</value></data>
+  <data name="Title_CleanupHub" xml:space="preserve"><value>清理與空間</value></data>
+  <data name="Sub_CleanupHub" xml:space="preserve"><value>選擇要使用的清理或空間整理工具，所有變更皆於確認後執行。</value></data>
+  <data name="CleanupHub_JunkTitle" xml:space="preserve"><value>垃圾清理</value></data>
+  <data name="CleanupHub_JunkDesc" xml:space="preserve"><value>掃描暫存檔案、瀏覽器快取、應用程式記錄檔與開發快取，逐項複查後安全清理。</value></data>
+  <data name="CleanupHub_SpaceTitle" xml:space="preserve"><value>空間分析</value></data>
+  <data name="CleanupHub_SpaceDesc" xml:space="preserve"><value>檢視目錄空間分布、尋找大檔案與重複檔案，並安全移入 Windows 資源回收筒。</value></data>
+  <data name="CleanupHub_Open" xml:space="preserve"><value>進入</value></data>
+  <data name="CleanupHub_Note" xml:space="preserve"><value>後續新增的清理與空間整理功能都將統一收納於此。</value></data>
+  <data name="Title_More" xml:space="preserve"><value>更多功能</value></data>
+  <data name="Sub_More" xml:space="preserve"><value>低頻維護工具、備份還原與操作記錄。</value></data>
+  <data name="More_LeftoversDesc" xml:space="preserve"><value>檢查並備份失效的啟動項、右鍵選單、工作排程與服務殘留。</value></data>
+  <data name="More_HistoryDesc" xml:space="preserve"><value>檢視歷史操作記錄，還原或清空隔離區項目。</value></data>
+  <data name="More_PopupsDesc" xml:space="preserve"><value>觀察廣告彈窗並設定使用者模式關閉規則。</value></data>
+  <data name="More_ContextMenuDesc" xml:space="preserve"><value>透過 LegacyDisable 安全停用或還原檔案總管右鍵選單項目。</value></data>
+  <data name="Title_Network" xml:space="preserve"><value>網路診斷</value></data>
+  <data name="Sub_Network" xml:space="preserve"><value>本機網路卡、系統代理、Hosts 檢查、作用中連線連接埠與隨需連線排查。</value></data>
+  <data name="Network_OfflineNote" xml:space="preserve"><value>預設純離線：開啟此頁不會發送任何外網探測封包，僅在點擊「開始檢測」後執行連線測試。</value></data>
+  <data name="Network_ProxySection" xml:space="preserve"><value>系統代理</value></data>
+  <data name="Network_ProxyOff" xml:space="preserve"><value>直連（已關閉）</value></data>
+  <data name="Network_ProxyEnabled" xml:space="preserve"><value>已啟用</value></data>
+  <data name="Network_ProxyWarning" xml:space="preserve"><value>建議檢查代理/PAC</value></data>
+  <data name="Network_ProxyServer" xml:space="preserve"><value>位址</value></data>
+  <data name="Network_ProxyNone" xml:space="preserve"><value>目前未設定系統代理或 PAC 指令碼。</value></data>
+  <data name="Network_DisableProxy" xml:space="preserve"><value>關閉代理</value></data>
+  <data name="Network_RestoreProxy" xml:space="preserve"><value>還原原代理</value></data>
+  <data name="Network_FlushDns" xml:space="preserve"><value>重新整理 DNS 快取</value></data>
+  <data name="Network_HostsSection" xml:space="preserve"><value>Hosts 檔案</value></data>
+  <data name="Network_OpenHosts" xml:space="preserve"><value>開啟資料夾</value></data>
+  <data name="Network_HostsClean" xml:space="preserve"><value>{0} 條生效項 · 未發現關鍵網域重新導向</value></data>
+  <data name="Network_HostsSuspicious" xml:space="preserve"><value>{0} 條生效項 · {1} 條關鍵網域重新導向</value></data>
+  <data name="Network_HostsUnreadable" xml:space="preserve"><value>無法讀取 Hosts：{0}</value></data>
+  <data name="Network_ProbeSection" xml:space="preserve"><value>分層連線檢測</value></data>
+  <data name="Network_ProbeNote" xml:space="preserve"><value>依序檢測預設閘道（ICMP）、系統 DNS（DnsClient）、選用自訂 DNS 與 TCP 連接埠連線能力。</value></data>
+  <data name="Network_ProbeHost" xml:space="preserve"><value>目標網域或 IP</value></data>
+  <data name="Network_ProbePort" xml:space="preserve"><value>連接埠</value></data>
+  <data name="Network_ProbeDns" xml:space="preserve"><value>對照 DNS（選填）</value></data>
+  <data name="Network_ProbeStart" xml:space="preserve"><value>開始檢測</value></data>
+  <data name="Network_InvalidHost" xml:space="preserve"><value>請輸入有效的網域或 IP 位址（不含通訊協定或路徑）。</value></data>
+  <data name="Network_InvalidPort" xml:space="preserve"><value>連接埠須介於 1–65535 之間。</value></data>
+  <data name="Network_InvalidDns" xml:space="preserve"><value>自訂 DNS 必須是有效的 IPv4 或 IPv6 位址。</value></data>
+  <data name="NetworkProbeStatus_Ok" xml:space="preserve"><value>正常</value></data>
+  <data name="NetworkProbeStatus_Warning" xml:space="preserve"><value>警告</value></data>
+  <data name="NetworkProbeStatus_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="NetworkProbeStatus_Skipped" xml:space="preserve"><value>已略過</value></data>
+  <data name="Network_AdaptersSection" xml:space="preserve"><value>網路介面卡</value></data>
+  <data name="Network_AdapterUp" xml:space="preserve"><value>已連線</value></data>
+  <data name="Network_AdapterDown" xml:space="preserve"><value>未連線</value></data>
+  <data name="Network_Gateway" xml:space="preserve"><value>閘道</value></data>
+  <data name="Network_NoAddress" xml:space="preserve"><value>未指派 IP 位址</value></data>
+  <data name="Network_ConnectionsSection" xml:space="preserve"><value>作用中連線與連接埠</value></data>
+  <data name="Network_ConnectionsSummary" xml:space="preserve"><value>共 {0} 筆 · {1} 已建立 · {2} 接聽/UDP</value></data>
+  <data name="Network_ConnectionsCapped" xml:space="preserve"><value>顯示前 {3} / {4} 筆符合（總計 {0} · {1} 已建立 · {2} 接聽/UDP）</value></data>
+  <data name="Network_ConnSearch" xml:space="preserve"><value>搜尋處理程序、連接埠或 IP</value></data>
+  <data name="Network_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Network_FilterListening" xml:space="preserve"><value>接聽/UDP</value></data>
+  <data name="Network_FilterEstablished" xml:space="preserve"><value>已建立</value></data>
+  <data name="Network_FlushDnsSummary" xml:space="preserve"><value>重新整理本機 Windows DNS 解析快取。</value></data>
+  <data name="Network_ConfirmFlushDnsNote" xml:space="preserve"><value>僅清理本機 DNS 快取記錄，不修改登錄檔或 Hosts 檔案。</value></data>
+  <data name="Network_DisableProxySummary" xml:space="preserve"><value>關閉目前使用者系統代理並清除殘留 PAC 位址。</value></data>
+  <data name="Network_ConfirmDisableProxyNote" xml:space="preserve"><value>執行前會先備份 HKCU 原代理設定，隨時可一鍵還原原值。</value></data>
+  <data name="Network_RestoreProxySummary" xml:space="preserve"><value>還原先前備份的目前使用者系統代理設定。</value></data>
+  <data name="Network_ConfirmRestoreProxyNote" xml:space="preserve"><value>將精確寫回備份的代理與 PAC 原值並讀回驗證。</value></data>
+  <data name="NetworkFixStatus_Succeeded" xml:space="preserve"><value>已完成</value></data>
+  <data name="NetworkFixStatus_NoChangeNeeded" xml:space="preserve"><value>無需變更</value></data>
+  <data name="NetworkFixStatus_BackupFailed" xml:space="preserve"><value>備份失敗（已中止）</value></data>
+  <data name="NetworkFixStatus_BackupNotFound" xml:space="preserve"><value>找不到備份</value></data>
+  <data name="NetworkFixStatus_VerifyFailed" xml:space="preserve"><value>讀回驗證失敗</value></data>
+  <data name="NetworkFixStatus_Failed" xml:space="preserve"><value>執行失敗</value></data>
+  <data name="Network_FixFailed" xml:space="preserve"><value>網路修復操作未能完成。</value></data>
+  <data name="Network_HeroConnected" xml:space="preserve"><value>已連線 · {0}</value></data>
+  <data name="Network_HeroDisconnected" xml:space="preserve"><value>未偵測到作用中網路</value></data>
+  <data name="Network_OfflineBadge" xml:space="preserve"><value>預設純離線 · 點擊「開始檢測」前零外發探測封包</value></data>
+  <data name="Network_KpiDown" xml:space="preserve"><value>下行速率</value></data>
+  <data name="Network_KpiUp" xml:space="preserve"><value>上行速率</value></data>
+  <data name="Network_KpiEstablished" xml:space="preserve"><value>已建立連線</value></data>
+  <data name="Network_KpiListening" xml:space="preserve"><value>接聽 / UDP 連接埠</value></data>
+  <data name="Network_TabOverview" xml:space="preserve"><value>概覽與設定</value></data>
+  <data name="Network_TabProbe" xml:space="preserve"><value>連線排查</value></data>
+  <data name="Network_TabConnections" xml:space="preserve"><value>作用中連線與連接埠</value></data>
+  <data name="Network_ShowVirtual" xml:space="preserve"><value>顯示 {0} 個虛擬/未連線介面卡</value></data>
+  <data name="Network_HideVirtual" xml:space="preserve"><value>隱藏虛擬介面卡</value></data>
+  <data name="Network_Pending" xml:space="preserve"><value>待檢測</value></data>
+  <data name="Network_NodeLocal" xml:space="preserve"><value>本機網卡</value></data>
+  <data name="Network_NodeGateway" xml:space="preserve"><value>預設閘道</value></data>
+  <data name="Network_NodeDns" xml:space="preserve"><value>DNS 解析</value></data>
+  <data name="Network_NodeTcp" xml:space="preserve"><value>目標連接埠</value></data>
+  <data name="Network_Presets" xml:space="preserve"><value>快速目標：</value></data>
+  <data name="Network_ColProtocol" xml:space="preserve"><value>協定</value></data>
+  <data name="Network_ColLocal" xml:space="preserve"><value>本機位址</value></data>
+  <data name="Network_ColRemote" xml:space="preserve"><value>遠端位址</value></data>
+  <data name="Network_ColState" xml:space="preserve"><value>狀態</value></data>
+  <data name="Network_ColProcess" xml:space="preserve"><value>所屬處理程序</value></data>
 </root>

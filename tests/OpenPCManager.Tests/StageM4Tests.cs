@@ -558,8 +558,8 @@ public sealed class StageM4Tests : IDisposable
         {
             Assert.True(main.IsContextMenu);
             Assert.True(main.ShowsThisPc);
-            // Classic highlights Leftovers tab when on ContextMenu.
-            Assert.True(main.Modules.Single(m => m.Page == Page.Leftovers).IsSelected);
+            // v0.4 groups ContextMenu under More.
+            Assert.True(main.MoreItem.IsSelected);
 
             main.ContextMenu.Search = "Demo";
             var cmRow = Assert.Single(main.ContextMenu.Rows);

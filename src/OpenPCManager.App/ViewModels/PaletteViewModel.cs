@@ -16,9 +16,22 @@ public sealed partial class PaletteViewModel : ObservableObject
 {
     private static readonly (Page Page, SymbolRegular Icon)[] Pages =
     [
-        (Page.Home, SymbolRegular.Home24), (Page.Security, SymbolRegular.ShieldCheckmark24), (Page.Popups, SymbolRegular.Window24), (Page.Cleanup, SymbolRegular.Broom24), (Page.Space, SymbolRegular.DataPie24), (Page.Plans, SymbolRegular.TargetArrow24), (Page.Boost, SymbolRegular.Rocket24),
-        (Page.Startup, SymbolRegular.Power24), (Page.Uninstall, SymbolRegular.AppsList24), (Page.Leftovers, SymbolRegular.Shield24), (Page.ContextMenu, SymbolRegular.PanelRight24),
-        (Page.History, SymbolRegular.History24), (Page.Settings, SymbolRegular.Settings24),
+        (Page.Home, SymbolRegular.Home24),
+        (Page.Security, SymbolRegular.ShieldCheckmark24),
+        (Page.CleanupHub, SymbolRegular.Broom24),
+        (Page.Cleanup, SymbolRegular.Broom24),
+        (Page.Space, SymbolRegular.DataPie24),
+        (Page.Plans, SymbolRegular.TargetArrow24),
+        (Page.Boost, SymbolRegular.Rocket24),
+        (Page.Startup, SymbolRegular.Power24),
+        (Page.Uninstall, SymbolRegular.AppsList24),
+        (Page.Network, SymbolRegular.Globe24),
+        (Page.More, SymbolRegular.Apps24),
+        (Page.Leftovers, SymbolRegular.Shield24),
+        (Page.History, SymbolRegular.History24),
+        (Page.Popups, SymbolRegular.Window24),
+        (Page.ContextMenu, SymbolRegular.PanelRight24),
+        (Page.Settings, SymbolRegular.Settings24),
     ];
 
     private readonly Action<Page> _navigate;

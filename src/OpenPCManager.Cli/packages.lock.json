@@ -30,9 +30,16 @@
       "openpcmanager.windows": {
         "type": "Project",
         "dependencies": {
-          "OpenPCManager.Core": "[0.2.0, )",
+          "DnsClient": "[1.8.0, )",
+          "OpenPCManager.Core": "[0.3.0, )",
           "System.Management": "[11.0.1, )"
         }
+      },
+      "DnsClient": {
+        "type": "CentralTransitive",
+        "requested": "[1.8.0, )",
+        "resolved": "1.8.0",
+        "contentHash": "RRwtaCXkXWsx0mmsReGDqCbRLtItfUbkRJlet1FpdciVhyMGKcPd57T1+8Jki9ojHlq9fntVhXQroOOgRak8DQ=="
       },
       "System.IO.Hashing": {
         "type": "CentralTransitive",

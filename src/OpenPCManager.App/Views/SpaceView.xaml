@@ -11,6 +11,11 @@
     </UserControl.Resources>
 
     <StackPanel>
+        <Button Style="{StaticResource Link}" Margin="-8,0,0,8" HorizontalAlignment="Left"
+                AutomationProperties.AutomationId="Space_BackToCleanupHub"
+                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                CommandParameter="{x:Static l:Pages.CleanupHub}"
+                Content="{l:T Nav_BackToCleanup}" />
         <c:PageHeader Title="{l:T Title_Space}" Subtitle="{l:T Sub_Space}">
             <WrapPanel VerticalAlignment="Center" HorizontalAlignment="Right">
                 <ComboBox MinWidth="170" Margin="0,0,8,0" VerticalAlignment="Center"

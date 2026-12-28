@@ -1363,4 +1363,101 @@
   <data name="RulePackMsg_NetworkFailed" xml:space="preserve"><value>Regelpaket konnte nicht geladen werden. Bestehende Regeln bleiben aktiv.</value></data>
   <data name="RulePackMsg_Busy" xml:space="preserve"><value>Bitte warten, bis der aktuelle Vorgang abgeschlossen ist.</value></data>
   <data name="RulePackMsg_IoError" xml:space="preserve"><value>Regelpaketdatei konnte nicht gelesen oder gespeichert werden.</value></data>
+  <data name="Nav_Network" xml:space="preserve"><value>Netzwerk</value></data>
+  <data name="Nav_More" xml:space="preserve"><value>Mehr</value></data>
+  <data name="Nav_BackToCleanup" xml:space="preserve"><value>← Zurück zu Bereinigen</value></data>
+  <data name="Nav_BackToMore" xml:space="preserve"><value>← Zurück zu Mehr</value></data>
+  <data name="Status_NetworkOffline" xml:space="preserve"><value>Offline-Lesen</value></data>
+  <data name="Title_CleanupHub" xml:space="preserve"><value>Bereinigen &amp; Speicher</value></data>
+  <data name="Sub_CleanupHub" xml:space="preserve"><value>Wählen Sie ein Bereinigungs- oder Speichertool. Alle Änderungen werden vorab geprüft.</value></data>
+  <data name="CleanupHub_JunkTitle" xml:space="preserve"><value>Datenmüll bereinigen</value></data>
+  <data name="CleanupHub_JunkDesc" xml:space="preserve"><value>Temporäre Dateien, Browser-, App- und Entwickler-Caches sicher prüfen und bereinigen.</value></data>
+  <data name="CleanupHub_SpaceTitle" xml:space="preserve"><value>Speicheranalyse</value></data>
+  <data name="CleanupHub_SpaceDesc" xml:space="preserve"><value>Ordnerbelegung als Baumkarte ansehen, große und doppelte Dateien in den Papierkorb verschieben.</value></data>
+  <data name="CleanupHub_Open" xml:space="preserve"><value>Öffnen</value></data>
+  <data name="CleanupHub_Note" xml:space="preserve"><value>Künftige Bereinigungs- und Speichertools werden hier gesammelt.</value></data>
+  <data name="Title_More" xml:space="preserve"><value>Weitere Tools</value></data>
+  <data name="Sub_More" xml:space="preserve"><value>Selten benötigte Wartungstools, Sicherungen und Aktivitätsverlauf.</value></data>
+  <data name="More_LeftoversDesc" xml:space="preserve"><value>Defekte Autostart-, Kontextmenü-, Aufgaben- und Dienst-Reste sichern und prüfen.</value></data>
+  <data name="More_HistoryDesc" xml:space="preserve"><value>Frühere Vorgänge ansehen und Quarantäne-Elemente wiederherstellen oder leeren.</value></data>
+  <data name="More_PopupsDesc" xml:space="preserve"><value>Störende Popup-Fenster beobachten und Benutzerregeln verwalten.</value></data>
+  <data name="More_ContextMenuDesc" xml:space="preserve"><value>Explorer-Kontextmenü-Einträge per LegacyDisable sicher deaktivieren oder wiederherstellen.</value></data>
+  <data name="Title_Network" xml:space="preserve"><value>Netzwerkdiagnose</value></data>
+  <data name="Sub_Network" xml:space="preserve"><value>Adapter, Proxy-Einstellungen, Hosts-Prüfung, aktive Ports und manuelle Verbindungstests.</value></data>
+  <data name="Network_OfflineNote" xml:space="preserve"><value>Standardmäßig offline: Diese Seite sendet keine ausgehenden Pakete. Tests starten erst beim Klick auf „Test starten“.</value></data>
+  <data name="Network_ProxySection" xml:space="preserve"><value>Systemproxy</value></data>
+  <data name="Network_ProxyOff" xml:space="preserve"><value>Direkt (Aus)</value></data>
+  <data name="Network_ProxyEnabled" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Network_ProxyWarning" xml:space="preserve"><value>Proxy/PAC prüfen</value></data>
+  <data name="Network_ProxyServer" xml:space="preserve"><value>Server</value></data>
+  <data name="Network_ProxyNone" xml:space="preserve"><value>Kein Systemproxy oder PAC-Skript konfiguriert.</value></data>
+  <data name="Network_DisableProxy" xml:space="preserve"><value>Proxy deaktivieren</value></data>
+  <data name="Network_RestoreProxy" xml:space="preserve"><value>Proxy wiederherstellen</value></data>
+  <data name="Network_FlushDns" xml:space="preserve"><value>DNS-Cache leeren</value></data>
+  <data name="Network_HostsSection" xml:space="preserve"><value>Hosts-Datei</value></data>
+  <data name="Network_OpenHosts" xml:space="preserve"><value>Ordner öffnen</value></data>
+  <data name="Network_HostsClean" xml:space="preserve"><value>{0} aktive Einträge · Keine kritischen Umleitungen</value></data>
+  <data name="Network_HostsSuspicious" xml:space="preserve"><value>{0} aktive Einträge · {1} kritische Umleitung(en)</value></data>
+  <data name="Network_HostsUnreadable" xml:space="preserve"><value>Hosts nicht lesbar: {0}</value></data>
+  <data name="Network_ProbeSection" xml:space="preserve"><value>Verbindungstest</value></data>
+  <data name="Network_ProbeNote" xml:space="preserve"><value>Prüft Standardgateway (ICMP), System-DNS (DnsClient), optionales DNS und TCP-Port.</value></data>
+  <data name="Network_ProbeHost" xml:space="preserve"><value>Zieldomain oder IP</value></data>
+  <data name="Network_ProbePort" xml:space="preserve"><value>Port</value></data>
+  <data name="Network_ProbeDns" xml:space="preserve"><value>Eigenes DNS (optional)</value></data>
+  <data name="Network_ProbeStart" xml:space="preserve"><value>Test starten</value></data>
+  <data name="Network_InvalidHost" xml:space="preserve"><value>Bitte gültigen Hostnamen oder IP ohne Protokoll/Pfad eingeben.</value></data>
+  <data name="Network_InvalidPort" xml:space="preserve"><value>Port muss zwischen 1 und 65535 liegen.</value></data>
+  <data name="Network_InvalidDns" xml:space="preserve"><value>Eigenes DNS muss eine gültige IPv4- oder IPv6-Adresse sein.</value></data>
+  <data name="NetworkProbeStatus_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="NetworkProbeStatus_Warning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="NetworkProbeStatus_Failed" xml:space="preserve"><value>Fehler</value></data>
+  <data name="NetworkProbeStatus_Skipped" xml:space="preserve"><value>Übersprungen</value></data>
+  <data name="Network_AdaptersSection" xml:space="preserve"><value>Netzwerkadapter</value></data>
+  <data name="Network_AdapterUp" xml:space="preserve"><value>Verbunden</value></data>
+  <data name="Network_AdapterDown" xml:space="preserve"><value>Getrennt</value></data>
+  <data name="Network_Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network_NoAddress" xml:space="preserve"><value>Keine IP-Adresse zugewiesen</value></data>
+  <data name="Network_ConnectionsSection" xml:space="preserve"><value>Aktive Verbindungen &amp; Ports</value></data>
+  <data name="Network_ConnectionsSummary" xml:space="preserve"><value>{0} angezeigt · {1} hergestellt · {2} abhörend/UDP</value></data>
+  <data name="Network_ConnectionsCapped" xml:space="preserve"><value>Zeige erste {3} von {4} Treffern ({0} gesamt · {1} hergestellt · {2} abhörend/UDP)</value></data>
+  <data name="Network_ConnSearch" xml:space="preserve"><value>Prozess, Port oder IP suchen</value></data>
+  <data name="Network_FilterAll" xml:space="preserve"><value>Alle</value></data>
+  <data name="Network_FilterListening" xml:space="preserve"><value>Abhörend</value></data>
+  <data name="Network_FilterEstablished" xml:space="preserve"><value>Hergestellt</value></data>
+  <data name="Network_FlushDnsSummary" xml:space="preserve"><value>Windows-DNS-Auflösungscache leeren.</value></data>
+  <data name="Network_ConfirmFlushDnsNote" xml:space="preserve"><value>Löscht nur zwischengespeicherte DNS-Einträge. Registrierung und Hosts bleiben unverändert.</value></data>
+  <data name="Network_DisableProxySummary" xml:space="preserve"><value>Systemproxy des Benutzers deaktivieren und PAC-URL entfernen.</value></data>
+  <data name="Network_ConfirmDisableProxyNote" xml:space="preserve"><value>Die ursprünglichen HKCU-Proxyeinstellungen werden zuvor gesichert und können wiederhergestellt werden.</value></data>
+  <data name="Network_RestoreProxySummary" xml:space="preserve"><value>Gesicherte Proxyeinstellungen des Benutzers wiederherstellen.</value></data>
+  <data name="Network_ConfirmRestoreProxyNote" xml:space="preserve"><value>Schreibt die exakt gesicherten Proxy- und PAC-Werte zurück und prüft sie erneut.</value></data>
+  <data name="NetworkFixStatus_Succeeded" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="NetworkFixStatus_NoChangeNeeded" xml:space="preserve"><value>Keine Änderung nötig</value></data>
+  <data name="NetworkFixStatus_BackupFailed" xml:space="preserve"><value>Sicherung fehlgeschlagen</value></data>
+  <data name="NetworkFixStatus_BackupNotFound" xml:space="preserve"><value>Sicherung nicht gefunden</value></data>
+  <data name="NetworkFixStatus_VerifyFailed" xml:space="preserve"><value>Prüfung fehlgeschlagen</value></data>
+  <data name="NetworkFixStatus_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="Network_FixFailed" xml:space="preserve"><value>Netzwerk-Reparatur konnte nicht abgeschlossen werden.</value></data>
+  <data name="Network_HeroConnected" xml:space="preserve"><value>Verbunden · {0}</value></data>
+  <data name="Network_HeroDisconnected" xml:space="preserve"><value>Kein aktives Netzwerk</value></data>
+  <data name="Network_OfflineBadge" xml:space="preserve"><value>Offline-Modus · keine ausgehenden Pakete bis zum Teststart</value></data>
+  <data name="Network_KpiDown" xml:space="preserve"><value>Download</value></data>
+  <data name="Network_KpiUp" xml:space="preserve"><value>Upload</value></data>
+  <data name="Network_KpiEstablished" xml:space="preserve"><value>Aktive Verbindungen</value></data>
+  <data name="Network_KpiListening" xml:space="preserve"><value>Abhörend / UDP</value></data>
+  <data name="Network_TabOverview" xml:space="preserve"><value>Übersicht &amp; Konfiguration</value></data>
+  <data name="Network_TabProbe" xml:space="preserve"><value>Verbindungstest</value></data>
+  <data name="Network_TabConnections" xml:space="preserve"><value>Verbindungen &amp; Ports</value></data>
+  <data name="Network_ShowVirtual" xml:space="preserve"><value>{0} virtuelle Adapter anzeigen</value></data>
+  <data name="Network_HideVirtual" xml:space="preserve"><value>Virtuelle Adapter ausblenden</value></data>
+  <data name="Network_Pending" xml:space="preserve"><value>Ungeprüft</value></data>
+  <data name="Network_NodeLocal" xml:space="preserve"><value>Lokaler Adapter</value></data>
+  <data name="Network_NodeGateway" xml:space="preserve"><value>Standardgateway</value></data>
+  <data name="Network_NodeDns" xml:space="preserve"><value>DNS-Abfrage</value></data>
+  <data name="Network_NodeTcp" xml:space="preserve"><value>Zielport</value></data>
+  <data name="Network_Presets" xml:space="preserve"><value>Schnellwahl:</value></data>
+  <data name="Network_ColProtocol" xml:space="preserve"><value>Protokoll</value></data>
+  <data name="Network_ColLocal" xml:space="preserve"><value>Lokale Adresse</value></data>
+  <data name="Network_ColRemote" xml:space="preserve"><value>Gegenstelle</value></data>
+  <data name="Network_ColState" xml:space="preserve"><value>Status</value></data>
+  <data name="Network_ColProcess" xml:space="preserve"><value>Prozess</value></data>
 </root>

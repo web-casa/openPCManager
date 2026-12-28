@@ -36,6 +36,9 @@
 
     <StackPanel MaxWidth="1040" Margin="36,18,36,36">
         <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
+        <v:CleanupHubView l:Motion.Enter="True" Visibility="{Binding IsCleanupHub, Converter={StaticResource Visible}}" />
+        <v:NetworkView l:Motion.Enter="True" Visibility="{Binding DataContext.IsNetwork, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:MoreView l:Motion.Enter="True" Visibility="{Binding IsMore, Converter={StaticResource Visible}}" />
         <v:PopupsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsPopups, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:ContextMenuView l:Motion.Enter="True" Visibility="{Binding DataContext.IsContextMenu, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:SpaceView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSpace, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
@@ -434,6 +437,11 @@
 
         <!-- Leftovers: each item carries its evidence. -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsLeftovers, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Leftovers}">
+            <Button Style="{StaticResource Link}" Margin="-8,0,0,8" HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="Leftovers_BackToMore"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                    CommandParameter="{x:Static l:Pages.More}"
+                    Content="{l:T Nav_BackToMore}" />
             <c:PageHeader Title="{l:T Title_Leftovers}" Subtitle="{l:T Sub_Leftovers}">
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
@@ -586,6 +594,11 @@
 
         <!-- History: a timeline, newest first, plus quarantine when real records are connected. -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsHistory, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding History}">
+            <Button Style="{StaticResource Link}" Margin="-8,0,0,8" HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="History_BackToMore"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                    CommandParameter="{x:Static l:Pages.More}"
+                    Content="{l:T Nav_BackToMore}" />
             <c:PageHeader Title="{l:T Title_History}" Subtitle="{l:T Sub_History}" />
             <Border Style="{StaticResource Card}" Margin="0,0,0,20" Padding="20,18" Visibility="{Binding IsReal, Converter={StaticResource Visible}}">
                 <StackPanel>

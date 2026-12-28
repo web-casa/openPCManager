@@ -339,8 +339,8 @@ public sealed class PopupTrayTests : IDisposable
         {
             Assert.True(main.IsPopups);
             Assert.True(main.ShowsThisPc);
-            // Classic highlights parent Security tab when on Popups.
-            Assert.True(main.Security.IsSelected);
+            // v0.4 groups Popups under More.
+            Assert.True(main.MoreItem.IsSelected);
 
             main.Popups.ScanOpenWindowsCommand.Execute(null);
             var row = Assert.Single(main.Popups.Events);

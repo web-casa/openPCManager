@@ -391,8 +391,9 @@ public sealed class SpaceTests : IDisposable
             main.Space.NavigateBreadcrumbCommand.Execute(main.Space.Breadcrumbs[0]);
             Assert.Equal("vm", main.Space.CurrentNode!.Name);
 
-            var spaceNav = main.Modules.Single(m => m.Page == Page.Space);
-            Assert.Equal(Loc.Format("Status_SpaceScanned", OpenPCManager.App.ViewModels.Text.Size(7000)), spaceNav.Status);
+            // v0.4 groups Space Analysis under CleanupHub.
+            var cleanupHubNav = main.Modules.Single(m => m.Page == Page.CleanupHub);
+            Assert.True(cleanupHubNav.IsSelected);
 
             var vm = new SpaceViewModel(spaceSession, [new("Test", scanDir)], () => cleanupOpened = true);
             vm.OpenCleanupCommand.Execute(null);

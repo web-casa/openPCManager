@@ -8,6 +8,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
@@ -320,6 +321,28 @@ public sealed class ApprovedUserFileRecycle
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> for a reversible current-user network fix.</summary>
+public sealed class ApprovedNetworkFix
+{
+    private int _consumed;
+
+    internal ApprovedNetworkFix(NetworkFixRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public NetworkFixRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -344,6 +367,7 @@ public sealed class ApprovalGate
     private HardeningProposal? _pendingHardening;
     private ContextMenuProposal? _pendingContextMenu;
     private UserFileRecycleProposal? _pendingUserFileRecycle;
+    private NetworkFixProposal? _pendingNetworkFix;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -890,6 +914,46 @@ public sealed class ApprovalGate
         }
     }
 
+    public bool ProposeNetworkFix(NetworkFixRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!NetworkPolicy.IsValidRequest(request))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingNetworkFix = new(copy, HashNetworkFix(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedNetworkFix? ApproveNetworkFix(NetworkFixRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingNetworkFix;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !NetworkPolicy.IsValidRequest(request))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashNetworkFix(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedNetworkFix(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
     public void Cancel()
     {
         lock (_lock)
@@ -960,6 +1024,7 @@ public sealed class ApprovalGate
         _pendingHardening = null;
         _pendingContextMenu = null;
         _pendingUserFileRecycle = null;
+        _pendingNetworkFix = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -1172,6 +1237,14 @@ public sealed class ApprovalGate
         return true;
     }
 
+    internal static string HashNetworkFix(NetworkFixRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Kind = request.Kind.ToString(),
+            Server = (request.ExpectedProxyServer ?? "").Trim(),
+            Pac = (request.ExpectedAutoConfigUrl ?? "").Trim(),
+        })));
+
     private static bool IsValidUserContextMenuRequest(ContextMenuChangeRequest? request) =>
         request is not null
         && request.Scope == ContextMenuScope.CurrentUser
@@ -1224,4 +1297,5 @@ public sealed class ApprovalGate
     private sealed record HardeningProposal(HardeningChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record ContextMenuProposal(ContextMenuChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record UserFileRecycleProposal(UserFileRecycleSource Source, ReadOnlyCollection<UserFileRecycleTarget> Targets, ReadOnlyCollection<UserFileRecycleTarget> KeptCopies, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record NetworkFixProposal(NetworkFixRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

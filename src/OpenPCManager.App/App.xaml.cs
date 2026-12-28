@@ -16,6 +16,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
@@ -91,6 +92,9 @@ public partial class App : Application
     private Func<HashSet<string>>? _listMachineContextMenuBackups;
     private UninstallDiffEngine? _uninstallDiffEngine;
     private Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary>? _executeUserFileRecycle;
+    private INetworkDiagnosticsReader? _networkReader;
+    private Func<ApprovedNetworkFix, NetworkFixResult>? _executeNetworkFix;
+    private Func<bool>? _hasUserProxyBackup;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -190,6 +194,19 @@ public partial class App : Application
         else
         {
             _executeUserFileRecycle = null;
+        }
+        _networkReader = new NetworkDiagnosticsManager();
+        if (_testSpaceRoot is null)
+        {
+            var netRepair = new NetworkRepairManager();
+            var netEngine = new NetworkFixEngine(netRepair, _journal, TimeProvider.System);
+            _executeNetworkFix = netEngine.Execute;
+            _hasUserProxyBackup = netRepair.HasUserProxyBackup;
+        }
+        else
+        {
+            _executeNetworkFix = null;
+            _hasUserProxyBackup = null;
         }
         var rulePath = _testSpaceRoot is not null
             ? Path.Combine(_testSpaceRoot, "popup-rules.json")
@@ -496,6 +513,8 @@ public partial class App : Application
             _listMachineContextMenuBackups = null;
             _uninstallDiffEngine = null;
             _executeUserFileRecycle = null;
+            _executeNetworkFix = null;
+            _hasUserProxyBackup = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
         }
@@ -736,6 +755,14 @@ public partial class App : Application
             {
                 _main.Overlay.Request(Planner.Build(SampleCatalog.Candidates));
             }
+            else if (open == "netprobe")
+            {
+                _main.Network.SelectTabCommand.Execute(NetworkTab.Probe);
+            }
+            else if (open == "netconn")
+            {
+                _main.Network.SelectTabCommand.Execute(NetworkTab.Connections);
+            }
         }
 
         // --plan opens a pcctl plan file once, as the button on the plans page does.
@@ -861,7 +888,8 @@ public partial class App : Application
             _uninstallDiffEngine, _listUserContextMenuBackups, _listMachineContextMenuBackups,
             _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates,
             () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack,
-            _lastRulePackMessage);
+            _lastRulePackMessage,
+            _networkReader, _executeNetworkFix, _hasUserProxyBackup, OpenHostsFolder);
 
     private void SaveSettingsQuietly()
     {
@@ -1059,6 +1087,9 @@ public partial class App : Application
         {
         }
     }
+
+    private static void OpenHostsFolder() =>
+        RevealInExplorer(Path.Combine(Environment.SystemDirectory, "drivers", "etc"));
 
     private static void RevealFileInExplorer(string filePath)
     {

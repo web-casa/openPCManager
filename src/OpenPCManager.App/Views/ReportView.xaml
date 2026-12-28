@@ -28,6 +28,12 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel MaxWidth="1040" Margin="36,26,36,24">
+                <Button Style="{StaticResource Link}" Margin="-8,0,0,8" HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="Report_BackToCleanupHub"
+                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{x:Static l:Pages.CleanupHub}"
+                        Content="{l:T Nav_BackToCleanup}"
+                        Visibility="{Binding CleanupOnly, Converter={StaticResource Visible}}" />
                 <c:PageHeader Title="{Binding Heading}" Subtitle="{Binding Subtitle}" Margin="0,0,0,18" />
                 <TextBlock Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource WarnInkBrush}"
                            Text="{Binding DataContext.Scan.Warning, RelativeSource={RelativeSource AncestorType=UserControl}}">

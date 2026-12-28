@@ -8,6 +8,7 @@ using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
+using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
@@ -17,7 +18,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Leftovers, ContextMenu, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, More, Leftovers, ContextMenu, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -110,7 +111,11 @@ public sealed partial class MainViewModel : ObservableObject
         Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? importRulePack = null,
         Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? checkRuleUpdatesAsync = null,
         Func<(RulePackStatus Status, ActiveRuleSet Active)>? resetRulePack = null,
-        string? initialRulePackMessage = null)
+        string? initialRulePackMessage = null,
+        INetworkDiagnosticsReader? networkReader = null,
+        Func<ApprovedNetworkFix, NetworkFixResult>? executeNetworkFix = null,
+        Func<bool>? hasUserProxyBackup = null,
+        Action? openHostsFolder = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -146,30 +151,29 @@ public sealed partial class MainViewModel : ObservableObject
             }
         };
 
-        _cleanupModule = new(Page.Cleanup, SymbolRegular.Broom24, Art.Clean, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb)));
-        _spaceModule = new(Page.Space, SymbolRegular.DataPie24, Art.Files, Loc.Get("Nav_Space"), Loc.Get("Status_SpaceIdle"));
+        _cleanupHubModule = new(Page.CleanupHub, SymbolRegular.Broom24, Art.Clean, Loc.Get("Nav_Cleanup"), Loc.Format("Status_Cleanup", Gb(snapshot.CleanableGb)));
         _boostModule = new(Page.Boost, SymbolRegular.Rocket24, Art.Boost, Loc.Get("Nav_Boost"), Loc.Format("Status_Boost", snapshot.BackgroundApps, Gb(snapshot.BackgroundMemoryGb)));
         _startupModule = new(Page.Startup, SymbolRegular.Power24, Art.Startup, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested));
         _uninstallModule = new(Page.Uninstall, SymbolRegular.AppsList24, Art.Uninstall, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps));
-        _leftoversModule = new(Page.Leftovers, SymbolRegular.Shield24, Art.Leftovers, Loc.Get("Nav_Leftovers"), Loc.Format("Status_Leftovers", snapshot.Leftovers));
+        _networkModule = new(Page.Network, SymbolRegular.Globe24, Art.Web, Loc.Get("Nav_Network"), Loc.Get("Status_NetworkOffline"));
         Modules =
         [
-            _cleanupModule,
-            _spaceModule,
+            _cleanupHubModule,
             _boostModule,
             _startupModule,
             _uninstallModule,
-            _leftoversModule,
+            _networkModule,
         ];
         Home = new(Page.Home, SymbolRegular.Home24, Art.Check, Loc.Get("Nav_Home"), "");
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
         Security = new(Page.Security, SymbolRegular.ShieldCheckmark24, Art.Security, Loc.Get("Nav_Security"), "");
+        MoreItem = new(Page.More, SymbolRegular.Apps24, Art.Leftovers, Loc.Get("Nav_More"), "");
         PopupsItem = new(Page.Popups, SymbolRegular.Window24, Art.Security, Loc.Get("Nav_Popups"), "");
         ContextMenuItem = new(Page.ContextMenu, SymbolRegular.PanelRight24, Art.Leftovers, Loc.Get("Nav_ContextMenu"), "");
         HistoryItem = new(Page.History, SymbolRegular.History24, Art.History, Loc.Get("Nav_History"), "");
         SettingsItem = new(Page.Settings, SymbolRegular.Settings24, Art.Settings, Loc.Get("Nav_Settings"), "");
 
-        ClassicTabs = [CheckTab, Security, .. Modules, HistoryItem, SettingsItem];
+        ClassicTabs = [CheckTab, Security, .. Modules, MoreItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors);
         Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
@@ -223,10 +227,7 @@ public sealed partial class MainViewModel : ObservableObject
             value => { _settings.PopupMonitorEnabled = value; _saveSettingsNow?.Invoke(); },
             () => _settings.PopupBlockingEnabled,
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); });
-        if (Space.Session.Snapshot is { } existingSpace)
-        {
-            _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(existingSpace.Root.Bytes));
-        }
+        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
@@ -270,17 +271,17 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Func<string, (RulePackStatus Status, ActiveRuleSet Active)>? _importRulePack;
     private readonly Func<bool, CancellationToken, Task<(RulePackStatus Status, ActiveRuleSet Active)>>? _checkRuleUpdatesAsync;
     private readonly Func<(RulePackStatus Status, ActiveRuleSet Active)>? _resetRulePack;
-    private readonly NavItem _cleanupModule;
-    private readonly NavItem _spaceModule;
+    private readonly NavItem _cleanupHubModule;
     private readonly NavItem _boostModule;
     private readonly NavItem _startupModule;
     private readonly NavItem _uninstallModule;
-    private readonly NavItem _leftoversModule;
+    private readonly NavItem _networkModule;
 
     private ScanSnapshot? _loaded;
 
     public ScanViewModel Scan { get; }
     public SpaceViewModel Space { get; }
+    public NetworkViewModel Network { get; }
     public PopupsViewModel Popups { get; }
     public ContextMenuViewModel ContextMenu { get; }
 
@@ -324,10 +325,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         Loc.Use();
         Space.Refresh();
-        if (Space.Session.Snapshot is { } snap)
-        {
-            _spaceModule.Status = Loc.Format("Status_SpaceScanned", Text.Size(snap.Root.Bytes));
-        }
     }
 
     private void OnLargeFilesChanged()
@@ -445,11 +442,10 @@ public sealed partial class MainViewModel : ObservableObject
             bgApps, bgMemGb, DateTimeOffset.Now);
         Issues = Snapshot.Issues.Select(ToRow).ToList();
 
-        _cleanupModule.Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
+        _cleanupHubModule.Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
         _boostModule.Status = Loc.Format("Status_Boost", Snapshot.BackgroundApps, Gb(Snapshot.BackgroundMemoryGb));
         _startupModule.Status = Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
         _uninstallModule.Status = Loc.Format("Status_Uninstall", Snapshot.InstalledApps);
-        _leftoversModule.Status = Loc.Format("Status_Leftovers", Snapshot.Leftovers);
 
         OnPropertyChanged(nameof(Snapshot));
         OnPropertyChanged(nameof(Issues));
@@ -687,6 +683,7 @@ public sealed partial class MainViewModel : ObservableObject
     public NavItem Home { get; }
     public NavItem CheckTab { get; }
     public NavItem Security { get; }
+    public NavItem MoreItem { get; }
     public NavItem PopupsItem { get; }
     public NavItem ContextMenuItem { get; }
     public NavItem HistoryItem { get; }
@@ -729,7 +726,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.Cleanup or Page.Space or Page.Plans or Page.ContextMenu
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.Plans or Page.Network or Page.More or Page.ContextMenu
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -742,6 +739,9 @@ public sealed partial class MainViewModel : ObservableObject
         : Overlay.CanExecuteReal && CurrentPage is Page.Cleanup or Page.Plans or Page.History
             ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
+    public bool IsCleanupHub => CurrentPage == Page.CleanupHub;
+    public bool IsNetwork => CurrentPage == Page.Network;
+    public bool IsMore => CurrentPage == Page.More;
     public bool IsPopups => CurrentPage == Page.Popups;
     public bool IsContextMenu => CurrentPage == Page.ContextMenu;
     public bool IsSpace => CurrentPage == Page.Space;
@@ -760,7 +760,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHistory => CurrentPage == Page.History;
     public bool IsScrolling => !IsWorkbench && !IsReport && !IsHome && !IsWizard;
 
-    private IEnumerable<NavItem> AllItems => [Home, Security, PopupsItem, .. Modules, ContextMenuItem, HistoryItem, SettingsItem];
+    private IEnumerable<NavItem> AllItems => [Home, Security, .. Modules, MoreItem, SettingsItem];
     public IReadOnlyList<Choice<ShellMode>> Shells { get; } =
     [
         new(ShellMode.Simple, Loc.Get("Shell_Simple")),
@@ -821,15 +821,18 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Wizard.Restart();
         }
+        else if (page == Page.Network)
+        {
+            Network.EnsureLoaded();
+        }
 
         CurrentPage = page;
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch
         {
-            Page.Plans => Page.Cleanup,
-            Page.Popups when IsClassic => Page.Security,
-            Page.ContextMenu when IsClassic => Page.Leftovers,
+            Page.Cleanup or Page.Space or Page.Plans => Page.CleanupHub,
+            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu => Page.More,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };

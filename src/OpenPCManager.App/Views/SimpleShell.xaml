@@ -54,10 +54,9 @@
                 <StackPanel DockPanel.Dock="Top">
                     <ContentControl Focusable="False" Content="{Binding Home}" ContentTemplate="{StaticResource NavTemplate}" />
                     <ContentControl Focusable="False" Content="{Binding Security}" ContentTemplate="{StaticResource NavTemplate}" />
-                    <ContentControl Focusable="False" Content="{Binding PopupsItem}" ContentTemplate="{StaticResource NavTemplate}" />
                     <Rectangle Height="1" Margin="14,8" Fill="{DynamicResource LineBrush}" />
                     <ItemsControl Focusable="False" ItemsSource="{Binding Modules}" ItemTemplate="{StaticResource NavTemplate}" />
-                    <ContentControl Focusable="False" Content="{Binding ContextMenuItem}" ContentTemplate="{StaticResource NavTemplate}" />
+                    <ContentControl Focusable="False" Content="{Binding MoreItem}" ContentTemplate="{StaticResource NavTemplate}" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <Button Style="{StaticResource Flat}" Margin="0,1" Padding="0" AutomationProperties.AutomationId="Nav_Palette"
@@ -72,7 +71,6 @@
                             </DockPanel>
                         </DockPanel>
                     </Button>
-                    <ContentControl Focusable="False" Content="{Binding HistoryItem}" ContentTemplate="{StaticResource NavTemplate}" />
                     <ContentControl Focusable="False" Content="{Binding SettingsItem}" ContentTemplate="{StaticResource NavTemplate}" />
                 </StackPanel>
             </DockPanel>

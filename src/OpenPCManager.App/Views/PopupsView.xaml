@@ -10,6 +10,11 @@
     </UserControl.Resources>
 
     <StackPanel>
+        <Button Style="{StaticResource Link}" Margin="-8,0,0,8" HorizontalAlignment="Left"
+                AutomationProperties.AutomationId="Popups_BackToMore"
+                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                CommandParameter="{x:Static l:Pages.More}"
+                Content="{l:T Nav_BackToMore}" />
         <c:PageHeader Title="{l:T Title_Popups}" Subtitle="{l:T Sub_Popups}">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Outline}" Margin="0,0,8,0"

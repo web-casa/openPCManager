@@ -5,8 +5,13 @@ namespace OpenPCManager.App;
 /// <summary>Command parameters for XAML.</summary>
 public static class Pages
 {
+    public static Page CleanupHub => Page.CleanupHub;
     public static Page Cleanup => Page.Cleanup;
     public static Page Space => Page.Space;
+    public static Page Network => Page.Network;
+    public static Page More => Page.More;
+    public static Page Leftovers => Page.Leftovers;
+    public static Page History => Page.History;
     public static Page Popups => Page.Popups;
     public static Page ContextMenu => Page.ContextMenu;
     public static Page Boost => Page.Boost;

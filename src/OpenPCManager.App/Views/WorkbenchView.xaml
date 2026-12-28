@@ -37,6 +37,11 @@
         </Grid.RowDefinitions>
 
         <DockPanel Margin="32,18,20,0">
+            <Button DockPanel.Dock="Top" Style="{StaticResource Link}" Margin="-8,0,0,4" HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="Work_BackToCleanupHub"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.CleanupHub}"
+                    Content="{l:T Nav_BackToCleanup}" />
             <c:PageHeader DockPanel.Dock="Top" Title="{l:T Title_Cleanup}" Subtitle="{l:T Sub_Cleanup}" Margin="4,0,0,14" />
             <ui:TextBox DockPanel.Dock="Top" Margin="4,0,0,12" AutomationProperties.AutomationId="Work_Filter" AutomationProperties.Name="{l:T Work_Filter}" PlaceholderText="{l:T Work_Filter}"
                         Text="{Binding Workbench.Filter, UpdateSourceTrigger=PropertyChanged}">

@@ -4,6 +4,7 @@
     <TargetFramework>net11.0-windows</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="DnsClient" />
     <PackageReference Include="System.Management" />
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
   </ItemGroup>
