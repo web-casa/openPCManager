@@ -1,19 +1,14 @@
+using System.Collections.ObjectModel;
 using System.IO;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenPCManager.App.Controls;
 using OpenPCManager.Core;
-using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
-using OpenPCManager.Core.Helper;
-using OpenPCManager.Core.Leftovers;
-using OpenPCManager.Core.Startup;
-using OpenPCManager.Core.Uninstall;
+using OpenPCManager.Core.Recovery;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
-
 
 public sealed record HistoryRow(HistoryRecord Record, string Day, string Time, string Title, string Detail, string Status, SymbolRegular Icon)
 {
@@ -28,18 +23,45 @@ public sealed record QuarantineRow(string Id, string Title, string Detail, strin
     public override string ToString() => $"{Title} {Detail}";
 }
 
+public sealed record RecoveryItemRow(
+    RecoveryCenterItem Item,
+    string TimeText,
+    string CapabilityLabel,
+    Tone CapabilityTone,
+    string ActionLabel,
+    bool CanAct,
+    SymbolRegular Icon)
+{
+    public string Title => Item.Title;
+    public string Detail => string.IsNullOrWhiteSpace(Item.ExpiryText)
+        ? Item.Detail
+        : $"{Item.Detail} · {Item.ExpiryText}";
+    public string AutomationId => $"Recovery_{Item.Source}_{Item.Id}";
+    public override string ToString() => $"{Title} {Detail}";
+}
+
 public sealed partial class HistoryViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
     private readonly OperationJournal? _journal;
     private readonly QuarantineStore? _quarantine;
+    private readonly Func<IReadOnlyList<RecoveryCenterItem>>? _loadRecoveryItems;
+    private readonly Action<RecoveryCenterItem>? _invokeRecoveryAction;
+    private readonly List<RecoveryCenterItem> _allRecoveryItems = [];
     private long _quarantineBytes;
 
-    public HistoryViewModel(OverlayViewModel overlay, OperationJournal? journal = null, QuarantineStore? quarantine = null)
+    public HistoryViewModel(
+        OverlayViewModel overlay,
+        OperationJournal? journal = null,
+        QuarantineStore? quarantine = null,
+        Func<IReadOnlyList<RecoveryCenterItem>>? loadRecoveryItems = null,
+        Action<RecoveryCenterItem>? invokeRecoveryAction = null)
     {
         _overlay = overlay;
         _journal = journal;
         _quarantine = quarantine;
+        _loadRecoveryItems = loadRecoveryItems;
+        _invokeRecoveryAction = invokeRecoveryAction;
         Load();
     }
 
@@ -50,6 +72,33 @@ public sealed partial class HistoryViewModel : ObservableObject
 
     [ObservableProperty]
     public partial IReadOnlyList<QuarantineRow> QuarantineItems { get; private set; } = [];
+
+    public ObservableCollection<RecoveryItemRow> FilteredRecoveryItems { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAllCategory))]
+    [NotifyPropertyChangedFor(nameof(IsQuarantineCategory))]
+    [NotifyPropertyChangedFor(nameof(IsSystemCategory))]
+    [NotifyPropertyChangedFor(nameof(IsLogsCategory))]
+    public partial RecoveryCategory SelectedCategory { get; set; } = RecoveryCategory.All;
+
+    public bool IsAllCategory => SelectedCategory == RecoveryCategory.All;
+    public bool IsQuarantineCategory => SelectedCategory == RecoveryCategory.Quarantine;
+    public bool IsSystemCategory => SelectedCategory == RecoveryCategory.SystemSettings;
+    public bool IsLogsCategory => SelectedCategory == RecoveryCategory.CleanupLog;
+
+    [ObservableProperty]
+    public partial string TotalBackupCountText { get; private set; } = "0";
+
+    [ObservableProperty]
+    public partial string ReversibleCountText { get; private set; } = "0";
+
+    [ObservableProperty]
+    public partial string QuarantineSizeSummaryText { get; private set; } = "0 KB";
+
+    public bool HasRecoveryCenter => _allRecoveryItems.Count > 0 || _loadRecoveryItems is not null;
+    public bool HasFilteredRecoveryItems => FilteredRecoveryItems.Count > 0;
+    public bool IsRecoveryCategoryEmpty => HasRecoveryCenter && FilteredRecoveryItems.Count == 0;
 
     [ObservableProperty]
     public partial string ActionMessage { get; private set; } = "";
@@ -118,12 +167,167 @@ public sealed partial class HistoryViewModel : ObservableObject
             }
         }
 
+        LoadRecoveryCenterItems();
+
         OnPropertyChanged(nameof(HasQuarantine));
         OnPropertyChanged(nameof(CanEmptyQuarantine));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(HasDays));
         OnPropertyChanged(nameof(QuarantineSummary));
         EmptyQuarantineCommand.NotifyCanExecuteChanged();
+    }
+
+    private void LoadRecoveryCenterItems()
+    {
+        _allRecoveryItems.Clear();
+
+        if (_loadRecoveryItems is not null)
+        {
+            try
+            {
+                _allRecoveryItems.AddRange(_loadRecoveryItems());
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+            }
+        }
+        else if (IsReal)
+        {
+            foreach (var q in QuarantineItems)
+            {
+                _allRecoveryItems.Add(new RecoveryCenterItem(
+                    q.Id,
+                    RecoverySourceKind.Quarantine,
+                    RecoveryCategory.Quarantine,
+                    DateTimeOffset.UtcNow,
+                    q.Title,
+                    q.Detail,
+                    RecoveryCapability.DirectRestore,
+                    q.Id,
+                    q.Status,
+                    q.Bytes));
+            }
+
+            foreach (var row in Days.SelectMany(g => g))
+            {
+                var isRecycle = row.Title == Loc.Get("History_RecycledLargeFiles")
+                    || row.Title == Loc.Get("History_RecycledDuplicates");
+                _allRecoveryItems.Add(new RecoveryCenterItem(
+                    row.AutomationId,
+                    RecoverySourceKind.OperationLog,
+                    RecoveryCategory.CleanupLog,
+                    DateTimeOffset.Now.AddDays(-row.Record.DaysAgo),
+                    row.Title,
+                    row.Detail,
+                    isRecycle ? RecoveryCapability.RecycleBinOnly : RecoveryCapability.Irreversible,
+                    ExpiryText: row.Status));
+            }
+        }
+
+        var ordered = _allRecoveryItems.OrderByDescending(i => i.TimestampUtc).ToList();
+        _allRecoveryItems.Clear();
+        _allRecoveryItems.AddRange(ordered);
+
+        TotalBackupCountText = _allRecoveryItems.Count.ToString();
+        ReversibleCountText = _allRecoveryItems.Count(i => i.IsReversible).ToString();
+        QuarantineSizeSummaryText = Text.Size(_quarantineBytes);
+        OnPropertyChanged(nameof(HasRecoveryCenter));
+        ApplyRecoveryFilter();
+    }
+
+    [RelayCommand]
+    private void SelectCategory(RecoveryCategory category)
+    {
+        SelectedCategory = category;
+        ApplyRecoveryFilter();
+    }
+
+    private void ApplyRecoveryFilter()
+    {
+        FilteredRecoveryItems.Clear();
+        var items = SelectedCategory == RecoveryCategory.All
+            ? _allRecoveryItems
+            : _allRecoveryItems.Where(i => i.Category == SelectedCategory);
+
+        foreach (var item in items.Take(40))
+        {
+            var (capLabel, capTone, actionLabel, canAct) = item.Capability switch
+            {
+                RecoveryCapability.DirectRestore => (
+                    Loc.Get("Recovery_Cap_DirectRestore"),
+                    Tone.Good,
+                    Loc.Get("History_Restore"),
+                    item.Source == RecoverySourceKind.Quarantine ? _quarantine is not null : _invokeRecoveryAction is not null),
+                RecoveryCapability.ManageInPage => (
+                    Loc.Get("Recovery_Cap_ManageInPage"),
+                    Tone.Brand,
+                    Loc.Get("Recovery_ActionOpen"),
+                    _invokeRecoveryAction is not null),
+                RecoveryCapability.InstalledOnly => (
+                    Loc.Get("Recovery_Cap_InstalledOnly"),
+                    Tone.Neutral,
+                    "",
+                    false),
+                RecoveryCapability.RecycleBinOnly => (
+                    Loc.Get("Recovery_Cap_RecycleBinOnly"),
+                    Tone.Warn,
+                    "",
+                    false),
+                _ => (
+                    Loc.Get("Recovery_Cap_Irreversible"),
+                    Tone.Neutral,
+                    "",
+                    false),
+            };
+
+            var icon = item.Source switch
+            {
+                RecoverySourceKind.Quarantine => SymbolRegular.Archive24,
+                RecoverySourceKind.EnvPathUser or RecoverySourceKind.EnvPathMachine => SymbolRegular.Wrench24,
+                RecoverySourceKind.HostsSnapshot => SymbolRegular.Globe24,
+                RecoverySourceKind.NetworkProxy => SymbolRegular.Globe24,
+                RecoverySourceKind.StartupBackup => SymbolRegular.Power24,
+                RecoverySourceKind.ServiceBackup => SymbolRegular.Settings24,
+                RecoverySourceKind.HardeningBackup => SymbolRegular.Shield24,
+                RecoverySourceKind.ContextMenuBackup => SymbolRegular.PanelRight24,
+                RecoverySourceKind.LeftoverBackup => SymbolRegular.Shield24,
+                _ => SymbolRegular.Broom24,
+            };
+
+            FilteredRecoveryItems.Add(new RecoveryItemRow(
+                item,
+                item.TimestampUtc.ToLocalTime().ToString("g"),
+                capLabel,
+                capTone,
+                actionLabel,
+                canAct,
+                icon));
+        }
+
+        OnPropertyChanged(nameof(HasFilteredRecoveryItems));
+        OnPropertyChanged(nameof(IsRecoveryCategoryEmpty));
+    }
+
+    [RelayCommand]
+    private void InvokeRecovery(RecoveryItemRow? row)
+    {
+        if (row is null || !row.CanAct)
+        {
+            return;
+        }
+
+        if (row.Item.Source == RecoverySourceKind.Quarantine && row.Item.Capability == RecoveryCapability.DirectRestore && _invokeRecoveryAction is null)
+        {
+            var match = QuarantineItems.FirstOrDefault(q => q.Id == row.Item.Id);
+            if (match is not null)
+            {
+                RestoreQuarantine(match);
+            }
+
+            return;
+        }
+
+        _invokeRecoveryAction?.Invoke(row.Item);
     }
 
     [RelayCommand]

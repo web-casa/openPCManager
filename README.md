@@ -1,4 +1,4 @@
-# openPCManager
+# OpenPCManager（开放电脑管家）
 
 开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
 

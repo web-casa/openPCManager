@@ -13,13 +13,13 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppName" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>开放电脑管家</value>
   </data>
   <data name="AppTitle" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>开放电脑管家</value>
   </data>
   <data name="AppTitleSample" xml:space="preserve">
-    <value>openPCManager  ·  示例数据</value>
+    <value>开放电脑管家  ·  示例数据</value>
   </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>首页</value>
@@ -859,10 +859,10 @@
     <value>已卸载软件留下的东西，每一项都附上依据</value>
   </data>
   <data name="Sub_History" xml:space="preserve">
-    <value>openPCManager 做过的每一件事，以及哪些还能撤销</value>
+    <value>开放电脑管家 做过的每一件事，以及哪些还能撤销</value>
   </data>
   <data name="Sub_Settings" xml:space="preserve">
-    <value>openPCManager 的外观和语言</value>
+    <value>开放电脑管家 的外观和语言</value>
   </data>
   <data name="Boost_Memory" xml:space="preserve">
     <value>占用 {0} 内存</value>
@@ -2762,7 +2762,7 @@
     <value>遗留安装目录（只读查看）</value>
   </data>
   <data name="Uninstall_DiffFolderNote" xml:space="preserve">
-    <value>可打开目录确认后手动处理；openPCManager 绝不会自动删除安装目录。</value>
+    <value>可打开目录确认后手动处理；开放电脑管家 绝不会自动删除安装目录。</value>
   </data>
   <data name="Uninstall_DiffFolderDetail" xml:space="preserve">
     <value>{0} · {1} 个文件</value>
@@ -3941,7 +3941,7 @@
     <value>每 {0} 天</value>
   </data>
   <data name="Reminder_Title" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>开放电脑管家</value>
   </data>
   <data name="Reminder_LowDisk" xml:space="preserve">
     <value>系统盘仅剩 {0} 可用空间，点击打开清理中心。</value>
@@ -4142,7 +4142,7 @@
     <value>操作失败，可能需要管理员权限。</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>openPCManager 悬浮监控</value>
+    <value>开放电脑管家 悬浮监控</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
     <value>桌面悬浮状态小窗</value>
@@ -5565,6 +5565,84 @@ SHA-256：{2}
   <data name="Toolbox_EnvDiffMore" xml:space="preserve">
     <value>……另有 {0} 处变更</value>
   </data>
+  <data name="Recovery_SectionTitle" xml:space="preserve">
+    <value>统一恢复中心</value>
+  </data>
+  <data name="Recovery_SectionNote" xml:space="preserve">
+    <value>集中查看本机隔离区与各类系统设置备份，明确标注是否可直接恢复。</value>
+  </data>
+  <data name="Recovery_KpiTotal" xml:space="preserve">
+    <value>备份与记录总数</value>
+  </data>
+  <data name="Recovery_KpiReversible" xml:space="preserve">
+    <value>可恢复项</value>
+  </data>
+  <data name="Recovery_KpiQuarantine" xml:space="preserve">
+    <value>隔离区占用</value>
+  </data>
+  <data name="Recovery_FilterAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="Recovery_FilterQuarantine" xml:space="preserve">
+    <value>隔离区</value>
+  </data>
+  <data name="Recovery_FilterSystem" xml:space="preserve">
+    <value>系统备份</value>
+  </data>
+  <data name="Recovery_FilterLogs" xml:space="preserve">
+    <value>清理日志</value>
+  </data>
+  <data name="Recovery_Cap_DirectRestore" xml:space="preserve">
+    <value>可直接恢复</value>
+  </data>
+  <data name="Recovery_Cap_ManageInPage" xml:space="preserve">
+    <value>前往管理</value>
+  </data>
+  <data name="Recovery_Cap_InstalledOnly" xml:space="preserve">
+    <value>仅安装版</value>
+  </data>
+  <data name="Recovery_Cap_RecycleBinOnly" xml:space="preserve">
+    <value>回收站可找回</value>
+  </data>
+  <data name="Recovery_Cap_Irreversible" xml:space="preserve">
+    <value>不可恢复</value>
+  </data>
+  <data name="Recovery_ActionOpen" xml:space="preserve">
+    <value>前往</value>
+  </data>
+  <data name="Recovery_EmptyCategory" xml:space="preserve">
+    <value>当前分类下暂无可恢复项目。</value>
+  </data>
+  <data name="Recovery_Source_EnvPathUser" xml:space="preserve">
+    <value>用户 PATH 备份</value>
+  </data>
+  <data name="Recovery_Source_EnvPathMachine" xml:space="preserve">
+    <value>系统 PATH 备份</value>
+  </data>
+  <data name="Recovery_Source_HostsSnapshot" xml:space="preserve">
+    <value>Hosts 快照</value>
+  </data>
+  <data name="Recovery_Source_NetworkProxy" xml:space="preserve">
+    <value>网络代理备份</value>
+  </data>
+  <data name="Recovery_Source_LeftoverBackup" xml:space="preserve">
+    <value>残留项备份</value>
+  </data>
+  <data name="Recovery_Source_ContextMenuBackup" xml:space="preserve">
+    <value>右键菜单备份</value>
+  </data>
+  <data name="Recovery_Source_HardeningBackup" xml:space="preserve">
+    <value>加固项备份</value>
+  </data>
+  <data name="Recovery_Source_StartupBackup" xml:space="preserve">
+    <value>已禁用启动项</value>
+  </data>
+  <data name="Recovery_Source_ServiceBackup" xml:space="preserve">
+    <value>已禁用服务</value>
+  </data>
+  <data name="Recovery_ProxyDetail" xml:space="preserve">
+    <value>关闭当前用户代理前已保存，恢复前会自动检测外部修改冲突。</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} 个字符</value>
   </data>
@@ -5608,7 +5686,7 @@ SHA-256：{2}
     <value>进程 ID 无效</value>
   </data>
   <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
-    <value>不能拦截 openPCManager 自身窗口</value>
+    <value>不能拦截 开放电脑管家 自身窗口</value>
   </data>
   <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
     <value>不能拦截父进程窗口</value>

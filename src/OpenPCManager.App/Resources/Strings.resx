@@ -13,13 +13,13 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppName" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="AppTitle" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="AppTitleSample" xml:space="preserve">
-    <value>openPCManager  ·  Sample data</value>
+    <value>OpenPCManager  ·  Sample data</value>
   </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>Home</value>
@@ -859,10 +859,10 @@
     <value>What uninstalled software left behind, with the evidence for each item.</value>
   </data>
   <data name="Sub_History" xml:space="preserve">
-    <value>Everything openPCManager has done, and what can still be undone.</value>
+    <value>Everything OpenPCManager has done, and what can still be undone.</value>
   </data>
   <data name="Sub_Settings" xml:space="preserve">
-    <value>How openPCManager looks and speaks.</value>
+    <value>How OpenPCManager looks and speaks.</value>
   </data>
   <data name="Boost_Memory" xml:space="preserve">
     <value>{0} of memory</value>
@@ -1642,7 +1642,7 @@
     <value>Running as administrator. Standard-user mode is recommended; software uninstallers are disabled while elevated.</value>
   </data>
   <data name="Uninstall_ElevatedBlocked" xml:space="preserve">
-    <value>Uninstall is disabled while openPCManager is running as administrator. Relaunch normally to run software uninstallers.</value>
+    <value>Uninstall is disabled while OpenPCManager is running as administrator. Relaunch normally to run software uninstallers.</value>
   </data>
   <data name="Cockpit_EnablePua" xml:space="preserve">
     <value>Turn on PUA protection</value>
@@ -1657,7 +1657,7 @@
     <value>Your current Microsoft Defender PUA setting is recorded first, then switched to Block via the installed helper and read back to verify.</value>
   </data>
   <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve">
-    <value>Restores Microsoft Defender PUA protection to the exact setting recorded before openPCManager changed it.</value>
+    <value>Restores Microsoft Defender PUA protection to the exact setting recorded before OpenPCManager changed it.</value>
   </data>
   <data name="Startup_MachineSection" xml:space="preserve">
     <value>System-wide startup items (administrator required)</value>
@@ -2482,7 +2482,7 @@
     <value>The exact original value is backed up first so you can undo this change at any time.</value>
   </data>
   <data name="Hardening_ConfirmRestoreNote" xml:space="preserve">
-    <value>Restores the exact value recorded before openPCManager changed this setting.</value>
+    <value>Restores the exact value recorded before OpenPCManager changed this setting.</value>
   </data>
   <data name="Hardening_State_Hardened" xml:space="preserve">
     <value>Hardened</value>
@@ -2761,7 +2761,7 @@
     <value>Remaining app folders (read-only inspection)</value>
   </data>
   <data name="Uninstall_DiffFolderNote" xml:space="preserve">
-    <value>Open these folders to inspect before deleting manually. openPCManager never deletes install folders automatically.</value>
+    <value>Open these folders to inspect before deleting manually. OpenPCManager never deletes install folders automatically.</value>
   </data>
   <data name="Uninstall_DiffFolderDetail" xml:space="preserve">
     <value>{0} · {1} files</value>
@@ -3754,7 +3754,7 @@
     <value>Cleaning runs on demand via the installed helper after your approval.</value>
   </data>
   <data name="SystemClean_HeroSubPortable" xml:space="preserve">
-    <value>Portable mode is read-only. Install openPCManager to run elevated system cleanup.</value>
+    <value>Portable mode is read-only. Install OpenPCManager to run elevated system cleanup.</value>
   </data>
   <data name="SystemClean_ModeInstalled" xml:space="preserve">
     <value>Installed · UAC ready</value>
@@ -3940,7 +3940,7 @@
     <value>Every {0} days</value>
   </data>
   <data name="Reminder_Title" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="Reminder_LowDisk" xml:space="preserve">
     <value>System drive has {0} free. Click to open Cleanup.</value>
@@ -4141,7 +4141,7 @@
     <value>Action failed. Administrator rights may be required.</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>openPCManager Status Monitor</value>
+    <value>OpenPCManager Status Monitor</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
     <value>Desktop floating status monitor</value>
@@ -4150,7 +4150,7 @@
     <value>Optional compact floating widget showing live CPU, memory, and network rate. Off by default.</value>
   </data>
   <data name="Services_PortableHint" xml:space="preserve">
-    <value>Portable mode is read-only. Install openPCManager to disable or restore third-party services through the elevated helper.</value>
+    <value>Portable mode is read-only. Install OpenPCManager to disable or restore third-party services through the elevated helper.</value>
   </data>
   <data name="Services_ConfirmDisable" xml:space="preserve">
     <value>Disable third-party service "{0}"</value>
@@ -4378,7 +4378,7 @@
     <value>Heuristic (Advisory)</value>
   </data>
   <data name="Toolbox_RepairPortableHint" xml:space="preserve">
-    <value>Portable mode is read-only. Install openPCManager to run allow-listed repair actions via the elevated helper.</value>
+    <value>Portable mode is read-only. Install OpenPCManager to run allow-listed repair actions via the elevated helper.</value>
   </data>
   <data name="Toolbox_RepairAdmin" xml:space="preserve">
     <value>Elevated Helper</value>
@@ -5564,6 +5564,84 @@ Only import files downloaded from the official release page.</value>
   <data name="Toolbox_EnvDiffMore" xml:space="preserve">
     <value>... and {0} more change(s)</value>
   </data>
+  <data name="Recovery_SectionTitle" xml:space="preserve">
+    <value>Unified Recovery Center</value>
+  </data>
+  <data name="Recovery_SectionNote" xml:space="preserve">
+    <value>Browse all local backups, quarantine items and restore options in one place.</value>
+  </data>
+  <data name="Recovery_KpiTotal" xml:space="preserve">
+    <value>Tracked backups</value>
+  </data>
+  <data name="Recovery_KpiReversible" xml:space="preserve">
+    <value>Reversible</value>
+  </data>
+  <data name="Recovery_KpiQuarantine" xml:space="preserve">
+    <value>Quarantine size</value>
+  </data>
+  <data name="Recovery_FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Recovery_FilterQuarantine" xml:space="preserve">
+    <value>Quarantine</value>
+  </data>
+  <data name="Recovery_FilterSystem" xml:space="preserve">
+    <value>System backups</value>
+  </data>
+  <data name="Recovery_FilterLogs" xml:space="preserve">
+    <value>Cleanup logs</value>
+  </data>
+  <data name="Recovery_Cap_DirectRestore" xml:space="preserve">
+    <value>Direct restore</value>
+  </data>
+  <data name="Recovery_Cap_ManageInPage" xml:space="preserve">
+    <value>Manage in page</value>
+  </data>
+  <data name="Recovery_Cap_InstalledOnly" xml:space="preserve">
+    <value>Installed edition</value>
+  </data>
+  <data name="Recovery_Cap_RecycleBinOnly" xml:space="preserve">
+    <value>Recycle Bin</value>
+  </data>
+  <data name="Recovery_Cap_Irreversible" xml:space="preserve">
+    <value>Irreversible</value>
+  </data>
+  <data name="Recovery_ActionOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Recovery_EmptyCategory" xml:space="preserve">
+    <value>No recovery items in this category yet.</value>
+  </data>
+  <data name="Recovery_Source_EnvPathUser" xml:space="preserve">
+    <value>User PATH backup</value>
+  </data>
+  <data name="Recovery_Source_EnvPathMachine" xml:space="preserve">
+    <value>System PATH backup</value>
+  </data>
+  <data name="Recovery_Source_HostsSnapshot" xml:space="preserve">
+    <value>Hosts snapshot</value>
+  </data>
+  <data name="Recovery_Source_NetworkProxy" xml:space="preserve">
+    <value>Network proxy backup</value>
+  </data>
+  <data name="Recovery_Source_LeftoverBackup" xml:space="preserve">
+    <value>Leftover backup</value>
+  </data>
+  <data name="Recovery_Source_ContextMenuBackup" xml:space="preserve">
+    <value>Context menu backup</value>
+  </data>
+  <data name="Recovery_Source_HardeningBackup" xml:space="preserve">
+    <value>Hardening backup</value>
+  </data>
+  <data name="Recovery_Source_StartupBackup" xml:space="preserve">
+    <value>Disabled startup item</value>
+  </data>
+  <data name="Recovery_Source_ServiceBackup" xml:space="preserve">
+    <value>Disabled service</value>
+  </data>
+  <data name="Recovery_ProxyDetail" xml:space="preserve">
+    <value>Saved before disabling HKCU proxy; checks conflicts before restore.</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} chars</value>
   </data>
@@ -5607,7 +5685,7 @@ Only import files downloaded from the official release page.</value>
     <value>Invalid process ID</value>
   </data>
   <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
-    <value>Cannot target openPCManager itself</value>
+    <value>Cannot target OpenPCManager itself</value>
   </data>
   <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
     <value>Cannot target a parent process</value>

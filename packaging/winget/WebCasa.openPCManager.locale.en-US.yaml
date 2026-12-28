@@ -5,13 +5,13 @@ PackageLocale: en-US
 Publisher: WebCasa
 PublisherUrl: https://github.com/web-casa/openPCManager
 PublisherSupportUrl: https://github.com/web-casa/openPCManager/issues
-PackageName: openPCManager
+PackageName: OpenPCManager
 PackageUrl: https://github.com/web-casa/openPCManager
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/web-casa/openPCManager/blob/main/LICENSE
 ShortDescription: Open-source Windows 11 PC manager with safe cleanup, offline network diagnostics, and driverless hardware health.
 Description: >-
-  openPCManager is an open-source Windows 11 PC manager built with C# / .NET 11 / WPF.
+  OpenPCManager is an open-source Windows 11 PC manager built with C# / .NET 11 / WPF.
   It offers safe handle-verified cleanup (80 curated rules), disk space & duplicate analysis,
   offline network diagnostics, driverless hardware health monitoring, startup and context-menu
   management, and a read-only CLI/MCP server (pcctl).

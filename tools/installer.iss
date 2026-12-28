@@ -1,4 +1,4 @@
-; Inno Setup 6 script for openPCManager (x64 & ARM64).
+; Inno Setup 6 script for OpenPCManager (x64 & ARM64).
 ; Compile with:
 ;   ISCC.exe /DArch=x64 /DSourceDir=..\artifacts\installer-stage\win-x64 tools\installer.iss
 ;   ISCC.exe /DArch=arm64 /DSourceDir=..\artifacts\installer-stage\win-arm64 tools\installer.iss
@@ -8,7 +8,7 @@
 #endif
 
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.6.0"
 #endif
 
 #ifndef VariantSuffix
@@ -29,12 +29,12 @@
 
 [Setup]
 AppId={{8F5E3F0A-5E42-4D1B-9A39-9B0C1E2D7A41}
-AppName=openPCManager
+AppName=OpenPCManager
 AppVersion={#AppVersion}
 AppPublisher=WebCasa
 AppPublisherURL=https://github.com/web-casa/openPCManager
 DefaultDirName={autopf}\openPCManager
-DefaultGroupName=openPCManager
+DefaultGroupName=OpenPCManager
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir={#OutputDir}
@@ -69,9 +69,9 @@ Name: "{commonappdata}\openPCManager"; Permissions: admins-full system-full user
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\openPCManager"; Filename: "{app}\openPCManager.exe"
-Name: "{autodesktop}\openPCManager"; Filename: "{app}\openPCManager.exe"; Tasks: desktopicon
+Name: "{group}\OpenPCManager"; Filename: "{app}\openPCManager.exe"
+Name: "{autodesktop}\OpenPCManager"; Filename: "{app}\openPCManager.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\openPCManager"" /inheritance:r /grant:r ""*S-1-5-32-544:(OI)(CI)F"" ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-545:(OI)(CI)RX"""; Flags: runhidden waituntilterminated
-Filename: "{app}\openPCManager.exe"; Description: "{cm:LaunchProgram,openPCManager}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\openPCManager.exe"; Description: "{cm:LaunchProgram,OpenPCManager}"; Flags: nowait postinstall skipifsilent runasoriginaluser

@@ -12,7 +12,7 @@ InstallModes:
   - silentWithProgress
 UpgradeBehavior: install
 AppsAndFeaturesEntries:
-  - DisplayName: openPCManager
+  - DisplayName: OpenPCManager
     Publisher: WebCasa
     ProductCode: "{8F5E3F0A-5E42-4D1B-9A39-9B0C1E2D7A41}_is1"
 Installers:

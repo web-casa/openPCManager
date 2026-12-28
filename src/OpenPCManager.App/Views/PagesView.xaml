@@ -7,6 +7,7 @@
               xmlns:vm="clr-namespace:OpenPCManager.App.ViewModels"
               xmlns:c="clr-namespace:OpenPCManager.App.Controls"
               xmlns:v="clr-namespace:OpenPCManager.App.Views"
+              xmlns:rec="clr-namespace:OpenPCManager.Core.Recovery;assembly=OpenPCManager.Core"
               Focusable="False" VerticalScrollBarVisibility="Auto">
     <ScrollViewer.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
@@ -861,6 +862,151 @@
                     CommandParameter="{x:Static l:Pages.More}"
                     Content="{l:T Nav_BackToMore}" />
             <c:PageHeader Title="{l:T Title_History}" Subtitle="{l:T Sub_History}" />
+
+            <!-- Unified Recovery Center -->
+            <StackPanel Margin="0,0,0,20" Visibility="{Binding HasRecoveryCenter, Converter={StaticResource Visible}}">
+                <UniformGrid Columns="3" Margin="-6,0,-6,14">
+                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Recovery_KpiTotal}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       Typography.NumeralAlignment="Tabular" Text="{Binding TotalBackupCountText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Recovery_KpiReversible}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource GoodBrush}"
+                                       Typography.NumeralAlignment="Tabular" Text="{Binding ReversibleCountText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="{l:T Recovery_KpiQuarantine}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                       Typography.NumeralAlignment="Tabular" Text="{Binding QuarantineSizeSummaryText}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <Border Style="{StaticResource Card}" Padding="20,16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <Border DockPanel.Dock="Right" Padding="3" CornerRadius="8" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Padding="12,5" Margin="0,0,2,0"
+                                            AutomationProperties.AutomationId="Recovery_FilterAll"
+                                            Command="{Binding SelectCategoryCommand}"
+                                            CommandParameter="{x:Static rec:RecoveryCategory.All}"
+                                            Content="{l:T Recovery_FilterAll}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAllCategory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Padding="12,5" Margin="0,0,2,0"
+                                            AutomationProperties.AutomationId="Recovery_FilterQuarantine"
+                                            Command="{Binding SelectCategoryCommand}"
+                                            CommandParameter="{x:Static rec:RecoveryCategory.Quarantine}"
+                                            Content="{l:T Recovery_FilterQuarantine}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsQuarantineCategory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Padding="12,5" Margin="0,0,2,0"
+                                            AutomationProperties.AutomationId="Recovery_FilterSystem"
+                                            Command="{Binding SelectCategoryCommand}"
+                                            CommandParameter="{x:Static rec:RecoveryCategory.SystemSettings}"
+                                            Content="{l:T Recovery_FilterSystem}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSystemCategory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Padding="12,5"
+                                            AutomationProperties.AutomationId="Recovery_FilterLogs"
+                                            Command="{Binding SelectCategoryCommand}"
+                                            CommandParameter="{x:Static rec:RecoveryCategory.CleanupLog}"
+                                            Content="{l:T Recovery_FilterLogs}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLogsCategory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock FontWeight="SemiBold" FontSize="15.5" Text="{l:T Recovery_SectionTitle}" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{l:T Recovery_SectionNote}" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,2"
+                                   Visibility="{Binding IsRecoveryCategoryEmpty, Converter={StaticResource Visible}}"
+                                   Text="{l:T Recovery_EmptyCategory}" />
+
+                        <ItemsControl Focusable="False" ItemsSource="{Binding FilteredRecoveryItems}"
+                                      Visibility="{Binding HasFilteredRecoveryItems, Converter={StaticResource Visible}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Line}" Padding="0,10">
+                                        <DockPanel>
+                                            <ui:SymbolIcon DockPanel.Dock="Left" Width="38" Margin="-9,0,0,0" FontSize="19" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                           Foreground="{DynamicResource BrandInkBrush}" Symbol="{Binding Icon}" />
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Margin="12,0,0,0" Padding="14,5" VerticalAlignment="Center"
+                                                    Visibility="{Binding CanAct, Converter={StaticResource Visible}}"
+                                                    AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                    Command="{Binding DataContext.History.InvokeRecoveryCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="{Binding ActionLabel}" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <WrapPanel VerticalAlignment="Center">
+                                                    <TextBlock FontWeight="SemiBold" Margin="0,0,8,0" Text="{Binding Title}" />
+                                                    <c:Chip Text="{Binding CapabilityLabel}" Tone="{Binding CapabilityTone}" />
+                                                </WrapPanel>
+                                                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap">
+                                                    <Run Text="{Binding TimeText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Detail, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <Border Style="{StaticResource Card}" Margin="0,0,0,20" Padding="20,18" Visibility="{Binding IsReal, Converter={StaticResource Visible}}">
                 <StackPanel>
                     <DockPanel>

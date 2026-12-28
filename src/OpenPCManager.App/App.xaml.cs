@@ -706,7 +706,7 @@ public partial class App : Application
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "openPCManager Rule Pack (*.opcm-rules.json;*.json)|*.opcm-rules.json;*.json",
+            Filter = "OpenPCManager Rule Pack (*.opcm-rules.json;*.json)|*.opcm-rules.json;*.json",
             CheckFileExists = true,
             DereferenceLinks = false,
         };

@@ -11,6 +11,7 @@ using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
 using OpenPCManager.Core.Popups;
+using OpenPCManager.Core.Recovery;
 using OpenPCManager.Core.Scan;
 using System.Diagnostics;
 using OpenPCManager.Core.Diagnostics;
@@ -342,7 +343,17 @@ public sealed partial class MainViewModel : ObservableObject
         Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore, powerDiagReader);
         SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
         Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
-        History = new(Overlay, journal, quarantine);
+        History = new(
+            Overlay,
+            journal,
+            quarantine,
+            loadRecoveryItems: () => BuildRecoveryCenterItems(
+                journal, quarantine, envPathManager, userEnvPathEngine, loadMachineEnvBackups,
+                hostsEditorManager, hasUserProxyBackup, loadLeftoverBackups, loadAdminLeftoverBackups,
+                listUserContextMenuBackups, listMachineContextMenuBackups, env.IsInstalledBuild,
+                executeMachineEnvPath is not null, executeHosts is not null, executeNetworkFix is not null),
+            invokeRecoveryAction: item => InvokeRecoveryCenterItem(
+                item, quarantine, userEnvPathEngine, executeMachineEnvPath, executeHosts, executeNetworkFix));
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
@@ -680,7 +691,7 @@ public sealed partial class MainViewModel : ObservableObject
         var bundle = ConfigTransferService.BuildBundle(
             _settings,
             cleanupExclusions: exclusions,
-            appVersion: "0.5.1",
+            appVersion: "0.6.0",
             userName: Environment.UserName,
             userProfilePath: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         if (ConfigTransferService.SaveToFileAtomic(dlg.FileName, bundle, out var err))
@@ -1257,6 +1268,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ContextMenu.LoadExtendedAudit();
         }
+        else if (page == Page.History)
+        {
+            History.Load();
+        }
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch
@@ -1272,6 +1287,309 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         OnPropertyChanged(string.Empty);
+    }
+
+    private IReadOnlyList<RecoveryCenterItem> BuildRecoveryCenterItems(
+        OperationJournal? journal,
+        QuarantineStore? quarantine,
+        IEnvPathManager? envPathManager,
+        UserEnvPathEngine? userEnvPathEngine,
+        Func<IReadOnlyList<EnvPathBackupRecord>>? loadMachineEnvBackups,
+        IHostsEditorManager? hostsEditorManager,
+        Func<bool>? hasUserProxyBackup,
+        Func<IReadOnlyList<LeftoverBackupRecord>>? loadLeftoverBackups,
+        Func<IReadOnlyList<LeftoverBackupRecord>>? loadAdminLeftoverBackups,
+        Func<HashSet<string>>? listUserContextMenuBackups,
+        Func<HashSet<string>>? listMachineContextMenuBackups,
+        bool isInstalledBuild,
+        bool canExecuteMachineEnvPath,
+        bool canExecuteHosts,
+        bool canExecuteNetworkFix)
+    {
+        var items = new List<RecoveryCenterItem>();
+        try
+        {
+            if (quarantine is not null)
+            {
+                foreach (var q in quarantine.List(out _))
+                {
+                    var daysLeft = Math.Max(0, (int)Math.Ceiling((q.ExpiresAt - DateTimeOffset.UtcNow).TotalDays));
+                    items.Add(new RecoveryCenterItem(
+                        q.Id,
+                        RecoverySourceKind.Quarantine,
+                        RecoveryCategory.Quarantine,
+                        q.QuarantinedAt,
+                        Loc.Format("History_QuarantineItem", Loc.Get("Item_" + q.RuleId)),
+                        Text.Size(q.Bytes),
+                        RecoveryCapability.DirectRestore,
+                        q.Id,
+                        Loc.Format("History_Left", daysLeft),
+                        q.Bytes));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (envPathManager is not null && userEnvPathEngine is not null
+                && envPathManager.TryLoadBackups(userEnvPathEngine.BackupPath, out var uRecords, out _))
+            {
+                foreach (var r in uRecords.Where(x => x.Scope == EnvPathScope.User).OrderByDescending(x => x.CreatedAtUtc).Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        r.BackupId,
+                        RecoverySourceKind.EnvPathUser,
+                        RecoveryCategory.SystemSettings,
+                        r.CreatedAtUtc,
+                        Loc.Get("Recovery_Source_EnvPathUser"),
+                        r.Note ?? Loc.Get("Toolbox_EnvUserPath"),
+                        RecoveryCapability.DirectRestore,
+                        r.BackupId));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (loadMachineEnvBackups is not null)
+            {
+                foreach (var r in loadMachineEnvBackups().Where(x => x.Scope == EnvPathScope.Machine).OrderByDescending(x => x.CreatedAtUtc).Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        r.BackupId,
+                        RecoverySourceKind.EnvPathMachine,
+                        RecoveryCategory.SystemSettings,
+                        r.CreatedAtUtc,
+                        Loc.Get("Recovery_Source_EnvPathMachine"),
+                        r.Note ?? Loc.Get("Toolbox_EnvMachinePath"),
+                        isInstalledBuild && canExecuteMachineEnvPath ? RecoveryCapability.DirectRestore : RecoveryCapability.InstalledOnly,
+                        r.BackupId));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (hostsEditorManager is not null)
+            {
+                foreach (var s in hostsEditorManager.ListSnapshots().Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        s.SnapshotId,
+                        RecoverySourceKind.HostsSnapshot,
+                        RecoveryCategory.SystemSettings,
+                        s.CreatedAtUtc,
+                        Loc.Get("Recovery_Source_HostsSnapshot"),
+                        Text.Size(s.SizeBytes),
+                        isInstalledBuild && canExecuteHosts ? RecoveryCapability.DirectRestore : RecoveryCapability.InstalledOnly,
+                        s.SnapshotId,
+                        Bytes: s.SizeBytes));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (hasUserProxyBackup?.Invoke() == true)
+            {
+                items.Add(new RecoveryCenterItem(
+                    "proxy-hkcu",
+                    RecoverySourceKind.NetworkProxy,
+                    RecoveryCategory.SystemSettings,
+                    DateTimeOffset.UtcNow,
+                    Loc.Get("Recovery_Source_NetworkProxy"),
+                    Loc.Get("Recovery_ProxyDetail"),
+                    canExecuteNetworkFix ? RecoveryCapability.DirectRestore : RecoveryCapability.ManageInPage));
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (loadLeftoverBackups is not null)
+            {
+                foreach (var b in loadLeftoverBackups().Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        b.Id,
+                        RecoverySourceKind.LeftoverBackup,
+                        RecoveryCategory.SystemSettings,
+                        b.BackedUpAt,
+                        Loc.Get("Recovery_Source_LeftoverBackup"),
+                        b.Name,
+                        RecoveryCapability.ManageInPage,
+                        b.Id));
+                }
+            }
+
+            if (loadAdminLeftoverBackups is not null)
+            {
+                foreach (var b in loadAdminLeftoverBackups().Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        b.Id,
+                        RecoverySourceKind.LeftoverBackup,
+                        RecoveryCategory.SystemSettings,
+                        b.BackedUpAt,
+                        Loc.Get("Recovery_Source_LeftoverBackup"),
+                        b.Name,
+                        isInstalledBuild ? RecoveryCapability.ManageInPage : RecoveryCapability.InstalledOnly,
+                        b.Id));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (listUserContextMenuBackups is not null)
+            {
+                foreach (var id in listUserContextMenuBackups().Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        id,
+                        RecoverySourceKind.ContextMenuBackup,
+                        RecoveryCategory.SystemSettings,
+                        DateTimeOffset.UtcNow,
+                        Loc.Get("Recovery_Source_ContextMenuBackup"),
+                        id,
+                        RecoveryCapability.ManageInPage,
+                        id));
+                }
+            }
+
+            if (listMachineContextMenuBackups is not null)
+            {
+                foreach (var id in listMachineContextMenuBackups().Take(10))
+                {
+                    items.Add(new RecoveryCenterItem(
+                        id,
+                        RecoverySourceKind.ContextMenuBackup,
+                        RecoveryCategory.SystemSettings,
+                        DateTimeOffset.UtcNow,
+                        Loc.Get("Recovery_Source_ContextMenuBackup"),
+                        id,
+                        isInstalledBuild ? RecoveryCapability.ManageInPage : RecoveryCapability.InstalledOnly,
+                        id));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        try
+        {
+            if (journal is not null)
+            {
+                foreach (var op in journal.LoadAll(out _).Take(20))
+                {
+                    var isRecycle = op.PlanId is "recycle-largefile" or "recycle-duplicatefile";
+                    var titleKey = op.PlanId switch
+                    {
+                        "recycle-largefile" => "History_RecycledLargeFiles",
+                        "recycle-duplicatefile" => "History_RecycledDuplicates",
+                        _ => "History_RealClean",
+                    };
+                    var doneCount = op.Items.Count(i => i.State is JournalItemState.Deleted or JournalItemState.Quarantined);
+                    items.Add(new RecoveryCenterItem(
+                        op.OperationId.ToString("N"),
+                        RecoverySourceKind.OperationLog,
+                        RecoveryCategory.CleanupLog,
+                        op.StartedAt,
+                        Loc.Get(titleKey),
+                        op.ProcessedBytes > 0
+                            ? $"{Loc.Format("History_Items", doneCount)} · {Text.Size(op.ProcessedBytes)}"
+                            : Loc.Format("History_Items", doneCount),
+                        isRecycle ? RecoveryCapability.RecycleBinOnly : RecoveryCapability.Irreversible,
+                        ExpiryText: Loc.Get("History_Status" + op.Status),
+                        Bytes: op.ProcessedBytes));
+                }
+            }
+        }
+        catch (Exception) { }
+
+        return items;
+    }
+
+    private void InvokeRecoveryCenterItem(
+        RecoveryCenterItem item,
+        QuarantineStore? quarantine,
+        UserEnvPathEngine? userEnvPathEngine,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeMachineEnvPath,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeHosts,
+        Func<ApprovedNetworkFix, NetworkFixResult>? executeNetworkFix)
+    {
+        switch (item.Source)
+        {
+            case RecoverySourceKind.Quarantine when quarantine is not null && item.TargetKey is { Length: > 0 } entryId:
+                Overlay.RequestRestoreQuarantine(
+                    entryId,
+                    item.Title,
+                    item.Bytes,
+                    (approved, cancel) => quarantine.Restore(approved, cancel),
+                    msg => { History.Load(); });
+                break;
+
+            case RecoverySourceKind.EnvPathUser when userEnvPathEngine is not null && item.TargetKey is { Length: > 0 } backupId:
+                Overlay.RequestUserEnvPathChange(
+                    new UserEnvPathChangeRequest(NewRawPath: null, RestoreBackupId: backupId),
+                    Loc.Format("Toolbox_EnvRestoreSummary", backupId),
+                    [new ResultLine(item.Title, backupId)],
+                    userEnvPathEngine.Execute,
+                    onFinished: () => History.Load());
+                break;
+
+            case RecoverySourceKind.EnvPathMachine when IsInstalledBuild && executeMachineEnvPath is not null && item.TargetKey is { Length: > 0 } backupId:
+                Overlay.RequestHelperAction(
+                    HelperRequest.RestoreMachineEnvPath(backupId),
+                    $"envpath-restore:{backupId}",
+                    Loc.Format("Toolbox_EnvRestoreSummary", backupId),
+                    [new ResultLine(item.Title, backupId)],
+                    "Toolbox_EnvConfirmNote",
+                    executeMachineEnvPath,
+                    onFinished: () => History.Load());
+                break;
+
+            case RecoverySourceKind.HostsSnapshot when IsInstalledBuild && executeHosts is not null && item.TargetKey is { Length: > 0 } snapshotId:
+                Overlay.RequestHelperAction(
+                    HelperRequest.RestoreHostsSnapshot(snapshotId, allowCriticalDomains: false),
+                    $"hosts-restore:{snapshotId}",
+                    Loc.Format("Toolbox_HostsRestoreSummary", snapshotId),
+                    [new ResultLine(item.Title, snapshotId)],
+                    "Toolbox_HostsConfirmNote",
+                    executeHosts,
+                    onFinished: () => History.Load());
+                break;
+
+            case RecoverySourceKind.NetworkProxy when executeNetworkFix is not null:
+                Overlay.RequestNetworkFix(
+                    new NetworkFixRequest(NetworkFixKind.RestoreUserProxy),
+                    Loc.Get("Network_RestoreProxy"),
+                    Loc.Get("Network_RestoreProxySummary"),
+                    executeNetworkFix,
+                    onFinished: _ => History.Load());
+                break;
+
+            case RecoverySourceKind.LeftoverBackup:
+                Navigate(Page.Leftovers);
+                break;
+            case RecoverySourceKind.ContextMenuBackup:
+                Navigate(Page.ContextMenu);
+                break;
+            case RecoverySourceKind.StartupBackup:
+                Navigate(Page.Startup);
+                break;
+            case RecoverySourceKind.HardeningBackup:
+                Cockpit.OpenHardeningTabCommand.Execute(null);
+                Navigate(Page.Security);
+                break;
+            case RecoverySourceKind.ServiceBackup:
+                Navigate(Page.Services);
+                break;
+        }
     }
 
     private void NavigateFromPalette(Page page) => Navigate(page);

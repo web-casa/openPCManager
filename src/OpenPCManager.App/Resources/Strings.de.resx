@@ -13,13 +13,13 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppName" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="AppTitle" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="AppTitleSample" xml:space="preserve">
-    <value>openPCManager  ·  Beispieldaten</value>
+    <value>OpenPCManager  ·  Beispieldaten</value>
   </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>Startseite</value>
@@ -859,10 +859,10 @@
     <value>Reste deinstallierter Software samt Nachweis für jedes Element.</value>
   </data>
   <data name="Sub_History" xml:space="preserve">
-    <value>Alle Aktionen von openPCManager und was noch rückgängig gemacht werden kann.</value>
+    <value>Alle Aktionen von OpenPCManager und was noch rückgängig gemacht werden kann.</value>
   </data>
   <data name="Sub_Settings" xml:space="preserve">
-    <value>Aussehen und Sprache von openPCManager.</value>
+    <value>Aussehen und Sprache von OpenPCManager.</value>
   </data>
   <data name="Boost_Memory" xml:space="preserve">
     <value>{0} Arbeitsspeicher</value>
@@ -1642,7 +1642,7 @@
     <value>Wird als Administrator ausgeführt. Standardmodus wird empfohlen; Deinstallationsprogramme sind deaktiviert.</value>
   </data>
   <data name="Uninstall_ElevatedBlocked" xml:space="preserve">
-    <value>Deinstallieren ist deaktiviert, während openPCManager als Administrator läuft. Bitte normal neu starten.</value>
+    <value>Deinstallieren ist deaktiviert, während OpenPCManager als Administrator läuft. Bitte normal neu starten.</value>
   </data>
   <data name="Cockpit_EnablePua" xml:space="preserve">
     <value>PUA-Schutz aktivieren</value>
@@ -1657,7 +1657,7 @@
     <value>Ihre aktuelle Microsoft Defender PUA-Einstellung wird gesichert, über den installierten Hilfsdienst auf Blockieren gesetzt und zur Prüfung zurückgelesen.</value>
   </data>
   <data name="Cockpit_PuaConfirmRestoreNote" xml:space="preserve">
-    <value>Stellt den Microsoft Defender PUA-Schutz auf die Einstellung vor der Änderung durch openPCManager wieder her.</value>
+    <value>Stellt den Microsoft Defender PUA-Schutz auf die Einstellung vor der Änderung durch OpenPCManager wieder her.</value>
   </data>
   <data name="Startup_MachineSection" xml:space="preserve">
     <value>Systemweite Autostart-Elemente (Administrator erforderlich)</value>
@@ -2761,7 +2761,7 @@
     <value>Verbliebene App-Ordner (schreibgeschützt)</value>
   </data>
   <data name="Uninstall_DiffFolderNote" xml:space="preserve">
-    <value>Ordner zur Prüfung öffnen und bei Bedarf manuell löschen. openPCManager löscht keine Installationsordner automatisch.</value>
+    <value>Ordner zur Prüfung öffnen und bei Bedarf manuell löschen. OpenPCManager löscht keine Installationsordner automatisch.</value>
   </data>
   <data name="Uninstall_DiffFolderDetail" xml:space="preserve">
     <value>{0} · {1} Dateien</value>
@@ -3940,7 +3940,7 @@
     <value>Alle {0} Tage</value>
   </data>
   <data name="Reminder_Title" xml:space="preserve">
-    <value>openPCManager</value>
+    <value>OpenPCManager</value>
   </data>
   <data name="Reminder_LowDisk" xml:space="preserve">
     <value>Systemlaufwerk hat nur noch {0} frei. Zum Öffnen klicken.</value>
@@ -4141,7 +4141,7 @@
     <value>Aktion fehlgeschlagen. Administratorrechte erforderlich.</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>openPCManager Status-Monitor</value>
+    <value>OpenPCManager Status-Monitor</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
     <value>Schwebender Desktop-Monitor</value>
@@ -4150,7 +4150,7 @@
     <value>Kompaktes schwebendes Widget für CPU, Arbeitsspeicher und Netzwerkrate. Standardmäßig aus.</value>
   </data>
   <data name="Services_PortableHint" xml:space="preserve">
-    <value>Der portable Modus ist schreibgeschützt. Installieren Sie openPCManager, um Dienste über den erhöhten Helfer zu ändern.</value>
+    <value>Der portable Modus ist schreibgeschützt. Installieren Sie OpenPCManager, um Dienste über den erhöhten Helfer zu ändern.</value>
   </data>
   <data name="Services_ConfirmDisable" xml:space="preserve">
     <value>Drittanbieter-Dienst „{0}“ deaktivieren</value>
@@ -4378,7 +4378,7 @@
     <value>Heuristik (Hinweis)</value>
   </data>
   <data name="Toolbox_RepairPortableHint" xml:space="preserve">
-    <value>Die portable Version ist schreibgeschützt. Installieren Sie openPCManager für freigegebene Reparaturaktionen.</value>
+    <value>Die portable Version ist schreibgeschützt. Installieren Sie OpenPCManager für freigegebene Reparaturaktionen.</value>
   </data>
   <data name="Toolbox_RepairAdmin" xml:space="preserve">
     <value>Erhöhter Helfer</value>
@@ -5564,6 +5564,84 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Toolbox_EnvDiffMore" xml:space="preserve">
     <value>… und {0} weitere Änderung(en)</value>
   </data>
+  <data name="Recovery_SectionTitle" xml:space="preserve">
+    <value>Zentrales Wiederherstellungscenter</value>
+  </data>
+  <data name="Recovery_SectionNote" xml:space="preserve">
+    <value>Alle lokalen Sicherungen, Quarantäne-Einträge und Wiederherstellungsoptionen an einem Ort.</value>
+  </data>
+  <data name="Recovery_KpiTotal" xml:space="preserve">
+    <value>Sicherungen &amp; Einträge</value>
+  </data>
+  <data name="Recovery_KpiReversible" xml:space="preserve">
+    <value>Wiederherstellbar</value>
+  </data>
+  <data name="Recovery_KpiQuarantine" xml:space="preserve">
+    <value>Quarantäne-Größe</value>
+  </data>
+  <data name="Recovery_FilterAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Recovery_FilterQuarantine" xml:space="preserve">
+    <value>Quarantäne</value>
+  </data>
+  <data name="Recovery_FilterSystem" xml:space="preserve">
+    <value>Systemsicherungen</value>
+  </data>
+  <data name="Recovery_FilterLogs" xml:space="preserve">
+    <value>Protokolle</value>
+  </data>
+  <data name="Recovery_Cap_DirectRestore" xml:space="preserve">
+    <value>Direkt wiederherstellen</value>
+  </data>
+  <data name="Recovery_Cap_ManageInPage" xml:space="preserve">
+    <value>Auf Seite verwalten</value>
+  </data>
+  <data name="Recovery_Cap_InstalledOnly" xml:space="preserve">
+    <value>Installierte Version</value>
+  </data>
+  <data name="Recovery_Cap_RecycleBinOnly" xml:space="preserve">
+    <value>Papierkorb</value>
+  </data>
+  <data name="Recovery_Cap_Irreversible" xml:space="preserve">
+    <value>Nicht umkehrbar</value>
+  </data>
+  <data name="Recovery_ActionOpen" xml:space="preserve">
+    <value>Öffnen</value>
+  </data>
+  <data name="Recovery_EmptyCategory" xml:space="preserve">
+    <value>Keine Einträge in dieser Kategorie.</value>
+  </data>
+  <data name="Recovery_Source_EnvPathUser" xml:space="preserve">
+    <value>Benutzer-PATH-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_EnvPathMachine" xml:space="preserve">
+    <value>System-PATH-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_HostsSnapshot" xml:space="preserve">
+    <value>Hosts-Schnappschuss</value>
+  </data>
+  <data name="Recovery_Source_NetworkProxy" xml:space="preserve">
+    <value>Proxy-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_LeftoverBackup" xml:space="preserve">
+    <value>Reste-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_ContextMenuBackup" xml:space="preserve">
+    <value>Kontextmenü-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_HardeningBackup" xml:space="preserve">
+    <value>Härtungs-Sicherung</value>
+  </data>
+  <data name="Recovery_Source_StartupBackup" xml:space="preserve">
+    <value>Deaktivierter Autostart</value>
+  </data>
+  <data name="Recovery_Source_ServiceBackup" xml:space="preserve">
+    <value>Deaktivierter Dienst</value>
+  </data>
+  <data name="Recovery_ProxyDetail" xml:space="preserve">
+    <value>Vor dem Deaktivieren des HKCU-Proxys gesichert; prüft Konflikte vor der Wiederherstellung.</value>
+  </data>
   <data name="Toolbox_EnvChars" xml:space="preserve">
     <value>{0} Zeichen</value>
   </data>
@@ -5607,7 +5685,7 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
     <value>Ungültige Prozess-ID</value>
   </data>
   <data name="Popups_PickerReason_SelfProcess" xml:space="preserve">
-    <value>openPCManager selbst kann nicht blockiert werden</value>
+    <value>OpenPCManager selbst kann nicht blockiert werden</value>
   </data>
   <data name="Popups_PickerReason_AncestorProcess" xml:space="preserve">
     <value>Übergeordneter Prozess kann nicht blockiert werden</value>
