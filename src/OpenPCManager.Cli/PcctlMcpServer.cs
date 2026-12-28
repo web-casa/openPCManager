@@ -11,7 +11,7 @@ namespace OpenPCManager.Cli;
 public static class PcctlMcpServer
 {
     public const string ServerName = "openpcmanager-pcctl";
-    public const string ServerVersion = "0.6.0";
+    public const string ServerVersion = "0.7.0";
 
     public const string Instructions =
         "openPCManager read-only local diagnostics server. All tools only read local status or propose " +

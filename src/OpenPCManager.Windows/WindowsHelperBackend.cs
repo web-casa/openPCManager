@@ -1948,7 +1948,7 @@ public sealed class WindowsHelperBackend : IHelperBackend
         {
             if (!FileCleaner.IsPathAdminProtected(root)
                 || !FileCleaner.IsPathAdminProtected(dir)
-                || (File.Exists(backupPath) && !FileCleaner.IsPathAdminProtected(backupPath)))
+                || (File.Exists(backupPath) && !FileCleaner.IsPathAdminProtected(backupPath, requireProtectedDacl: false)))
             {
                 throw new UnauthorizedAccessException("Trusted service backup file or directory failed admin ACL validation.");
             }

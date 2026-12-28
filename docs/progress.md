@@ -1,6 +1,28 @@
 # 进度
 
-**当前状态（2026-12-28）：** **`v0.4.0` 已完成发布验收（`Release` 0 警告、554/554 单元测试通过、双架构交互式 `tools/ui-smoke.ps1` 均 `PASS`、8 包发布矩阵就绪、4 个便携版零 Helper 泄漏）。** 下一步按 [v0.5-plan.md](v0.5-plan.md) 推进方向 A + B + C。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+**当前状态（2026-12-28）：** **`v0.7.0`（Wave 0–3 + 可选多引擎杀毒增强）已完成本地开发、三方安全交叉审查修复、实机 `VM 720` 全链路验证与 8 包发布矩阵（`Release` 0 警告 / 0 错误、1,077/1,077 单元测试通过、双架构交互式 `tools/ui-smoke.ps1` 均 `PASS`、4 个便携版 `HelperLeaks=0, Missing=0`、8/8 `SHA256SUMS.txt` 校验一致）。** 尚未推送或打标签，待负责人确认。下面按时间倒序记录，旧条目里的“下一步”“还没做”是当时的情况。
+
+## v0.7.0 本地验收完成（Wave 0–3 + 可选多引擎杀毒增强，2026-12-28）
+
+- **Wave 0（`v0.5 M1`，`b227f38`）**：系统缓存清理（`HelperOperation.CleanSystemCache = 14`）、空目录与失效快捷方式（仅移入回收站）、精选规则库扩至 **102 条**（`BuiltInRevision = 6`）、托盘只读提醒（默认关闭）。
+- **Wave 1（`v0.5`，`952b7c9` / 审查修复 `c591302`）**：Defender 排除项/ASR/CFA/VBS/BitLocker/LSA 只读审计与安全加固、用户清理排除双层过滤、系统大项评估、右键菜单深化、弹窗 3 秒准星定位、WinGet 离线默认检查、僵尸卸载项检测、第三方服务治理（`HelperOperation 15/16`）、桌面悬浮监控窗（默认关闭）、硬件健康历史/导出、防火墙规则审计、`pcctl mcp` 扩展至 12 工具。
+- **Wave 2（`v0.6`，`23dc441` / 审查修复 `209f6ac`）**：扩展名占比面板、相似图片感知哈希去重（仅移入回收站）、自定义纯缓存规则策略、文件占用定位（Restart Manager）、进程详情、端口关联、Defender 事件日志、IFEO/非微软 Root CA/浏览器扩展持久化审计、电源与 Wi-Fi/Traceroute 诊断、`pcctl health/network/hardware/audit` 与 `pcctl mcp` 16 工具、脱敏配置导出/导入。
+- **Wave 3（`v0.7`，`01c7883` / 集成 `adb3054` / 终审修复 `753004b` / Op 16 实机修复）**：
+  - **诊断与修复工具箱（`ToolboxView`，`More` 卡片 6，经典顶栏保持单行 10 标签）**：6 段标签（DLL/PE 依赖与签名/启发式只读分析、Windows 白名单修复箱经 `ApprovalGate` + `HelperOperation.RunRepairAction = 17`、文件占用定位、`.reg` 只读安全预览与高危值名规则、流式文件哈希与签名比对、环境变量 PATH 只读诊断）。
+  - **可选多引擎杀毒增强（默认 `MultiEngineScanEnabled = false`，仅 Microsoft Defender）**：保持 `GPL-3.0-or-later` 不变；支持可选子进程只读引擎（`Loki-RS` 推荐、`Sylvode SD`、`ClamAV` CLI、`YARA-X`）与内置零依赖 `PeHeuristicScorer`（预留 `IPeRiskScorer` 接口供后续 EMBER2024 扩展）；提供官方 HTTPS 下载引导、带 SHA-256 二次确认的 ZIP/EXE 安全导入、Scoop/WinGet（零静默同意参数）命令复制；接入 `DefenderEngineAdapter` 与如实的完成/不可用/失败/截断状态汇总。
+  - **手动软件更新检查（`AllowOnlineUpdateCheck = false` 默认纯离线）**：不随启动运行、不下载或执行安装包，仅校验官方 HTTPS Release URL 并展示 SHA-256 摘要；同时交付 `docs/rulepack-production-keys.md`。
+  - **四语 `.resx` 全面对齐**：`Strings.resx` / `zh-Hans` / `zh-Hant` / `de` 各 **1,538 键**（0 缺失、0 重复）。
+  - **三方预发布交叉安全审查（`Codex + Pi DeepSeek + Pi Kimi`，`--base 209f6ac --focus security`）**：P0 × 0；全部确认的 P1/P2 已核实修复并补回归测试（`WindowsRepairExecutor` 句柄固定无跟随删除、`HelperClient`/`Helper`/`HelperDispatcher` 端到端取消令牌转发、`LocalFilePathGuard` 统一本地/非 UNC/非链接/非云占位校验、`DefenderEngineAdapter` 与不完整扫描提示、`HashReputationClient` 禁重定向与 1 MB 读取上限及未配置态 UI 隐藏、`HostsEditorManager` 换行注入/重解析/恢复门禁、`RegFileParser` 高危值名规则、`EngineSetupManager` PATH 排除 `%TEMP%`/`Downloads` 与导入确认、`EnvPathManager` 备份路径与控制字符校验）。
+  - **实机 `VM 720`（Windows 11 x64）捕获并修复真实缺陷**：`WindowsHelperBackend.cs:1951` 对继承受保护目录 ACL 的 `service-backups.json` 误传 `requireProtectedDacl: true`（同文件其余 7 处文件校验均为 `false`），导致 Op 16 恢复必然失败。修复后重跑验证 **`VM_VERIFY_TOTAL_FAILURES=0`**（Op 17 `DismCheckHealth`、Op 14 `WindowsUpdateDownload`、Op 15 禁用 `Start=4`、Op 16 恢复 `Start=3`、`NetworkRepairManager` HKCU 代理冲突保护拒绝覆盖 `127.0.0.1:9999` 全部通过）。
+
+| 检查 | 结果 |
+|---|---|
+| Release 构建（`TreatWarningsAsErrors`） | 通过，**0 警告 / 0 错误** |
+| 全量单元测试 | 通过，**1,077 / 1,077**（0 失败 / 0 跳过） |
+| 隔离 8 包发布矩阵（`artifacts\v0.7.0\release\`） | 4 个便携 ZIP 均 `HelperLeaks=0, Missing=0`，4 个安装包就绪，**8/8 `SHA256SUMS.txt` 校验一致** |
+| 交互式 `tools\ui-smoke.ps1`（双架构） | `win-arm64` 与 `win-x64` 均 **`PASS`（`exit=0`）** |
+| `VM 720` Windows 11 x64 实机验证 | 静默安装 `0`、三语卫星 DLL `True`、安装目录 ACL 受保护、`Helper --pipe invalid!` 退出码 `2`、`pcctl health/network/hardware/audit` 全 `0`、`pcctl mcp` 16 工具（`version=0.7.0`）、Op 14/15/16/17 + HKCU 冲突保护 **`VM_VERIFY_TOTAL_FAILURES=0`**、静默卸载 `0`、已清理临时文件并关机 |
+| 推送 / 打标签 | **未执行**（等待负责人确认） |
 
 ## v0.4.0 发布完成（2026-12-28）
 
