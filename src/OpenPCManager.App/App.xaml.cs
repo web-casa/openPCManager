@@ -22,6 +22,8 @@ using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Uninstall;
 using OpenPCManager.Windows;
 using Wpf.Ui.Appearance;
@@ -98,6 +100,14 @@ public partial class App : Application
     private Func<bool>? _hasUserProxyBackup;
     private IHardwareReader? _hardwareReader;
     private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeStorageReliability;
+    private ISystemCacheReader? _systemCacheReader;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeSystemCacheClean;
+    private TidyScanner? _tidyScanner;
+    private IFileReader? _tidyFileReader;
+    private Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? _executeTidyRecycle;
+    private IReadOnlyList<string> _defaultShortcutRoots = [];
+    private DispatcherTimer? _reminderTimer;
+    private bool _reminderInitialCheckDone;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -197,6 +207,20 @@ public partial class App : Application
         else
         {
             _executeUserFileRecycle = null;
+        }
+        _systemCacheReader = new SystemCacheReader();
+        var shortcutResolver = new ShellShortcutResolver();
+        _tidyFileReader = new FileReader();
+        _tidyScanner = new TidyScanner(_tidyFileReader, shortcutResolver, TimeProvider.System, protectedPrefixes);
+        _defaultShortcutRoots = BuildDefaultShortcutRoots(_testSpaceRoot);
+        if (_testSpaceRoot is not null || (_executeClean is not null && _journal is not null))
+        {
+            var tidyEngine = new TidyRecycleEngine(_tidyFileReader, recycleMover, shortcutResolver, _journal, TimeProvider.System, recycleScope);
+            _executeTidyRecycle = (approval, cancel, progress) => tidyEngine.Execute(approval, cancel, progress);
+        }
+        else
+        {
+            _executeTidyRecycle = null;
         }
         _networkReader = new NetworkDiagnosticsManager();
         _hardwareReader = new HardwareReader();
@@ -305,11 +329,18 @@ public partial class App : Application
         {
             ApplyTrayVisibility(true);
         }
+
+        if (isInteractive)
+        {
+            StartReminderTimer();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         _isExiting = true;
+        _reminderTimer?.Stop();
+        _reminderTimer = null;
         _scan?.Cancel();
         _space?.Cancel();
         _largeFiles?.Cancel();
@@ -470,6 +501,7 @@ public partial class App : Application
                 _executeMachineHardening = (approval, cancel) => helperEngine.ExecuteHardeningHelper(approval, cancel);
                 _executeMachineContextMenu = (approval, cancel) => helperEngine.ExecuteContextMenuHelper(approval, cancel);
                 _executeStorageReliability = (approval, cancel) => helperEngine.ExecuteStorageReliabilityHelper(approval, cancel);
+                _executeSystemCacheClean = (approval, cancel) => helperEngine.ExecuteSystemCacheClean(approval, cancel);
             }
             try
             {
@@ -522,6 +554,8 @@ public partial class App : Application
             _executeNetworkFix = null;
             _hasUserProxyBackup = null;
             _executeStorageReliability = null;
+            _executeSystemCacheClean = null;
+            _executeTidyRecycle = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
         }
@@ -778,6 +812,10 @@ public partial class App : Application
             {
                 _main.Hardware.SelectTabCommand.Execute(HardwareTab.Battery);
             }
+            else if (open == "tidylnk")
+            {
+                _main.Tidy.SelectTabCommand.Execute(TidyTab.BrokenShortcuts);
+            }
         }
 
         if (_main is not null && _args.ContainsKey("screenshot"))
@@ -789,6 +827,10 @@ public partial class App : Application
             else if (_page == Page.Hardware)
             {
                 _main.Hardware.EnsureLoaded();
+            }
+            else if (_page == Page.SystemClean)
+            {
+                _main.SystemClean.EnsureLoaded();
             }
         }
 
@@ -917,7 +959,95 @@ public partial class App : Application
             () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack,
             _lastRulePackMessage,
             _networkReader, _executeNetworkFix, _hasUserProxyBackup, OpenHostsFolder,
-            _hardwareReader, _executeStorageReliability);
+            _hardwareReader, _executeStorageReliability,
+            _systemCacheReader, _executeSystemCacheClean,
+            _tidyScanner, _tidyFileReader, _executeTidyRecycle,
+            _defaultShortcutRoots, _testSpaceRoot is null ? PickSpaceFolder : null,
+            _testSpaceRoot is not null ? _testSpaceRoot : null);
+
+    private static IReadOnlyList<string> BuildDefaultShortcutRoots(string? testRoot)
+    {
+        if (testRoot is not null)
+        {
+            return [testRoot];
+        }
+
+        var list = new List<string>();
+        foreach (var folder in new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+        })
+        {
+            if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
+            {
+                list.Add(folder);
+            }
+        }
+
+        return list;
+    }
+
+    private void StartReminderTimer()
+    {
+        _reminderTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(30),
+        };
+        _reminderTimer.Tick += (_, _) =>
+        {
+            if (!_reminderInitialCheckDone && _reminderTimer is not null)
+            {
+                _reminderInitialCheckDone = true;
+                _reminderTimer.Interval = TimeSpan.FromHours(6);
+            }
+
+            CheckCleanupReminder();
+        };
+        _reminderTimer.Start();
+    }
+
+    private void CheckCleanupReminder()
+    {
+        if (_isExiting || _trayHost is null || !_settings.CleanupReminderEnabled || !_settings.ShowTrayIcon)
+        {
+            return;
+        }
+
+        long? freeBytes = null;
+        try
+        {
+            var sysRoot = Path.GetPathRoot(Environment.SystemDirectory);
+            if (!string.IsNullOrEmpty(sysRoot))
+            {
+                freeBytes = new DriveInfo(sysRoot).AvailableFreeSpace;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+        }
+
+        var lastScan = _scan?.Snapshot?.StartedAt;
+        var decision = CleanupReminderEvaluator.Evaluate(_settings, freeBytes, lastScan, DateTimeOffset.UtcNow);
+        if (!decision.ShouldNotify)
+        {
+            return;
+        }
+
+        Loc.Use();
+        var title = Loc.Get("Reminder_Title");
+        var message = decision.Kind == CleanupReminderKind.LowDiskSpace
+            ? Loc.Format("Reminder_LowDisk", Text.Size(decision.FreeBytes ?? 0))
+            : decision.DaysSinceLastScan is { } d
+                ? Loc.Format("Reminder_Periodic", d)
+                : Loc.Get("Reminder_PeriodicNever");
+
+        if (_trayHost.ShowBalloon(title, message))
+        {
+            _settings.LastReminderShownUtc = DateTimeOffset.UtcNow;
+            SaveSettingsQuietly();
+        }
+    }
 
     private void SaveSettingsQuietly()
     {
@@ -1201,6 +1331,10 @@ public partial class App : Application
         PopupMonitorEnabled = _settings.PopupMonitorEnabled,
         PopupBlockingEnabled = _settings.PopupBlockingEnabled,
         AllowOnlineRuleCheck = _settings.AllowOnlineRuleCheck,
+        CleanupReminderEnabled = _settings.CleanupReminderEnabled,
+        LowDiskReminderThresholdGb = _settings.LowDiskReminderThresholdGb,
+        PeriodicReminderDays = _settings.PeriodicReminderDays,
+        LastReminderShownUtc = _settings.LastReminderShownUtc,
     };
 
     private static void SaveScreenshot(Window window, string path)

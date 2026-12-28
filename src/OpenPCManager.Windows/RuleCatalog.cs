@@ -71,6 +71,19 @@ public static class RuleCatalog
         new("Krita", "app.krita.cache", Risk.Low, false),
         new("Adobe Acrobat Reader", "app.acrobatreader.cache", Risk.Low, false),
         new("Adobe Creative Cloud", "app.adobecc.logs", Risk.Low, false),
+        // Curated editors, media, sync & browser caches/logs added in v0.5 M1.
+        new("Notepad++", "app.notepadpp.logs", Risk.Low, false),
+        new("SumatraPDF", "app.sumatrapdf.cache", Risk.Low, false),
+        new("mpv", "app.mpv.cache", Risk.Low, false),
+        new("Calibre", "app.calibre.cache", Risk.Low, false),
+        new("Plex", "app.plex.cache", Risk.Low, false),
+        new("Kodi", "app.kodi.cache", Risk.Low, false),
+        new("Stremio", "app.stremio.cache", Risk.Low, false),
+        new("Corsair iCue", "app.icue.logs", Risk.Low, false),
+        new("Nextcloud", "app.nextcloud.logs", Risk.Low, false),
+        new("TIDAL", "app.tidal.cache", Risk.Low, false),
+        new("Waterfox Caches", "browser.waterfox.cache", Risk.Low, false),
+        new("Zen Caches", "browser.zen.cache", Risk.Low, false),
     ];
 
     /// <summary>The reviewed entries, as shipped inside this assembly.</summary>

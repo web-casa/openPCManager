@@ -6,7 +6,7 @@ namespace OpenPCManager.Core.Scan;
 /// </summary>
 public static class ScanRules
 {
-    public const string Version = "5";
+    public const string Version = "6";
 
     /// <summary>
     /// Whether a folder name directly below a known folder says enough: plain, or with a wildcard
@@ -58,6 +58,36 @@ public static class ScanRules
         new("dev.ruff.cache", Risk.Low, false, @"%LocalAppData%\ruff\cache"),
         new("dev.pipx.logs", Risk.Low, false, @"%LocalAppData%\pipx\Logs"),
         new("dev.turbo.cache", Risk.Low, false, @"%LocalAppData%\turbo\cache"),
+        // Developer, creative & Windows diagnostic caches/logs added in v0.5 M1 (strictly cache/log folders only).
+        new("dev.cursor.logs", Risk.Low, false, @"%AppData%\Cursor\logs"),
+        new("dev.vcpkg.archives", Risk.Review, true, @"%LocalAppData%\vcpkg\archives"),
+        new("dev.sccache.cache", Risk.Low, false, @"%LocalAppData%\Mozilla\sccache\cache"),
+        new("dev.ccache.cache", Risk.Low, false, @"%LocalAppData%\ccache"),
+        new("dev.winget.logs", Risk.Low, false, @"%LocalAppData%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir", "*.log"),
+        new("dev.jetbrains.caches", Risk.Review, false, @"%LocalAppData%\JetBrains\*\caches"),
+        new("app.typora.cache", Risk.Low, false,
+        [
+            new(@"%AppData%\Typora\Cache"),
+            new(@"%AppData%\Typora\Code Cache"),
+            new(@"%AppData%\Typora\GPUCache"),
+        ], 0),
+        new("app.insomnia.cache", Risk.Low, false,
+        [
+            new(@"%AppData%\Insomnia\Cache"),
+            new(@"%AppData%\Insomnia\Code Cache"),
+            new(@"%AppData%\Insomnia\GPUCache"),
+        ], 0),
+        new("app.element.cache", Risk.Low, false,
+        [
+            new(@"%AppData%\Element\Cache"),
+            new(@"%AppData%\Element\Code Cache"),
+            new(@"%AppData%\Element\GPUCache"),
+        ], 0),
+        new("app.windows.wer.user", Risk.Low, false,
+        [
+            new(@"%LocalAppData%\Microsoft\Windows\WER\ReportArchive"),
+            new(@"%LocalAppData%\Microsoft\Windows\WER\ReportQueue"),
+        ], 0),
     ];
 
     // Every profile's caches, and nothing that holds sign-ins, history or what sites have stored.

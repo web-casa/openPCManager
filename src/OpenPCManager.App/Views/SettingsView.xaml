@@ -115,6 +115,54 @@
             </StackPanel>
         </Border>
 
+        <TextBlock Style="{StaticResource Section}" Text="{l:T Settings_ReminderSection}" />
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <Border Style="{StaticResource Setting}" BorderThickness="0">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="Alert24" />
+                        <ui:ToggleSwitch DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center"
+                                         AutomationProperties.AutomationId="Settings_CleanupReminder"
+                                         AutomationProperties.Name="{l:T Settings_CleanupReminder}"
+                                         IsChecked="{Binding CleanupReminderEnabled}"
+                                         IsEnabled="{Binding ShowTrayIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_CleanupReminder}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{l:T Settings_CleanupReminderNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Setting}">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="Storage24" />
+                        <ComboBox Style="{StaticResource Pick}"
+                                  AutomationProperties.AutomationId="Settings_ReminderThreshold"
+                                  IsEnabled="{Binding CleanupReminderEnabled}"
+                                  ItemsSource="{Binding ReminderThresholdChoices}"
+                                  SelectedValue="{Binding LowDiskReminderThresholdGb}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_ReminderThreshold}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{l:T Settings_ReminderThresholdNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Setting}">
+                    <DockPanel>
+                        <ui:SymbolIcon Style="{StaticResource Glyph}" Symbol="Calendar24" />
+                        <ComboBox Style="{StaticResource Pick}"
+                                  AutomationProperties.AutomationId="Settings_ReminderPeriod"
+                                  IsEnabled="{Binding CleanupReminderEnabled}"
+                                  ItemsSource="{Binding PeriodicReminderChoices}"
+                                  SelectedValue="{Binding PeriodicReminderDays}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T Settings_ReminderPeriod}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{l:T Settings_ReminderPeriodNote}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <TextBlock Style="{StaticResource Section}" Text="{l:T Settings_RulePackSection}" />
         <Border Style="{StaticResource Card}">
             <StackPanel>

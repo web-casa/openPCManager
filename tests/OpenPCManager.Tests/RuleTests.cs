@@ -258,9 +258,9 @@ public sealed class RuleTests : IDisposable
     {
         var real = new Scanner(new FileReader(), FileReader.KnownFolder, TimeProvider.System);
 
-        Assert.Equal(23, ScanRules.Default.Count);
-        Assert.Equal(57, RuleCatalog.Choices.Count);
-        Assert.Equal(80, RuleCatalog.All.Count);
+        Assert.Equal(33, ScanRules.Default.Count);
+        Assert.Equal(69, RuleCatalog.Choices.Count);
+        Assert.Equal(102, RuleCatalog.All.Count);
         Assert.Equal(ScanRules.Default.Count + RuleCatalog.Choices.Count, RuleCatalog.All.Count);
         Assert.Equal(RuleCatalog.All.Count, RuleCatalog.All.Select(r => r.Id).Distinct().Count());
         Assert.All(RuleCatalog.All.SelectMany(r => r.Targets), t => Assert.NotNull(real.Expand(t.Root)));

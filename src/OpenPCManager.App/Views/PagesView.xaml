@@ -37,6 +37,8 @@
     <StackPanel MaxWidth="1040" Margin="36,18,36,36">
         <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
         <v:CleanupHubView l:Motion.Enter="True" Visibility="{Binding IsCleanupHub, Converter={StaticResource Visible}}" />
+        <v:SystemCleanView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSystemClean, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:TidyView l:Motion.Enter="True" Visibility="{Binding DataContext.IsTidyTools, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:NetworkView l:Motion.Enter="True" Visibility="{Binding DataContext.IsNetwork, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:HardwareView l:Motion.Enter="True" Visibility="{Binding DataContext.IsHardware, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:MoreView l:Motion.Enter="True" Visibility="{Binding IsMore, Converter={StaticResource Visible}}" />

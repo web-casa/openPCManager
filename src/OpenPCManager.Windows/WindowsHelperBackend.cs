@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -9,6 +10,7 @@ using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.SystemClean;
 
 namespace OpenPCManager.Windows;
 
@@ -1494,6 +1496,343 @@ public sealed class WindowsHelperBackend : IHelperBackend
         if (obj is not null && Marshal.IsComObject(obj))
         {
             Marshal.FinalReleaseComObject(obj);
+        }
+    }
+
+    public SystemCacheCleanResult CleanSystemCache(SystemCacheTargetId target, CancellationToken cancel = default)
+    {
+        if (!SystemCachePolicy.IsValidTarget(target))
+        {
+            return new(target, HelperStatus.Rejected, 0, 0, 0, "Invalid system cache target.");
+        }
+
+        return target switch
+        {
+            SystemCacheTargetId.WindowsUpdateDownload => CleanFolderCache(
+                target,
+                [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SoftwareDistribution", "Download")],
+                serviceName: "wuauserv",
+                cancel),
+            SystemCacheTargetId.DeliveryOptimization => CleanFolderCache(
+                target,
+                [
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "ServiceProfiles", "NetworkService", "AppData", "Local", "Microsoft", "Windows", "DeliveryOptimization", "Cache"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Microsoft", "Windows", "DeliveryOptimization", "Cache"),
+                ],
+                serviceName: "DoSvc",
+                cancel),
+            SystemCacheTargetId.ComponentStoreCleanup => RunDismComponentCleanup(target, cancel),
+            _ => new(target, HelperStatus.Rejected, 0, 0, 0, "Unsupported system cache target."),
+        };
+    }
+
+    private static SystemCacheCleanResult CleanFolderCache(
+        SystemCacheTargetId target,
+        IReadOnlyList<string> roots,
+        string serviceName,
+        CancellationToken cancel)
+    {
+        foreach (var root in roots)
+        {
+            if (Directory.Exists(root) && FileCleaner.HasReparsePointOnPath(root))
+            {
+                return new(target, HelperStatus.Rejected, 0, 0, 0, "Target path contains a reparse point.");
+            }
+        }
+
+        var wasRunning = TryStopServiceBestEffort(serviceName, TimeSpan.FromSeconds(10));
+        long freedBytes = 0;
+        var removedFiles = 0;
+        var skippedFiles = 0;
+
+        try
+        {
+            foreach (var root in roots)
+            {
+                if (!Directory.Exists(root))
+                {
+                    continue;
+                }
+
+                CleanDirectoryContentsSafe(root, ref freedBytes, ref removedFiles, ref skippedFiles, removeSelf: false, cancel);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return new(target, HelperStatus.Cancelled, freedBytes, removedFiles, skippedFiles, "Cancelled.");
+        }
+        finally
+        {
+            if (wasRunning)
+            {
+                TryStartServiceBestEffort(serviceName);
+            }
+        }
+
+        return new(target, HelperStatus.Succeeded, freedBytes, removedFiles, skippedFiles);
+    }
+
+    private static void CleanDirectoryContentsSafe(
+        string directory,
+        ref long freedBytes,
+        ref int removedFiles,
+        ref int skippedFiles,
+        bool removeSelf,
+        CancellationToken cancel)
+    {
+        cancel.ThrowIfCancellationRequested();
+
+        try
+        {
+            var attrs = File.GetAttributes(directory);
+            if ((attrs & FileAttributes.ReparsePoint) != 0)
+            {
+                skippedFiles++;
+                return;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            skippedFiles++;
+            return;
+        }
+
+        string[] files;
+        try
+        {
+            files = Directory.GetFiles(directory);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            skippedFiles++;
+            files = [];
+        }
+
+        foreach (var file in files)
+        {
+            cancel.ThrowIfCancellationRequested();
+            try
+            {
+                var info = new FileInfo(file);
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    skippedFiles++;
+                    continue;
+                }
+
+                var size = Math.Max(0, info.Length);
+                if ((info.Attributes & FileAttributes.ReadOnly) != 0)
+                {
+                    info.Attributes &= ~FileAttributes.ReadOnly;
+                }
+
+                File.Delete(file);
+                freedBytes += size;
+                removedFiles++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                skippedFiles++;
+            }
+        }
+
+        string[] subDirs;
+        try
+        {
+            subDirs = Directory.GetDirectories(directory);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            skippedFiles++;
+            subDirs = [];
+        }
+
+        foreach (var sub in subDirs)
+        {
+            CleanDirectoryContentsSafe(sub, ref freedBytes, ref removedFiles, ref skippedFiles, removeSelf: true, cancel);
+        }
+
+        if (removeSelf)
+        {
+            try
+            {
+                if (!Directory.EnumerateFileSystemEntries(directory).Any())
+                {
+                    Directory.Delete(directory, recursive: false);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private static SystemCacheCleanResult RunDismComponentCleanup(SystemCacheTargetId target, CancellationToken cancel)
+    {
+        var dismPath = Path.Combine(Environment.SystemDirectory, "Dism.exe");
+        if (!File.Exists(dismPath) || FileCleaner.HasReparsePointOnPath(dismPath))
+        {
+            return new(target, HelperStatus.NotFound, 0, 0, 0, "Dism.exe unavailable.");
+        }
+
+        var psi = new ProcessStartInfo(dismPath)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        psi.ArgumentList.Add("/Online");
+        psi.ArgumentList.Add("/Cleanup-Image");
+        psi.ArgumentList.Add("/StartComponentCleanup");
+        psi.ArgumentList.Add("/NoRestart");
+
+        using var process = Process.Start(psi);
+        if (process is null)
+        {
+            return new(target, HelperStatus.Failed, 0, 0, 0, "Failed to start Dism.exe.");
+        }
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeoutCts.CancelAfter(TimeSpan.FromMinutes(10));
+        try
+        {
+            process.WaitForExitAsync(timeoutCts.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            return cancel.IsCancellationRequested
+                ? new(target, HelperStatus.Cancelled, 0, 0, 0, "Cancelled.")
+                : new(target, HelperStatus.Failed, 0, 0, 0, "DISM timed out.");
+        }
+
+        var code = process.ExitCode;
+        return code is 0 or 3010
+            ? new(target, HelperStatus.Succeeded, 0, 0, 0, code == 3010 ? "RebootRequired" : null)
+            : new(target, HelperStatus.Failed, 0, 0, 0, $"DISM exit code {code}");
+    }
+
+    private const uint ScManagerConnect = 0x0001;
+    private const uint ServiceQueryStatus = 0x0004;
+    private const uint ServiceStartAccess = 0x0010;
+    private const uint ServiceStopAccess = 0x0020;
+    private const uint ServiceControlStop = 0x00000001;
+    private const uint ServiceStateStopped = 0x00000001;
+    private const uint ServiceStateRunning = 0x00000004;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatus
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenSCManagerW(string? machineName, string? databaseName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenServiceW(IntPtr scManager, string serviceName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryServiceStatus(IntPtr service, out ServiceStatus status);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ControlService(IntPtr service, uint control, out ServiceStatus status);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool StartServiceW(IntPtr service, uint numServiceArgs, IntPtr serviceArgVectors);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseServiceHandle(IntPtr handle);
+
+    private static bool TryStopServiceBestEffort(string serviceName, TimeSpan timeout)
+    {
+        var scm = OpenSCManagerW(null, null, ScManagerConnect);
+        if (scm == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            var svc = OpenServiceW(scm, serviceName, ServiceQueryStatus | ServiceStopAccess);
+            if (svc == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (!QueryServiceStatus(svc, out var status) || status.CurrentState != ServiceStateRunning)
+                {
+                    return false;
+                }
+
+                if (!ControlService(svc, ServiceControlStop, out _))
+                {
+                    return false;
+                }
+
+                var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+                while (Environment.TickCount64 < deadline)
+                {
+                    if (QueryServiceStatus(svc, out status) && status.CurrentState == ServiceStateStopped)
+                    {
+                        break;
+                    }
+
+                    Thread.Sleep(200);
+                }
+
+                return true;
+            }
+            finally
+            {
+                CloseServiceHandle(svc);
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(scm);
+        }
+    }
+
+    private static void TryStartServiceBestEffort(string serviceName)
+    {
+        var scm = OpenSCManagerW(null, null, ScManagerConnect);
+        if (scm == IntPtr.Zero)
+        {
+            return;
+        }
+
+        try
+        {
+            var svc = OpenServiceW(scm, serviceName, ServiceQueryStatus | ServiceStartAccess);
+            if (svc == IntPtr.Zero)
+            {
+                return;
+            }
+
+            try
+            {
+                _ = StartServiceW(svc, 0, IntPtr.Zero);
+            }
+            finally
+            {
+                CloseServiceHandle(svc);
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(scm);
         }
     }
 }

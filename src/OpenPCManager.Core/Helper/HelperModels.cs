@@ -7,6 +7,7 @@ using OpenPCManager.Core.Hardening;
 using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.SystemClean;
 
 namespace OpenPCManager.Core.Helper;
 
@@ -25,6 +26,7 @@ public enum HelperOperation
     DisableMachineContextMenu = 11,
     EnableMachineContextMenu = 12,
     ReadStorageReliability = 13,
+    CleanSystemCache = 14,
 }
 
 public enum HelperStatus
@@ -58,7 +60,8 @@ public sealed record HelperRequest(
     string? RegistrySubKey = null,
     string? ServiceName = null,
     string? HardeningId = null,
-    string? ContextMenuId = null)
+    string? ContextMenuId = null,
+    SystemCacheTargetId? SystemCacheTarget = null)
 {
     public static HelperRequest DisableMachineStartup(StartupEntry entry)
     {
@@ -147,11 +150,42 @@ public sealed record HelperRequest(
     public static HelperRequest ReadStorageReliability() =>
         new(HelperOperation.ReadStorageReliability);
 
+    public static HelperRequest CleanSystemCache(SystemCacheTargetId target) =>
+        new(HelperOperation.CleanSystemCache, SystemCacheTarget: target);
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
+            return false;
+        }
+
+        if (Operation == HelperOperation.CleanSystemCache)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || ServiceName is not null || HardeningId is not null
+                || ContextMenuId is not null)
+            {
+                reason = "CleanSystemCache accepts only SystemCacheTarget.";
+                return false;
+            }
+
+            if (SystemCacheTarget is not { } target || !SystemCachePolicy.IsValidTarget(target))
+            {
+                reason = "Invalid system cache target.";
+                return false;
+            }
+
+            reason = "";
+            return true;
+        }
+
+        if (SystemCacheTarget is not null)
+        {
+            reason = "Unexpected system cache parameter.";
             return false;
         }
 
@@ -402,7 +436,8 @@ public sealed record HelperResponse(
     ProtectionMode? PriorPuaMode = null,
     ProtectionMode? ActualPuaMode = null,
     bool? TamperProtected = null,
-    IReadOnlyList<DiskReliabilityInfo>? StorageReliability = null);
+    IReadOnlyList<DiskReliabilityInfo>? StorageReliability = null,
+    SystemCacheCleanResult? SystemCacheResult = null);
 
 public sealed record DefenderPuaState(
     bool DefenderActive,
@@ -490,6 +525,10 @@ public interface IHelperBackend
 
     // v0.4 M2 elevated read-only disk reliability (MSFT_StorageReliabilityCounter / NVMe health log).
     IReadOnlyList<DiskReliabilityInfo> ReadStorageReliability() => [];
+
+    // v0.5 M1 elevated curated system cache cleanup (WU Download / Delivery Optimization / DISM StartComponentCleanup).
+    SystemCacheCleanResult CleanSystemCache(SystemCacheTargetId target, CancellationToken cancel = default) =>
+        new(target, HelperStatus.Failed, 0, 0, 0, "Not implemented.");
 }
 
 public interface IHelperTransport
@@ -551,6 +590,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.DisableMachineContextMenu => HandleMachineContextMenu(request, disable: true),
                 HelperOperation.EnableMachineContextMenu => HandleMachineContextMenu(request, disable: false),
                 HelperOperation.ReadStorageReliability => HandleReadStorageReliability(),
+                HelperOperation.CleanSystemCache => HandleCleanSystemCache(request.SystemCacheTarget!.Value),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1465,6 +1505,17 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
             .Take(HardwarePolicy.MaxStorageReliabilityEntries)
             .ToList();
         return new(HelperStatus.Succeeded, StorageReliability: items);
+    }
+
+    private HelperResponse HandleCleanSystemCache(SystemCacheTargetId target)
+    {
+        if (!SystemCachePolicy.IsValidTarget(target))
+        {
+            return new(HelperStatus.Rejected, "Invalid system cache target.");
+        }
+
+        var result = backend.CleanSystemCache(target);
+        return new(result.Status, result.Detail, SystemCacheResult: result);
     }
 
     private void TryDeleteTrustedHardeningBackup(string id)

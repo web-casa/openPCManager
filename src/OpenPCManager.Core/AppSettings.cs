@@ -38,6 +38,18 @@ public sealed class AppSettings
     /// <summary>Whether manual online rule-pack update checks are allowed. Off (offline-only) by default.</summary>
     public bool AllowOnlineRuleCheck { get; set; } = false;
 
+    /// <summary>Whether optional read-only tray reminders for low disk space or periodic scans are enabled. Off by default.</summary>
+    public bool CleanupReminderEnabled { get; set; } = false;
+
+    /// <summary>System-drive free space threshold (GiB) that triggers a read-only reminder when reminders are enabled.</summary>
+    public int LowDiskReminderThresholdGb { get; set; } = 20;
+
+    /// <summary>Days between periodic read-only scan reminders (0 disables periodic reminders).</summary>
+    public int PeriodicReminderDays { get; set; } = 14;
+
+    /// <summary>UTC timestamp of the last tray cleanup reminder notification (24h cooldown).</summary>
+    public DateTimeOffset? LastReminderShownUtc { get; set; }
+
     public static IReadOnlyList<string> Languages { get; } = ["en", "zh-Hans", "zh-Hant", "de", PseudoText.Code];
 
     /// <summary>Drops values this version does not understand, keeping the rest.</summary>
@@ -46,6 +58,8 @@ public sealed class AppSettings
         if (Shell is { } shell && !Enum.IsDefined(shell)) Shell = null;
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.System;
         if (Language is not null && !Languages.Contains(Language)) Language = null;
+        LowDiskReminderThresholdGb = Math.Clamp(LowDiskReminderThresholdGb, 5, 200);
+        PeriodicReminderDays = Math.Clamp(PeriodicReminderDays, 0, 90);
         return this;
     }
 }

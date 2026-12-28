@@ -23,6 +23,9 @@ public sealed class TrayHost : IDisposable
     private const uint NifMessage = 0x00000001;
     private const uint NifIcon = 0x00000002;
     private const uint NifTip = 0x00000004;
+    private const uint NifInfo = 0x00000010;
+    private const uint NiifInfo = 0x00000001;
+    private const int NinBalloonUserClick = 0x0405;
     private const uint IdiApplication = 32512;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -36,6 +39,14 @@ public sealed class TrayHost : IDisposable
         public IntPtr Icon;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
         public string Tip;
+        public uint State;
+        public uint StateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string Info;
+        public uint TimeoutOrVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string InfoTitle;
+        public uint InfoFlags;
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -125,6 +136,22 @@ public sealed class TrayHost : IDisposable
 
     public void UpdateMenuTexts() => _menu = null;
 
+    public bool ShowBalloon(string title, string message)
+    {
+        if (_disposed || !_added)
+        {
+            return false;
+        }
+
+        var data = BuildData();
+        data.Flags |= NifInfo;
+        data.InfoTitle = title.Length > 60 ? title[..60] : title;
+        data.Info = message.Length > 250 ? message[..250] : message;
+        data.InfoFlags = NiifInfo;
+        data.TimeoutOrVersion = 10_000;
+        return Shell_NotifyIconW(NimModify, ref data);
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -164,6 +191,8 @@ public sealed class TrayHost : IDisposable
         CallbackMessage = WmCallback,
         Icon = _icon,
         Tip = _tooltip,
+        Info = "",
+        InfoTitle = "",
     };
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -184,6 +213,11 @@ public sealed class TrayHost : IDisposable
             else if (mouseMsg == WmRButtonUp)
             {
                 ShowContextMenu();
+                handled = true;
+            }
+            else if (mouseMsg == NinBalloonUserClick)
+            {
+                _onOpenPage(Page.CleanupHub);
                 handled = true;
             }
         }

@@ -100,6 +100,12 @@ public interface IRecycleBinMover
     bool IsCloudOnly(string fullPath);
     RecycleFileOutcome TryMoveVerifiedToRecycleBin(string fullPath, FileFacts expected, out RecycleFileReason reason) =>
         TryMoveToRecycleBin(fullPath, out reason);
+
+    RecycleFileOutcome TryMoveEmptyDirectoryToRecycleBin(string fullPath, out RecycleFileReason reason)
+    {
+        reason = RecycleFileReason.RecycleBinUnsupported;
+        return RecycleFileOutcome.Skipped;
+    }
 }
 
 public static class UserFileSafetyPolicy

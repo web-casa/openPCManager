@@ -91,7 +91,7 @@ public static partial class RulePackPolicy
     public const string DomainPrefix = "openPCManager-rule-pack-v1\n";
     public const int MaxEnvelopeBytes = 1024 * 1024;
     public const int MaxPayloadBytes = 768 * 1024;
-    public const int BuiltInRevision = 5;
+    public const int BuiltInRevision = 6;
     public const int MaxChoices = 200;
     public const int MaxMinAgeDays = 3650;
     public const string OfficialFeedUrl = "https://raw.githubusercontent.com/web-casa/openPCManager/main/rules/rule-pack.opcm-rules.json";

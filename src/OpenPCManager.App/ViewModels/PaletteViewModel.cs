@@ -21,6 +21,8 @@ public sealed partial class PaletteViewModel : ObservableObject
         (Page.CleanupHub, SymbolRegular.Broom24),
         (Page.Cleanup, SymbolRegular.Broom24),
         (Page.Space, SymbolRegular.DataPie24),
+        (Page.SystemClean, SymbolRegular.Storage24),
+        (Page.TidyTools, SymbolRegular.Folder24),
         (Page.Plans, SymbolRegular.TargetArrow24),
         (Page.Boost, SymbolRegular.Rocket24),
         (Page.Startup, SymbolRegular.Power24),

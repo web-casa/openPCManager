@@ -158,6 +158,72 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
     public RecycleFileOutcome TryMoveVerifiedToRecycleBin(string fullPath, OpenPCManager.Core.Scan.FileFacts expected, out RecycleFileReason reason) =>
         TryMoveInternal(fullPath, expected, out reason);
 
+    public RecycleFileOutcome TryMoveEmptyDirectoryToRecycleBin(string fullPath, out RecycleFileReason reason)
+    {
+        if (!UserFileSafetyPolicy.TryNormalizeLocalPath(fullPath, out var normalized))
+        {
+            reason = RecycleFileReason.ProtectedPath;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        if (IsProtectedUserFilePath(normalized))
+        {
+            reason = RecycleFileReason.ProtectedPath;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        if (!Directory.Exists(NativeFiles.Extended(normalized)))
+        {
+            reason = RecycleFileReason.Missing;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        if (HasReparsePointOnPath(normalized))
+        {
+            reason = RecycleFileReason.ReparsePoint;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        if (IsCloudOnly(normalized))
+        {
+            reason = RecycleFileReason.CloudOnly;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        try
+        {
+            var root = Path.GetPathRoot(normalized);
+            if (string.IsNullOrEmpty(root) || new DriveInfo(root).DriveType != DriveType.Fixed)
+            {
+                reason = RecycleFileReason.RecycleBinUnsupported;
+                return RecycleFileOutcome.Skipped;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            reason = RecycleFileReason.RecycleBinUnsupported;
+            return RecycleFileOutcome.Skipped;
+        }
+
+        if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+        {
+            return ExecuteOnSta(normalized, expectedFacts: null, out reason, requireEmptyDirectory: true);
+        }
+
+        RecycleFileOutcome outcome = RecycleFileOutcome.Failed;
+        RecycleFileReason staReason = RecycleFileReason.Unreadable;
+        var thread = new Thread(() => outcome = ExecuteOnSta(normalized, expectedFacts: null, out staReason, requireEmptyDirectory: true))
+        {
+            IsBackground = true,
+            Name = "openPCManager-RecycleBinDir",
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        reason = staReason;
+        return outcome;
+    }
+
     private RecycleFileOutcome TryMoveInternal(string fullPath, OpenPCManager.Core.Scan.FileFacts? expectedFacts, out RecycleFileReason reason)
     {
         if (!UserFileSafetyPolicy.TryNormalizeLocalPath(fullPath, out var normalized))
@@ -224,8 +290,37 @@ public sealed class RecycleBinMover(IReadOnlyList<string>? protectedPrefixes = n
         return outcome;
     }
 
-    private RecycleFileOutcome ExecuteOnSta(string normalizedPath, OpenPCManager.Core.Scan.FileFacts? expectedFacts, out RecycleFileReason reason)
+    private RecycleFileOutcome ExecuteOnSta(string normalizedPath, OpenPCManager.Core.Scan.FileFacts? expectedFacts, out RecycleFileReason reason, bool requireEmptyDirectory = false)
     {
+        if (requireEmptyDirectory)
+        {
+            try
+            {
+                var extended = NativeFiles.Extended(normalizedPath);
+                if (!Directory.Exists(extended))
+                {
+                    reason = RecycleFileReason.Missing;
+                    return RecycleFileOutcome.Skipped;
+                }
+
+                if (Directory.EnumerateFileSystemEntries(extended).Any())
+                {
+                    reason = RecycleFileReason.Modified;
+                    return RecycleFileOutcome.Skipped;
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                reason = RecycleFileReason.AccessDenied;
+                return RecycleFileOutcome.Skipped;
+            }
+            catch (IOException)
+            {
+                reason = RecycleFileReason.Unreadable;
+                return RecycleFileOutcome.Failed;
+            }
+        }
+
         if (expectedFacts is not null)
         {
             try

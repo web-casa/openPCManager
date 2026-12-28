@@ -1564,4 +1564,131 @@
   <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>Nur Miniaturansichts- und Such-Caches. Offlinedokumente ausgeschlossen.</value></data>
   <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud-Protokolle</value></data>
   <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>Nur Komponentenprotokolle. Projekte und Anmeldungen bleiben erhalten.</value></data>
+  <data name="Action_Scan" xml:space="preserve"><value>Scannen</value></data>
+  <data name="Action_OpenFolder" xml:space="preserve"><value>Ordner öffnen</value></data>
+  <data name="RecycleOutcome_Recycled" xml:space="preserve"><value>Im Papierkorb</value></data>
+  <data name="RecycleOutcome_Skipped" xml:space="preserve"><value>Übersprungen</value></data>
+  <data name="RecycleOutcome_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="RecycleOutcome_Cancelled" xml:space="preserve"><value>Abgebrochen</value></data>
+  <data name="Title_SystemClean" xml:space="preserve"><value>Systembereinigung</value></data>
+  <data name="Sub_SystemClean" xml:space="preserve"><value>Kontrollierte Bereinigung von Windows-Update-, Übermittlungsoptimierungs- und Komponentenspeicher-Caches.</value></data>
+  <data name="Title_TidyTools" xml:space="preserve"><value>Leere Ordner &amp; Verknüpfungen</value></data>
+  <data name="Sub_TidyTools" xml:space="preserve"><value>Leere Ordner und defekte lokale Verknüpfungen sicher in den Papierkorb verschieben.</value></data>
+  <data name="CleanupHub_SystemCleanTitle" xml:space="preserve"><value>Systembereinigung</value></data>
+  <data name="CleanupHub_SystemCleanDesc" xml:space="preserve"><value>Windows-Update-Downloads, Übermittlungsoptimierung und veraltete DISM-Komponenten prüfen und bereinigen.</value></data>
+  <data name="CleanupHub_TidyTitle" xml:space="preserve"><value>Leere Ordner &amp; Verknüpfungen</value></data>
+  <data name="CleanupHub_TidyDesc" xml:space="preserve"><value>Leere Ordner und defekte lokale .lnk-Verknüpfungen finden und in den Papierkorb verschieben.</value></data>
+  <data name="SystemClean_HeroFound" xml:space="preserve"><value>{0} System-Cache geschätzt</value></data>
+  <data name="SystemClean_HeroClean" xml:space="preserve"><value>System-Download-Caches sind klein</value></data>
+  <data name="SystemClean_HeroSubInstalled" xml:space="preserve"><value>Die Bereinigung läuft nur nach Freigabe über den installierten Helper.</value></data>
+  <data name="SystemClean_HeroSubPortable" xml:space="preserve"><value>Die portable Version ist schreibgeschützt. Für die Systembereinigung ist die installierte Edition erforderlich.</value></data>
+  <data name="SystemClean_ModeInstalled" xml:space="preserve"><value>Installiert · UAC bereit</value></data>
+  <data name="SystemClean_ModeReadOnly" xml:space="preserve"><value>Nur-Lese-Schätzung</value></data>
+  <data name="SystemClean_KpiEstimated" xml:space="preserve"><value>Geschätzter Cache</value></data>
+  <data name="SystemClean_KpiFiles" xml:space="preserve"><value>Gezählte Dateien</value></data>
+  <data name="SystemClean_KpiMode" xml:space="preserve"><value>Ausführungsmodus</value></data>
+  <data name="SystemClean_FilesCount" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="SystemClean_SizeUnknown" xml:space="preserve"><value>Offizielles Tool</value></data>
+  <data name="SystemClean_RequiresUac" xml:space="preserve"><value>Erfordert UAC</value></data>
+  <data name="SystemClean_InstalledOnly" xml:space="preserve"><value>Nur installiert</value></data>
+  <data name="SystemClean_ActionClean" xml:space="preserve"><value>Bereinigen</value></data>
+  <data name="SystemClean_PortableHint" xml:space="preserve"><value>Sie verwenden die portable Version (nur Schätzung). Für die Bereinigung von System-Caches wird die installierte Version benötigt.</value></data>
+  <data name="SystemClean_WuTitle" xml:space="preserve"><value>Windows-Update-Download-Cache</value></data>
+  <data name="SystemClean_WuDesc" xml:space="preserve"><value>Heruntergeladene Update-Dateien in SoftwareDistribution\Download.</value></data>
+  <data name="SystemClean_WuSafe" xml:space="preserve"><value>Die Update-Datenbank (DataStore) bleibt unberührt; wuauserv wird bei Bedarf neu gestartet.</value></data>
+  <data name="SystemClean_DoTitle" xml:space="preserve"><value>Übermittlungsoptimierungs-Cache</value></data>
+  <data name="SystemClean_DoDesc" xml:space="preserve"><value>Zwischengespeicherte Windows- und Store-Downloadblöcke.</value></data>
+  <data name="SystemClean_DoSafe" xml:space="preserve"><value>Es werden nur reguläre Dateien (keine Links) im Cache-Ordner entfernt.</value></data>
+  <data name="SystemClean_DismTitle" xml:space="preserve"><value>Komponentenspeicher bereinigen (DISM)</value></data>
+  <data name="SystemClean_DismDesc" xml:space="preserve"><value>Führt das offizielle StartComponentCleanup aus, um veraltete WinSxS-Komponenten zu entfernen.</value></data>
+  <data name="SystemClean_DismSafe" xml:space="preserve"><value>Löscht niemals rohe WinSxS-Dateien und verwendet kein /ResetBase.</value></data>
+  <data name="SystemClean_ConfirmSummary" xml:space="preserve"><value>Systembereinigung ausführen: {0}</value></data>
+  <data name="SystemClean_ConfirmCacheNote" xml:space="preserve"><value>Erfordert einmalige UAC-Bestätigung. Gesperrte Dateien werden übersprungen.</value></data>
+  <data name="SystemClean_ConfirmDismNote" xml:space="preserve"><value>Führt Dism.exe /Online /Cleanup-Image /StartComponentCleanup /NoRestart aus (kann einige Minuten dauern).</value></data>
+  <data name="SystemClean_DoneCache" xml:space="preserve"><value>{0} bereinigt ({1} entfernt, {2} übersprungen).</value></data>
+  <data name="SystemClean_DoneDism" xml:space="preserve"><value>DISM-Komponentenbereinigung abgeschlossen.</value></data>
+  <data name="SystemClean_DoneReboot" xml:space="preserve"><value>DISM-Bereinigung abgeschlossen. Neustart empfohlen.</value></data>
+  <data name="SystemClean_Failed" xml:space="preserve"><value>Systembereinigung fehlgeschlagen: {0}</value></data>
+  <data name="Tidy_HeroTitle" xml:space="preserve"><value>Leere Ordner &amp; defekte Verknüpfungen</value></data>
+  <data name="Tidy_HeroSubtitle" xml:space="preserve"><value>Standardmäßig ist nichts ausgewählt. Bestätigte Elemente werden nur in den Papierkorb verschoben.</value></data>
+  <data name="Tidy_TabEmptyDirs" xml:space="preserve"><value>Leere Ordner</value></data>
+  <data name="Tidy_TabBrokenLinks" xml:space="preserve"><value>Defekte Verknüpfungen</value></data>
+  <data name="Tidy_KpiSelected" xml:space="preserve"><value>Ausgewählt</value></data>
+  <data name="Tidy_MoveToRecycle" xml:space="preserve"><value>In Papierkorb</value></data>
+  <data name="Tidy_ChooseFolder" xml:space="preserve"><value>Ordner wählen</value></data>
+  <data name="Tidy_FolderHint" xml:space="preserve"><value>Wählen Sie einen Unterordner (Laufwerksstamm und Entwicklerordner werden übersprungen).</value></data>
+  <data name="Tidy_ShortcutRootsLabel" xml:space="preserve"><value>Verknüpfungsordner</value></data>
+  <data name="Tidy_NoShortcutRoots" xml:space="preserve"><value>Keine Standard-Verknüpfungsordner gefunden.</value></data>
+  <data name="Tidy_PickFolderFirst" xml:space="preserve"><value>Bitte wählen Sie zuerst einen Ordner aus.</value></data>
+  <data name="Tidy_Scanning" xml:space="preserve"><value>Sicherer Scan läuft (keine Links werden verfolgt)…</value></data>
+  <data name="Tidy_ScanDone" xml:space="preserve"><value>{0} Einträge gefunden ({1} geschützt, {2} Links übersprungen).</value></data>
+  <data name="Tidy_ScanTruncated" xml:space="preserve"><value>Erste {0} Einträge angezeigt ({1} geschützt, {2} Links übersprungen).</value></data>
+  <data name="Tidy_SelectAll" xml:space="preserve"><value>Alle wählen</value></data>
+  <data name="Tidy_ClearSelection" xml:space="preserve"><value>Auswahl aufheben</value></data>
+  <data name="Tidy_SearchPlaceholder" xml:space="preserve"><value>Nach Name oder Pfad filtern</value></data>
+  <data name="Tidy_EmptyState" xml:space="preserve"><value>Keine Einträge. Wählen Sie eine Registerkarte und klicken Sie auf Scannen.</value></data>
+  <data name="Tidy_ToRecycleBin" xml:space="preserve"><value>Papierkorb</value></data>
+  <data name="Tidy_ConfirmDirsSummary" xml:space="preserve"><value>{0} leere Ordner in den Papierkorb verschieben?</value></data>
+  <data name="Tidy_ConfirmShortcutsSummary" xml:space="preserve"><value>{0} defekte Verknüpfungen in den Papierkorb verschieben?</value></data>
+  <data name="Tidy_ConfirmRecycleNote" xml:space="preserve"><value>Jedes Element wird vor dem Verschieben erneut geprüft und kann aus dem Papierkorb wiederhergestellt werden.</value></data>
+  <data name="Tidy_Progress" xml:space="preserve"><value>Verschiebe in Papierkorb ({0}/{1})…</value></data>
+  <data name="Tidy_RecycleDone" xml:space="preserve"><value>Fertig: {0} verschoben, {1} übersprungen, {2} fehlgeschlagen.</value></data>
+  <data name="Tidy_RecycleFailed" xml:space="preserve"><value>Papierkorbvorgang fehlgeschlagen.</value></data>
+  <data name="Settings_ReminderSection" xml:space="preserve"><value>Bereinigungshinweise</value></data>
+  <data name="Settings_CleanupReminder" xml:space="preserve"><value>Infobereich-Erinnerungen</value></data>
+  <data name="Settings_CleanupReminderNote" xml:space="preserve"><value>Nur Hinweis (24 Std. Pause). Keine automatischen Scans oder Löschungen.</value></data>
+  <data name="Settings_ReminderThreshold" xml:space="preserve"><value>Speicherschwelle</value></data>
+  <data name="Settings_ReminderThresholdNote" xml:space="preserve"><value>Erinnern, wenn auf dem Systemlaufwerk weniger Platz frei ist.</value></data>
+  <data name="Settings_ReminderPeriod" xml:space="preserve"><value>Regelmäßiger Hinweis</value></data>
+  <data name="Settings_ReminderPeriodNote" xml:space="preserve"><value>Erinnern, wenn länger kein Scan ausgeführt wurde.</value></data>
+  <data name="Settings_ReminderOff" xml:space="preserve"><value>Aus</value></data>
+  <data name="Settings_ReminderDays" xml:space="preserve"><value>Alle {0} Tage</value></data>
+  <data name="Reminder_Title" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="Reminder_LowDisk" xml:space="preserve"><value>Systemlaufwerk hat nur noch {0} frei. Zum Öffnen klicken.</value></data>
+  <data name="Reminder_Periodic" xml:space="preserve"><value>Seit {0} Tagen kein Scan. Klicken Sie zum Prüfen.</value></data>
+  <data name="Reminder_PeriodicNever" xml:space="preserve"><value>Noch kein Scan aufgezeichnet. Zum Öffnen klicken.</value></data>
+  <data name="Item_dev.cursor.logs" xml:space="preserve"><value>Cursor-IDE-Protokolle</value></data>
+  <data name="Impact_dev.cursor.logs" xml:space="preserve"><value>Nur Protokolle. Einstellungen, Erweiterungen und Code bleiben erhalten.</value></data>
+  <data name="Item_dev.vcpkg.archives" xml:space="preserve"><value>vcpkg-Binärcache</value></data>
+  <data name="Impact_dev.vcpkg.archives" xml:space="preserve"><value>Nur Binärarchive. Pakete werden beim nächsten Build neu erstellt.</value></data>
+  <data name="Item_dev.sccache.cache" xml:space="preserve"><value>sccache-Compiler-Cache</value></data>
+  <data name="Impact_dev.sccache.cache" xml:space="preserve"><value>Nur Objektdateien. Quellcode bleibt unberührt.</value></data>
+  <data name="Item_dev.ccache.cache" xml:space="preserve"><value>ccache-Compiler-Cache</value></data>
+  <data name="Impact_dev.ccache.cache" xml:space="preserve"><value>Nur Objektdateien. Quellcode bleibt unberührt.</value></data>
+  <data name="Item_dev.winget.logs" xml:space="preserve"><value>WinGet-Diagnoseprotokolle</value></data>
+  <data name="Impact_dev.winget.logs" xml:space="preserve"><value>Nur Protokolle. Installierte Pakete bleiben erhalten.</value></data>
+  <data name="Item_dev.jetbrains.caches" xml:space="preserve"><value>JetBrains-IDE-Caches</value></data>
+  <data name="Impact_dev.jetbrains.caches" xml:space="preserve"><value>Nur Index-Caches. Werden automatisch neu aufgebaut.</value></data>
+  <data name="Item_app.typora.cache" xml:space="preserve"><value>Typora-Cache</value></data>
+  <data name="Impact_app.typora.cache" xml:space="preserve"><value>Nur Engine-Cache. Dokumente und Themes bleiben erhalten.</value></data>
+  <data name="Item_app.insomnia.cache" xml:space="preserve"><value>Insomnia-Cache</value></data>
+  <data name="Impact_app.insomnia.cache" xml:space="preserve"><value>Nur Engine-Cache. Sammlungen bleiben erhalten.</value></data>
+  <data name="Item_app.element.cache" xml:space="preserve"><value>Element-Cache</value></data>
+  <data name="Impact_app.element.cache" xml:space="preserve"><value>Nur Engine-Cache. Nachrichten und Schlüssel bleiben erhalten.</value></data>
+  <data name="Item_app.windows.wer.user" xml:space="preserve"><value>Windows-Fehlerberichterstattung (Benutzer)</value></data>
+  <data name="Impact_app.windows.wer.user" xml:space="preserve"><value>Nur archivierte Absturzberichte dieses Benutzers.</value></data>
+  <data name="Item_app.notepadpp.logs" xml:space="preserve"><value>Notepad++-Protokolle &amp; Temp</value></data>
+  <data name="Impact_app.notepadpp.logs" xml:space="preserve"><value>Nur Protokolle und Plugin-Temp. Ungespeicherte Dateien ausgeschlossen.</value></data>
+  <data name="Item_app.sumatrapdf.cache" xml:space="preserve"><value>SumatraPDF-Cache</value></data>
+  <data name="Impact_app.sumatrapdf.cache" xml:space="preserve"><value>Nur Miniaturansichts-Cache. Dokumente bleiben erhalten.</value></data>
+  <data name="Item_app.mpv.cache" xml:space="preserve"><value>mpv-Cache</value></data>
+  <data name="Impact_app.mpv.cache" xml:space="preserve"><value>Nur Shader- und Wiedergabe-Cache. Medien bleiben erhalten.</value></data>
+  <data name="Item_app.calibre.cache" xml:space="preserve"><value>Calibre-Cache</value></data>
+  <data name="Impact_app.calibre.cache" xml:space="preserve"><value>Nur Cover- und GPU-Caches. E-Book-Bibliothek unberührt.</value></data>
+  <data name="Item_app.plex.cache" xml:space="preserve"><value>Plex-Cache &amp; Protokolle</value></data>
+  <data name="Impact_app.plex.cache" xml:space="preserve"><value>Nur Caches und Protokolle. Medienbibliotheken bleiben erhalten.</value></data>
+  <data name="Item_app.kodi.cache" xml:space="preserve"><value>Kodi-Cache &amp; Thumbnails</value></data>
+  <data name="Impact_app.kodi.cache" xml:space="preserve"><value>Nur Caches und Thumbnails. Add-ons bleiben erhalten.</value></data>
+  <data name="Item_app.stremio.cache" xml:space="preserve"><value>Stremio-Cache</value></data>
+  <data name="Impact_app.stremio.cache" xml:space="preserve"><value>Nur Streaming- und Service-Worker-Caches. Anmeldungen ausgeschlossen.</value></data>
+  <data name="Item_app.icue.logs" xml:space="preserve"><value>Corsair iCUE-Protokolle</value></data>
+  <data name="Impact_app.icue.logs" xml:space="preserve"><value>Nur Benutzerprotokolle. Beleuchtungsprofile bleiben erhalten.</value></data>
+  <data name="Item_app.nextcloud.logs" xml:space="preserve"><value>Nextcloud-Protokolle &amp; Cache</value></data>
+  <data name="Impact_app.nextcloud.logs" xml:space="preserve"><value>Nur Protokolle und QML-Cache. Synchronisierte Dateien ausgeschlossen.</value></data>
+  <data name="Item_app.tidal.cache" xml:space="preserve"><value>TIDAL-Cache &amp; Protokolle</value></data>
+  <data name="Impact_app.tidal.cache" xml:space="preserve"><value>Nur Cache, Absturzabbilder und Protokolle.</value></data>
+  <data name="Item_browser.waterfox.cache" xml:space="preserve"><value>Waterfox-Cache</value></data>
+  <data name="Impact_browser.waterfox.cache" xml:space="preserve"><value>Nur Shader-, Temp- und Thumbnail-Caches. Lesezeichen ausgeschlossen.</value></data>
+  <data name="Item_browser.zen.cache" xml:space="preserve"><value>Zen-Browser-Cache</value></data>
+  <data name="Impact_browser.zen.cache" xml:space="preserve"><value>Nur Shader-, Temp- und Thumbnail-Caches. Lesezeichen ausgeschlossen.</value></data>
 </root>

@@ -73,6 +73,25 @@ v0.2 M1 同时新增 9 条自写规则（均为纯缓存/日志目录）：`dev.
 | Adobe Acrobat Reader | 低 | `CRLCache`、`Cache\*.lst`、`thumbcache\reader\files`、`ToolsSearchCacheRdr`、`AcroCef\DC\Acrobat\Cache` | **`Cookie`、`OfflineDocs`、`Reviews`、`MRUFormsList`**、`CommonProgramFiles`、`ARM` |
 | Adobe Creative Cloud | 低 | 各组件 `logs` / `Log` / `clientLogs` | `com.adobe.dunamis`、`CommonProgramFiles`、`ProgramData`、`ProgramFiles` |
 
+### v0.5 M1 新增（共 22 条：10 条自写 + 12 条 Winapp2，总计 102 条）
+
+**自写规则（10 条）**：`dev.cursor.logs`（仅 `%AppData%\Cursor\logs`）、`dev.vcpkg.archives`（需确认、需联网，仅 `vcpkg\archives`）、`dev.sccache.cache`、`dev.ccache.cache`、`dev.winget.logs`（仅 `DiagOutputDir\*.log`）、`dev.jetbrains.caches`（需确认，仅 `JetBrains\*\caches`）、`app.typora.cache`（仅 `Cache`/`Code Cache`/`GPUCache`）、`app.insomnia.cache`（仅 `Cache`/`Code Cache`/`GPUCache`）、`app.element.cache`（仅 `Cache`/`Code Cache`/`GPUCache`）、`app.windows.wer.user`（仅当前用户 `WER\ReportArchive` 与 `ReportQueue`）。
+
+| 条目 | 风险 | 取了哪些 | 没取的和原因 |
+|---|---|---|---|
+| Notepad++ | 低 | `*.log`、`plugin_install_temp` | 未保存文件备份与会话 |
+| SumatraPDF | 低 | `%AppData%`/`%LocalAppData%` 下 `sumatrapdfcache` | `FileKey3`（PortableApps 路径） |
+| mpv | 低 | `%LocalAppData%\mpv\cache` | — |
+| Calibre | 低 | `calibre-cache`、两处 `GPUCache` | `Visited Links`、`Session Storage`、`blob_storage`、`Platform Notifications` |
+| Plex | 低 | `cache`、`logs`、`Plex Media Server\Cache` & `logs`、`GPUCache` | `FileKey5`（`Visited Links`） |
+| Kodi | 低 | `Cache`、`UserData\Cache`、`Thumbnails` | `FileKey1`（含 `*.txt`）、`FileKey2`（`Addons\Packages`） |
+| Stremio | 低 | `Stremio-Cache`、`Cache`、`Service Worker\*Cache*` | `FileKey3`（`Visited Links`、`Origin Bound Certs`、`QuotaManager`） |
+| Corsair iCue | 低 | `%LocalAppData%\Corsair\CUE\logs\*.log` | `%ProgramData%` 系统日志 |
+| Nextcloud | 低 | `Logs`、`Cache\qmlcache` | `FileKey1`（含 `*.msi` 与配置备份 `nextcloud.cfg.backup_*`） |
+| TIDAL | 低 | `*Cache`、`CrashDumps`、`Crashpad`、`Logs`、`*.log` | — |
+| Waterfox Caches | 低 | `shader-cache`、`storage\temporary`、`**cache*`、`thumbnails` | `.corrupt`、安全/权限/通知存储、`chrome_debugger_profile` |
+| Zen Caches | 低 | `shader-cache`、`storage\temporary`、`**cache*`、`thumbnails` | `.corrupt`、安全/权限/通知存储、`chrome_debugger_profile` |
+
 ## 看过但不开放
 
 | 条目 | 原因 |

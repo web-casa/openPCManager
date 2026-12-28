@@ -14,12 +14,14 @@ using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Uninstall;
 using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -118,7 +120,15 @@ public sealed partial class MainViewModel : ObservableObject
         Func<bool>? hasUserProxyBackup = null,
         Action? openHostsFolder = null,
         IHardwareReader? hardwareReader = null,
-        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeStorageReliability = null)
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeStorageReliability = null,
+        ISystemCacheReader? systemCacheReader = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeSystemCacheClean = null,
+        TidyScanner? tidyScanner = null,
+        IFileReader? tidyFileReader = null,
+        Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary>? executeTidyRecycle = null,
+        IReadOnlyList<string>? defaultShortcutRoots = null,
+        Func<string?>? pickTidyFolder = null,
+        string? defaultEmptyDirRoot = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -234,6 +244,8 @@ public sealed partial class MainViewModel : ObservableObject
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); });
         Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter);
         Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter);
+        SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub));
+        Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
@@ -290,6 +302,8 @@ public sealed partial class MainViewModel : ObservableObject
     public SpaceViewModel Space { get; }
     public NetworkViewModel Network { get; }
     public HardwareViewModel Hardware { get; }
+    public SystemCleanViewModel SystemClean { get; }
+    public TidyViewModel Tidy { get; }
     public PopupsViewModel Popups { get; }
     public ContextMenuViewModel ContextMenu { get; }
 
@@ -536,6 +550,63 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public bool CleanupReminderEnabled
+    {
+        get => _settings.CleanupReminderEnabled;
+        set
+        {
+            if (value != _settings.CleanupReminderEnabled)
+            {
+                _settings.CleanupReminderEnabled = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public IReadOnlyList<Choice<int>> ReminderThresholdChoices { get; } =
+    [
+        new(10, "10 GB"),
+        new(20, "20 GB"),
+        new(50, "50 GB"),
+    ];
+
+    public int LowDiskReminderThresholdGb
+    {
+        get => _settings.LowDiskReminderThresholdGb;
+        set
+        {
+            if (value != _settings.LowDiskReminderThresholdGb)
+            {
+                _settings.LowDiskReminderThresholdGb = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public IReadOnlyList<Choice<int>> PeriodicReminderChoices { get; } =
+    [
+        new(0, Loc.Get("Settings_ReminderOff")),
+        new(7, Loc.Format("Settings_ReminderDays", 7)),
+        new(14, Loc.Format("Settings_ReminderDays", 14)),
+        new(30, Loc.Format("Settings_ReminderDays", 30)),
+    ];
+
+    public int PeriodicReminderDays
+    {
+        get => _settings.PeriodicReminderDays;
+        set
+        {
+            if (value != _settings.PeriodicReminderDays)
+            {
+                _settings.PeriodicReminderDays = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public bool AllowOnlineRuleCheck
     {
         get => _settings.AllowOnlineRuleCheck;
@@ -734,7 +805,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -748,6 +819,8 @@ public sealed partial class MainViewModel : ObservableObject
             ? (Overlay.IsTestRoot ? "Classic_TestCleanNote" : "Classic_AlphaCleanNote")
         : "Classic_RealNote");
     public bool IsCleanupHub => CurrentPage == Page.CleanupHub;
+    public bool IsSystemClean => CurrentPage == Page.SystemClean;
+    public bool IsTidyTools => CurrentPage == Page.TidyTools;
     public bool IsNetwork => CurrentPage == Page.Network;
     public bool IsHardware => CurrentPage == Page.Hardware;
     public bool IsMore => CurrentPage == Page.More;
@@ -841,11 +914,15 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _ = Hardware.EnsureLoadedAsync();
         }
+        else if (page == Page.SystemClean)
+        {
+            _ = SystemClean.EnsureLoadedAsync();
+        }
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch
         {
-            Page.Cleanup or Page.Space or Page.Plans => Page.CleanupHub,
+            Page.Cleanup or Page.Space or Page.Plans or Page.SystemClean or Page.TidyTools => Page.CleanupHub,
             Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu => Page.More,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,

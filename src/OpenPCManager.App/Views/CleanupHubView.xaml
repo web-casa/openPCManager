@@ -50,6 +50,48 @@
                     </StackPanel>
                 </Border>
             </Button>
+
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="8,0,8,16"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="CleanupHub_SystemClean"
+                    AutomationProperties.Name="{l:T Title_SystemClean}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.SystemClean}">
+                <Border Style="{StaticResource Card}" Padding="28,26">
+                    <StackPanel>
+                        <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Storage24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Title}" FontSize="21" Margin="0,18,0,6" Text="{l:T CleanupHub_SystemCleanTitle}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="22" Text="{l:T CleanupHub_SystemCleanDesc}" />
+                        <DockPanel Margin="0,20,0,0">
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock Foreground="{DynamicResource BrandInkBrush}" FontWeight="SemiBold" Text="{l:T CleanupHub_Open}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="8,0,8,16"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="CleanupHub_Tidy"
+                    AutomationProperties.Name="{l:T Title_TidyTools}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.TidyTools}">
+                <Border Style="{StaticResource Card}" Padding="28,26">
+                    <StackPanel>
+                        <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Folder24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Title}" FontSize="21" Margin="0,18,0,6" Text="{l:T CleanupHub_TidyTitle}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="22" Text="{l:T CleanupHub_TidyDesc}" />
+                        <DockPanel Margin="0,20,0,0">
+                            <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronRight20" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" />
+                            <TextBlock Foreground="{DynamicResource BrandInkBrush}" FontWeight="SemiBold" Text="{l:T CleanupHub_Open}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
         </UniformGrid>
 
         <TextBlock Style="{StaticResource Caption}" Margin="2,4,0,0" TextWrapping="Wrap" Text="{l:T CleanupHub_Note}" />

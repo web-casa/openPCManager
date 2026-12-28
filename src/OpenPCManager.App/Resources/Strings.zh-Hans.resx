@@ -1564,4 +1564,131 @@
   <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>仅缩略图与搜索缓存，不含离线文档与 Cookie。</value></data>
   <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud 日志</value></data>
   <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>仅各组件日志，不含工程文件与登录信息。</value></data>
+  <data name="Action_Scan" xml:space="preserve"><value>开始扫描</value></data>
+  <data name="Action_OpenFolder" xml:space="preserve"><value>打开位置</value></data>
+  <data name="RecycleOutcome_Recycled" xml:space="preserve"><value>已移入回收站</value></data>
+  <data name="RecycleOutcome_Skipped" xml:space="preserve"><value>已跳过</value></data>
+  <data name="RecycleOutcome_Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="RecycleOutcome_Cancelled" xml:space="preserve"><value>已取消</value></data>
+  <data name="Title_SystemClean" xml:space="preserve"><value>系统清理</value></data>
+  <data name="Sub_SystemClean" xml:space="preserve"><value>受控清理 Windows 更新下载缓存、传递优化缓存与过期组件。</value></data>
+  <data name="Title_TidyTools" xml:space="preserve"><value>空目录与失效快捷方式</value></data>
+  <data name="Sub_TidyTools" xml:space="preserve"><value>将空的叶子目录与失效的本地快捷方式安全移入回收站。</value></data>
+  <data name="CleanupHub_SystemCleanTitle" xml:space="preserve"><value>系统清理</value></data>
+  <data name="CleanupHub_SystemCleanDesc" xml:space="preserve"><value>评估并清理 Windows 更新下载缓存、传递优化缓存与 DISM 过期组件。</value></data>
+  <data name="CleanupHub_TidyTitle" xml:space="preserve"><value>空目录与失效快捷方式</value></data>
+  <data name="CleanupHub_TidyDesc" xml:space="preserve"><value>排查空文件夹与失效本地 .lnk 快捷方式，勾选后仅移入 Windows 回收站。</value></data>
+  <data name="SystemClean_HeroFound" xml:space="preserve"><value>估算可评估系统缓存 {0}</value></data>
+  <data name="SystemClean_HeroClean" xml:space="preserve"><value>系统下载缓存较干净</value></data>
+  <data name="SystemClean_HeroSubInstalled" xml:space="preserve"><value>仅在您批准后通过安装版 Helper 按需执行，不触碰核心数据库。</value></data>
+  <data name="SystemClean_HeroSubPortable" xml:space="preserve"><value>便携版仅提供只读估算；执行系统级缓存清理请使用安装版。</value></data>
+  <data name="SystemClean_ModeInstalled" xml:space="preserve"><value>安装版 · 可提权</value></data>
+  <data name="SystemClean_ModeReadOnly" xml:space="preserve"><value>只读估算</value></data>
+  <data name="SystemClean_KpiEstimated" xml:space="preserve"><value>估算缓存大小</value></data>
+  <data name="SystemClean_KpiFiles" xml:space="preserve"><value>统计文件数</value></data>
+  <data name="SystemClean_KpiMode" xml:space="preserve"><value>运行模式</value></data>
+  <data name="SystemClean_FilesCount" xml:space="preserve"><value>{0} 个文件</value></data>
+  <data name="SystemClean_SizeUnknown" xml:space="preserve"><value>官方工具</value></data>
+  <data name="SystemClean_RequiresUac" xml:space="preserve"><value>需 UAC</value></data>
+  <data name="SystemClean_InstalledOnly" xml:space="preserve"><value>仅安装版</value></data>
+  <data name="SystemClean_ActionClean" xml:space="preserve"><value>清理此项</value></data>
+  <data name="SystemClean_PortableHint" xml:space="preserve"><value>当前运行的是便携版，仅支持只读容量估算。清理 Windows 系统缓存需要安装版 Helper 提权执行。</value></data>
+  <data name="SystemClean_WuTitle" xml:space="preserve"><value>Windows 更新下载缓存</value></data>
+  <data name="SystemClean_WuDesc" xml:space="preserve"><value>位于 SoftwareDistribution\Download 的已下载更新安装包。</value></data>
+  <data name="SystemClean_WuSafe" xml:space="preserve"><value>绝不触碰更新历史数据库（DataStore）；若临时暂停 wuauserv，完成后会自动恢复。</value></data>
+  <data name="SystemClean_DoTitle" xml:space="preserve"><value>传递优化缓存</value></data>
+  <data name="SystemClean_DoDesc" xml:space="preserve"><value>用于局域网或后台复用的 Windows 与应用商店下载分块缓存。</value></data>
+  <data name="SystemClean_DoSafe" xml:space="preserve"><value>仅移除 Cache 目录内的常规非链接文件。</value></data>
+  <data name="SystemClean_DismTitle" xml:space="preserve"><value>组件存储清理（DISM）</value></data>
+  <data name="SystemClean_DismDesc" xml:space="preserve"><value>调用系统官方 StartComponentCleanup 命令回收已被取代的 WinSxS 组件。</value></data>
+  <data name="SystemClean_DismSafe" xml:space="preserve"><value>绝不直接删除 WinSxS 裸文件，且不使用 /ResetBase，保留更新卸载能力。</value></data>
+  <data name="SystemClean_ConfirmSummary" xml:space="preserve"><value>执行系统清理：{0}</value></data>
+  <data name="SystemClean_ConfirmCacheNote" xml:space="preserve"><value>需单次 UAC 授权；正在占用的文件会安全跳过。</value></data>
+  <data name="SystemClean_ConfirmDismNote" xml:space="preserve"><value>将运行 Dism.exe /Online /Cleanup-Image /StartComponentCleanup /NoRestart，可能需要数分钟。</value></data>
+  <data name="SystemClean_DoneCache" xml:space="preserve"><value>已清理 {0}（删除 {1} 个文件，跳过 {2} 个）。</value></data>
+  <data name="SystemClean_DoneDism" xml:space="preserve"><value>DISM 组件存储清理已完成。</value></data>
+  <data name="SystemClean_DoneReboot" xml:space="preserve"><value>DISM 清理已完成，建议重启电脑以生效。</value></data>
+  <data name="SystemClean_Failed" xml:space="preserve"><value>系统清理未完成：{0}</value></data>
+  <data name="Tidy_HeroTitle" xml:space="preserve"><value>整理空文件夹与失效快捷方式</value></data>
+  <data name="Tidy_HeroSubtitle" xml:space="preserve"><value>默认 0 勾选；确认后仅移入 Windows 回收站，随时可还原。</value></data>
+  <data name="Tidy_TabEmptyDirs" xml:space="preserve"><value>空目录</value></data>
+  <data name="Tidy_TabBrokenLinks" xml:space="preserve"><value>失效快捷方式</value></data>
+  <data name="Tidy_KpiSelected" xml:space="preserve"><value>已勾选</value></data>
+  <data name="Tidy_MoveToRecycle" xml:space="preserve"><value>移入回收站</value></data>
+  <data name="Tidy_ChooseFolder" xml:space="preserve"><value>选择目录</value></data>
+  <data name="Tidy_FolderHint" xml:space="preserve"><value>请选择要排查空文件夹的子目录（自动跳过盘符根目录与开发目录）。</value></data>
+  <data name="Tidy_ShortcutRootsLabel" xml:space="preserve"><value>快捷方式扫描范围</value></data>
+  <data name="Tidy_NoShortcutRoots" xml:space="preserve"><value>未找到默认快捷方式目录。</value></data>
+  <data name="Tidy_PickFolderFirst" xml:space="preserve"><value>请先选择一个目录再开始扫描。</value></data>
+  <data name="Tidy_Scanning" xml:space="preserve"><value>正在安全扫描（不跟随符号链接/联接）…</value></data>
+  <data name="Tidy_ScanDone" xml:space="preserve"><value>发现 {0} 项（跳过受保护 {1} 项，链接 {2} 项）。</value></data>
+  <data name="Tidy_ScanTruncated" xml:space="preserve"><value>仅显示前 {0} 项（跳过受保护 {1} 项，链接 {2} 项）。</value></data>
+  <data name="Tidy_SelectAll" xml:space="preserve"><value>全选当前</value></data>
+  <data name="Tidy_ClearSelection" xml:space="preserve"><value>清空勾选</value></data>
+  <data name="Tidy_SearchPlaceholder" xml:space="preserve"><value>按名称或路径筛选</value></data>
+  <data name="Tidy_EmptyState" xml:space="preserve"><value>暂无可显示项目，请选择标签后点击“开始扫描”。</value></data>
+  <data name="Tidy_ToRecycleBin" xml:space="preserve"><value>回收站</value></data>
+  <data name="Tidy_ConfirmDirsSummary" xml:space="preserve"><value>确认将 {0} 个空目录移入回收站？</value></data>
+  <data name="Tidy_ConfirmShortcutsSummary" xml:space="preserve"><value>确认将 {0} 个失效快捷方式移入回收站？</value></data>
+  <data name="Tidy_ConfirmRecycleNote" xml:space="preserve"><value>执行前将逐项复核目录仍为空或快捷方式仍失效；文件仅进入回收站，可随时还原。</value></data>
+  <data name="Tidy_Progress" xml:space="preserve"><value>正在移入回收站（{0}/{1}）…</value></data>
+  <data name="Tidy_RecycleDone" xml:space="preserve"><value>完成：回收 {0} 项，跳过 {1} 项，失败 {2} 项。</value></data>
+  <data name="Tidy_RecycleFailed" xml:space="preserve"><value>移入回收站操作未完成。</value></data>
+  <data name="Settings_ReminderSection" xml:space="preserve"><value>清理提醒</value></data>
+  <data name="Settings_CleanupReminder" xml:space="preserve"><value>托盘只读清理提醒</value></data>
+  <data name="Settings_CleanupReminderNote" xml:space="preserve"><value>仅提醒（24 小时冷却），绝不自动扫描或删除文件。</value></data>
+  <data name="Settings_ReminderThreshold" xml:space="preserve"><value>低磁盘空间阈值</value></data>
+  <data name="Settings_ReminderThresholdNote" xml:space="preserve"><value>当系统盘剩余空间低于此值时提示。</value></data>
+  <data name="Settings_ReminderPeriod" xml:space="preserve"><value>定期扫描提醒</value></data>
+  <data name="Settings_ReminderPeriodNote" xml:space="preserve"><value>超过指定天数未扫描时提示检查。</value></data>
+  <data name="Settings_ReminderOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="Settings_ReminderDays" xml:space="preserve"><value>每 {0} 天</value></data>
+  <data name="Reminder_Title" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="Reminder_LowDisk" xml:space="preserve"><value>系统盘仅剩 {0} 可用空间，点击打开清理中心。</value></data>
+  <data name="Reminder_Periodic" xml:space="preserve"><value>已有 {0} 天未进行清理扫描，点击查看可释放空间。</value></data>
+  <data name="Reminder_PeriodicNever" xml:space="preserve"><value>尚未进行过清理扫描，点击打开清理中心。</value></data>
+  <data name="Item_dev.cursor.logs" xml:space="preserve"><value>Cursor IDE 日志</value></data>
+  <data name="Impact_dev.cursor.logs" xml:space="preserve"><value>仅日志文件，不含设置、扩展与源代码。</value></data>
+  <data name="Item_dev.vcpkg.archives" xml:space="preserve"><value>vcpkg 二进制缓存</value></data>
+  <data name="Impact_dev.vcpkg.archives" xml:space="preserve"><value>仅二进制归档缓存，下次构建时重新下载或编译。</value></data>
+  <data name="Item_dev.sccache.cache" xml:space="preserve"><value>sccache 编译缓存</value></data>
+  <data name="Impact_dev.sccache.cache" xml:space="preserve"><value>仅编译对象缓存，不含源代码。</value></data>
+  <data name="Item_dev.ccache.cache" xml:space="preserve"><value>ccache 编译缓存</value></data>
+  <data name="Impact_dev.ccache.cache" xml:space="preserve"><value>仅编译对象缓存，不含源代码。</value></data>
+  <data name="Item_dev.winget.logs" xml:space="preserve"><value>WinGet 诊断日志</value></data>
+  <data name="Impact_dev.winget.logs" xml:space="preserve"><value>仅日志文件，不影响已安装软件与源。</value></data>
+  <data name="Item_dev.jetbrains.caches" xml:space="preserve"><value>JetBrains IDE 缓存</value></data>
+  <data name="Impact_dev.jetbrains.caches" xml:space="preserve"><value>仅 IDE 索引缓存，重开项目后自动重建。</value></data>
+  <data name="Item_app.typora.cache" xml:space="preserve"><value>Typora 缓存</value></data>
+  <data name="Impact_app.typora.cache" xml:space="preserve"><value>仅内核缓存，不含 Markdown 文档与主题。</value></data>
+  <data name="Item_app.insomnia.cache" xml:space="preserve"><value>Insomnia 缓存</value></data>
+  <data name="Impact_app.insomnia.cache" xml:space="preserve"><value>仅内核缓存，不含接口集合与环境变量。</value></data>
+  <data name="Item_app.element.cache" xml:space="preserve"><value>Element 缓存</value></data>
+  <data name="Impact_app.element.cache" xml:space="preserve"><value>仅内核缓存，不含聊天消息与密钥。</value></data>
+  <data name="Item_app.windows.wer.user" xml:space="preserve"><value>Windows 错误报告（当前用户）</value></data>
+  <data name="Impact_app.windows.wer.user" xml:space="preserve"><value>仅当前用户的已归档与队列崩溃报告。</value></data>
+  <data name="Item_app.notepadpp.logs" xml:space="preserve"><value>Notepad++ 日志与临时文件</value></data>
+  <data name="Impact_app.notepadpp.logs" xml:space="preserve"><value>仅日志与插件安装临时文件，不含未保存缓存与备份。</value></data>
+  <data name="Item_app.sumatrapdf.cache" xml:space="preserve"><value>SumatraPDF 缓存</value></data>
+  <data name="Impact_app.sumatrapdf.cache" xml:space="preserve"><value>仅缩略图缓存，不含文档与设置。</value></data>
+  <data name="Item_app.mpv.cache" xml:space="preserve"><value>mpv 缓存</value></data>
+  <data name="Impact_app.mpv.cache" xml:space="preserve"><value>仅着色器与播放缓存，不含视频文件与配置。</value></data>
+  <data name="Item_app.calibre.cache" xml:space="preserve"><value>Calibre 缓存</value></data>
+  <data name="Impact_app.calibre.cache" xml:space="preserve"><value>仅封面与 GPU 缓存，绝不触碰电子书库。</value></data>
+  <data name="Item_app.plex.cache" xml:space="preserve"><value>Plex 缓存与日志</value></data>
+  <data name="Impact_app.plex.cache" xml:space="preserve"><value>仅缓存与日志，不含媒体库与观看历史。</value></data>
+  <data name="Item_app.kodi.cache" xml:space="preserve"><value>Kodi 缓存与缩略图</value></data>
+  <data name="Impact_app.kodi.cache" xml:space="preserve"><value>仅缓存与缩略图，不含插件包与媒体文件。</value></data>
+  <data name="Item_app.stremio.cache" xml:space="preserve"><value>Stremio 缓存</value></data>
+  <data name="Impact_app.stremio.cache" xml:space="preserve"><value>仅流媒体与 Service Worker 缓存，不含登录态。</value></data>
+  <data name="Item_app.icue.logs" xml:space="preserve"><value>Corsair iCUE 日志</value></data>
+  <data name="Impact_app.icue.logs" xml:space="preserve"><value>仅当前用户日志，不含灯效配置与设置。</value></data>
+  <data name="Item_app.nextcloud.logs" xml:space="preserve"><value>Nextcloud 日志与缓存</value></data>
+  <data name="Impact_app.nextcloud.logs" xml:space="preserve"><value>仅日志与 QML 缓存，不含同步文件与配置备份。</value></data>
+  <data name="Item_app.tidal.cache" xml:space="preserve"><value>TIDAL 缓存与日志</value></data>
+  <data name="Impact_app.tidal.cache" xml:space="preserve"><value>仅缓存、崩溃转储与日志，不含账号设置。</value></data>
+  <data name="Item_browser.waterfox.cache" xml:space="preserve"><value>Waterfox 缓存</value></data>
+  <data name="Impact_browser.waterfox.cache" xml:space="preserve"><value>仅着色器、临时与缩略图缓存，不含书签与登录态。</value></data>
+  <data name="Item_browser.zen.cache" xml:space="preserve"><value>Zen 浏览器缓存</value></data>
+  <data name="Impact_browser.zen.cache" xml:space="preserve"><value>仅着色器、临时与缩略图缓存，不含书签与登录态。</value></data>
 </root>

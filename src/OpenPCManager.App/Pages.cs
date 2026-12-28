@@ -8,6 +8,8 @@ public static class Pages
     public static Page CleanupHub => Page.CleanupHub;
     public static Page Cleanup => Page.Cleanup;
     public static Page Space => Page.Space;
+    public static Page SystemClean => Page.SystemClean;
+    public static Page TidyTools => Page.TidyTools;
     public static Page Network => Page.Network;
     public static Page Hardware => Page.Hardware;
     public static Page More => Page.More;

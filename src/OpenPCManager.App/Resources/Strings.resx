@@ -1564,4 +1564,131 @@
   <data name="Impact_app.acrobatreader.cache" xml:space="preserve"><value>Thumbnail and search caches only. Offline docs and cookies are excluded.</value></data>
   <data name="Item_app.adobecc.logs" xml:space="preserve"><value>Adobe Creative Cloud logs</value></data>
   <data name="Impact_app.adobecc.logs" xml:space="preserve"><value>Component logs only. Projects and sign-ins are not included.</value></data>
+  <data name="Action_Scan" xml:space="preserve"><value>Scan</value></data>
+  <data name="Action_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="RecycleOutcome_Recycled" xml:space="preserve"><value>Recycled</value></data>
+  <data name="RecycleOutcome_Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="RecycleOutcome_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="RecycleOutcome_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Title_SystemClean" xml:space="preserve"><value>System Cleanup</value></data>
+  <data name="Sub_SystemClean" xml:space="preserve"><value>Curated Windows update, Delivery Optimization, and component store cleanup.</value></data>
+  <data name="Title_TidyTools" xml:space="preserve"><value>Empty Folders &amp; Shortcuts</value></data>
+  <data name="Sub_TidyTools" xml:space="preserve"><value>Safely move empty leaf folders and broken local shortcuts to the Recycle Bin.</value></data>
+  <data name="CleanupHub_SystemCleanTitle" xml:space="preserve"><value>System Cleanup</value></data>
+  <data name="CleanupHub_SystemCleanDesc" xml:space="preserve"><value>Estimate and clean Windows Update downloads, Delivery Optimization cache, and superseded components.</value></data>
+  <data name="CleanupHub_TidyTitle" xml:space="preserve"><value>Empty Folders &amp; Shortcuts</value></data>
+  <data name="CleanupHub_TidyDesc" xml:space="preserve"><value>Find empty leaf folders and broken local .lnk shortcuts, then move selected items to the Recycle Bin.</value></data>
+  <data name="SystemClean_HeroFound" xml:space="preserve"><value>{0} of system cache estimated</value></data>
+  <data name="SystemClean_HeroClean" xml:space="preserve"><value>System download caches look light</value></data>
+  <data name="SystemClean_HeroSubInstalled" xml:space="preserve"><value>Cleaning runs on demand via the installed helper after your approval.</value></data>
+  <data name="SystemClean_HeroSubPortable" xml:space="preserve"><value>Portable mode is read-only. Install openPCManager to run elevated system cleanup.</value></data>
+  <data name="SystemClean_ModeInstalled" xml:space="preserve"><value>Installed · UAC ready</value></data>
+  <data name="SystemClean_ModeReadOnly" xml:space="preserve"><value>Read-only estimate</value></data>
+  <data name="SystemClean_KpiEstimated" xml:space="preserve"><value>Estimated cache</value></data>
+  <data name="SystemClean_KpiFiles" xml:space="preserve"><value>Files counted</value></data>
+  <data name="SystemClean_KpiMode" xml:space="preserve"><value>Execution mode</value></data>
+  <data name="SystemClean_FilesCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="SystemClean_SizeUnknown" xml:space="preserve"><value>Official tool</value></data>
+  <data name="SystemClean_RequiresUac" xml:space="preserve"><value>Requires UAC</value></data>
+  <data name="SystemClean_InstalledOnly" xml:space="preserve"><value>Installed only</value></data>
+  <data name="SystemClean_ActionClean" xml:space="preserve"><value>Clean now</value></data>
+  <data name="SystemClean_PortableHint" xml:space="preserve"><value>You are running the portable build. Sizes are estimated in read-only mode; cleaning Windows system caches requires the installed edition helper.</value></data>
+  <data name="SystemClean_WuTitle" xml:space="preserve"><value>Windows Update Download Cache</value></data>
+  <data name="SystemClean_WuDesc" xml:space="preserve"><value>Downloaded update installers stored in SoftwareDistribution\Download.</value></data>
+  <data name="SystemClean_WuSafe" xml:space="preserve"><value>Update history database (DataStore) is never touched. wuauserv is restarted if paused.</value></data>
+  <data name="SystemClean_DoTitle" xml:space="preserve"><value>Delivery Optimization Cache</value></data>
+  <data name="SystemClean_DoDesc" xml:space="preserve"><value>Cached Windows and Store delivery chunks stored for peer/background reuse.</value></data>
+  <data name="SystemClean_DoSafe" xml:space="preserve"><value>Only regular non-link files inside the Cache folders are removed.</value></data>
+  <data name="SystemClean_DismTitle" xml:space="preserve"><value>Component Store Cleanup (DISM)</value></data>
+  <data name="SystemClean_DismDesc" xml:space="preserve"><value>Runs Windows' official StartComponentCleanup command to retire superseded WinSxS components.</value></data>
+  <data name="SystemClean_DismSafe" xml:space="preserve"><value>Never deletes raw WinSxS files and never passes /ResetBase, so updates remain uninstallable.</value></data>
+  <data name="SystemClean_ConfirmSummary" xml:space="preserve"><value>Run system cleanup: {0}</value></data>
+  <data name="SystemClean_ConfirmCacheNote" xml:space="preserve"><value>Requires one-time UAC elevation. Active locked files are skipped safely.</value></data>
+  <data name="SystemClean_ConfirmDismNote" xml:space="preserve"><value>Runs Dism.exe /Online /Cleanup-Image /StartComponentCleanup /NoRestart. This may take several minutes.</value></data>
+  <data name="SystemClean_DoneCache" xml:space="preserve"><value>Cleaned {0} ({1} files removed, {2} skipped).</value></data>
+  <data name="SystemClean_DoneDism" xml:space="preserve"><value>DISM component store cleanup completed.</value></data>
+  <data name="SystemClean_DoneReboot" xml:space="preserve"><value>DISM cleanup completed. A restart is recommended to finish.</value></data>
+  <data name="SystemClean_Failed" xml:space="preserve"><value>System cleanup did not finish: {0}</value></data>
+  <data name="Tidy_HeroTitle" xml:space="preserve"><value>Tidy leftover folders &amp; dead links</value></data>
+  <data name="Tidy_HeroSubtitle" xml:space="preserve"><value>Nothing is selected by default. Approved items move strictly to the Windows Recycle Bin.</value></data>
+  <data name="Tidy_TabEmptyDirs" xml:space="preserve"><value>Empty folders</value></data>
+  <data name="Tidy_TabBrokenLinks" xml:space="preserve"><value>Broken shortcuts</value></data>
+  <data name="Tidy_KpiSelected" xml:space="preserve"><value>Selected</value></data>
+  <data name="Tidy_MoveToRecycle" xml:space="preserve"><value>Move to Recycle Bin</value></data>
+  <data name="Tidy_ChooseFolder" xml:space="preserve"><value>Choose folder</value></data>
+  <data name="Tidy_FolderHint" xml:space="preserve"><value>Pick a subfolder to scan for empty leaf directories (drive roots and dev folders are skipped).</value></data>
+  <data name="Tidy_ShortcutRootsLabel" xml:space="preserve"><value>Shortcut locations</value></data>
+  <data name="Tidy_NoShortcutRoots" xml:space="preserve"><value>No default shortcut folders found.</value></data>
+  <data name="Tidy_PickFolderFirst" xml:space="preserve"><value>Choose a folder before scanning for empty directories.</value></data>
+  <data name="Tidy_Scanning" xml:space="preserve"><value>Scanning safely without following links…</value></data>
+  <data name="Tidy_ScanDone" xml:space="preserve"><value>Found {0} items ({1} protected skipped, {2} links skipped).</value></data>
+  <data name="Tidy_ScanTruncated" xml:space="preserve"><value>Showing first {0} items ({1} protected skipped, {2} links skipped).</value></data>
+  <data name="Tidy_SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="Tidy_ClearSelection" xml:space="preserve"><value>Clear</value></data>
+  <data name="Tidy_SearchPlaceholder" xml:space="preserve"><value>Filter by name or path</value></data>
+  <data name="Tidy_EmptyState" xml:space="preserve"><value>No items to display. Choose a tab and click Scan.</value></data>
+  <data name="Tidy_ToRecycleBin" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="Tidy_ConfirmDirsSummary" xml:space="preserve"><value>Move {0} empty folder(s) to the Recycle Bin?</value></data>
+  <data name="Tidy_ConfirmShortcutsSummary" xml:space="preserve"><value>Move {0} broken shortcut(s) to the Recycle Bin?</value></data>
+  <data name="Tidy_ConfirmRecycleNote" xml:space="preserve"><value>Every target is re-verified before recycling. You can restore recycled items from the Windows Recycle Bin.</value></data>
+  <data name="Tidy_Progress" xml:space="preserve"><value>Moving to Recycle Bin ({0}/{1})…</value></data>
+  <data name="Tidy_RecycleDone" xml:space="preserve"><value>Done: {0} recycled, {1} skipped, {2} failed.</value></data>
+  <data name="Tidy_RecycleFailed" xml:space="preserve"><value>Could not complete Recycle Bin operation.</value></data>
+  <data name="Settings_ReminderSection" xml:space="preserve"><value>Cleanup reminders</value></data>
+  <data name="Settings_CleanupReminder" xml:space="preserve"><value>Tray cleanup reminders</value></data>
+  <data name="Settings_CleanupReminderNote" xml:space="preserve"><value>Notify only (24h cooldown). Never scans or deletes files automatically.</value></data>
+  <data name="Settings_ReminderThreshold" xml:space="preserve"><value>Low disk threshold</value></data>
+  <data name="Settings_ReminderThresholdNote" xml:space="preserve"><value>Remind when system drive free space drops below this value.</value></data>
+  <data name="Settings_ReminderPeriod" xml:space="preserve"><value>Periodic scan reminder</value></data>
+  <data name="Settings_ReminderPeriodNote" xml:space="preserve"><value>Remind when no scan has run for the selected period.</value></data>
+  <data name="Settings_ReminderOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Settings_ReminderDays" xml:space="preserve"><value>Every {0} days</value></data>
+  <data name="Reminder_Title" xml:space="preserve"><value>openPCManager</value></data>
+  <data name="Reminder_LowDisk" xml:space="preserve"><value>System drive has {0} free. Click to open Cleanup.</value></data>
+  <data name="Reminder_Periodic" xml:space="preserve"><value>No cleanup scan in {0} days. Click to review reclaimable space.</value></data>
+  <data name="Reminder_PeriodicNever" xml:space="preserve"><value>No cleanup scan recorded yet. Click to open Cleanup.</value></data>
+  <data name="Item_dev.cursor.logs" xml:space="preserve"><value>Cursor IDE logs</value></data>
+  <data name="Impact_dev.cursor.logs" xml:space="preserve"><value>Log files only. Settings, extensions, and code are excluded.</value></data>
+  <data name="Item_dev.vcpkg.archives" xml:space="preserve"><value>vcpkg binary cache</value></data>
+  <data name="Impact_dev.vcpkg.archives" xml:space="preserve"><value>Binary archive cache only. Packages rebuild or re-download on next build.</value></data>
+  <data name="Item_dev.sccache.cache" xml:space="preserve"><value>sccache compiler cache</value></data>
+  <data name="Impact_dev.sccache.cache" xml:space="preserve"><value>Compiled object cache only. Source code is not included.</value></data>
+  <data name="Item_dev.ccache.cache" xml:space="preserve"><value>ccache compiler cache</value></data>
+  <data name="Impact_dev.ccache.cache" xml:space="preserve"><value>Compiled object cache only. Source code is not included.</value></data>
+  <data name="Item_dev.winget.logs" xml:space="preserve"><value>WinGet diagnostic logs</value></data>
+  <data name="Impact_dev.winget.logs" xml:space="preserve"><value>Log files only. Installed packages and sources are not included.</value></data>
+  <data name="Item_dev.jetbrains.caches" xml:space="preserve"><value>JetBrains IDE caches</value></data>
+  <data name="Impact_dev.jetbrains.caches" xml:space="preserve"><value>IDE index caches only. Re-indexed automatically when reopened.</value></data>
+  <data name="Item_app.typora.cache" xml:space="preserve"><value>Typora cache</value></data>
+  <data name="Impact_app.typora.cache" xml:space="preserve"><value>Browser engine cache only. Markdown documents and themes are excluded.</value></data>
+  <data name="Item_app.insomnia.cache" xml:space="preserve"><value>Insomnia cache</value></data>
+  <data name="Impact_app.insomnia.cache" xml:space="preserve"><value>Browser engine cache only. Collections and environments are excluded.</value></data>
+  <data name="Item_app.element.cache" xml:space="preserve"><value>Element cache</value></data>
+  <data name="Impact_app.element.cache" xml:space="preserve"><value>Browser engine cache only. Messages and keys are excluded.</value></data>
+  <data name="Item_app.windows.wer.user" xml:space="preserve"><value>Windows Error Reporting (user)</value></data>
+  <data name="Impact_app.windows.wer.user" xml:space="preserve"><value>Archived and queued crash reports for this user only.</value></data>
+  <data name="Item_app.notepadpp.logs" xml:space="preserve"><value>Notepad++ logs &amp; temp</value></data>
+  <data name="Impact_app.notepadpp.logs" xml:space="preserve"><value>Log files and plugin install temp only. Unsaved buffers and backups are excluded.</value></data>
+  <data name="Item_app.sumatrapdf.cache" xml:space="preserve"><value>SumatraPDF cache</value></data>
+  <data name="Impact_app.sumatrapdf.cache" xml:space="preserve"><value>Thumbnail cache only. Documents and settings are not included.</value></data>
+  <data name="Item_app.mpv.cache" xml:space="preserve"><value>mpv cache</value></data>
+  <data name="Impact_app.mpv.cache" xml:space="preserve"><value>Shader and playback cache only. Media files and configs are excluded.</value></data>
+  <data name="Item_app.calibre.cache" xml:space="preserve"><value>Calibre cache</value></data>
+  <data name="Impact_app.calibre.cache" xml:space="preserve"><value>Cover and GPU caches only. E-book library is never touched.</value></data>
+  <data name="Item_app.plex.cache" xml:space="preserve"><value>Plex cache &amp; logs</value></data>
+  <data name="Impact_app.plex.cache" xml:space="preserve"><value>Caches and logs only. Media libraries and history are excluded.</value></data>
+  <data name="Item_app.kodi.cache" xml:space="preserve"><value>Kodi cache &amp; thumbnails</value></data>
+  <data name="Impact_app.kodi.cache" xml:space="preserve"><value>Caches and thumbnails only. Add-on packages and media are excluded.</value></data>
+  <data name="Item_app.stremio.cache" xml:space="preserve"><value>Stremio cache</value></data>
+  <data name="Impact_app.stremio.cache" xml:space="preserve"><value>Streaming and service worker caches only. Sign-ins are excluded.</value></data>
+  <data name="Item_app.icue.logs" xml:space="preserve"><value>Corsair iCUE logs</value></data>
+  <data name="Impact_app.icue.logs" xml:space="preserve"><value>User log files only. Lighting profiles and settings are excluded.</value></data>
+  <data name="Item_app.nextcloud.logs" xml:space="preserve"><value>Nextcloud logs &amp; cache</value></data>
+  <data name="Impact_app.nextcloud.logs" xml:space="preserve"><value>Logs and QML cache only. Synced files and config backups are excluded.</value></data>
+  <data name="Item_app.tidal.cache" xml:space="preserve"><value>TIDAL cache &amp; logs</value></data>
+  <data name="Impact_app.tidal.cache" xml:space="preserve"><value>Cache, crash dumps, and logs only. Account settings are excluded.</value></data>
+  <data name="Item_browser.waterfox.cache" xml:space="preserve"><value>Waterfox cache</value></data>
+  <data name="Impact_browser.waterfox.cache" xml:space="preserve"><value>Shader, temporary, and thumbnail caches only. Bookmarks and logins are excluded.</value></data>
+  <data name="Item_browser.zen.cache" xml:space="preserve"><value>Zen Browser cache</value></data>
+  <data name="Impact_browser.zen.cache" xml:space="preserve"><value>Shader, temporary, and thumbnail caches only. Bookmarks and logins are excluded.</value></data>
 </root>

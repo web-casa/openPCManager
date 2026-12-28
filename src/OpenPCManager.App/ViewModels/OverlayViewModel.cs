@@ -14,6 +14,7 @@ using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.App.ViewModels;
@@ -47,6 +48,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (ContextMenuChangeRequest Request, string DisplayName, Func<ApprovedContextMenuChange, ContextMenuChangeResult> Action, Action? OnFinished)? _pendingContextMenu;
     private (UserFileRecycleSource Source, IReadOnlyList<UserFileRecycleTarget> Targets, Func<ApprovedUserFileRecycle, CancellationToken, IProgress<(int, int, string)>, UserFileRecycleSummary> Action, Action<UserFileRecycleSummary>? OnFinished)? _pendingUserFileRecycle;
     private (NetworkFixRequest Request, string Title, string Summary, Func<ApprovedNetworkFix, NetworkFixResult> Action, Action<NetworkFixResult>? OnFinished)? _pendingNetworkFix;
+    private (TidyItemKind Kind, List<TidyRecycleTarget> Targets, Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary> Action, Action<TidyRecycleSummary>? OnFinished)? _pendingTidyRecycle;
     private CancellationTokenSource? _cts;
     private Task? _activeTask;
     private bool _fromFile;
@@ -155,6 +157,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         : _pendingNetworkFix is { Request.Kind: NetworkFixKind.DisableUserProxy } ? Loc.Get("Network_ConfirmDisableProxyNote")
         : _pendingNetworkFix is { Request.Kind: NetworkFixKind.RestoreUserProxy } ? Loc.Get("Network_ConfirmRestoreProxyNote")
         : _pendingNetworkFix is not null ? Loc.Get("Network_ConfirmFlushDnsNote")
+        : _pendingTidyRecycle is not null ? Loc.Get("Tidy_ConfirmRecycleNote")
         : Loc.Get("Result_Note");
 
     private bool _lastWasRecycle;
@@ -760,6 +763,56 @@ public sealed partial class OverlayViewModel : ObservableObject
             .Select(t => new ResultLine(
                 $"{Path.GetFileName(t.FullPath)}  ·  {Path.GetDirectoryName(t.FullPath)}",
                 Text.Size(t.ExpectedBytes)))
+            .ToList();
+        if (targets.Count > 50)
+        {
+            previewLines.Add(new ResultLine(Loc.Format("LargeFiles_MoreFiles", targets.Count - 50), ""));
+        }
+
+        Lines = previewLines;
+        NeedsNetwork = false;
+        SpaceDetail = "";
+        ProgressText = "";
+        IsRealResult = false;
+        IsCancelledResult = false;
+        IsFailedResult = false;
+        IsResult = false;
+        IsPreview = false;
+        Warning = "";
+        OnPropertyChanged(nameof(Note));
+        IsOpen = true;
+    }
+
+    /// <summary>Proposes moving verified empty leaf directories or broken local shortcuts strictly to the Recycle Bin.</summary>
+    public void RequestTidyRecycle(
+        TidyItemKind kind,
+        IReadOnlyList<TidyRecycleTarget> targets,
+        Func<ApprovedTidyRecycle, CancellationToken, IProgress<(int, int, string)>, TidyRecycleSummary> action,
+        Action<TidyRecycleSummary>? onFinished = null)
+    {
+        if (IsRunning || targets.Count == 0)
+        {
+            return;
+        }
+
+        ClearPending();
+        if (!_gate.ProposeTidyRecycle(kind, targets))
+        {
+            return;
+        }
+
+        _pendingTidyRecycle = (kind, targets.ToList(), action, onFinished);
+        _lastWasRecycle = false;
+        HasQuarantineWarning = false;
+        PlanId = Loc.Format("Confirm_PlanId", kind == TidyItemKind.EmptyDirectory ? "tidy-empty-dirs" : "tidy-broken-shortcuts");
+        Summary = Loc.Format(
+            kind == TidyItemKind.EmptyDirectory ? "Tidy_ConfirmDirsSummary" : "Tidy_ConfirmShortcutsSummary",
+            targets.Count);
+        var previewLines = targets
+            .Take(50)
+            .Select(t => new ResultLine(
+                $"{Path.GetFileName(t.FullPath)}  ·  {Path.GetDirectoryName(t.FullPath)}",
+                Loc.Get("Tidy_ToRecycleBin")))
             .ToList();
         if (targets.Count > 50)
         {
@@ -1514,6 +1567,70 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
+        if (_pendingTidyRecycle is { } tidyJob)
+        {
+            ClearPending();
+            var approvedTidy = _gate.ApproveTidyRecycle(tidyJob.Kind, tidyJob.Targets);
+            if (approvedTidy is null)
+            {
+                ShowExpired();
+                return;
+            }
+
+            IsRunning = true;
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+            ProgressText = Loc.Format("Tidy_Progress", 0, tidyJob.Targets.Count);
+            var progress = new Progress<(int Done, int Total, string Name)>(p =>
+            {
+                ProgressText = Loc.Format("Tidy_Progress", p.Done, p.Total);
+            });
+            try
+            {
+                var run = Task.Run(() => tidyJob.Action(approvedTidy, token, progress));
+                _activeTask = run;
+                var summary = await run;
+                Loc.Use();
+                var recycled = summary.Items.Count(i => i.Outcome == RecycleFileOutcome.Recycled);
+                var skipped = summary.Items.Count(i => i.Outcome == RecycleFileOutcome.Skipped);
+                var failed = summary.Items.Count(i => i.Outcome == RecycleFileOutcome.Failed);
+                _lastWasRecycle = true;
+                HasQuarantineWarning = false;
+                IsRealResult = true;
+                IsCancelledResult = summary.Cancelled;
+                IsFailedResult = failed > 0 && recycled == 0;
+                Summary = Loc.Format("Tidy_RecycleDone", recycled, skipped, failed);
+                Lines = summary.Items
+                    .Take(50)
+                    .Select(i => new ResultLine(
+                        Path.GetFileName(i.FullPath),
+                        Loc.Get("RecycleOutcome_" + i.Outcome)))
+                    .ToList();
+                SpaceDetail = "";
+                Warning = "";
+                NeedsNetwork = false;
+                IsResult = true;
+                OnPropertyChanged(nameof(Note));
+                tidyJob.OnFinished?.Invoke(summary);
+                NotifyRealCleanFinished();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)
+            {
+                Loc.Use();
+                ShowIoFailed("Tidy_RecycleFailed");
+                NotifyRealCleanFinished();
+            }
+            finally
+            {
+                _activeTask = null;
+                _cts?.Dispose();
+                _cts = null;
+                IsRunning = false;
+            }
+
+            return;
+        }
+
         if (_gate.Approve() is { } plan)
         {
             ShowResult(plan);
@@ -1670,6 +1787,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _pendingContextMenu = null;
         _pendingUserFileRecycle = null;
         _pendingNetworkFix = null;
+        _pendingTidyRecycle = null;
         _lastWasRecycle = false;
     }
 

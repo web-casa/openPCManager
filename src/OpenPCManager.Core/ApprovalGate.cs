@@ -13,6 +13,7 @@ using OpenPCManager.Core.Popups;
 using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
+using OpenPCManager.Core.Tidy;
 using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.Core;
@@ -157,6 +158,36 @@ public sealed class ApprovedHelperAction
 
     public HelperRequest Request { get; }
     public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to recycle verified empty dirs or broken shortcuts.</summary>
+public sealed class ApprovedTidyRecycle
+{
+    private readonly ReadOnlyCollection<TidyRecycleTarget> _targets;
+    private int _consumed;
+
+    internal ApprovedTidyRecycle(
+        TidyItemKind kind,
+        ReadOnlyCollection<TidyRecycleTarget> targets,
+        string targetsHash,
+        DateTimeOffset approvedAt,
+        DateTimeOffset expiresAt)
+    {
+        Kind = kind;
+        _targets = targets;
+        TargetsHash = targetsHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public TidyItemKind Kind { get; }
+    public IReadOnlyList<TidyRecycleTarget> Targets => _targets;
+    public string TargetsHash { get; }
     public DateTimeOffset ApprovedAt { get; }
     public DateTimeOffset ExpiresAt { get; }
     public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
@@ -368,6 +399,7 @@ public sealed class ApprovalGate
     private ContextMenuProposal? _pendingContextMenu;
     private UserFileRecycleProposal? _pendingUserFileRecycle;
     private NetworkFixProposal? _pendingNetworkFix;
+    private TidyRecycleProposal? _pendingTidyRecycle;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -1025,6 +1057,7 @@ public sealed class ApprovalGate
         _pendingContextMenu = null;
         _pendingUserFileRecycle = null;
         _pendingNetworkFix = null;
+        _pendingTidyRecycle = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -1297,5 +1330,74 @@ public sealed class ApprovalGate
     private sealed record HardeningProposal(HardeningChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record ContextMenuProposal(ContextMenuChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record UserFileRecycleProposal(UserFileRecycleSource Source, ReadOnlyCollection<UserFileRecycleTarget> Targets, ReadOnlyCollection<UserFileRecycleTarget> KeptCopies, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    public bool ProposeTidyRecycle(TidyItemKind kind, IReadOnlyList<TidyRecycleTarget> targets)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!Enum.IsDefined(kind) || targets is null || targets.Count == 0 || targets.Count > TidyScanner.MaxResults)
+            {
+                return false;
+            }
+
+            if (targets.Any(t => t is null || t.Kind != kind || !UserFileSafetyPolicy.TryNormalizeLocalPath(t.FullPath, out _)))
+            {
+                return false;
+            }
+
+            var copy = targets.Select(t => t with { }).ToList().AsReadOnly();
+            var now = _clock.GetUtcNow();
+            _pendingTidyRecycle = new(kind, copy, HashTidyRecycleTargets(kind, copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedTidyRecycle? ApproveTidyRecycle(TidyItemKind kind, IReadOnlyList<TidyRecycleTarget> targets)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingTidyRecycle;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !Enum.IsDefined(kind) || targets is null || targets.Count == 0)
+            {
+                return null;
+            }
+
+            if (pending.Kind != kind || targets.Any(t => t is null || t.Kind != kind || !UserFileSafetyPolicy.TryNormalizeLocalPath(t.FullPath, out _)))
+            {
+                return null;
+            }
+
+            var copy = targets.Select(t => t with { }).ToList().AsReadOnly();
+            var hash = HashTidyRecycleTargets(kind, copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.TargetsHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedTidyRecycle(kind, copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    internal static string HashTidyRecycleTargets(TidyItemKind kind, IReadOnlyList<TidyRecycleTarget> targets)
+    {
+        var projected = targets
+            .OrderBy(t => t.FullPath, StringComparer.OrdinalIgnoreCase)
+            .Select(t => new
+            {
+                Kind = t.Kind.ToString(),
+                Path = t.FullPath.ToLowerInvariant(),
+                Volume = t.ExpectedIdentity?.Volume,
+                IdHigh = t.ExpectedIdentity?.IdHigh,
+                IdLow = t.ExpectedIdentity?.IdLow,
+                Bytes = t.ExpectedBytes,
+                Modified = t.ExpectedModifiedUtc.UtcTicks,
+            })
+            .ToArray();
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { Kind = kind.ToString(), Targets = projected })));
+    }
+
     private sealed record NetworkFixProposal(NetworkFixRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record TidyRecycleProposal(TidyItemKind Kind, ReadOnlyCollection<TidyRecycleTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }
