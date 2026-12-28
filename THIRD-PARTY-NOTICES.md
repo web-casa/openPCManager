@@ -1,4 +1,6 @@
-# 第三方组件
+# 第三方组件与鸣谢
+
+**OpenPCManager（开放电脑管家）** 是 [WebCasa（web.casa）](https://web.casa) 出品的开源项目，官网：[openpcmanager.com](https://openpcmanager.com)。
 
 | 组件 | 版本 | 许可证 | 用途 |
 |---|---|---|---|
@@ -99,4 +101,4 @@ SOFTWARE.
 
 ## 图片素材
 
-`Assets/Sky`、`Assets/Steps` 和 `Assets/Icons` 由 gpt-image-2.5 为本项目生成，提示词见 `design/art/prompts.json`；`AppIcon.ico` 由 `tools/make-icon.ps1` 绘制。没有使用第三方图片。AI 生成内容的版权保护在各国规定不同，公开发布前再确认一次。
+`Assets/Sky`、`Assets/Steps` 和 `Assets/Icons` 由 AI 为本项目生成；产品图标 `AppIcon.ico`（#03 方案）转换为 7 帧多分辨率图标。没有使用第三方图片。AI 生成内容的版权保护在各国规定不同，公开发布前再确认一次。

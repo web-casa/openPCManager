@@ -5906,4 +5906,43 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="DesktopMonitor_Close" xml:space="preserve">
     <value>Schwebende Leiste schließen</value>
   </data>
+  <data name="More_About_Title" xml:space="preserve">
+    <value>OpenPCManager</value>
+  </data>
+  <data name="More_About_Subtitle" xml:space="preserve">
+    <value>Von WebCasa (web.casa) · Transparent, leichtgewichtig und standardmäßig offline.</value>
+  </data>
+  <data name="More_Credits_Heading" xml:space="preserve">
+    <value>Open-Source-Danksagung</value>
+  </data>
+  <data name="More_Credits_DesignNote" xml:space="preserve">
+    <value>Dank für Design-Inspiration: WinDirStat · Czkawka · Harden Windows Security · Bulk Crap Uninstaller · ContextMenuManager · System Informer · Dependencies · CrystalDiskInfo.</value>
+  </data>
+  <data name="Settings_About_WebCasa" xml:space="preserve">
+    <value>Ein Produkt von WebCasa · Website: openpcmanager.com · GPL-3.0-or-later</value>
+  </data>
+  <data name="Credit_WpfUi" xml:space="preserve">
+    <value>Fluent-Design-Steuerelemente</value>
+  </data>
+  <data name="Credit_DotNet" xml:space="preserve">
+    <value>Laufzeit, WPF &amp; Hashing-APIs</value>
+  </data>
+  <data name="Credit_Mvvm" xml:space="preserve">
+    <value>MVVM-Quellcodegeneratoren</value>
+  </data>
+  <data name="Credit_DnsClient" xml:space="preserve">
+    <value>DNS-Auflösungsbibliothek</value>
+  </data>
+  <data name="Credit_HardwareInfo" xml:space="preserve">
+    <value>Treiberlose Hardware-Erkennung</value>
+  </data>
+  <data name="Credit_Mcp" xml:space="preserve">
+    <value>Schreibgeschützter MCP-Server</value>
+  </data>
+  <data name="Credit_FluentCleaner" xml:space="preserve">
+    <value>Winapp2-Regelparser (5 Dateien)</value>
+  </data>
+  <data name="Credit_Winapp2" xml:space="preserve">
+    <value>57 geprüfte Cache-Einträge</value>
+  </data>
 </root>

@@ -5907,4 +5907,43 @@ SHA-256：{2}
   <data name="DesktopMonitor_Close" xml:space="preserve">
     <value>关闭悬浮条</value>
   </data>
+  <data name="More_About_Title" xml:space="preserve">
+    <value>OpenPCManager（开放电脑管家）</value>
+  </data>
+  <data name="More_About_Subtitle" xml:space="preserve">
+    <value>WebCasa（web.casa）出品 · 透明、轻量、默认离线的开源 Windows 11 电脑管家。</value>
+  </data>
+  <data name="More_Credits_Heading" xml:space="preserve">
+    <value>开源项目鸣谢</value>
+  </data>
+  <data name="More_Credits_DesignNote" xml:space="preserve">
+    <value>特别感谢以下开源项目提供设计灵感：WinDirStat · Czkawka · Harden Windows Security · Bulk Crap Uninstaller · ContextMenuManager · System Informer · Dependencies · CrystalDiskInfo。</value>
+  </data>
+  <data name="Settings_About_WebCasa" xml:space="preserve">
+    <value>WebCasa 出品 · 官网 openpcmanager.com · GPL-3.0-or-later 开源</value>
+  </data>
+  <data name="Credit_WpfUi" xml:space="preserve">
+    <value>Fluent 设计控件库与图标字体</value>
+  </data>
+  <data name="Credit_DotNet" xml:space="preserve">
+    <value>运行时、WPF 与核心哈希接口</value>
+  </data>
+  <data name="Credit_Mvvm" xml:space="preserve">
+    <value>MVVM 源码生成器与命令框架</value>
+  </data>
+  <data name="Credit_DnsClient" xml:space="preserve">
+    <value>离线与对照 DNS 解析库</value>
+  </data>
+  <data name="Credit_HardwareInfo" xml:space="preserve">
+    <value>免驱动硬件信息读取</value>
+  </data>
+  <data name="Credit_Mcp" xml:space="preserve">
+    <value>严格只读本地 stdio MCP 服务</value>
+  </data>
+  <data name="Credit_FluentCleaner" xml:space="preserve">
+    <value>Winapp2 规则解析器（5 个源文件）</value>
+  </data>
+  <data name="Credit_Winapp2" xml:space="preserve">
+    <value>57 条逐行审核的社区缓存规则</value>
+  </data>
 </root>

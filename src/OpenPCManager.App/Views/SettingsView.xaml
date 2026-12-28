@@ -339,10 +339,22 @@
 
         <Grid Height="132" Margin="0,16,0,0">
             <c:SkyScene Weather="Clear" Radius="12" Shade="0.9" />
-            <StackPanel VerticalAlignment="Center" Margin="28,0,120,0" TextElement.Foreground="White">
-                <TextBlock FontSize="22" FontWeight="Light" Text="{l:T AppName}" />
-                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{l:T Settings_About}" />
-            </StackPanel>
+            <DockPanel VerticalAlignment="Center" Margin="28,0,28,0" TextElement.Foreground="White">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button Style="{StaticResource OnSky}" Padding="14,6" FontSize="12.5" Margin="0,0,8,0"
+                            Command="{Binding OpenProjectUrlCommand}"
+                            CommandParameter="https://openpcmanager.com"
+                            Content="openpcmanager.com" />
+                    <Button Style="{StaticResource OnSkyGlass}" Padding="14,6" FontSize="12.5"
+                            Command="{Binding OpenProjectUrlCommand}"
+                            CommandParameter="https://web.casa"
+                            Content="web.casa" />
+                </WrapPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="22" FontWeight="Light" Text="{l:T AppName}" />
+                    <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.92" Text="{l:T Settings_About_WebCasa}" />
+                </StackPanel>
+            </DockPanel>
         </Grid>
     </StackPanel>
 </UserControl>

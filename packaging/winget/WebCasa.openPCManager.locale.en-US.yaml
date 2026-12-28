@@ -3,10 +3,10 @@ PackageIdentifier: WebCasa.openPCManager
 PackageVersion: 0.6.0
 PackageLocale: en-US
 Publisher: WebCasa
-PublisherUrl: https://github.com/web-casa/openPCManager
+PublisherUrl: https://web.casa
 PublisherSupportUrl: https://github.com/web-casa/openPCManager/issues
 PackageName: OpenPCManager
-PackageUrl: https://github.com/web-casa/openPCManager
+PackageUrl: https://openpcmanager.com
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/web-casa/openPCManager/blob/main/LICENSE
 ShortDescription: Open-source Windows 11 PC manager with safe cleanup, offline network diagnostics, and driverless hardware health.

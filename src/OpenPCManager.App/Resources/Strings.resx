@@ -5906,4 +5906,43 @@ Only import files downloaded from the official release page.</value>
   <data name="DesktopMonitor_Close" xml:space="preserve">
     <value>Close floating strip</value>
   </data>
+  <data name="More_About_Title" xml:space="preserve">
+    <value>OpenPCManager</value>
+  </data>
+  <data name="More_About_Subtitle" xml:space="preserve">
+    <value>Made by WebCasa (web.casa) · Transparent, lightweight, offline-first Windows 11 PC manager.</value>
+  </data>
+  <data name="More_Credits_Heading" xml:space="preserve">
+    <value>Open-source acknowledgments</value>
+  </data>
+  <data name="More_Credits_DesignNote" xml:space="preserve">
+    <value>Design inspiration thanks: WinDirStat · Czkawka · Harden Windows Security · Bulk Crap Uninstaller · ContextMenuManager · System Informer · Dependencies · CrystalDiskInfo.</value>
+  </data>
+  <data name="Settings_About_WebCasa" xml:space="preserve">
+    <value>A WebCasa product · Official site: openpcmanager.com · Open-source (GPL-3.0-or-later)</value>
+  </data>
+  <data name="Credit_WpfUi" xml:space="preserve">
+    <value>Fluent Design WPF controls &amp; icons</value>
+  </data>
+  <data name="Credit_DotNet" xml:space="preserve">
+    <value>Runtime, WPF &amp; core hashing APIs</value>
+  </data>
+  <data name="Credit_Mvvm" xml:space="preserve">
+    <value>MVVM source generators &amp; commands</value>
+  </data>
+  <data name="Credit_DnsClient" xml:space="preserve">
+    <value>Offline &amp; custom DNS resolution</value>
+  </data>
+  <data name="Credit_HardwareInfo" xml:space="preserve">
+    <value>Driverless hardware detection</value>
+  </data>
+  <data name="Credit_Mcp" xml:space="preserve">
+    <value>Read-only local stdio MCP server</value>
+  </data>
+  <data name="Credit_FluentCleaner" xml:space="preserve">
+    <value>Winapp2 rule format parser (5 files)</value>
+  </data>
+  <data name="Credit_Winapp2" xml:space="preserve">
+    <value>57 reviewed community cache entries</value>
+  </data>
 </root>

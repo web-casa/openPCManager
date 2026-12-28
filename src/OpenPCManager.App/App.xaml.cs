@@ -1261,7 +1261,7 @@ public partial class App : Application
 
     private static void OpenOfficialRuntimeUrl(string url)
     {
-        if (!RuntimeCatalogViewModel.IsAllowedOfficialUrl(url))
+        if (!RuntimeCatalogViewModel.IsAllowedOfficialUrl(url) && !MainViewModel.IsAllowedProjectUrl(url))
         {
             return;
         }

@@ -70,12 +70,19 @@ public sealed record ThemeStyleOption(
     bool IsSelected,
     string AutomationId);
 
+public sealed record OpenSourceCredit(
+    string Name,
+    string License,
+    string Role,
+    string Url);
+
 /// <summary>Shared by both interfaces; neither has its own data or rules.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly AppSettings _settings;
     private readonly Action _rebuild;
     private readonly ISystemMeter _meter;
+    private readonly Action<string>? _openOfficialUrl;
     public bool IsRealHome { get; }
 
     public MainViewModel(
@@ -208,6 +215,7 @@ public sealed partial class MainViewModel : ObservableObject
         _checkRuleUpdatesAsync = checkRuleUpdatesAsync;
         _resetRulePack = resetRulePack;
         _appUpdateChecker = appUpdateChecker;
+        _openOfficialUrl = openOfficialUrl;
         RulePackMessage = initialRulePackMessage ?? "";
         Scan = new(session);
         Snapshot = snapshot;
@@ -669,6 +677,64 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public OverlayViewModel Overlay { get; }
+    public const string OfficialWebsiteUrl = "https://openpcmanager.com";
+    public const string PublisherWebsiteUrl = "https://web.casa";
+    public const string GitHubRepoUrl = "https://github.com/web-casa/openPCManager";
+
+    private static readonly HashSet<string> AllowedProjectUrls = new(StringComparer.OrdinalIgnoreCase)
+    {
+        OfficialWebsiteUrl,
+        PublisherWebsiteUrl,
+        GitHubRepoUrl,
+        "https://github.com/lepoco/wpfui",
+        "https://github.com/dotnet/runtime",
+        "https://github.com/CommunityToolkit/dotnet",
+        "https://github.com/MichaCo/DnsClient.NET",
+        "https://github.com/Jinjinov/Hardware.Info",
+        "https://github.com/modelcontextprotocol/csharp-sdk",
+        "https://github.com/builtbybel/FluentCleaner",
+        "https://github.com/MoscaDotTo/Winapp2",
+    };
+
+    public static bool IsAllowedProjectUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var normalized = uri.AbsoluteUri.TrimEnd('/');
+        return AllowedProjectUrls.Contains(normalized);
+    }
+
+    public string AppVersionTag => $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.6.0"} · GPL-3.0";
+
+    public IReadOnlyList<OpenSourceCredit> OpenSourceCredits =>
+    [
+        new("WPF-UI", "MIT", Loc.Get("Credit_WpfUi"), "https://github.com/lepoco/wpfui"),
+        new(".NET 11 & WPF", "MIT", Loc.Get("Credit_DotNet"), "https://github.com/dotnet/runtime"),
+        new("CommunityToolkit.Mvvm", "MIT", Loc.Get("Credit_Mvvm"), "https://github.com/CommunityToolkit/dotnet"),
+        new("DnsClient.NET", "Apache-2.0", Loc.Get("Credit_DnsClient"), "https://github.com/MichaCo/DnsClient.NET"),
+        new("Hardware.Info", "MIT", Loc.Get("Credit_HardwareInfo"), "https://github.com/Jinjinov/Hardware.Info"),
+        new("ModelContextProtocol.Core", "Apache-2.0", Loc.Get("Credit_Mcp"), "https://github.com/modelcontextprotocol/csharp-sdk"),
+        new("FluentCleaner", "MIT", Loc.Get("Credit_FluentCleaner"), "https://github.com/builtbybel/FluentCleaner"),
+        new("Winapp2", "CC-BY-SA-4.0", Loc.Get("Credit_Winapp2"), "https://github.com/MoscaDotTo/Winapp2"),
+    ];
+
+    [RelayCommand]
+    private void OpenProjectUrl(string? url)
+    {
+        if (IsAllowedProjectUrl(url))
+        {
+            _openOfficialUrl?.Invoke(url!.Trim());
+        }
+    }
+
     public bool IsElevated { get; }
     public bool IsInstalledBuild { get; }
     public CockpitViewModel Cockpit { get; }

@@ -111,5 +111,76 @@
                 </Border>
             </Button>
         </UniformGrid>
+
+        <!-- About WebCasa & Open-Source Acknowledgments -->
+        <Border Style="{StaticResource Card}" Margin="0,8,0,0" Padding="24,20"
+                AutomationProperties.AutomationId="More_AboutCard">
+            <StackPanel>
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Style="{StaticResource Outline}" Padding="12,6" Margin="0,0,6,0"
+                                AutomationProperties.AutomationId="More_LinkWebsite"
+                                Command="{Binding OpenProjectUrlCommand}"
+                                CommandParameter="https://openpcmanager.com"
+                                Content="openpcmanager.com" />
+                        <Button Style="{StaticResource Outline}" Padding="12,6" Margin="0,0,6,0"
+                                AutomationProperties.AutomationId="More_LinkWebCasa"
+                                Command="{Binding OpenProjectUrlCommand}"
+                                CommandParameter="https://web.casa"
+                                Content="web.casa" />
+                        <Button Style="{StaticResource Outline}" Padding="12,6"
+                                AutomationProperties.AutomationId="More_LinkGitHub"
+                                Command="{Binding OpenProjectUrlCommand}"
+                                CommandParameter="https://github.com/web-casa/openPCManager"
+                                Content="GitHub" />
+                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
+                        <StackPanel VerticalAlignment="Center">
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="16.5" FontWeight="SemiBold" Margin="0,0,8,0" Text="{l:T More_About_Title}" />
+                                <c:Chip Tone="Brand" Text="{Binding AppVersionTag}" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{l:T More_About_Subtitle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,14" />
+
+                <TextBlock FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10" Text="{l:T More_Credits_Heading}" />
+                <ItemsControl ItemsSource="{Binding OpenSourceCredits}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" Margin="-6,0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Flat}" Margin="6,0,6,8" Padding="12,9"
+                                    HorizontalContentAlignment="Stretch"
+                                    Command="{Binding DataContext.OpenProjectUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding Url}">
+                                <Border CornerRadius="8" Padding="10,8" Margin="-12,-9"
+                                        Background="{DynamicResource RaisedBrush}"
+                                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                                    <DockPanel>
+                                        <c:Chip DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Tone="Neutral" Text="{Binding License}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource Caption}" FontSize="11.5" Margin="0,2,0,0" Text="{Binding Role}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{l:T More_Credits_DesignNote}" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

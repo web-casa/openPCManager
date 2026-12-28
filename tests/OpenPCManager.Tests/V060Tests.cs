@@ -372,4 +372,18 @@ public sealed class V060Tests
         vm.QuickCheckCommand.Execute(null);
         Assert.Equal(Page.Home, openedPage);
     }
+
+    [Fact]
+    public void MainViewModel_IsAllowedProjectUrl_EnforcesStrictAllowList()
+    {
+        Assert.True(MainViewModel.IsAllowedProjectUrl("https://openpcmanager.com"));
+        Assert.True(MainViewModel.IsAllowedProjectUrl("https://openpcmanager.com/"));
+        Assert.True(MainViewModel.IsAllowedProjectUrl("https://web.casa"));
+        Assert.True(MainViewModel.IsAllowedProjectUrl("https://github.com/web-casa/openPCManager"));
+        Assert.True(MainViewModel.IsAllowedProjectUrl("https://github.com/lepoco/wpfui"));
+        Assert.False(MainViewModel.IsAllowedProjectUrl("http://openpcmanager.com"));
+        Assert.False(MainViewModel.IsAllowedProjectUrl("https://evil.example/phish"));
+        Assert.False(MainViewModel.IsAllowedProjectUrl("file:///C:/Windows/System32/calc.exe"));
+        Assert.False(MainViewModel.IsAllowedProjectUrl("javascript:alert(1)"));
+    }
 }
