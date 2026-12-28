@@ -6,9 +6,9 @@
 
 openPCManager：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。
 
-**`v0.7.0`（Wave 0–3 + 可选多引擎杀毒增强）已完成本地验收（`Release` 0 警告 / 0 错误、1,077/1,077 单元测试通过、三方交叉安全审查 `Codex + Pi DeepSeek + Pi Kimi` 全部确认 P1/P2 已修复、`VM 720` Windows 11 x64 实机验证 Op 14–17 与 HKCU 冲突保护全绿、双架构交互式 `ui-smoke.ps1` 均 `PASS`、8 包发布矩阵与 `SHA256SUMS.txt` 审计通过）。** 当前规则库共 **102 条**（`BuiltInRevision = 6`），支持 16 个严格只读 `pcctl mcp` 工具（`serverInfo.version = "0.7.0"`）、`Toolbox` 六合一只读诊断与白名单修复箱（`HelperOperation 17`）、可选多引擎查杀增强（默认 `DefenderOnly` 关闭）以及手动更新检查（默认纯离线关闭）。
+**`v0.5.0`（合入 Wave 0–3 + 可选多引擎杀毒增强）已完成验收（`Release` 0 警告 / 0 错误、1,077/1,077 单元测试通过、三方交叉安全审查 `Codex + Pi DeepSeek + Pi Kimi` 全部确认 P1/P2 已修复、`VM 720` Windows 11 x64 实机验证 Op 14–17 与 HKCU 冲突保护全绿、双架构交互式 `ui-smoke.ps1` 均 `PASS`、8 包发布矩阵与 `SHA256SUMS.txt` 审计通过）。** 当前规则库共 **102 条**（`BuiltInRevision = 6`），支持 16 个严格只读 `pcctl mcp` 工具（`serverInfo.version = "0.5.0"`）、`Toolbox` 六合一只读诊断与白名单修复箱（`HelperOperation 17`）、可选多引擎查杀增强（默认 `DefenderOnly` 关闭）以及手动更新检查（默认纯离线关闭）。
 
-代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`），远端最新已推送基线为 `v0.4.0`（`80391a9`）；**`v0.5`–`v0.7.0` 全部提交当前均在本地 `main`，尚未推送或打标签**，等待负责人确认。已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
+代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`），本轮版本标签为 **`v0.5.0`**（推送 `main` + `v0.5.0` 至 `origin` 后由 `.github/workflows/release.yml` 自动打包正式 `v0.5.0` 产物）。已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 
 ### 哪些是真的，哪些是示例数据
 
