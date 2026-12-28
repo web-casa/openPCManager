@@ -14,6 +14,7 @@ using OpenPCManager.Core.Scan;
 using OpenPCManager.Core.Space;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.Tidy;
+using OpenPCManager.Core.Tools;
 using OpenPCManager.Core.Uninstall;
 
 namespace OpenPCManager.Core;
@@ -374,6 +375,50 @@ public sealed class ApprovedNetworkFix
     internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
 }
 
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to execute one WinGet install or upgrade action.</summary>
+public sealed class ApprovedWinGetAction
+{
+    private int _consumed;
+
+    internal ApprovedWinGetAction(WinGetActionRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public WinGetActionRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
+/// <summary>One-time capability minted exclusively by <see cref="ApprovalGate"/> to update or restore the current-user <c>PATH</c> variable.</summary>
+public sealed class ApprovedUserEnvPathChange
+{
+    private int _consumed;
+
+    internal ApprovedUserEnvPathChange(UserEnvPathChangeRequest request, string requestHash, DateTimeOffset approvedAt, DateTimeOffset expiresAt)
+    {
+        Request = request;
+        RequestHash = requestHash;
+        ApprovedAt = approvedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public UserEnvPathChangeRequest Request { get; }
+    public string RequestHash { get; }
+    public DateTimeOffset ApprovedAt { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public bool IsConsumed => Volatile.Read(ref _consumed) != 0;
+
+    internal bool TryConsume() => Interlocked.Exchange(ref _consumed, 1) == 0;
+}
+
 /// <summary>
 /// The one way from a plan to execution, used by every flow. A plan is proposed with a snapshot
 /// hash and lifetime, shown to the user, and approved at most once. Any change invalidates it.
@@ -400,6 +445,8 @@ public sealed class ApprovalGate
     private UserFileRecycleProposal? _pendingUserFileRecycle;
     private NetworkFixProposal? _pendingNetworkFix;
     private TidyRecycleProposal? _pendingTidyRecycle;
+    private WinGetActionProposal? _pendingWinGetAction;
+    private UserEnvPathProposal? _pendingUserEnvPath;
 
     public ApprovalGate(TimeProvider? clock = null, TimeSpan? lifetime = null, Risk maxRisk = Risk.Review)
     {
@@ -1058,6 +1105,8 @@ public sealed class ApprovalGate
         _pendingUserFileRecycle = null;
         _pendingNetworkFix = null;
         _pendingTidyRecycle = null;
+        _pendingWinGetAction = null;
+        _pendingUserEnvPath = null;
     }
 
     private bool ExceedsMaxRisk(OperationPlan plan, ScanSnapshot? snapshot) =>
@@ -1398,6 +1447,114 @@ public sealed class ApprovalGate
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { Kind = kind.ToString(), Targets = projected })));
     }
 
+    public bool ProposeWinGetAction(WinGetActionRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!IsValidWinGetActionRequest(request))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingWinGetAction = new(copy, HashWinGetAction(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedWinGetAction? ApproveWinGetAction(WinGetActionRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingWinGetAction;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !IsValidWinGetActionRequest(request))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashWinGetAction(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedWinGetAction(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    public bool ProposeUserEnvPathChange(UserEnvPathChangeRequest request)
+    {
+        lock (_lock)
+        {
+            ClearPendingLocked();
+            if (!UserEnvPathEngine.IsValidRequest(request))
+            {
+                return false;
+            }
+
+            var copy = request with { };
+            var now = _clock.GetUtcNow();
+            _pendingUserEnvPath = new(copy, HashUserEnvPathChange(copy), now, now + _lifetime);
+            return true;
+        }
+    }
+
+    public ApprovedUserEnvPathChange? ApproveUserEnvPathChange(UserEnvPathChangeRequest request)
+    {
+        lock (_lock)
+        {
+            var pending = _pendingUserEnvPath;
+            ClearPendingLocked();
+            var now = _clock.GetUtcNow();
+            if (pending is null || now > pending.ExpiresAt || !UserEnvPathEngine.IsValidRequest(request))
+            {
+                return null;
+            }
+
+            var copy = request with { };
+            var hash = HashUserEnvPathChange(copy);
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(pending.RequestHash)))
+            {
+                return null;
+            }
+
+            return new ApprovedUserEnvPathChange(copy, hash, now, pending.ExpiresAt);
+        }
+    }
+
+    internal static bool IsValidWinGetActionRequest(WinGetActionRequest? request) =>
+        request is not null
+        && Enum.IsDefined(request.Kind)
+        && WinGetPolicy.IsValidPackageId(request.PackageId)
+        && !string.IsNullOrWhiteSpace(request.DisplayName)
+        && request.DisplayName.Length <= 256
+        && !request.DisplayName.Any(char.IsControl);
+
+    internal static string HashWinGetAction(WinGetActionRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Kind = request.Kind.ToString(),
+            request.PackageId,
+            request.DisplayName,
+            request.AcceptPackageAgreements,
+            request.AcceptSourceAgreements,
+        })));
+
+    internal static string HashUserEnvPathChange(UserEnvPathChangeRequest request) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            request.NewRawPath,
+            request.RestoreBackupId,
+            request.Note,
+        })));
+
     private sealed record NetworkFixProposal(NetworkFixRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
     private sealed record TidyRecycleProposal(TidyItemKind Kind, ReadOnlyCollection<TidyRecycleTarget> Targets, string TargetsHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record WinGetActionProposal(WinGetActionRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
+    private sealed record UserEnvPathProposal(UserEnvPathChangeRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);
 }

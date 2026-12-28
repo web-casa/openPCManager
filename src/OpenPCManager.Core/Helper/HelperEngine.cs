@@ -207,6 +207,57 @@ public sealed class HelperEngine
         return _transport.Send(request, cancel);
     }
 
+    public HelperResponse ExecuteMachineEnvPathHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (HelperOperation.ApplyMachineEnvPath or HelperOperation.RestoreMachineEnvPath))
+        {
+            return new(HelperStatus.Rejected, "Expected a machine PATH helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
+    public HelperResponse ExecuteHostsHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation is not (HelperOperation.SaveHostsFile or HelperOperation.RestoreHostsSnapshot))
+        {
+            return new(HelperStatus.Rejected, "Expected a hosts file helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
+    public HelperResponse ExecuteDefenderPolicyHelper(ApprovedHelperAction approval, CancellationToken cancel = default)
+    {
+        _ = ValidateAndConsume(approval);
+        var request = approval.Request;
+        if (request.Operation != HelperOperation.ApplyDefenderPolicy)
+        {
+            return new(HelperStatus.Rejected, "Expected a Defender policy helper operation.");
+        }
+
+        if (!_transport.IsAvailable)
+        {
+            return new(HelperStatus.NotInstalled);
+        }
+
+        return _transport.Send(request, cancel);
+    }
+
     private static bool MatchesRequestTarget(HelperRequest request, StartupEntry entry)
     {
         if (entry.Scope != StartupScope.Machine || entry.Source != request.StartupSource)

@@ -10,9 +10,11 @@ using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Repair;
+using OpenPCManager.Core.Security;
 using OpenPCManager.Core.Services;
 using OpenPCManager.Core.Startup;
 using OpenPCManager.Core.SystemClean;
+using OpenPCManager.Core.Tools;
 
 namespace OpenPCManager.Windows;
 
@@ -43,6 +45,15 @@ public sealed class WindowsHelperBackend : IHelperBackend
 
     public static string TrustedServiceBackupDir =>
         Path.Combine(TrustedPuaRootDir, "service-backups");
+
+    public static string TrustedEnvPathBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "envpath-backups");
+
+    public static string TrustedHostsBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "hosts-backups");
+
+    public static string TrustedDefenderBackupDir =>
+        Path.Combine(TrustedPuaRootDir, "DefenderBackups");
 
     public static HardeningBackupRecord? TryReadTrustedHardeningBackup(string id)
     {
@@ -1989,5 +2000,327 @@ public sealed class WindowsHelperBackend : IHelperBackend
         }
 
         return new WindowsRepairExecutor().ExecuteAsync(actionId, cancel).GetAwaiter().GetResult();
+    }
+
+    private const string MachineEnvironmentSubKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
+    private const string PathValueName = "Path";
+
+    private static void EnsureTrustedBackupDirectory(string dir, string? filePath, bool forWrite)
+    {
+        var root = TrustedPuaRootDir;
+        if (FileCleaner.HasReparsePointOnPath(root)
+            || FileCleaner.HasReparsePointOnPath(dir)
+            || (filePath is not null && FileCleaner.HasReparsePointOnPath(filePath)))
+        {
+            throw new IOException("Trusted backup path cannot be or sit beneath a reparse point.");
+        }
+
+        if (forWrite)
+        {
+            FileCleaner.RestrictDirectoryToAdminsReadByUsers(root);
+            FileCleaner.RestrictDirectoryToAdminsReadByUsers(dir);
+        }
+
+        if (!FileCleaner.IsPathAdminProtected(root) || !FileCleaner.IsPathAdminProtected(dir))
+        {
+            throw new UnauthorizedAccessException("Trusted backup directory failed admin ACL validation.");
+        }
+
+        // Individual backup files inherit the protected DACL from their parent directory.
+        if (filePath is not null
+            && File.Exists(filePath)
+            && !FileCleaner.IsPathAdminProtected(filePath, requireProtectedDacl: false))
+        {
+            throw new UnauthorizedAccessException("Trusted backup file failed admin ACL validation.");
+        }
+    }
+
+    private static string? ReadMachinePathRaw()
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = baseKey.OpenSubKey(MachineEnvironmentSubKey, writable: false);
+        return key?.GetValue(PathValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+    }
+
+    private static void WriteMachinePathRaw(string rawPath)
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = baseKey.OpenSubKey(MachineEnvironmentSubKey, writable: true)
+            ?? throw new IOException($"Registry key '{MachineEnvironmentSubKey}' could not be opened for write.");
+        var kind = rawPath.Contains('%', StringComparison.Ordinal)
+            ? RegistryValueKind.ExpandString
+            : RegistryValueKind.String;
+        key.SetValue(PathValueName, rawPath, kind);
+    }
+
+    public (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath)
+    {
+        if (!HelperRequest.IsValidEnvPathValue(newRawPath))
+        {
+            return (HelperStatus.Rejected, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Invalid machine PATH value."), null);
+        }
+
+        var dir = TrustedEnvPathBackupDir;
+        var backupFile = Path.Combine(dir, "machine-path-backups.json");
+        try
+        {
+            EnsureTrustedBackupDirectory(dir, backupFile, forWrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, $"Backup store rejected: {e.Message}"), null);
+        }
+
+        var envManager = new EnvPathManager(
+            readPath: scope => scope == EnvPathScope.Machine ? ReadMachinePathRaw() : null,
+            writePath: (scope, value) =>
+            {
+                if (scope != EnvPathScope.Machine)
+                {
+                    throw new UnauthorizedAccessException("Helper may modify only Machine PATH.");
+                }
+
+                WriteMachinePathRaw(value);
+            });
+
+        var backup = envManager.CreateBackup(EnvPathScope.Machine, backupFile, "Before ApplyMachineEnvPath");
+        if (!backup.Succeeded || backup.Record is null)
+        {
+            return (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, $"Backup failed: {backup.Error}"), null);
+        }
+
+        try
+        {
+            WriteMachinePathRaw(newRawPath);
+            var readBack = ReadMachinePathRaw() ?? string.Empty;
+            if (!string.Equals(readBack, newRawPath, StringComparison.Ordinal))
+            {
+                return (HelperStatus.VerifyFailed, new EnvPathRollbackResult(false, EnvPathScope.Machine, readBack, "Machine PATH read-back mismatch."), backup.Record.BackupId);
+            }
+
+            return (HelperStatus.Succeeded, new EnvPathRollbackResult(true, EnvPathScope.Machine, readBack), backup.Record.BackupId);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return (HelperStatus.AccessDenied, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, ex.Message), backup.Record.BackupId);
+        }
+        catch (Exception ex) when (ex is IOException or System.Security.SecurityException)
+        {
+            return (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, ex.Message), backup.Record.BackupId);
+        }
+    }
+
+    public (HelperStatus Status, EnvPathRollbackResult Result) RestoreMachineEnvPath(string backupId)
+    {
+        if (!HelperRequest.IsSafeBackupId(backupId))
+        {
+            return (HelperStatus.Rejected, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Invalid backup identifier."));
+        }
+
+        var dir = TrustedEnvPathBackupDir;
+        var backupFile = Path.Combine(dir, "machine-path-backups.json");
+        try
+        {
+            EnsureTrustedBackupDirectory(dir, backupFile, forWrite: false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, $"Backup store rejected: {e.Message}"));
+        }
+
+        if (!File.Exists(backupFile))
+        {
+            return (HelperStatus.NotFound, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Machine PATH backup store does not exist."));
+        }
+
+        var envManager = new EnvPathManager(
+            readPath: scope => scope == EnvPathScope.Machine ? ReadMachinePathRaw() : null,
+            writePath: (scope, value) =>
+            {
+                if (scope != EnvPathScope.Machine)
+                {
+                    throw new UnauthorizedAccessException("Helper may restore only Machine PATH.");
+                }
+
+                WriteMachinePathRaw(value);
+            });
+
+        if (!envManager.TryLoadBackups(backupFile, out var records, out var loadError))
+        {
+            return (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, $"Invalid backup store: {loadError}"));
+        }
+
+        var match = records.FirstOrDefault(r => string.Equals(r.BackupId, backupId, StringComparison.Ordinal));
+        if (match is null)
+        {
+            return (HelperStatus.NotFound, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, $"Backup ID '{backupId}' was not found."));
+        }
+
+        if (match.Scope != EnvPathScope.Machine)
+        {
+            return (HelperStatus.Rejected, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Backup record scope is not Machine."));
+        }
+
+        var rollback = envManager.Rollback(backupFile, backupId);
+        if (!rollback.Succeeded)
+        {
+            return (HelperStatus.Failed, rollback);
+        }
+
+        var readBack = ReadMachinePathRaw() ?? string.Empty;
+        if (!string.Equals(readBack, rollback.RestoredRawPath, StringComparison.Ordinal))
+        {
+            return (HelperStatus.VerifyFailed, new EnvPathRollbackResult(false, EnvPathScope.Machine, readBack, "Machine PATH restore read-back mismatch."));
+        }
+
+        return (HelperStatus.Succeeded, new EnvPathRollbackResult(true, EnvPathScope.Machine, readBack));
+    }
+
+    public (HelperStatus Status, HostsSaveResult Result) SaveHostsFile(string content, bool allowCriticalDomains)
+    {
+        if (content is null || content.Length > HelperRequest.MaxHostsContentChars || content.Contains('\0'))
+        {
+            return (HelperStatus.Rejected, new HostsSaveResult(false, null, [], "Invalid hosts file content."));
+        }
+
+        var dir = TrustedHostsBackupDir;
+        var hostsPath = HostsEditorManager.DefaultHostsFilePath;
+        if (FileCleaner.HasReparsePointOnPath(hostsPath))
+        {
+            return (HelperStatus.Rejected, new HostsSaveResult(false, null, [], "Hosts file path contains a reparse point."));
+        }
+
+        try
+        {
+            EnsureTrustedBackupDirectory(dir, null, forWrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (HelperStatus.Failed, new HostsSaveResult(false, null, [], $"Hosts backup store rejected: {e.Message}"));
+        }
+
+        var manager = new HostsEditorManager(hostsPath, dir);
+        var parsed = HostsEditorManager.Parse(content);
+        var result = manager.Save(parsed, createBackupFirst: true, allowCriticalDomains: allowCriticalDomains);
+        if (result.Succeeded)
+        {
+            return (HelperStatus.Succeeded, result);
+        }
+
+        var status = result.Error is not null && result.Error.Contains("blocked", StringComparison.OrdinalIgnoreCase)
+            ? HelperStatus.Rejected
+            : HelperStatus.Failed;
+        return (status, result);
+    }
+
+    public (HelperStatus Status, HostsSaveResult Result) RestoreHostsSnapshot(string snapshotId, bool allowCriticalDomains)
+    {
+        if (!HelperRequest.IsSafeBackupId(snapshotId))
+        {
+            return (HelperStatus.Rejected, new HostsSaveResult(false, null, [], "Invalid hosts snapshot identifier."));
+        }
+
+        var dir = TrustedHostsBackupDir;
+        var hostsPath = HostsEditorManager.DefaultHostsFilePath;
+        if (FileCleaner.HasReparsePointOnPath(hostsPath))
+        {
+            return (HelperStatus.Rejected, new HostsSaveResult(false, null, [], "Hosts file path contains a reparse point."));
+        }
+
+        string snapshotPath;
+        try
+        {
+            var fullDir = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            snapshotPath = Path.GetFullPath(Path.Combine(fullDir, snapshotId + ".bak"));
+            if (!snapshotPath.StartsWith(fullDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return (HelperStatus.Rejected, new HostsSaveResult(false, null, [], "Snapshot path escapes the trusted backup directory."));
+            }
+
+            EnsureTrustedBackupDirectory(dir, snapshotPath, forWrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return (HelperStatus.Failed, new HostsSaveResult(false, null, [], $"Hosts backup store rejected: {e.Message}"));
+        }
+
+        if (!File.Exists(snapshotPath))
+        {
+            return (HelperStatus.NotFound, new HostsSaveResult(false, null, [], $"Snapshot '{snapshotId}' was not found."));
+        }
+
+        var manager = new HostsEditorManager(hostsPath, dir);
+        var result = manager.RestoreSnapshot(snapshotId, createBackupBeforeRestore: true, allowCriticalDomains: allowCriticalDomains);
+        if (result.Succeeded)
+        {
+            return (HelperStatus.Succeeded, result);
+        }
+
+        var status = result.Error is not null && result.Error.Contains("blocked", StringComparison.OrdinalIgnoreCase)
+            ? HelperStatus.Rejected
+            : HelperStatus.Failed;
+        return (status, result);
+    }
+
+    public DefenderPolicyChangeResult ApplyDefenderPolicy(
+        DefenderPolicyActionKind action,
+        string? target,
+        int? modeValue,
+        DefenderExclusionKind? exclusionKind,
+        string? backupId,
+        CancellationToken cancel = default)
+    {
+        var dir = TrustedDefenderBackupDir;
+        string? resolvedBackupPath = null;
+
+        try
+        {
+            if (action == DefenderPolicyActionKind.RollbackBackup)
+            {
+                if (!HelperRequest.IsSafeBackupId(backupId))
+                {
+                    return new(DefenderPolicyChangeStatus.InvalidInput, backupId ?? "", ErrorMessage: "Invalid Defender backup identifier.");
+                }
+
+                var fullDir = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                resolvedBackupPath = Path.GetFullPath(Path.Combine(fullDir, backupId!));
+                if (!resolvedBackupPath.StartsWith(fullDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new(DefenderPolicyChangeStatus.InvalidInput, backupId!, ErrorMessage: "Backup path escapes DefenderBackups.");
+                }
+
+                EnsureTrustedBackupDirectory(dir, resolvedBackupPath, forWrite: false);
+                if (!File.Exists(resolvedBackupPath))
+                {
+                    return new(DefenderPolicyChangeStatus.InvalidInput, backupId!, ErrorMessage: "Defender backup file was not found.");
+                }
+            }
+            else
+            {
+                EnsureTrustedBackupDirectory(dir, null, forWrite: true);
+            }
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return new(DefenderPolicyChangeStatus.AccessDenied, target ?? backupId ?? action.ToString(), ErrorMessage: ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
+        {
+            return new(DefenderPolicyChangeStatus.BackupFailed, target ?? backupId ?? action.ToString(), ErrorMessage: ex.Message);
+        }
+
+        var manager = new DefenderPolicyManager(dir);
+        return action switch
+        {
+            DefenderPolicyActionKind.SetAsrRule => manager.SetAsrRuleModeAsync(target!, AsrCatalog.ParseMode(modeValue), cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.SetCfaMode => manager.SetCfaModeAsync(CfaPolicy.ParseMode(modeValue), cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.AddCfaProtectedFolder => manager.AddCfaProtectedFolderAsync(target!, cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.RemoveCfaProtectedFolder => manager.RemoveCfaProtectedFolderAsync(target!, cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.AddCfaAllowedApp => manager.AddCfaAllowedAppAsync(target!, cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.RemoveCfaAllowedApp => manager.RemoveCfaAllowedAppAsync(target!, cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.RemoveExclusion => manager.RemoveExclusionAsync(exclusionKind!.Value, target!, cancel).GetAwaiter().GetResult(),
+            DefenderPolicyActionKind.RollbackBackup => manager.RollbackFromBackupAsync(resolvedBackupPath!, cancel).GetAwaiter().GetResult(),
+            _ => new(DefenderPolicyChangeStatus.InvalidInput, action.ToString(), ErrorMessage: "Unsupported Defender policy action."),
+        };
     }
 }
