@@ -111,7 +111,7 @@ public sealed class StageV04M3Tests : IDisposable
             "-IniPath", iniPath,
             "-OutPack", packPath,
             "-ValidDays", "30",
-            "-MinAppVersion", "0.3.0");
+            "-MinAppVersion", "0.4.0");
         Assert.True(sign.ExitCode == 0, $"Sign failed: {sign.StdErr}\n{sign.StdOut}");
         Assert.True(File.Exists(packPath));
 
