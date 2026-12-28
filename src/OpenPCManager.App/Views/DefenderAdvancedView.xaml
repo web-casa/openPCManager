@@ -1,0 +1,493 @@
+<UserControl x:Class="OpenPCManager.App.Views.DefenderAdvancedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:l="clr-namespace:OpenPCManager.App"
+             xmlns:vm="clr-namespace:OpenPCManager.App.ViewModels"
+             xmlns:c="clr-namespace:OpenPCManager.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+
+    <StackPanel>
+        <c:PageHeader Title="{l:T DefAdv_Title}" Subtitle="{l:T DefAdv_Subtitle}" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="DefAdv_RollbackLast"
+                        IsEnabled="{Binding CanRollbackLast}"
+                        Command="{Binding RollbackCommand}"
+                        CommandParameter="{Binding LastBackupId}"
+                        Content="{l:T DefAdv_Rollback}" />
+                <Button Style="{StaticResource Outline}"
+                        AutomationProperties.AutomationId="DefAdv_Refresh"
+                        Command="{Binding RefreshCommand}"
+                        Content="{l:T Action_Refresh}" />
+            </StackPanel>
+        </c:PageHeader>
+
+        <!-- Portable read-only amber banner -->
+        <Border CornerRadius="10" Margin="0,0,0,14" Padding="14,10"
+                Background="{DynamicResource WarnSoftBrush}"
+                BorderBrush="{DynamicResource WarnBrush}"
+                BorderThickness="1"
+                AutomationProperties.AutomationId="DefAdv_PortableBanner"
+                Visibility="{Binding IsReadOnlyPortable, Converter={StaticResource Visible}}">
+            <DockPanel>
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldLock24" FontSize="18"
+                               Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Text="{Binding PortableBannerText}" />
+            </DockPanel>
+        </Border>
+
+        <!-- KPI strip -->
+        <UniformGrid Columns="4" Margin="-6,0,-6,14">
+            <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_TabExclusions}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Typography.NumeralAlignment="Tabular" Text="{Binding ExclusionsCountText}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_KpiAsrActive}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Typography.NumeralAlignment="Tabular" Text="{Binding AsrEnabledCountText}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_TabCfa}" />
+                    <c:Chip Margin="0,6,0,0" Text="{Binding CurrentCfaModeText}" Tone="{Binding CurrentCfaModeTone}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_KpiEvents}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Typography.NumeralAlignment="Tabular" Text="{Binding EventsCountText}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- 4-Subtab segmented switcher -->
+        <Border Style="{StaticResource Card}" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Button Padding="16,7" Margin="0,0,4,0"
+                        AutomationProperties.AutomationId="DefAdv_TabExclusions"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:DefenderAdvancedTab.Exclusions}"
+                        Content="{l:T DefAdv_TabExclusions}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsExclusionsTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Padding="16,7" Margin="0,0,4,0"
+                        AutomationProperties.AutomationId="DefAdv_TabAsr"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:DefenderAdvancedTab.AsrRules}"
+                        Content="{l:T DefAdv_TabAsr}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsAsrTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Padding="16,7" Margin="0,0,4,0"
+                        AutomationProperties.AutomationId="DefAdv_TabCfa"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:DefenderAdvancedTab.Cfa}"
+                        Content="{l:T DefAdv_TabCfa}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCfaTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Padding="16,7"
+                        AutomationProperties.AutomationId="DefAdv_TabEvents"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:DefenderAdvancedTab.EventsAndPersistence}"
+                        Content="{l:T DefAdv_TabEvents}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEventsTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10" Foreground="{DynamicResource WarnInkBrush}"
+                   Visibility="{Binding HasStatus, Converter={StaticResource Visible}}" Text="{Binding StatusText}" />
+
+        <!-- Subtab 1: Exclusions -->
+        <StackPanel Visibility="{Binding IsExclusionsTab, Converter={StaticResource Visible}}">
+            <DockPanel Margin="0,0,0,10">
+                <ui:TextBox MaxWidth="360" HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="DefAdv_ExclusionSearch"
+                            PlaceholderText="{l:T DefAdv_SearchPlaceholder}"
+                            Text="{Binding ExclusionSearchText, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:TextBox.Icon>
+                        <ui:SymbolIcon Symbol="Search20" />
+                    </ui:TextBox.Icon>
+                </ui:TextBox>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+                    Visibility="{Binding HasExclusionsUnavailable, Converter={StaticResource Visible}}">
+                <TextBlock Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                           Text="{Binding ExclusionsUnavailableText}" />
+            </Border>
+
+            <ItemsControl Focusable="False" ItemsSource="{Binding Exclusions}"
+                          Visibility="{Binding HasExclusions, Converter={StaticResource Visible}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,8">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <c:Chip Margin="0,0,8,0" Text="{Binding RiskLabel}" Tone="{Binding RiskTone}" />
+                                    <Button Style="{StaticResource Outline}" Padding="12,5"
+                                            IsEnabled="{Binding CanRemove}"
+                                            Command="{Binding DataContext.RemoveExclusionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Content="{l:T DefAdv_Remove}" />
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Chip Margin="0,0,8,0" Text="{Binding KindLabel}" Tone="Neutral" />
+                                        <TextBlock Style="{StaticResource Mono}" Foreground="{DynamicResource InkBrush}"
+                                                   TextWrapping="Wrap" Text="{Binding Value}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="{Binding ReasonsText}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Subtab 2: ASR Rules -->
+        <StackPanel Visibility="{Binding IsAsrTab, Converter={StaticResource Visible}}">
+            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+                    Visibility="{Binding HasAsrUnavailable, Converter={StaticResource Visible}}">
+                <TextBlock Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                           Text="{Binding AsrUnavailableText}" />
+            </Border>
+
+            <ItemsControl Focusable="False" ItemsSource="{Binding AsrRules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <c:Chip Margin="0,0,10,0" Text="{Binding CurrentModeLabel}" Tone="{Binding CurrentModeTone}" />
+                                    <ComboBox Width="110" Margin="0,0,8,0" VerticalAlignment="Center"
+                                              ItemsSource="{Binding DataContext.AsrModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label"
+                                              SelectedValuePath="Mode"
+                                              SelectedValue="{Binding SelectedMode, Mode=TwoWay}" />
+                                    <Button Style="{StaticResource Primary}" Padding="12,5" Margin="0,0,6,0"
+                                            IsEnabled="{Binding CanApply}"
+                                            Command="{Binding DataContext.ApplyAsrRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Content="{l:T DefAdv_Apply}" />
+                                    <Button Style="{StaticResource Outline}" Padding="12,5"
+                                            IsEnabled="{Binding CanRollback}"
+                                            Command="{Binding DataContext.RollbackAsrRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Content="{l:T DefAdv_Rollback}" />
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{Binding Description}" />
+                                    <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="0,3,0,0" Text="{Binding Guid}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Subtab 3: Controlled Folder Access (CFA) -->
+        <StackPanel Visibility="{Binding IsCfaTab, Converter={StaticResource Visible}}">
+            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+                    Visibility="{Binding HasCfaUnavailable, Converter={StaticResource Visible}}">
+                <TextBlock Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                           Text="{Binding CfaUnavailableText}" />
+            </Border>
+
+            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox Width="120" Margin="0,0,8,0"
+                                  ItemsSource="{Binding CfaModeOptions}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Mode"
+                                  SelectedValue="{Binding SelectedCfaMode, Mode=TwoWay}" />
+                        <Button Style="{StaticResource Primary}" Padding="14,6" Margin="0,0,6,0"
+                                AutomationProperties.AutomationId="DefAdv_CfaApply"
+                                IsEnabled="{Binding CanMutate}"
+                                Command="{Binding ApplyCfaModeCommand}"
+                                Content="{l:T DefAdv_Apply}" />
+                        <Button Style="{StaticResource Outline}" Padding="14,6"
+                                AutomationProperties.AutomationId="DefAdv_CfaRollback"
+                                IsEnabled="{Binding CanRollbackCfa}"
+                                Command="{Binding RollbackCfaCommand}"
+                                Content="{l:T DefAdv_Rollback}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontWeight="SemiBold" Text="{l:T DefAdv_CfaModeTitle}" />
+                        <c:Chip Margin="0,4,0,0" Text="{Binding CurrentCfaModeText}" Tone="{Binding CurrentCfaModeTone}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TextBlock Foreground="{DynamicResource WarnInkBrush}" Margin="0,0,0,10" TextWrapping="Wrap"
+                       Visibility="{Binding HasCfaValidationMessage, Converter={StaticResource Visible}}"
+                       Text="{Binding CfaValidationMessage}" />
+
+            <!-- Protected Folders -->
+            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <c:Chip DockPanel.Dock="Right" Text="{Binding CfaFoldersCountText}" Tone="Neutral" />
+                        <TextBlock FontWeight="SemiBold" Text="{l:T DefAdv_CfaFolders}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Padding="12,6" Margin="6,0,0,0"
+                                IsEnabled="{Binding CanMutate}"
+                                Command="{Binding AddCfaFolderCommand}"
+                                Content="{l:T DefAdv_Add}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,6" Margin="6,0,0,0"
+                                IsEnabled="{Binding CanPickFolder}"
+                                Command="{Binding PickCfaFolderCommand}"
+                                Content="{l:T DefAdv_Browse}" />
+                        <ui:TextBox PlaceholderText="{l:T DefAdv_CfaFolderPlaceholder}"
+                                    Text="{Binding NewCfaFolderPath, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <ItemsControl Focusable="False" ItemsSource="{Binding CfaProtectedFolders}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="4,8" MinHeight="38">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="8,3"
+                                                IsEnabled="{Binding CanRemove}"
+                                                Command="{Binding DataContext.RemoveCfaFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="{l:T DefAdv_Remove}" />
+                                        <TextBlock Style="{StaticResource Mono}" Foreground="{DynamicResource InkBrush}"
+                                                   VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Path}" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Allowed Apps -->
+            <Border Style="{StaticResource Card}" Padding="18,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <c:Chip DockPanel.Dock="Right" Text="{Binding CfaAppsCountText}" Tone="Neutral" />
+                        <TextBlock FontWeight="SemiBold" Text="{l:T DefAdv_CfaApps}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Padding="12,6" Margin="6,0,0,0"
+                                IsEnabled="{Binding CanMutate}"
+                                Command="{Binding AddCfaAppCommand}"
+                                Content="{l:T DefAdv_Add}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,6" Margin="6,0,0,0"
+                                IsEnabled="{Binding CanPickFile}"
+                                Command="{Binding PickCfaAppCommand}"
+                                Content="{l:T DefAdv_Browse}" />
+                        <ui:TextBox PlaceholderText="{l:T DefAdv_CfaAppPlaceholder}"
+                                    Text="{Binding NewCfaAppPath, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <ItemsControl Focusable="False" ItemsSource="{Binding CfaAllowedApps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="4,8" MinHeight="38">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="8,3"
+                                                IsEnabled="{Binding CanRemove}"
+                                                Command="{Binding DataContext.RemoveCfaAppCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="{l:T DefAdv_Remove}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Mono}" Foreground="{DynamicResource InkBrush}"
+                                                       TextWrapping="Wrap" Text="{Binding Path}" />
+                                            <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource WarnInkBrush}"
+                                                       Visibility="{Binding HasWarning, Converter={StaticResource Visible}}"
+                                                       Text="{Binding WarningText}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Subtab 4: Events & Persistence -->
+        <StackPanel Visibility="{Binding IsEventsTab, Converter={StaticResource Visible}}">
+            <!-- Persistence KPIs (explicit "?" when unreadable) -->
+            <UniformGrid Columns="3" Margin="-6,0,-6,14">
+                <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_PersistIfeo}" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                   Typography.NumeralAlignment="Tabular" Text="{Binding IfeoCountText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_PersistRootCerts}" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                   Typography.NumeralAlignment="Tabular" Text="{Binding RootCertsCountText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T DefAdv_PersistExtensions}" />
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
+                                   Typography.NumeralAlignment="Tabular" Text="{Binding BrowserExtensionsCountText}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Defender Operational Events -->
+            <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{l:T DefAdv_EventsSection}" />
+            <DockPanel Margin="0,0,0,10">
+                <ComboBox DockPanel.Dock="Left" Width="170" Margin="0,0,8,0"
+                          ItemsSource="{Binding EventFilterOptions}"
+                          DisplayMemberPath="Label"
+                          SelectedValuePath="Kind"
+                          SelectedValue="{Binding SelectedEventFilter, Mode=TwoWay}" />
+                <ui:TextBox PlaceholderText="{l:T DefAdv_SearchPlaceholder}"
+                            Text="{Binding EventSearchText, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+                    Visibility="{Binding HasEventsUnavailable, Converter={StaticResource Visible}}">
+                <TextBlock Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                           Text="{Binding EventsUnavailableText}" />
+            </Border>
+
+            <ItemsControl Focusable="False" ItemsSource="{Binding Events}"
+                          Visibility="{Binding HasEvents, Converter={StaticResource Visible}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding TimeText}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Chip Margin="0,0,8,0" Text="{Binding KindLabel}" Tone="{Binding KindTone}" />
+                                        <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding EventId}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Message}" />
+                                <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="0,4,0,0"
+                                           Visibility="{Binding HasDetails, Converter={StaticResource Visible}}"
+                                           TextWrapping="Wrap" Text="{Binding DetailsText}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Persistence lists -->
+            <TextBlock Style="{StaticResource Section}" Margin="0,18,0,8" Text="{l:T DefAdv_PersistIfeo}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding IfeoEntries}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding ScopeLabel}" Tone="Neutral" />
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding ExecutableName}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Mono}" Margin="0,3,0,0" TextWrapping="Wrap" Text="{Binding DebuggerValue}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Section}" Margin="0,18,0,8" Text="{l:T DefAdv_PersistRootCerts}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding RootCertificates}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding StatusLabel}" Tone="{Binding Tone}" />
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Subject}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="{Binding StoreLocation}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Section}" Margin="0,18,0,8" Text="{l:T DefAdv_PersistExtensions}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding BrowserExtensions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding ManifestLabel}" Tone="{Binding Tone}" />
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="{Binding Browser}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
