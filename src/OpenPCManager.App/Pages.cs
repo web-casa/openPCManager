@@ -9,6 +9,7 @@ public static class Pages
     public static Page Cleanup => Page.Cleanup;
     public static Page Space => Page.Space;
     public static Page Network => Page.Network;
+    public static Page Hardware => Page.Hardware;
     public static Page More => Page.More;
     public static Page Leftovers => Page.Leftovers;
     public static Page History => Page.History;

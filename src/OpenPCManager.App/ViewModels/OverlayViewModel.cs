@@ -39,7 +39,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     private (string EntryId, string Title, long Bytes, Func<ApprovedQuarantineRestore, CancellationToken, RestoreResult> RestoreAction, Action<string>? OnResultMessage)? _pendingRestoreQuarantine;
     private (IReadOnlyList<ProcessTarget> Targets, IReadOnlyList<BackgroundAppGroup> Groups, Func<ApprovedProcessClose, IReadOnlyList<BackgroundAppGroup>, CancellationToken, IProgress<(int, int, string)>, ProcessCloseSummary> Action, Action? OnFinished)? _pendingProcessClose;
     private (IReadOnlyList<StartupChangeRequest> Changes, StartupEntryState TargetState, Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary> Action, Action? OnFinished)? _pendingStartupChange;
-    private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished)? _pendingHelperAction;
+    private (HelperRequest Request, string ConfirmNoteKey, Func<ApprovedHelperAction, CancellationToken, HelperResponse> Action, Action? OnFinished, Action<HelperResponse>? OnResult)? _pendingHelperAction;
     private (InstalledSoftware App, Func<ApprovedUninstall, CancellationToken, UninstallResult> Action, Action? OnFinished, Action<UninstallResult>? OnResult)? _pendingUninstall;
     private (IReadOnlyList<string> ItemIds, bool IsRestore, Func<ApprovedLeftoverChange, CancellationToken, LeftoverChangeSummary> Action, Action? OnFinished)? _pendingLeftover;
     private (PopupRuleChangeRequest Request, string DisplayName, Func<ApprovedPopupRuleChange, PopupRuleChangeResult> Action, Action? OnFinished)? _pendingPopupRule;
@@ -438,7 +438,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         IReadOnlyList<ResultLine> lines,
         string confirmNoteKey,
         Func<ApprovedHelperAction, CancellationToken, HelperResponse> executeAction,
-        Action? onFinished = null)
+        Action? onFinished = null,
+        Action<HelperResponse>? onResult = null)
     {
         if (IsRunning || !request.Validate(out _))
         {
@@ -451,7 +452,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             return;
         }
 
-        _pendingHelperAction = (request, confirmNoteKey, executeAction, onFinished);
+        _pendingHelperAction = (request, confirmNoteKey, executeAction, onFinished, onResult);
         _alphaLowOnly = false;
         HasQuarantineWarning = false;
         PlanId = Loc.Format("Confirm_PlanId", planIdLabel);
@@ -1114,11 +1115,17 @@ public sealed partial class OverlayViewModel : ObservableObject
                     lines.Add(new ResultLine(Loc.Format("Helper_ActualPua", Loc.Get("PuaMode_" + actual)), ""));
                 }
 
+                if (response.StorageReliability is { Count: > 0 } reliabilities)
+                {
+                    lines.Add(new ResultLine(Loc.Format("Hardware_DeepDiskResultCount", reliabilities.Count), ""));
+                }
+
                 Lines = lines;
                 SpaceDetail = "";
                 Warning = response.Status == HelperStatus.TamperProtected ? Loc.Get("Helper_TamperHint") : "";
                 NeedsNetwork = false;
                 IsResult = true;
+                helperJob.OnResult?.Invoke(response);
                 helperJob.OnFinished?.Invoke();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException)

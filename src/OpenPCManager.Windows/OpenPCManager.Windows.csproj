@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DnsClient" />
+    <PackageReference Include="Hardware.Info" />
     <PackageReference Include="System.Management" />
     <ProjectReference Include="..\OpenPCManager.Core\OpenPCManager.Core.csproj" />
   </ItemGroup>

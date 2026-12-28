@@ -1460,4 +1460,76 @@
   <data name="Network_ColRemote" xml:space="preserve"><value>Gegenstelle</value></data>
   <data name="Network_ColState" xml:space="preserve"><value>Status</value></data>
   <data name="Network_ColProcess" xml:space="preserve"><value>Prozess</value></data>
+  <data name="Nav_Hardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Title_Hardware" xml:space="preserve"><value>Hardware-Zustand</value></data>
+  <data name="Sub_Hardware" xml:space="preserve"><value>Treiberlose Übersicht für CPU, Speicher, GPU, Datenträger und Akku.</value></data>
+  <data name="Status_HardwareReady" xml:space="preserve"><value>Treiberlose Übersicht</value></data>
+  <data name="Hardware_DeepDisk" xml:space="preserve"><value>Tiefenprüfung (Admin)</value></data>
+  <data name="Hardware_DeepDiskSummary" xml:space="preserve"><value>S.M.A.R.T.- und NVMe-Gesundheitsdaten lesen</value></data>
+  <data name="Hardware_DeepDiskLine" xml:space="preserve"><value>Nur Leseabfrage (Temperatur, Verschleiß, Betriebsstunden, Medienfehler)</value></data>
+  <data name="Hardware_ConfirmDeepDiskNote" xml:space="preserve"><value>Führt eine einzelne schreibgeschützte Abfrage über den installierten Hilfsdienst aus (MSFT_StorageReliabilityCounter / NVMe-Log 0x02). Keine Systemeinstellung wird geändert.</value></data>
+  <data name="Hardware_DeepDiskResultCount" xml:space="preserve"><value>Telemetrie für {0} Datenträger gelesen</value></data>
+  <data name="Hardware_DriverlessBadge" xml:space="preserve"><value>Keine Drittanbieter-Kerneltreiber · nur sichere Windows-APIs</value></data>
+  <data name="Hardware_DataBasic" xml:space="preserve"><value>Basismodus</value></data>
+  <data name="Hardware_DataDeep" xml:space="preserve"><value>Mit Tiefendaten</value></data>
+  <data name="Hardware_HeroHealthy" xml:space="preserve"><value>Hardware in gutem Zustand</value></data>
+  <data name="Hardware_HeroWarning" xml:space="preserve"><value>{0} Punkt(e) prüfen</value></data>
+  <data name="Hardware_HeroCritical" xml:space="preserve"><value>{0} kritische(s) Problem(e)</value></data>
+  <data name="Hardware_HeroUnknown" xml:space="preserve"><value>Einige Werte nicht lesbar</value></data>
+  <data name="HardwareHealth_Healthy" xml:space="preserve"><value>Gesund</value></data>
+  <data name="HardwareHealth_Warning" xml:space="preserve"><value>Prüfen</value></data>
+  <data name="HardwareHealth_Critical" xml:space="preserve"><value>Kritisch</value></data>
+  <data name="HardwareHealth_Unknown" xml:space="preserve"><value>Nicht gelesen</value></data>
+  <data name="HardwarePower_AC" xml:space="preserve"><value>Netzbetrieb</value></data>
+  <data name="HardwarePower_Charging" xml:space="preserve"><value>Wird geladen</value></data>
+  <data name="HardwarePower_Battery" xml:space="preserve"><value>Akkubetrieb</value></data>
+  <data name="HardwarePower_Unknown" xml:space="preserve"><value>Unbekannt</value></data>
+  <data name="Hardware_KpiCpu" xml:space="preserve"><value>CPU-Last</value></data>
+  <data name="Hardware_KpiMemory" xml:space="preserve"><value>Speicherauslastung</value></data>
+  <data name="Hardware_KpiDisk" xml:space="preserve"><value>Gesunde Laufwerke</value></data>
+  <data name="Hardware_KpiBattery" xml:space="preserve"><value>Akkugesundheit</value></data>
+  <data name="Hardware_TabOverview" xml:space="preserve"><value>Geräteübersicht</value></data>
+  <data name="Hardware_TabStorage" xml:space="preserve"><value>Laufwerke &amp; Zustand</value></data>
+  <data name="Hardware_TabBattery" xml:space="preserve"><value>Akku &amp; Energie</value></data>
+  <data name="Hardware_CpuSection" xml:space="preserve"><value>Prozessor</value></data>
+  <data name="Hardware_CoresLabel" xml:space="preserve"><value>Kerne / Threads</value></data>
+  <data name="Hardware_CoresFormat" xml:space="preserve"><value>{0} Kerne / {1} Threads</value></data>
+  <data name="Hardware_ThreadsOnly" xml:space="preserve"><value>{0} logische Prozessoren</value></data>
+  <data name="Hardware_ClockLabel" xml:space="preserve"><value>Basistakt</value></data>
+  <data name="Hardware_LoadLabel" xml:space="preserve"><value>Auslastung</value></data>
+  <data name="Hardware_MemorySection" xml:space="preserve"><value>Arbeitsspeicher</value></data>
+  <data name="Hardware_MemorySummary" xml:space="preserve"><value>{0} von {1} belegt ({2}%)</value></data>
+  <data name="Hardware_MemUsed" xml:space="preserve"><value>Belegt</value></data>
+  <data name="Hardware_MemAvail" xml:space="preserve"><value>Verfügbar</value></data>
+  <data name="Hardware_GpuSection" xml:space="preserve"><value>Grafikkarte</value></data>
+  <data name="Hardware_SharedVram" xml:space="preserve"><value>Gemeinsamer VRAM</value></data>
+  <data name="Hardware_DriverLabel" xml:space="preserve"><value>Treiber</value></data>
+  <data name="Hardware_BoardSection" xml:space="preserve"><value>Mainboard &amp; BIOS</value></data>
+  <data name="Hardware_BiosVersion" xml:space="preserve"><value>BIOS-Version</value></data>
+  <data name="Hardware_BiosDate" xml:space="preserve"><value>Veröffentlicht</value></data>
+  <data name="Hardware_StorageBannerTitle" xml:space="preserve"><value>Sichere treiberlose Laufwerksprüfung</value></data>
+  <data name="Hardware_StorageBannerNote" xml:space="preserve"><value>Es werden keine riskanten Kerneltreiber wie WinRing0 gebündelt. Temperatur, Verschleiß und Betriebsstunden erfordern Administratorrechte über native Windows-APIs; nicht unterstützte VMs oder USB-Adapter werden ehrlich als nicht verfügbar markiert.</value></data>
+  <data name="Hardware_PortableBadge" xml:space="preserve"><value>Portabel: nur Basisdaten</value></data>
+  <data name="Hardware_PortableBasicOnly" xml:space="preserve"><value>Nur installierte Version</value></data>
+  <data name="Hardware_NeedsDeepProbe" xml:space="preserve"><value>Tiefenprüfung starten</value></data>
+  <data name="Hardware_Unsupported" xml:space="preserve"><value>Nicht bereitgestellt</value></data>
+  <data name="Hardware_NotRead" xml:space="preserve"><value>Nicht gelesen</value></data>
+  <data name="Hardware_DiskTemp" xml:space="preserve"><value>Temperatur</value></data>
+  <data name="Hardware_DiskLife" xml:space="preserve"><value>Restlebensdauer</value></data>
+  <data name="Hardware_DiskPowerOn" xml:space="preserve"><value>Betriebsstunden</value></data>
+  <data name="Hardware_DiskErrors" xml:space="preserve"><value>Fehler</value></data>
+  <data name="Hardware_HoursFormat" xml:space="preserve"><value>{0} Std.</value></data>
+  <data name="Hardware_ErrorsZero" xml:space="preserve"><value>0 (fehlerfrei)</value></data>
+  <data name="Hardware_ErrorsCount" xml:space="preserve"><value>{0} Fehler</value></data>
+  <data name="Hardware_BatterySubtitle" xml:space="preserve"><value>Standardbenutzer-Akkuabfrage (IOCTL_BATTERY_QUERY_INFORMATION)</value></data>
+  <data name="Hardware_BatteryCapacityRatio" xml:space="preserve"><value>Vollgeladen / Nennkapazität</value></data>
+  <data name="Hardware_BatteryCharge" xml:space="preserve"><value>Ladestand</value></data>
+  <data name="Hardware_BatteryChargeSub" xml:space="preserve"><value>{0}% · {1}</value></data>
+  <data name="Hardware_BatteryCycles" xml:space="preserve"><value>Ladezyklen</value></data>
+  <data name="Hardware_BatteryVoltage" xml:space="preserve"><value>Spannung</value></data>
+  <data name="Hardware_BatteryChemistry" xml:space="preserve"><value>Zellchemie</value></data>
+  <data name="Hardware_BatteryRelativeNote" xml:space="preserve"><value>Dieser Akku meldet relative Kapazitätseinheiten; die Gesundheit basiert weiterhin auf dem Verhältnis aus Voll- und Nennkapazität.</value></data>
+  <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>Kein Akku</value></data>
+  <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>Kein interner Akku erkannt</value></data>
+  <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>Dieses Gerät scheint ein Desktop-PC oder eine virtuelle Maschine mit Netzbetrieb zu sein.</value></data>
 </root>

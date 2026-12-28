@@ -6,6 +6,7 @@ using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
+using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
@@ -18,7 +19,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, More, Leftovers, ContextMenu, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -115,7 +116,9 @@ public sealed partial class MainViewModel : ObservableObject
         INetworkDiagnosticsReader? networkReader = null,
         Func<ApprovedNetworkFix, NetworkFixResult>? executeNetworkFix = null,
         Func<bool>? hasUserProxyBackup = null,
-        Action? openHostsFolder = null)
+        Action? openHostsFolder = null,
+        IHardwareReader? hardwareReader = null,
+        Func<ApprovedHelperAction, CancellationToken, HelperResponse>? executeStorageReliability = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -156,6 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
         _startupModule = new(Page.Startup, SymbolRegular.Power24, Art.Startup, Loc.Get("Nav_Startup"), Loc.Format("Status_Startup", snapshot.StartupEnabled, snapshot.StartupSuggested));
         _uninstallModule = new(Page.Uninstall, SymbolRegular.AppsList24, Art.Uninstall, Loc.Get("Nav_Uninstall"), Loc.Format("Status_Uninstall", snapshot.InstalledApps));
         _networkModule = new(Page.Network, SymbolRegular.Globe24, Art.Web, Loc.Get("Nav_Network"), Loc.Get("Status_NetworkOffline"));
+        _hardwareModule = new(Page.Hardware, SymbolRegular.DeveloperBoard24, Art.Hardware, Loc.Get("Nav_Hardware"), Loc.Get("Status_HardwareReady"));
         Modules =
         [
             _cleanupHubModule,
@@ -163,6 +167,7 @@ public sealed partial class MainViewModel : ObservableObject
             _startupModule,
             _uninstallModule,
             _networkModule,
+            _hardwareModule,
         ];
         Home = new(Page.Home, SymbolRegular.Home24, Art.Check, Loc.Get("Nav_Home"), "");
         CheckTab = new(Page.Home, SymbolRegular.Stethoscope24, Art.Check, Loc.Get("Nav_Check"), "");
@@ -228,6 +233,7 @@ public sealed partial class MainViewModel : ObservableObject
             () => _settings.PopupBlockingEnabled,
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); });
         Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter);
+        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter);
         History = new(Overlay, journal, quarantine);
         Workbench = new(Overlay, session);
         Plans = new(Overlay, openPlan);
@@ -276,12 +282,14 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly NavItem _startupModule;
     private readonly NavItem _uninstallModule;
     private readonly NavItem _networkModule;
+    private readonly NavItem _hardwareModule;
 
     private ScanSnapshot? _loaded;
 
     public ScanViewModel Scan { get; }
     public SpaceViewModel Space { get; }
     public NetworkViewModel Network { get; }
+    public HardwareViewModel Hardware { get; }
     public PopupsViewModel Popups { get; }
     public ContextMenuViewModel ContextMenu { get; }
 
@@ -726,7 +734,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.Plans or Page.Network or Page.More or Page.ContextMenu
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -741,6 +749,7 @@ public sealed partial class MainViewModel : ObservableObject
         : "Classic_RealNote");
     public bool IsCleanupHub => CurrentPage == Page.CleanupHub;
     public bool IsNetwork => CurrentPage == Page.Network;
+    public bool IsHardware => CurrentPage == Page.Hardware;
     public bool IsMore => CurrentPage == Page.More;
     public bool IsPopups => CurrentPage == Page.Popups;
     public bool IsContextMenu => CurrentPage == Page.ContextMenu;
@@ -824,6 +833,10 @@ public sealed partial class MainViewModel : ObservableObject
         else if (page == Page.Network)
         {
             Network.EnsureLoaded();
+        }
+        else if (page == Page.Hardware)
+        {
+            Hardware.EnsureLoaded();
         }
 
         CurrentPage = page;

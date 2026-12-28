@@ -1460,4 +1460,76 @@
   <data name="Network_ColRemote" xml:space="preserve"><value>远端地址</value></data>
   <data name="Network_ColState" xml:space="preserve"><value>状态</value></data>
   <data name="Network_ColProcess" xml:space="preserve"><value>所属进程</value></data>
+  <data name="Nav_Hardware" xml:space="preserve"><value>硬件</value></data>
+  <data name="Title_Hardware" xml:space="preserve"><value>硬件健康</value></data>
+  <data name="Sub_Hardware" xml:space="preserve"><value>零第三方内核驱动，读取处理器、内存、显卡、磁盘与电池状态。</value></data>
+  <data name="Status_HardwareReady" xml:space="preserve"><value>免驱动硬件概览</value></data>
+  <data name="Hardware_DeepDisk" xml:space="preserve"><value>深度磁盘体检（需管理员）</value></data>
+  <data name="Hardware_DeepDiskSummary" xml:space="preserve"><value>读取磁盘 S.M.A.R.T. 与 NVMe 健康日志</value></data>
+  <data name="Hardware_DeepDiskLine" xml:space="preserve"><value>仅执行只读查询（温度、磨损度、通电时长、介质错误）</value></data>
+  <data name="Hardware_ConfirmDeepDiskNote" xml:space="preserve"><value>通过安装版 Helper 单次提权只读读取磁盘健康计数器（MSFT_StorageReliabilityCounter / NVMe Log 0x02），不修改任何磁盘或系统设置。</value></data>
+  <data name="Hardware_DeepDiskResultCount" xml:space="preserve"><value>已获取 {0} 块磁盘的健康遥测数据</value></data>
+  <data name="Hardware_DriverlessBadge" xml:space="preserve"><value>零第三方内核驱动 · 仅使用 Windows 原生安全接口</value></data>
+  <data name="Hardware_DataBasic" xml:space="preserve"><value>基础模式</value></data>
+  <data name="Hardware_DataDeep" xml:space="preserve"><value>含深度磁盘数据</value></data>
+  <data name="Hardware_HeroHealthy" xml:space="preserve"><value>硬件状态良好</value></data>
+  <data name="Hardware_HeroWarning" xml:space="preserve"><value>发现 {0} 项需关注</value></data>
+  <data name="Hardware_HeroCritical" xml:space="preserve"><value>发现 {0} 项严重异常</value></data>
+  <data name="Hardware_HeroUnknown" xml:space="preserve"><value>部分健康指标暂不可读</value></data>
+  <data name="HardwareHealth_Healthy" xml:space="preserve"><value>健康</value></data>
+  <data name="HardwareHealth_Warning" xml:space="preserve"><value>需关注</value></data>
+  <data name="HardwareHealth_Critical" xml:space="preserve"><value>异常</value></data>
+  <data name="HardwareHealth_Unknown" xml:space="preserve"><value>未读取</value></data>
+  <data name="HardwarePower_AC" xml:space="preserve"><value>交流电源</value></data>
+  <data name="HardwarePower_Charging" xml:space="preserve"><value>正在充电</value></data>
+  <data name="HardwarePower_Battery" xml:space="preserve"><value>电池供电</value></data>
+  <data name="HardwarePower_Unknown" xml:space="preserve"><value>未知</value></data>
+  <data name="Hardware_KpiCpu" xml:space="preserve"><value>CPU 实时负载</value></data>
+  <data name="Hardware_KpiMemory" xml:space="preserve"><value>内存占用</value></data>
+  <data name="Hardware_KpiDisk" xml:space="preserve"><value>健康磁盘</value></data>
+  <data name="Hardware_KpiBattery" xml:space="preserve"><value>电池健康</value></data>
+  <data name="Hardware_TabOverview" xml:space="preserve"><value>设备总览</value></data>
+  <data name="Hardware_TabStorage" xml:space="preserve"><value>磁盘与健康</value></data>
+  <data name="Hardware_TabBattery" xml:space="preserve"><value>电池与电源</value></data>
+  <data name="Hardware_CpuSection" xml:space="preserve"><value>处理器</value></data>
+  <data name="Hardware_CoresLabel" xml:space="preserve"><value>核心 / 线程</value></data>
+  <data name="Hardware_CoresFormat" xml:space="preserve"><value>{0} 核 / {1} 线程</value></data>
+  <data name="Hardware_ThreadsOnly" xml:space="preserve"><value>{0} 逻辑处理器</value></data>
+  <data name="Hardware_ClockLabel" xml:space="preserve"><value>基准频率</value></data>
+  <data name="Hardware_LoadLabel" xml:space="preserve"><value>当前占用</value></data>
+  <data name="Hardware_MemorySection" xml:space="preserve"><value>内存与插槽</value></data>
+  <data name="Hardware_MemorySummary" xml:space="preserve"><value>已用 {0} / 共 {1}（{2}%）</value></data>
+  <data name="Hardware_MemUsed" xml:space="preserve"><value>已使用</value></data>
+  <data name="Hardware_MemAvail" xml:space="preserve"><value>可用内存</value></data>
+  <data name="Hardware_GpuSection" xml:space="preserve"><value>图形处理器</value></data>
+  <data name="Hardware_SharedVram" xml:space="preserve"><value>共享显存</value></data>
+  <data name="Hardware_DriverLabel" xml:space="preserve"><value>驱动</value></data>
+  <data name="Hardware_BoardSection" xml:space="preserve"><value>主板与 BIOS</value></data>
+  <data name="Hardware_BiosVersion" xml:space="preserve"><value>BIOS 版本</value></data>
+  <data name="Hardware_BiosDate" xml:space="preserve"><value>发布日期</value></data>
+  <data name="Hardware_StorageBannerTitle" xml:space="preserve"><value>安全免驱动存储健康检测</value></data>
+  <data name="Hardware_StorageBannerNote" xml:space="preserve"><value>本程序绝不捆绑 WinRing0 等高危第三方内核驱动。温度、磨损度与通电时长需要管理员权限通过 Windows 原生只读接口获取；虚拟机或 USB 桥接盘若不支持将如实标注，绝不伪造正常。</value></data>
+  <data name="Hardware_PortableBadge" xml:space="preserve"><value>便携版仅基础状态</value></data>
+  <data name="Hardware_PortableBasicOnly" xml:space="preserve"><value>安装版可读取</value></data>
+  <data name="Hardware_NeedsDeepProbe" xml:space="preserve"><value>点击深度体检读取</value></data>
+  <data name="Hardware_Unsupported" xml:space="preserve"><value>硬件/虚拟机未提供</value></data>
+  <data name="Hardware_NotRead" xml:space="preserve"><value>未读取</value></data>
+  <data name="Hardware_DiskTemp" xml:space="preserve"><value>温度</value></data>
+  <data name="Hardware_DiskLife" xml:space="preserve"><value>剩余寿命</value></data>
+  <data name="Hardware_DiskPowerOn" xml:space="preserve"><value>通电时长</value></data>
+  <data name="Hardware_DiskErrors" xml:space="preserve"><value>错误计数</value></data>
+  <data name="Hardware_HoursFormat" xml:space="preserve"><value>{0} 小时</value></data>
+  <data name="Hardware_ErrorsZero" xml:space="preserve"><value>0（正常）</value></data>
+  <data name="Hardware_ErrorsCount" xml:space="preserve"><value>{0} 次错误</value></data>
+  <data name="Hardware_BatterySubtitle" xml:space="preserve"><value>免权限读取 Windows 原生电池接口（IOCTL_BATTERY_QUERY_INFORMATION）</value></data>
+  <data name="Hardware_BatteryCapacityRatio" xml:space="preserve"><value>满充容量 / 设计容量</value></data>
+  <data name="Hardware_BatteryCharge" xml:space="preserve"><value>当前电量</value></data>
+  <data name="Hardware_BatteryChargeSub" xml:space="preserve"><value>电量 {0}% · {1}</value></data>
+  <data name="Hardware_BatteryCycles" xml:space="preserve"><value>循环次数</value></data>
+  <data name="Hardware_BatteryVoltage" xml:space="preserve"><value>当前电压</value></data>
+  <data name="Hardware_BatteryChemistry" xml:space="preserve"><value>电芯类型</value></data>
+  <data name="Hardware_BatteryRelativeNote" xml:space="preserve"><value>当前电池报告的是相对容量刻度，健康百分比仍基于满充/设计比值计算。</value></data>
+  <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>无电池</value></data>
+  <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>未检测到内置电池</value></data>
+  <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>当前设备可能是台式机或虚拟机，仅由交流电源供电，因此无需监控电池健康度。</value></data>
 </root>

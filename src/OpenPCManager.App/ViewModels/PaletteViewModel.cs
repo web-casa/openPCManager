@@ -26,6 +26,7 @@ public sealed partial class PaletteViewModel : ObservableObject
         (Page.Startup, SymbolRegular.Power24),
         (Page.Uninstall, SymbolRegular.AppsList24),
         (Page.Network, SymbolRegular.Globe24),
+        (Page.Hardware, SymbolRegular.DeveloperBoard24),
         (Page.More, SymbolRegular.Apps24),
         (Page.Leftovers, SymbolRegular.Shield24),
         (Page.History, SymbolRegular.History24),

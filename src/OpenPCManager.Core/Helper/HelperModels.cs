@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
+using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
 
@@ -23,6 +24,7 @@ public enum HelperOperation
     RestoreHardening = 10,
     DisableMachineContextMenu = 11,
     EnableMachineContextMenu = 12,
+    ReadStorageReliability = 13,
 }
 
 public enum HelperStatus
@@ -142,12 +144,31 @@ public sealed record HelperRequest(
         return new(HelperOperation.EnableMachineContextMenu, RegistrySubKey: entry.RegistrySubKey, ContextMenuId: entry.Id);
     }
 
+    public static HelperRequest ReadStorageReliability() =>
+        new(HelperOperation.ReadStorageReliability);
+
     public bool Validate(out string reason)
     {
         if (!Enum.IsDefined(Operation))
         {
             reason = "Unsupported helper operation.";
             return false;
+        }
+
+        if (Operation == HelperOperation.ReadStorageReliability)
+        {
+            if (StartupSource is not null || ValueName is not null || TaskPath is not null
+                || HadPriorApprovedValue || PriorApprovedBase64 is not null || PriorTaskEnabled is not null
+                || TargetPuaMode is not null || LeftoverKind is not null || LeftoverId is not null
+                || RegistrySubKey is not null || ServiceName is not null || HardeningId is not null
+                || ContextMenuId is not null)
+            {
+                reason = "ReadStorageReliability accepts no parameters.";
+                return false;
+            }
+
+            reason = "";
+            return true;
         }
 
         if (Operation is HelperOperation.ApplyHardening or HelperOperation.RestoreHardening)
@@ -380,7 +401,8 @@ public sealed record HelperResponse(
     string? Detail = null,
     ProtectionMode? PriorPuaMode = null,
     ProtectionMode? ActualPuaMode = null,
-    bool? TamperProtected = null);
+    bool? TamperProtected = null,
+    IReadOnlyList<DiskReliabilityInfo>? StorageReliability = null);
 
 public sealed record DefenderPuaState(
     bool DefenderActive,
@@ -465,6 +487,9 @@ public interface IHelperBackend
     bool SaveTrustedContextMenuBackupIfAbsent(ContextMenuBackupRecord record) => false;
     ContextMenuBackupRecord? LoadTrustedContextMenuBackup(string id) => null;
     void DeleteTrustedContextMenuBackup(string id) { }
+
+    // v0.4 M2 elevated read-only disk reliability (MSFT_StorageReliabilityCounter / NVMe health log).
+    IReadOnlyList<DiskReliabilityInfo> ReadStorageReliability() => [];
 }
 
 public interface IHelperTransport
@@ -525,6 +550,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.RestoreHardening => HandleRestoreHardening(request.HardeningId!),
                 HelperOperation.DisableMachineContextMenu => HandleMachineContextMenu(request, disable: true),
                 HelperOperation.EnableMachineContextMenu => HandleMachineContextMenu(request, disable: false),
+                HelperOperation.ReadStorageReliability => HandleReadStorageReliability(),
                 _ => new(HelperStatus.Rejected, "Unsupported helper operation."),
             };
         }
@@ -1430,6 +1456,15 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
 
         TryDeleteTrustedContextMenuBackup(id);
         return new(HelperStatus.Succeeded);
+    }
+
+    private HelperResponse HandleReadStorageReliability()
+    {
+        var items = backend.ReadStorageReliability()
+            .Where(static r => r is not null && !string.IsNullOrWhiteSpace(r.DeviceId))
+            .Take(HardwarePolicy.MaxStorageReliabilityEntries)
+            .ToList();
+        return new(HelperStatus.Succeeded, StorageReliability: items);
     }
 
     private void TryDeleteTrustedHardeningBackup(string id)

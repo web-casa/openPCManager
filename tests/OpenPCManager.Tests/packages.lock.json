@@ -27,6 +27,11 @@
           "xunit.v3.mtp-v2": "[4.0.4]"
         }
       },
+      "Hardware.Info.Core": {
+        "type": "Transitive",
+        "resolved": "110.0.0.1",
+        "contentHash": "Cy3QAdDZY1ht/64F2+bqAsBWNC7ZURSy8UAm00oFlBUYeqsK3fHRobIpIcsK6+gUaX/abL88cOt+JCAdHIiWnA=="
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -192,6 +197,7 @@
         "type": "Project",
         "dependencies": {
           "DnsClient": "[1.8.0, )",
+          "Hardware.Info": "[110.0.0.1, )",
           "OpenPCManager.Core": "[0.3.0, )",
           "System.Management": "[11.0.1, )"
         }
@@ -215,6 +221,16 @@
         "requested": "[1.8.0, )",
         "resolved": "1.8.0",
         "contentHash": "RRwtaCXkXWsx0mmsReGDqCbRLtItfUbkRJlet1FpdciVhyMGKcPd57T1+8Jki9ojHlq9fntVhXQroOOgRak8DQ=="
+      },
+      "Hardware.Info": {
+        "type": "CentralTransitive",
+        "requested": "[110.0.0.1, )",
+        "resolved": "110.0.0.1",
+        "contentHash": "p9xhkTcs0qbyBN4fA7MSRJRhFcAfHY4gxasYIXe9mSe3RM9hhl+9x8QlqdmibBawGBN/6/GS8UbTyBsah+cUAA==",
+        "dependencies": {
+          "Hardware.Info.Core": "110.0.0.1",
+          "System.Management": "8.0.0"
+        }
       },
       "ModelContextProtocol.Core": {
         "type": "CentralTransitive",

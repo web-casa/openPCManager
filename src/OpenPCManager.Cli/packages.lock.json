@@ -11,6 +11,14 @@
           "Microsoft.Extensions.AI.Abstractions": "11.1.0"
         }
       },
+      "Hardware.Info.Core": {
+        "type": "Transitive",
+        "resolved": "110.0.0.1",
+        "contentHash": "Cy3QAdDZY1ht/64F2+bqAsBWNC7ZURSy8UAm00oFlBUYeqsK3fHRobIpIcsK6+gUaX/abL88cOt+JCAdHIiWnA==",
+        "dependencies": {
+          "System.Diagnostics.PerformanceCounter": "8.0.0"
+        }
+      },
       "Microsoft.Extensions.AI.Abstractions": {
         "type": "Transitive",
         "resolved": "11.1.0",
@@ -20,6 +28,33 @@
         "type": "Transitive",
         "resolved": "11.0.1",
         "contentHash": "HmNWjxIvpzEZk4vURHjoR2bEEGRrwBuHxAvFpvIqM/2piBGAXa09667DVyMEAFwQ5iq7C5U995VvD1VG0W0ApQ=="
+      },
+      "System.Configuration.ConfigurationManager": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "JlYi9XVvIREURRUlGMr1F6vOFLk7YSY4p1vHo4kX3tQ0AGrjqlRWHDi66ImHhy6qwXBG3BJ6Y1QlYQ+Qz6Xgww==",
+        "dependencies": {
+          "System.Diagnostics.EventLog": "8.0.0",
+          "System.Security.Cryptography.ProtectedData": "8.0.0"
+        }
+      },
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "fdYxcRjQqTTacKId/2IECojlDSFvp7LP5N78+0z/xH7v/Tuw5ZAxu23Y6PTCRinqyu2ePx+Gn1098NC6jM6d+A=="
+      },
+      "System.Diagnostics.PerformanceCounter": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "lX6DXxtJqVGWw7N/QmVoiCyVQ+Q/Xp+jVXPr3gLK1jJExSn1qmAjJQeb8gnOYeeBTG3E3PmG1nu92eYj/TEjpg==",
+        "dependencies": {
+          "System.Configuration.ConfigurationManager": "8.0.0"
+        }
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "+TUFINV2q2ifyXauQXRwy4CiBhqvDEDZeVJU7qfxya4aRYOKzVBpN+4acx25VcPB9ywUN6C0n8drWl110PhZEg=="
       },
       "openpcmanager.core": {
         "type": "Project",
@@ -31,6 +66,7 @@
         "type": "Project",
         "dependencies": {
           "DnsClient": "[1.8.0, )",
+          "Hardware.Info": "[110.0.0.1, )",
           "OpenPCManager.Core": "[0.3.0, )",
           "System.Management": "[11.0.1, )"
         }
@@ -40,6 +76,16 @@
         "requested": "[1.8.0, )",
         "resolved": "1.8.0",
         "contentHash": "RRwtaCXkXWsx0mmsReGDqCbRLtItfUbkRJlet1FpdciVhyMGKcPd57T1+8Jki9ojHlq9fntVhXQroOOgRak8DQ=="
+      },
+      "Hardware.Info": {
+        "type": "CentralTransitive",
+        "requested": "[110.0.0.1, )",
+        "resolved": "110.0.0.1",
+        "contentHash": "p9xhkTcs0qbyBN4fA7MSRJRhFcAfHY4gxasYIXe9mSe3RM9hhl+9x8QlqdmibBawGBN/6/GS8UbTyBsah+cUAA==",
+        "dependencies": {
+          "Hardware.Info.Core": "110.0.0.1",
+          "System.Management": "8.0.0"
+        }
       },
       "System.IO.Hashing": {
         "type": "CentralTransitive",
@@ -58,6 +104,19 @@
       }
     },
     "net11.0-windows7.0/win-arm64": {
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "fdYxcRjQqTTacKId/2IECojlDSFvp7LP5N78+0z/xH7v/Tuw5ZAxu23Y6PTCRinqyu2ePx+Gn1098NC6jM6d+A=="
+      },
+      "System.Diagnostics.PerformanceCounter": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "lX6DXxtJqVGWw7N/QmVoiCyVQ+Q/Xp+jVXPr3gLK1jJExSn1qmAjJQeb8gnOYeeBTG3E3PmG1nu92eYj/TEjpg==",
+        "dependencies": {
+          "System.Configuration.ConfigurationManager": "8.0.0"
+        }
+      },
       "System.Management": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",
@@ -69,6 +128,19 @@
       }
     },
     "net11.0-windows7.0/win-x64": {
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "fdYxcRjQqTTacKId/2IECojlDSFvp7LP5N78+0z/xH7v/Tuw5ZAxu23Y6PTCRinqyu2ePx+Gn1098NC6jM6d+A=="
+      },
+      "System.Diagnostics.PerformanceCounter": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "lX6DXxtJqVGWw7N/QmVoiCyVQ+Q/Xp+jVXPr3gLK1jJExSn1qmAjJQeb8gnOYeeBTG3E3PmG1nu92eYj/TEjpg==",
+        "dependencies": {
+          "System.Configuration.ConfigurationManager": "8.0.0"
+        }
+      },
       "System.Management": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",

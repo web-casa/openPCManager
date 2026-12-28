@@ -1460,4 +1460,76 @@
   <data name="Network_ColRemote" xml:space="preserve"><value>Remote address</value></data>
   <data name="Network_ColState" xml:space="preserve"><value>State</value></data>
   <data name="Network_ColProcess" xml:space="preserve"><value>Process</value></data>
+  <data name="Nav_Hardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Title_Hardware" xml:space="preserve"><value>Hardware Health</value></data>
+  <data name="Sub_Hardware" xml:space="preserve"><value>Driverless overview of CPU, memory, GPU, disks, and battery health.</value></data>
+  <data name="Status_HardwareReady" xml:space="preserve"><value>Driverless overview</value></data>
+  <data name="Hardware_DeepDisk" xml:space="preserve"><value>Deep disk check (admin)</value></data>
+  <data name="Hardware_DeepDiskSummary" xml:space="preserve"><value>Read disk S.M.A.R.T. and NVMe health logs</value></data>
+  <data name="Hardware_DeepDiskLine" xml:space="preserve"><value>Read-only query (temperature, wear, power-on hours, media errors)</value></data>
+  <data name="Hardware_ConfirmDeepDiskNote" xml:space="preserve"><value>Runs one read-only elevated query via the installed helper (MSFT_StorageReliabilityCounter / NVMe Log 0x02). No disk or system setting is modified.</value></data>
+  <data name="Hardware_DeepDiskResultCount" xml:space="preserve"><value>Collected health telemetry for {0} disk(s)</value></data>
+  <data name="Hardware_DriverlessBadge" xml:space="preserve"><value>Zero third-party kernel drivers · Windows native safe APIs only</value></data>
+  <data name="Hardware_DataBasic" xml:space="preserve"><value>Basic mode</value></data>
+  <data name="Hardware_DataDeep" xml:space="preserve"><value>Deep disk data</value></data>
+  <data name="Hardware_HeroHealthy" xml:space="preserve"><value>Hardware looks healthy</value></data>
+  <data name="Hardware_HeroWarning" xml:space="preserve"><value>{0} item(s) need attention</value></data>
+  <data name="Hardware_HeroCritical" xml:space="preserve"><value>{0} critical issue(s) found</value></data>
+  <data name="Hardware_HeroUnknown" xml:space="preserve"><value>Some health metrics are unreadable</value></data>
+  <data name="HardwareHealth_Healthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="HardwareHealth_Warning" xml:space="preserve"><value>Attention</value></data>
+  <data name="HardwareHealth_Critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="HardwareHealth_Unknown" xml:space="preserve"><value>Not read</value></data>
+  <data name="HardwarePower_AC" xml:space="preserve"><value>AC power</value></data>
+  <data name="HardwarePower_Charging" xml:space="preserve"><value>Charging</value></data>
+  <data name="HardwarePower_Battery" xml:space="preserve"><value>On battery</value></data>
+  <data name="HardwarePower_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Hardware_KpiCpu" xml:space="preserve"><value>CPU live load</value></data>
+  <data name="Hardware_KpiMemory" xml:space="preserve"><value>Memory usage</value></data>
+  <data name="Hardware_KpiDisk" xml:space="preserve"><value>Healthy disks</value></data>
+  <data name="Hardware_KpiBattery" xml:space="preserve"><value>Battery health</value></data>
+  <data name="Hardware_TabOverview" xml:space="preserve"><value>Device overview</value></data>
+  <data name="Hardware_TabStorage" xml:space="preserve"><value>Disks &amp; health</value></data>
+  <data name="Hardware_TabBattery" xml:space="preserve"><value>Battery &amp; power</value></data>
+  <data name="Hardware_CpuSection" xml:space="preserve"><value>Processor</value></data>
+  <data name="Hardware_CoresLabel" xml:space="preserve"><value>Cores / threads</value></data>
+  <data name="Hardware_CoresFormat" xml:space="preserve"><value>{0} cores / {1} threads</value></data>
+  <data name="Hardware_ThreadsOnly" xml:space="preserve"><value>{0} logical processors</value></data>
+  <data name="Hardware_ClockLabel" xml:space="preserve"><value>Base clock</value></data>
+  <data name="Hardware_LoadLabel" xml:space="preserve"><value>Live load</value></data>
+  <data name="Hardware_MemorySection" xml:space="preserve"><value>Memory &amp; slots</value></data>
+  <data name="Hardware_MemorySummary" xml:space="preserve"><value>{0} used of {1} ({2}%)</value></data>
+  <data name="Hardware_MemUsed" xml:space="preserve"><value>Used</value></data>
+  <data name="Hardware_MemAvail" xml:space="preserve"><value>Available</value></data>
+  <data name="Hardware_GpuSection" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Hardware_SharedVram" xml:space="preserve"><value>Shared VRAM</value></data>
+  <data name="Hardware_DriverLabel" xml:space="preserve"><value>Driver</value></data>
+  <data name="Hardware_BoardSection" xml:space="preserve"><value>Motherboard &amp; BIOS</value></data>
+  <data name="Hardware_BiosVersion" xml:space="preserve"><value>BIOS version</value></data>
+  <data name="Hardware_BiosDate" xml:space="preserve"><value>Release date</value></data>
+  <data name="Hardware_StorageBannerTitle" xml:space="preserve"><value>Safe driverless storage health</value></data>
+  <data name="Hardware_StorageBannerNote" xml:space="preserve"><value>No high-risk kernel drivers such as WinRing0 are bundled. Temperature, wear, and power-on hours require administrator access via native Windows read-only APIs; unsupported VMs or USB bridges are reported honestly as unavailable.</value></data>
+  <data name="Hardware_PortableBadge" xml:space="preserve"><value>Basic only (portable)</value></data>
+  <data name="Hardware_PortableBasicOnly" xml:space="preserve"><value>Installed build only</value></data>
+  <data name="Hardware_NeedsDeepProbe" xml:space="preserve"><value>Run deep check</value></data>
+  <data name="Hardware_Unsupported" xml:space="preserve"><value>Not provided</value></data>
+  <data name="Hardware_NotRead" xml:space="preserve"><value>Not read</value></data>
+  <data name="Hardware_DiskTemp" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Hardware_DiskLife" xml:space="preserve"><value>Remaining life</value></data>
+  <data name="Hardware_DiskPowerOn" xml:space="preserve"><value>Power-on hours</value></data>
+  <data name="Hardware_DiskErrors" xml:space="preserve"><value>Errors</value></data>
+  <data name="Hardware_HoursFormat" xml:space="preserve"><value>{0} hrs</value></data>
+  <data name="Hardware_ErrorsZero" xml:space="preserve"><value>0 (clean)</value></data>
+  <data name="Hardware_ErrorsCount" xml:space="preserve"><value>{0} error(s)</value></data>
+  <data name="Hardware_BatterySubtitle" xml:space="preserve"><value>Standard-user native battery telemetry (IOCTL_BATTERY_QUERY_INFORMATION)</value></data>
+  <data name="Hardware_BatteryCapacityRatio" xml:space="preserve"><value>Full charge / design capacity</value></data>
+  <data name="Hardware_BatteryCharge" xml:space="preserve"><value>Current charge</value></data>
+  <data name="Hardware_BatteryChargeSub" xml:space="preserve"><value>{0}% · {1}</value></data>
+  <data name="Hardware_BatteryCycles" xml:space="preserve"><value>Cycle count</value></data>
+  <data name="Hardware_BatteryVoltage" xml:space="preserve"><value>Voltage</value></data>
+  <data name="Hardware_BatteryChemistry" xml:space="preserve"><value>Chemistry</value></data>
+  <data name="Hardware_BatteryRelativeNote" xml:space="preserve"><value>This battery reports relative capacity units; health percentage is still derived from the full-charge/design ratio.</value></data>
+  <data name="Hardware_NoBatteryShort" xml:space="preserve"><value>No battery</value></data>
+  <data name="Hardware_NoBatteryTitle" xml:space="preserve"><value>No built-in battery detected</value></data>
+  <data name="Hardware_NoBatteryNote" xml:space="preserve"><value>This device appears to be a desktop PC or virtual machine running on AC power, so battery health monitoring does not apply.</value></data>
 </root>

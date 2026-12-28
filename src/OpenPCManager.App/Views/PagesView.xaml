@@ -38,6 +38,7 @@
         <v:CockpitView Visibility="{Binding IsSecurity, Converter={StaticResource Visible}}" />
         <v:CleanupHubView l:Motion.Enter="True" Visibility="{Binding IsCleanupHub, Converter={StaticResource Visible}}" />
         <v:NetworkView l:Motion.Enter="True" Visibility="{Binding DataContext.IsNetwork, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:HardwareView l:Motion.Enter="True" Visibility="{Binding DataContext.IsHardware, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:MoreView l:Motion.Enter="True" Visibility="{Binding IsMore, Converter={StaticResource Visible}}" />
         <v:PopupsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsPopups, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:ContextMenuView l:Motion.Enter="True" Visibility="{Binding DataContext.IsContextMenu, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />

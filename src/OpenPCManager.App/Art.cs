@@ -16,4 +16,5 @@ public static class Art
     public static string Settings => Folder + "settings.png";
     public static string Files => Folder + "files.png";
     public static string Web => Folder + "web.png";
+    public static string Hardware => Folder + "hardware.png";
 }

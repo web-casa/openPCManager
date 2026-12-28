@@ -1,9 +1,11 @@
 using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using OpenPCManager.Core;
 using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
+using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Startup;
@@ -1226,6 +1228,209 @@ public sealed class WindowsHelperBackend : IHelperBackend
         if (FileCleaner.HasReparsePointOnPath(dir) || !FileCleaner.IsPathAdminProtected(root) || !FileCleaner.IsPathAdminProtected(dir)) return;
         new ContextMenuBackupStore(dir, new FileCleaner()).Delete(id);
     }
+
+    public IReadOnlyList<DiskReliabilityInfo> ReadStorageReliability()
+    {
+        var byDeviceId = new Dictionary<string, DiskReliabilityInfo>(StringComparer.OrdinalIgnoreCase);
+
+        // 1. Storage WMI MSFT_StorageReliabilityCounter (elevated read-only, zero kernel drivers).
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
+            using var searcher = new ManagementObjectSearcher(
+                scope,
+                new ObjectQuery("SELECT DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal FROM MSFT_StorageReliabilityCounter"))
+            {
+                Options = { Timeout = TimeSpan.FromSeconds(5) },
+            };
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject obj in results)
+            {
+                using (obj)
+                {
+                    var id = obj["DeviceId"]?.ToString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(id))
+                    {
+                        continue;
+                    }
+
+                    var temp = HardwarePolicy.NormalizeTemperature(TryToInt32(obj["Temperature"]));
+                    var wear = HardwarePolicy.NormalizeWearPercent(TryToInt32(obj["Wear"]));
+                    var poh = TryToInt64(obj["PowerOnHours"]);
+                    var readErr = TryToInt64(obj["ReadErrorsTotal"]);
+                    var writeErr = TryToInt64(obj["WriteErrorsTotal"]);
+                    byDeviceId[id] = new DiskReliabilityInfo(id, temp, wear, poh, readErr, writeErr, MediaErrors: null, Source: "WMI");
+                }
+            }
+        }
+        catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException or IOException)
+        {
+        }
+
+        // 2. Direct Win32 IOCTL_STORAGE_QUERY_PROPERTY NVMe Health Info Log (0x02) enrichment/fallback.
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
+            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceId FROM MSFT_PhysicalDisk"))
+            {
+                Options = { Timeout = TimeSpan.FromSeconds(5) },
+            };
+            using var results = searcher.Get();
+            var driveIds = new List<string>();
+            foreach (ManagementBaseObject obj in results)
+            {
+                using (obj)
+                {
+                    var id = obj["DeviceId"]?.ToString()?.Trim();
+                    if (!string.IsNullOrEmpty(id) && id.All(char.IsDigit) && driveIds.Count < HardwarePolicy.MaxStorageReliabilityEntries)
+                    {
+                        driveIds.Add(id);
+                    }
+                }
+            }
+
+            foreach (var id in driveIds)
+            {
+                var nvme = TryReadNvmeHealthLog(id);
+                if (nvme is null)
+                {
+                    continue;
+                }
+
+                if (byDeviceId.TryGetValue(id, out var existing))
+                {
+                    byDeviceId[id] = new DiskReliabilityInfo(
+                        id,
+                        existing.TemperatureCelsius ?? nvme.TemperatureCelsius,
+                        existing.WearPercent ?? nvme.WearPercent,
+                        existing.PowerOnHours ?? nvme.PowerOnHours,
+                        existing.ReadErrorsTotal,
+                        existing.WriteErrorsTotal,
+                        nvme.MediaErrors,
+                        Source: "WMI+NVMe");
+                }
+                else
+                {
+                    byDeviceId[id] = nvme;
+                }
+            }
+        }
+        catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException or IOException)
+        {
+        }
+
+        return byDeviceId.Values.Take(HardwarePolicy.MaxStorageReliabilityEntries).ToList();
+    }
+
+    private static DiskReliabilityInfo? TryReadNvmeHealthLog(string numericDeviceId)
+    {
+        const uint GenericRead = 0x80000000;
+        const uint FileShareReadWrite = 0x00000003;
+        const uint OpenExisting = 3;
+        const uint IoctlStorageQueryProperty = 0x002D1400;
+        const uint StorageAdapterProtocolSpecificProperty = 49;
+        const uint StorageDeviceProtocolSpecificProperty = 50;
+        const uint ProtocolTypeNvme = 3;
+        const uint NvmeDataTypeLogPage = 2;
+        const uint NvmeLogPageHealthInfo = 0x02;
+        const int DataOffset = 40;
+        const int PayloadLength = 512;
+
+        using var handle = CreatePhysicalDriveHandle(
+            $@"\\.\PhysicalDrive{numericDeviceId}",
+            GenericRead,
+            FileShareReadWrite,
+            IntPtr.Zero,
+            OpenExisting,
+            0,
+            IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            return null;
+        }
+
+        foreach (var propertyId in new[] { StorageAdapterProtocolSpecificProperty, StorageDeviceProtocolSpecificProperty })
+        {
+            var buffer = new byte[8 + DataOffset + PayloadLength];
+            // STORAGE_PROPERTY_QUERY
+            BitConverter.TryWriteBytes(buffer.AsSpan(0, 4), propertyId);
+            BitConverter.TryWriteBytes(buffer.AsSpan(4, 4), 0u); // PropertyStandardQuery
+            // STORAGE_PROTOCOL_SPECIFIC_DATA
+            BitConverter.TryWriteBytes(buffer.AsSpan(8, 4), ProtocolTypeNvme);
+            BitConverter.TryWriteBytes(buffer.AsSpan(12, 4), NvmeDataTypeLogPage);
+            BitConverter.TryWriteBytes(buffer.AsSpan(16, 4), NvmeLogPageHealthInfo);
+            BitConverter.TryWriteBytes(buffer.AsSpan(20, 4), 0u); // SubValue
+            BitConverter.TryWriteBytes(buffer.AsSpan(24, 4), (uint)DataOffset);
+            BitConverter.TryWriteBytes(buffer.AsSpan(28, 4), (uint)PayloadLength);
+
+            if (!DeviceIoControlRaw(handle, IoctlStorageQueryProperty, buffer, buffer.Length, buffer, buffer.Length, out var returned, IntPtr.Zero))
+            {
+                continue;
+            }
+
+            const int descriptorSize = 8 + DataOffset;
+            if (returned < descriptorSize + 168)
+            {
+                continue;
+            }
+
+            var retLen = BitConverter.ToUInt32(buffer.AsSpan(28, 4));
+            var retOff = BitConverter.ToUInt32(buffer.AsSpan(24, 4));
+            var logStart = 8 + (int)retOff;
+            if (retLen < 168 || logStart < descriptorSize || logStart + 168 > returned)
+            {
+                continue;
+            }
+
+            var log = buffer.AsSpan(logStart, (int)Math.Min(retLen, PayloadLength));
+            var tempKelvin = BitConverter.ToUInt16(log.Slice(1, 2));
+            var tempC = HardwarePolicy.NormalizeTemperature(tempKelvin > 273 ? tempKelvin - 273 : null);
+            var wear = HardwarePolicy.NormalizeWearPercent(log[5]);
+            var poh = (long)Math.Min(BitConverter.ToUInt64(log.Slice(128, 8)), long.MaxValue);
+            var mediaErrors = (long)Math.Min(BitConverter.ToUInt64(log.Slice(160, 8)), long.MaxValue);
+
+            return new DiskReliabilityInfo(
+                numericDeviceId, tempC, wear, poh, ReadErrorsTotal: null, WriteErrorsTotal: null, MediaErrors: mediaErrors, Source: "NVMe");
+        }
+
+        return null;
+    }
+
+    private static int? TryToInt32(object? value) => value switch
+    {
+        null => null,
+        int i => i,
+        uint u => u <= int.MaxValue ? (int)u : null,
+        short s => s,
+        ushort us => us,
+        byte b => b,
+        long l => l is >= int.MinValue and <= int.MaxValue ? (int)l : null,
+        ulong ul => ul <= int.MaxValue ? (int)ul : null,
+        _ => null,
+    };
+
+    private static long? TryToInt64(object? value) => value switch
+    {
+        null => null,
+        long l when l >= 0 => l,
+        ulong ul => (long)Math.Min(ul, long.MaxValue),
+        int i when i >= 0 => i,
+        uint u => u,
+        _ => null,
+    };
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreatePhysicalDriveHandle(
+        string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
+        uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", EntryPoint = "DeviceIoControl", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControlRaw(
+        SafeFileHandle device, uint ioControlCode,
+        byte[] inBuffer, int inBufferSize,
+        byte[] outBuffer, int outBufferSize,
+        out uint bytesReturned, IntPtr overlapped);
 
     private static bool HasLogonTrigger(dynamic task)
     {

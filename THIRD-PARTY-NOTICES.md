@@ -8,6 +8,7 @@
 | [System.Management](https://github.com/dotnet/runtime) | 11.0.1 | MIT | 读取 Defender 状态（WMI），随应用分发 |
 | [System.IO.Hashing](https://github.com/dotnet/runtime) | 11.0.1 | MIT | 重复文件 `XxHash3` 局部指纹，随应用分发 |
 | [DnsClient](https://github.com/MichaCo/DnsClient.NET) | 1.8.0 | Apache-2.0 | v0.4 M1 网络诊断 DNS 解析（系统 DNS 与自定义对照 DNS），随应用分发 |
+| [Hardware.Info](https://github.com/Jinjinov/Hardware.Info) | 110.0.0.1 | MIT | v0.4 M2 免驱动读取 CPU/内存/显卡/主板与 BIOS 基础硬件信息，随应用分发 |
 | [ModelContextProtocol.Core](https://github.com/modelcontextprotocol/csharp-sdk) | 2.5.0 | Apache-2.0 | `pcctl mcp` 本地 stdio 只读 MCP 服务器，仅随 `pcctl` 分发 |
 | [.NET 运行时](https://github.com/dotnet/runtime) 与 [WPF](https://github.com/dotnet/wpf) | 11.0 | MIT | 自带运行时版本分发 |
 | [xunit.v3](https://github.com/xunit/xunit) | 4.0.4 | Apache-2.0 | 仅测试 |
@@ -34,6 +35,7 @@
 | [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller) / [RogueCleaner](https://github.com/AetiasHax/RogueCleaner) | Apache-2.0 / MIT | 卸载前后快照差异对比与只读孤儿目录审查 |
 | [Czkawka](https://github.com/qarmin/czkawka) / [fclones](https://github.com/pkolaczk/fclones) | MIT / Apache-2.0 | v0.3 重复文件三级流水线（大小分组 → 硬链接去重 → 首尾指纹 → 流式 SHA-256） |
 | [NETworkManager](https://github.com/BornToBeRoot/NETworkManager) / [System Informer](https://github.com/winsiderss/systeminformer) | GPL-3.0 / MIT | v0.4 M1 网络分层连通性排查思路与 `GetExtendedTcpTable`/`GetExtendedUdpTable` 进程-端口映射 |
+| [CrystalDiskInfo](https://github.com/hiyohiyo/CrystalDiskInfo) | MIT | v0.4 M2 S.M.A.R.T. / NVMe 健康度与温度/磨损度指标设计参考（独立实现，零内核驱动） |
 
 FluentCleaner 的许可证：
 
@@ -66,6 +68,7 @@ MIT License
 Copyright (c) 2021-present Leszek Pomianowski (WPF-UI)
 Copyright (c) Microsoft Corporation (Fluent UI System Icons, .NET Runtime, WPF, System.Management, System.IO.Hashing)
 Copyright (c) .NET Foundation and Contributors (CommunityToolkit.Mvvm)
+Copyright (c) Jinjinov (Hardware.Info)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

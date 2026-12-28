@@ -14,6 +14,7 @@ using OpenPCManager.Core.Boost;
 using OpenPCManager.Core.Clean;
 using OpenPCManager.Core.ContextMenu;
 using OpenPCManager.Core.Hardening;
+using OpenPCManager.Core.Hardware;
 using OpenPCManager.Core.Helper;
 using OpenPCManager.Core.Leftovers;
 using OpenPCManager.Core.Network;
@@ -95,6 +96,8 @@ public partial class App : Application
     private INetworkDiagnosticsReader? _networkReader;
     private Func<ApprovedNetworkFix, NetworkFixResult>? _executeNetworkFix;
     private Func<bool>? _hasUserProxyBackup;
+    private IHardwareReader? _hardwareReader;
+    private Func<ApprovedHelperAction, CancellationToken, HelperResponse>? _executeStorageReliability;
 
     // Development switches: --shell, --theme, --lang, --page, --size override the saved
     // settings for one run; --screenshot renders the window to a PNG and exits.
@@ -196,6 +199,7 @@ public partial class App : Application
             _executeUserFileRecycle = null;
         }
         _networkReader = new NetworkDiagnosticsManager();
+        _hardwareReader = new HardwareReader();
         if (_testSpaceRoot is null)
         {
             var netRepair = new NetworkRepairManager();
@@ -464,6 +468,7 @@ public partial class App : Application
                 _executeMachineLeftover = (approval, cancel) => helperEngine.ExecuteLeftoverHelper(approval, cancel);
                 _executeMachineHardening = (approval, cancel) => helperEngine.ExecuteHardeningHelper(approval, cancel);
                 _executeMachineContextMenu = (approval, cancel) => helperEngine.ExecuteContextMenuHelper(approval, cancel);
+                _executeStorageReliability = (approval, cancel) => helperEngine.ExecuteStorageReliabilityHelper(approval, cancel);
             }
             try
             {
@@ -515,6 +520,7 @@ public partial class App : Application
             _executeUserFileRecycle = null;
             _executeNetworkFix = null;
             _hasUserProxyBackup = null;
+            _executeStorageReliability = null;
             _runtimeEnv = new AppRuntimeEnvironment(false, false, null);
             return (session, path => PlanFile.Open(path, store, _activeRules.Rules, user), null, null, null, Risk.Low, false);
         }
@@ -763,6 +769,14 @@ public partial class App : Application
             {
                 _main.Network.SelectTabCommand.Execute(NetworkTab.Connections);
             }
+            else if (open == "hwstorage")
+            {
+                _main.Hardware.SelectTabCommand.Execute(HardwareTab.Storage);
+            }
+            else if (open == "hwbattery")
+            {
+                _main.Hardware.SelectTabCommand.Execute(HardwareTab.Battery);
+            }
         }
 
         // --plan opens a pcctl plan file once, as the button on the plans page does.
@@ -889,7 +903,8 @@ public partial class App : Application
             _largeFiles, _executeUserFileRecycle, RevealFileInExplorer, _duplicates,
             () => _activeRules, PickRulePackFile, ImportRulePack, CheckRuleUpdatesAsync, ResetRulePack,
             _lastRulePackMessage,
-            _networkReader, _executeNetworkFix, _hasUserProxyBackup, OpenHostsFolder);
+            _networkReader, _executeNetworkFix, _hasUserProxyBackup, OpenHostsFolder,
+            _hardwareReader, _executeStorageReliability);
 
     private void SaveSettingsQuietly()
     {

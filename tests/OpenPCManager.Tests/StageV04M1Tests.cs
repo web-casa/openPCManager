@@ -175,7 +175,7 @@ public sealed class StageV04M1Tests
             session,
             networkReader: new FakeNetworkReader());
 
-        Assert.Equal(9, main.ClassicTabs.Count);
+        Assert.Equal(10, main.ClassicTabs.Count);
 
         main.NavigateCommand.Execute(Page.Cleanup);
         Assert.Contains(main.ClassicTabs, t => t.Page == Page.CleanupHub && t.IsSelected);

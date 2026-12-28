@@ -245,7 +245,12 @@ try {
     $null = Find-Id 'History_EmptyText'
     Invoke-Id 'Nav_Network'
     $null = Find-Id 'Network_Refresh'
-    'ok  speed up, startup, uninstall, leftovers, history and network'
+    Invoke-Id 'Nav_Hardware'
+    $null = Find-Id 'Hardware_Refresh'
+    Invoke-Id 'Hardware_TabStorage'
+    Invoke-Id 'Hardware_TabBattery'
+    Invoke-Id 'Hardware_TabOverview'
+    'ok  speed up, startup, uninstall, leftovers, history, network and hardware'
 
     # Command center -> plans; balanced stays blocked while offline is required
     Invoke-Id 'Nav_Palette'
