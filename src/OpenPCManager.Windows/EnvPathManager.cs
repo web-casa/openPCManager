@@ -1,0 +1,425 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
+using OpenPCManager.Core.Tools;
+
+namespace OpenPCManager.Windows;
+
+/// <summary>
+/// Read-only analyzer for User and Machine <c>PATH</c> variables with strict atomic JSON backup
+/// persistence (refuses to overwrite corrupt backup files) and explicit rollback support.
+/// </summary>
+public sealed class EnvPathManager : IEnvPathManager
+{
+    public const int CurrentSchemaVersion = 1;
+    public const long MaxBackupFileBytes = 5 * 1024 * 1024;
+
+    private const string UserEnvironmentSubKey = @"Environment";
+    private const string MachineEnvironmentSubKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
+    private const string PathValueName = "Path";
+
+    private static readonly JsonSerializerOptions WriteJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+    };
+
+    private static readonly JsonSerializerOptions ReadJsonOptions = new()
+    {
+        MaxDepth = 16,
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+    };
+
+    private readonly Func<EnvPathScope, string?> _readPath;
+    private readonly Action<EnvPathScope, string> _writePath;
+    private readonly Func<string, string> _expandVariables;
+    private readonly Func<string, bool> _directoryExists;
+    private readonly Func<DateTimeOffset> _clock;
+
+    public EnvPathManager(
+        Func<EnvPathScope, string?>? readPath = null,
+        Action<EnvPathScope, string>? writePath = null,
+        Func<string, string>? expandVariables = null,
+        Func<string, bool>? directoryExists = null,
+        Func<DateTimeOffset>? clock = null)
+    {
+        _readPath = readPath ?? ReadRegistryPath;
+        _writePath = writePath ?? WriteRegistryPath;
+        _expandVariables = expandVariables ?? Environment.ExpandEnvironmentVariables;
+        _directoryExists = directoryExists ?? Directory.Exists;
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+    }
+
+    public EnvPathDiagnostics Analyze(EnvPathScope scope)
+    {
+        var rawPath = _readPath(scope) ?? string.Empty;
+        return AnalyzeRaw(scope, rawPath, _expandVariables, _directoryExists, _clock());
+    }
+
+    public static EnvPathDiagnostics AnalyzeRaw(
+        EnvPathScope scope,
+        string? rawPath,
+        Func<string, string>? expandVariables = null,
+        Func<string, bool>? directoryExists = null,
+        DateTimeOffset? analyzedAtUtc = null)
+    {
+        var expand = expandVariables ?? Environment.ExpandEnvironmentVariables;
+        var exists = directoryExists ?? Directory.Exists;
+        var raw = rawPath ?? string.Empty;
+
+        var parts = raw.Split(';', StringSplitOptions.None);
+        var seenNormalized = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var entries = new List<EnvPathEntryInfo>();
+        var entryIndex = 0;
+
+        foreach (var part in parts)
+        {
+            var trimmed = part.Trim();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+
+            var unquoted = trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"'
+                ? trimmed[1..^1].Trim()
+                : trimmed;
+
+            if (unquoted.Length == 0)
+            {
+                continue;
+            }
+
+            var expanded = expand(unquoted);
+            var isFullyQualified = IsFullyQualifiedSafe(expanded);
+            var normalized = NormalizeEntry(expanded, isFullyQualified);
+            var issues = EnvPathEntryIssue.None;
+
+            if (!isFullyQualified)
+            {
+                issues |= EnvPathEntryIssue.RelativePath;
+            }
+            else if (!DirectoryExistsSafe(exists, expanded))
+            {
+                issues |= EnvPathEntryIssue.MissingDirectory;
+            }
+
+            if (!seenNormalized.Add(normalized))
+            {
+                issues |= EnvPathEntryIssue.Duplicate;
+            }
+
+            entries.Add(new EnvPathEntryInfo(entryIndex++, unquoted, expanded, normalized, issues));
+        }
+
+        return new EnvPathDiagnostics(
+            Scope: scope,
+            RawPath: raw,
+            Entries: entries.AsReadOnly(),
+            AnalyzedAtUtc: (analyzedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime());
+    }
+
+    public EnvPathBackupResult CreateBackup(EnvPathScope scope, string backupPath, string? note = null)
+    {
+        if (string.IsNullOrWhiteSpace(backupPath))
+        {
+            return new EnvPathBackupResult(false, backupPath, null, "Backup path is empty.");
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(backupPath);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return new EnvPathBackupResult(false, backupPath, null, $"Invalid backup path: {ex.Message}");
+        }
+
+        var existingRecords = new List<EnvPathBackupRecord>();
+        var fileExisted = File.Exists(fullPath);
+        if (fileExisted)
+        {
+            if (!TryLoadBackups(fullPath, out var loaded, out var loadError))
+            {
+                return new EnvPathBackupResult(
+                    false,
+                    fullPath,
+                    null,
+                    $"Refusing to overwrite corrupt or invalid backup file: {loadError}");
+            }
+
+            existingRecords.AddRange(loaded);
+        }
+
+        string rawPath;
+        try
+        {
+            rawPath = _readPath(scope) ?? string.Empty;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return new EnvPathBackupResult(false, fullPath, null, $"Failed to read PATH for {scope}: {ex.Message}");
+        }
+
+        var record = new EnvPathBackupRecord(
+            SchemaVersion: CurrentSchemaVersion,
+            BackupId: Guid.NewGuid().ToString("N"),
+            Scope: scope,
+            OriginalRawPath: rawPath,
+            CreatedAtUtc: _clock().ToUniversalTime(),
+            Note: string.IsNullOrWhiteSpace(note) ? null : note.Trim());
+
+        existingRecords.Add(record);
+        var document = new EnvPathBackupStoreDocument(CurrentSchemaVersion, existingRecords.AsReadOnly());
+
+        string? tempPath = null;
+        try
+        {
+            var directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(document, WriteJsonOptions);
+            tempPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(jsonBytes);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(tempPath, fullPath, overwrite: fileExisted);
+            tempPath = null;
+            return new EnvPathBackupResult(true, fullPath, record);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return new EnvPathBackupResult(false, fullPath, null, $"Failed to write backup file: {ex.Message}");
+        }
+        finally
+        {
+            if (tempPath is not null)
+            {
+                TryDeleteFile(tempPath);
+            }
+        }
+    }
+
+    public bool TryLoadBackups(string backupPath, out IReadOnlyList<EnvPathBackupRecord> records, out string? error)
+    {
+        records = [];
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(backupPath))
+        {
+            error = "Backup path is empty.";
+            return false;
+        }
+
+        try
+        {
+            var info = new FileInfo(backupPath);
+            if (!info.Exists)
+            {
+                error = "Backup file does not exist.";
+                return false;
+            }
+
+            if (info.Length == 0)
+            {
+                error = "Backup file is empty.";
+                return false;
+            }
+
+            if (info.Length > MaxBackupFileBytes)
+            {
+                error = $"Backup file exceeds maximum allowed size of {MaxBackupFileBytes} bytes.";
+                return false;
+            }
+
+            var bytes = File.ReadAllBytes(backupPath);
+            var doc = JsonSerializer.Deserialize<EnvPathBackupStoreDocument>(bytes, ReadJsonOptions);
+            if (doc is null)
+            {
+                error = "Backup file deserialized to null.";
+                return false;
+            }
+
+            if (doc.SchemaVersion != CurrentSchemaVersion)
+            {
+                error = $"Unsupported backup schema version: {doc.SchemaVersion}.";
+                return false;
+            }
+
+            if (doc.Records is null)
+            {
+                error = "Backup file is missing the records collection.";
+                return false;
+            }
+
+            foreach (var rec in doc.Records)
+            {
+                if (rec is null
+                    || rec.SchemaVersion != CurrentSchemaVersion
+                    || string.IsNullOrWhiteSpace(rec.BackupId)
+                    || rec.OriginalRawPath is null
+                    || !Enum.IsDefined(rec.Scope))
+                {
+                    error = "Backup file contains an invalid record entry.";
+                    return false;
+                }
+            }
+
+            records = doc.Records;
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    public EnvPathRollbackResult Rollback(string backupPath, string backupId)
+    {
+        if (string.IsNullOrWhiteSpace(backupId))
+        {
+            return new EnvPathRollbackResult(false, EnvPathScope.User, null, "Backup ID is required.");
+        }
+
+        if (!TryLoadBackups(backupPath, out var records, out var error))
+        {
+            return new EnvPathRollbackResult(false, EnvPathScope.User, null, $"Cannot rollback from invalid backup store: {error}");
+        }
+
+        var match = records.FirstOrDefault(r => string.Equals(r.BackupId, backupId, StringComparison.Ordinal));
+        if (match is null)
+        {
+            return new EnvPathRollbackResult(false, EnvPathScope.User, null, $"Backup ID '{backupId}' was not found.");
+        }
+
+        try
+        {
+            _writePath(match.Scope, match.OriginalRawPath);
+            return new EnvPathRollbackResult(true, match.Scope, match.OriginalRawPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return new EnvPathRollbackResult(false, match.Scope, null, $"Failed to restore PATH for {match.Scope}: {ex.Message}");
+        }
+    }
+
+    private static bool IsFullyQualifiedSafe(string value)
+    {
+        try
+        {
+            return Path.IsPathFullyQualified(value);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static string NormalizeEntry(string expanded, bool isFullyQualified)
+    {
+        var candidate = expanded.Replace('/', '\\');
+        if (isFullyQualified)
+        {
+            try
+            {
+                candidate = Path.GetFullPath(candidate);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                // Fall back to separator-normalized text when a path contains invalid characters.
+            }
+        }
+
+        var root = string.Empty;
+        if (isFullyQualified)
+        {
+            try
+            {
+                root = Path.GetPathRoot(candidate) ?? string.Empty;
+            }
+            catch (ArgumentException)
+            {
+                root = string.Empty;
+            }
+        }
+
+        var trimmed = candidate.TrimEnd('\\');
+        if (trimmed.Length == 0)
+        {
+            return candidate;
+        }
+
+        if (!string.IsNullOrEmpty(root) && trimmed.Length < root.Length && root.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return root;
+        }
+
+        return trimmed;
+    }
+
+    private static bool DirectoryExistsSafe(Func<string, bool> directoryExists, string path)
+    {
+        try
+        {
+            return directoryExists(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static string? ReadRegistryPath(EnvPathScope scope)
+    {
+        var (hive, subKey) = GetRegistryLocation(scope);
+        using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        using var key = baseKey.OpenSubKey(subKey, writable: false);
+        return key?.GetValue(PathValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+    }
+
+    private static void WriteRegistryPath(EnvPathScope scope, string rawPath)
+    {
+        var (hive, subKey) = GetRegistryLocation(scope);
+        using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        using var key = baseKey.OpenSubKey(subKey, writable: true)
+            ?? throw new IOException($"Registry key '{subKey}' could not be opened for write.");
+
+        var kind = rawPath.Contains('%', StringComparison.Ordinal)
+            ? RegistryValueKind.ExpandString
+            : RegistryValueKind.String;
+        key.SetValue(PathValueName, rawPath, kind);
+    }
+
+    private static (RegistryHive Hive, string SubKey) GetRegistryLocation(EnvPathScope scope) => scope switch
+    {
+        EnvPathScope.User => (RegistryHive.CurrentUser, UserEnvironmentSubKey),
+        EnvPathScope.Machine => (RegistryHive.LocalMachine, MachineEnvironmentSubKey),
+        _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported PATH scope."),
+    };
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}
