@@ -48,6 +48,8 @@
         <v:ContextMenuView l:Motion.Enter="True" Visibility="{Binding DataContext.IsContextMenu, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:ServicesView l:Motion.Enter="True" Visibility="{Binding DataContext.IsServices, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:ToolboxView l:Motion.Enter="True" Visibility="{Binding DataContext.IsToolbox, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:DiagnosticsView l:Motion.Enter="True" Visibility="{Binding DataContext.IsDiagnostics, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
+        <v:DevEnvView l:Motion.Enter="True" Visibility="{Binding DataContext.IsDevEnv, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:SpaceView l:Motion.Enter="True" Visibility="{Binding DataContext.IsSpace, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" />
         <v:PlansView l:Motion.Enter="True" Visibility="{Binding IsPlans, Converter={StaticResource Visible}}" />
         <v:SettingsView l:Motion.Enter="True" Visibility="{Binding IsSettings, Converter={StaticResource Visible}}" />

@@ -110,6 +110,40 @@
                     </StackPanel>
                 </Border>
             </Button>
+
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="8,0,8,16"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="More_Diagnostics"
+                    AutomationProperties.Name="{l:T Title_Diagnostics}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.Diagnostics}">
+                <Border Style="{StaticResource Card}" Padding="24,22">
+                    <StackPanel>
+                        <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Stethoscope24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Title}" FontSize="19" Margin="0,14,0,6" Text="{l:T Title_Diagnostics}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="21" Text="{l:T More_DiagnosticsDesc}" />
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="8,0,8,16"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="More_DevEnv"
+                    AutomationProperties.Name="{l:T Title_DevEnv}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static l:Pages.DevEnv}">
+                <Border Style="{StaticResource Card}" Padding="24,22">
+                    <StackPanel>
+                        <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource BrandSoftBrush}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Code24" FontSize="26" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Title}" FontSize="19" Margin="0,14,0,6" Text="{l:T Title_DevEnv}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="21" Text="{l:T More_DevEnvDesc}" />
+                    </StackPanel>
+                </Border>
+            </Button>
         </UniformGrid>
 
         <!-- About WebCasa & Open-Source Acknowledgments -->

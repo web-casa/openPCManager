@@ -120,6 +120,7 @@ public partial class App : Application
     private ISimilarImageScanner? _similarImageScanner;
     private IExtensionStatsAnalyzer? _extensionStatsAnalyzer;
     private SpaceSnapshotStore? _spaceSnapshotStore;
+    private IDevEnvInspector? _devEnvInspector;
     private IThirdPartyServiceManager? _thirdPartyServiceManager;
     private IExtendedSystemEstimator? _extendedSystemEstimator;
     private HardwareHistoryStore? _hardwareHistoryStore;
@@ -278,6 +279,7 @@ public partial class App : Application
         if (_testSpaceRoot is null)
         {
             _spaceSnapshotStore = new SpaceSnapshotStore(SpaceSnapshotStore.DefaultPath);
+            _devEnvInspector = new DevEnvInspector();
             _thirdPartyServiceManager = new ThirdPartyServiceManager();
             _extendedSystemEstimator = new ExtendedSystemEstimator();
             _hardwareHistoryStore = new HardwareHistoryStore(HardwareHistoryStore.DefaultPath);
@@ -1226,7 +1228,8 @@ public partial class App : Application
             _testSpaceRoot is null ? _hostsEditorManager : null,
             _testSpaceRoot is null ? _hashReputationStore : null,
             _testSpaceRoot is null ? RefreshHashReputationClient : null,
-            _testSpaceRoot is null ? _spaceSnapshotStore : null);
+            _testSpaceRoot is null ? _spaceSnapshotStore : null,
+            _testSpaceRoot is null ? _devEnvInspector : null);
 
     private static HashReputationClient BuildHashReputationClient(IHashReputationConfigStore store)
     {

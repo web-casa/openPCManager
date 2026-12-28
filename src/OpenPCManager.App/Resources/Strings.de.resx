@@ -5945,4 +5945,262 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="Credit_Winapp2" xml:space="preserve">
     <value>57 geprüfte Cache-Einträge</value>
   </data>
+  <data name="Title_Diagnostics" xml:space="preserve">
+    <value>Diagnose-Assistent</value>
+  </data>
+  <data name="Sub_Diagnostics" xml:space="preserve">
+    <value>Wählen Sie ein Symptom für geführte Prüfungen und einen bereinigten Bericht.</value>
+  </data>
+  <data name="More_DiagnosticsDesc" xml:space="preserve">
+    <value>Geführte Prüfungen für langsamen Start, volle Festplatte, Netzwerk und Akku.</value>
+  </data>
+  <data name="Diag_ChooseSymptom" xml:space="preserve">
+    <value>Welches Problem tritt auf?</value>
+  </data>
+  <data name="Diag_SlowBoot_Title" xml:space="preserve">
+    <value>Langsamer Start</value>
+  </data>
+  <data name="Diag_SlowBoot_Desc" xml:space="preserve">
+    <value>Autostart, Dienste &amp; Arbeitsspeicher</value>
+  </data>
+  <data name="Diag_DiskFull_Title" xml:space="preserve">
+    <value>Festplatte voll</value>
+  </data>
+  <data name="Diag_DiskFull_Desc" xml:space="preserve">
+    <value>Bereinigung, Verlauf &amp; Dev-Caches</value>
+  </data>
+  <data name="Diag_NoNet_Title" xml:space="preserve">
+    <value>Keine Verbindung</value>
+  </data>
+  <data name="Diag_NoNet_Desc" xml:space="preserve">
+    <value>Adapter, DNS, Proxy &amp; Hosts</value>
+  </data>
+  <data name="Diag_AppOpen_Title" xml:space="preserve">
+    <value>App startet nicht</value>
+  </data>
+  <data name="Diag_AppOpen_Desc" xml:space="preserve">
+    <value>DLL-Abhängigkeiten &amp; Laufzeiten</value>
+  </data>
+  <data name="Diag_FileLock_Title" xml:space="preserve">
+    <value>Datei gesperrt</value>
+  </data>
+  <data name="Diag_FileLock_Desc" xml:space="preserve">
+    <value>Sperrende Prozesse &amp; Aufräumtools</value>
+  </data>
+  <data name="Diag_Lag_Title" xml:space="preserve">
+    <value>PC ist träge</value>
+  </data>
+  <data name="Diag_Lag_Desc" xml:space="preserve">
+    <value>CPU, RAM &amp; Hintergrund-Apps</value>
+  </data>
+  <data name="Diag_Battery_Title" xml:space="preserve">
+    <value>Akku entlädt schnell</value>
+  </data>
+  <data name="Diag_Battery_Desc" xml:space="preserve">
+    <value>Akkuzustand, Energieplan &amp; Autostart</value>
+  </data>
+  <data name="Diag_Running" xml:space="preserve">
+    <value>Diagnose läuft…</value>
+  </data>
+  <data name="Diag_Summary_Issues" xml:space="preserve">
+    <value>{0} Punkt(e) sollten geprüft werden.</value>
+  </data>
+  <data name="Diag_Summary_Clean" xml:space="preserve">
+    <value>Schnellprüfung unauffällig. Details über die Verknüpfungen unten.</value>
+  </data>
+  <data name="Diag_Sev_Action" xml:space="preserve">
+    <value>Handlungsbedarf</value>
+  </data>
+  <data name="Diag_Sev_Warn" xml:space="preserve">
+    <value>Hinweis</value>
+  </data>
+  <data name="Diag_Sev_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Diag_Sev_Info" xml:space="preserve">
+    <value>Prüfen</value>
+  </data>
+  <data name="Diag_ExportOk" xml:space="preserve">
+    <value>Bereinigter Diagnosebericht gespeichert: {0}</value>
+  </data>
+  <data name="Diag_ExportFailed" xml:space="preserve">
+    <value>Bericht konnte nicht exportiert werden.</value>
+  </data>
+  <data name="Diag_Finding_Startup" xml:space="preserve">
+    <value>Autostart-Programme</value>
+  </data>
+  <data name="Diag_Finding_StartupDetail" xml:space="preserve">
+    <value>{0} aktiviert, {1} mit hoher Auswirkung.</value>
+  </data>
+  <data name="Diag_Finding_Services" xml:space="preserve">
+    <value>Drittanbieter-Dienste</value>
+  </data>
+  <data name="Diag_Finding_ServicesDetail" xml:space="preserve">
+    <value>Prüfen Sie automatisch startende Drittanbieter-Dienste.</value>
+  </data>
+  <data name="Diag_Finding_Memory" xml:space="preserve">
+    <value>Arbeitsspeicher</value>
+  </data>
+  <data name="Diag_Finding_DiskSpace" xml:space="preserve">
+    <value>Systemlaufwerk</value>
+  </data>
+  <data name="Diag_Finding_DiskDetail" xml:space="preserve">
+    <value>{0} frei von {1}.</value>
+  </data>
+  <data name="Diag_Finding_DiskUnknown" xml:space="preserve">
+    <value>Laufwerksdaten nicht verfügbar.</value>
+  </data>
+  <data name="Diag_Finding_SpaceTrend" xml:space="preserve">
+    <value>Speicherverteilung &amp; Verlauf</value>
+  </data>
+  <data name="Diag_Finding_SpaceTrendDetail" xml:space="preserve">
+    <value>Größte Ordner, Duplikate und Wachstum ermitteln.</value>
+  </data>
+  <data name="Diag_Finding_DevCache" xml:space="preserve">
+    <value>Dev-Caches &amp; virtuelle Datenträger</value>
+  </data>
+  <data name="Diag_Finding_DevCacheDetail" xml:space="preserve">
+    <value>WSL/Docker-VHDX und wiederherstellbare Caches prüfen.</value>
+  </data>
+  <data name="Diag_Finding_Network" xml:space="preserve">
+    <value>Netzwerkstatus</value>
+  </data>
+  <data name="Diag_Finding_NetworkDetail" xml:space="preserve">
+    <value>Netzwerkdiagnose für Adapter, DNS und Proxy öffnen.</value>
+  </data>
+  <data name="Diag_Finding_Hosts" xml:space="preserve">
+    <value>Hosts &amp; Reparatur</value>
+  </data>
+  <data name="Diag_Finding_HostsDetail" xml:space="preserve">
+    <value>Hosts-Einträge prüfen oder Reparaturwerkzeuge nutzen.</value>
+  </data>
+  <data name="Diag_Finding_PeDeps" xml:space="preserve">
+    <value>DLL-/PE-Analyse</value>
+  </data>
+  <data name="Diag_Finding_PeDepsDetail" xml:space="preserve">
+    <value>Fehlende DLLs, Architekturkonflikte und Signaturen prüfen.</value>
+  </data>
+  <data name="Diag_Finding_Runtimes" xml:space="preserve">
+    <value>Offizielle Laufzeiten</value>
+  </data>
+  <data name="Diag_Finding_RuntimesDetail" xml:space="preserve">
+    <value>VC++, .NET oder WebView2 über offizielle Quellen installieren.</value>
+  </data>
+  <data name="Diag_Finding_FileLock" xml:space="preserve">
+    <value>Dateisperren-Finder</value>
+  </data>
+  <data name="Diag_Finding_FileLockDetail" xml:space="preserve">
+    <value>Sperrende Prozesse im Werkzeugkasten ermitteln.</value>
+  </data>
+  <data name="Diag_Finding_Tidy" xml:space="preserve">
+    <value>Leere Ordner &amp; Verknüpfungen</value>
+  </data>
+  <data name="Diag_Finding_TidyDetail" xml:space="preserve">
+    <value>Sicher prüfen und in den Papierkorb verschieben.</value>
+  </data>
+  <data name="Diag_Finding_Cpu" xml:space="preserve">
+    <value>CPU-Last</value>
+  </data>
+  <data name="Diag_Finding_BgApps" xml:space="preserve">
+    <value>Hintergrund-Apps</value>
+  </data>
+  <data name="Diag_Finding_BgAppsDetail" xml:space="preserve">
+    <value>{0} Gruppe(n) belegen {1}.</value>
+  </data>
+  <data name="Diag_Finding_Power" xml:space="preserve">
+    <value>Akku &amp; Energie</value>
+  </data>
+  <data name="Diag_Finding_PowerDetail" xml:space="preserve">
+    <value>Akkuverschleiß, Energieplan und Weckquellen prüfen.</value>
+  </data>
+  <data name="Diag_Action_Startup" xml:space="preserve">
+    <value>Autostart</value>
+  </data>
+  <data name="Diag_Action_Services" xml:space="preserve">
+    <value>Dienste</value>
+  </data>
+  <data name="Diag_Action_Boost" xml:space="preserve">
+    <value>Beschleunigen</value>
+  </data>
+  <data name="Diag_Action_Cleanup" xml:space="preserve">
+    <value>Bereinigen</value>
+  </data>
+  <data name="Diag_Action_Space" xml:space="preserve">
+    <value>Speicher</value>
+  </data>
+  <data name="Diag_Action_DevEnv" xml:space="preserve">
+    <value>Entwickler-Center</value>
+  </data>
+  <data name="Diag_Action_Network" xml:space="preserve">
+    <value>Netzwerk</value>
+  </data>
+  <data name="Diag_Action_Toolbox" xml:space="preserve">
+    <value>Werkzeugkasten</value>
+  </data>
+  <data name="Diag_Action_Uninstall" xml:space="preserve">
+    <value>Laufzeiten</value>
+  </data>
+  <data name="Diag_Action_Tidy" xml:space="preserve">
+    <value>Aufräumen</value>
+  </data>
+  <data name="Diag_Action_Hardware" xml:space="preserve">
+    <value>Hardware</value>
+  </data>
+  <data name="Title_DevEnv" xml:space="preserve">
+    <value>Entwicklerumgebung</value>
+  </data>
+  <data name="Sub_DevEnv" xml:space="preserve">
+    <value>Schreibgeschützte Übersicht über Toolchains, WSL/Docker-VHDX und Caches.</value>
+  </data>
+  <data name="More_DevEnvDesc" xml:space="preserve">
+    <value>.NET, Node, Python, Java, Go, Rust, WSL/Docker-VHDX und Dev-Caches prüfen.</value>
+  </data>
+  <data name="DevEnv_CopySummary" xml:space="preserve">
+    <value>Übersicht kopieren</value>
+  </data>
+  <data name="DevEnv_KpiRuntimes" xml:space="preserve">
+    <value>Erkannte Toolchains</value>
+  </data>
+  <data name="DevEnv_KpiVhdx" xml:space="preserve">
+    <value>WSL / Docker VHDX</value>
+  </data>
+  <data name="DevEnv_KpiCaches" xml:space="preserve">
+    <value>Wiederherstellbare Caches</value>
+  </data>
+  <data name="DevEnv_TabRuntimes" xml:space="preserve">
+    <value>Toolchains</value>
+  </data>
+  <data name="DevEnv_TabVirtualDisks" xml:space="preserve">
+    <value>Virtuelle Laufwerke</value>
+  </data>
+  <data name="DevEnv_TabCaches" xml:space="preserve">
+    <value>Dev-Caches</value>
+  </data>
+  <data name="DevEnv_Installed" xml:space="preserve">
+    <value>Installiert</value>
+  </data>
+  <data name="DevEnv_NotFound" xml:space="preserve">
+    <value>Nicht gefunden</value>
+  </data>
+  <data name="DevEnv_VhdxNote" xml:space="preserve">
+    <value>VHDX-Dateien enthalten Ihre Containerdaten und werden niemals automatisch gelöscht.</value>
+  </data>
+  <data name="DevEnv_CopyCmd" xml:space="preserve">
+    <value>Befehl kopieren</value>
+  </data>
+  <data name="DevEnv_NoVhdx" xml:space="preserve">
+    <value>Keine WSL- oder Docker-VHDX-Dateien gefunden.</value>
+  </data>
+  <data name="DevEnv_CacheNote" xml:space="preserve">
+    <value>Nur bekannte wiederherstellbare Caches; Quellcode bleibt unberührt.</value>
+  </data>
+  <data name="DevEnv_Copied" xml:space="preserve">
+    <value>Übersicht in die Zwischenablage kopiert.</value>
+  </data>
+  <data name="DevEnv_CopiedCmd" xml:space="preserve">
+    <value>Befehl kopiert: {0}</value>
+  </data>
+  <data name="DevEnv_ScanFailed" xml:space="preserve">
+    <value>Scan fehlgeschlagen. Bitte erneut versuchen.</value>
+  </data>
 </root>

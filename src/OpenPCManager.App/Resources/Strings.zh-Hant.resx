@@ -5946,4 +5946,262 @@ SHA-256：{2}
   <data name="Credit_Winapp2" xml:space="preserve">
     <value>57 條逐行審核的社群快取規則</value>
   </data>
+  <data name="Title_Diagnostics" xml:space="preserve">
+    <value>問題診斷精靈</value>
+  </data>
+  <data name="Sub_Diagnostics" xml:space="preserve">
+    <value>選擇遇到的問題，自動組合唯讀診斷項並匯出脫敏報告。</value>
+  </data>
+  <data name="More_DiagnosticsDesc" xml:space="preserve">
+    <value>針對開機慢、C 槽滿、斷網、卡頓與續航下降的情境式診斷精靈。</value>
+  </data>
+  <data name="Diag_ChooseSymptom" xml:space="preserve">
+    <value>您遇到了什麼問題？</value>
+  </data>
+  <data name="Diag_SlowBoot_Title" xml:space="preserve">
+    <value>開機很慢</value>
+  </data>
+  <data name="Diag_SlowBoot_Desc" xml:space="preserve">
+    <value>啟動項、背景服務與記憶體</value>
+  </data>
+  <data name="Diag_DiskFull_Title" xml:space="preserve">
+    <value>C 槽快滿了</value>
+  </data>
+  <data name="Diag_DiskFull_Desc" xml:space="preserve">
+    <value>清理、趨勢與開發快取</value>
+  </data>
+  <data name="Diag_NoNet_Title" xml:space="preserve">
+    <value>無法上網 / 網路慢</value>
+  </data>
+  <data name="Diag_NoNet_Desc" xml:space="preserve">
+    <value>網卡、DNS、代理與 Hosts</value>
+  </data>
+  <data name="Diag_AppOpen_Title" xml:space="preserve">
+    <value>軟體打不開 / 報錯</value>
+  </data>
+  <data name="Diag_AppOpen_Desc" xml:space="preserve">
+    <value>DLL 相依性分析與官方執行庫</value>
+  </data>
+  <data name="Diag_FileLock_Title" xml:space="preserve">
+    <value>檔案無法刪除</value>
+  </data>
+  <data name="Diag_FileLock_Desc" xml:space="preserve">
+    <value>程序佔用查詢與整理工具</value>
+  </data>
+  <data name="Diag_Lag_Title" xml:space="preserve">
+    <value>電腦異常卡頓</value>
+  </data>
+  <data name="Diag_Lag_Desc" xml:space="preserve">
+    <value>CPU、記憶體與背景佔用</value>
+  </data>
+  <data name="Diag_Battery_Title" xml:space="preserve">
+    <value>續航明顯下降</value>
+  </data>
+  <data name="Diag_Battery_Desc" xml:space="preserve">
+    <value>電池健康、電源計畫與啟動項</value>
+  </data>
+  <data name="Diag_Running" xml:space="preserve">
+    <value>正在執行情境式診斷…</value>
+  </data>
+  <data name="Diag_Summary_Issues" xml:space="preserve">
+    <value>發現 {0} 項值得關注的指標。</value>
+  </data>
+  <data name="Diag_Summary_Clean" xml:space="preserve">
+    <value>快速檢測狀態良好，也可點擊下方入口深入排查。</value>
+  </data>
+  <data name="Diag_Sev_Action" xml:space="preserve">
+    <value>建議處理</value>
+  </data>
+  <data name="Diag_Sev_Warn" xml:space="preserve">
+    <value>值得關注</value>
+  </data>
+  <data name="Diag_Sev_Ok" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Diag_Sev_Info" xml:space="preserve">
+    <value>去排查</value>
+  </data>
+  <data name="Diag_ExportOk" xml:space="preserve">
+    <value>已匯出脫敏診斷報告：{0}</value>
+  </data>
+  <data name="Diag_ExportFailed" xml:space="preserve">
+    <value>報告匯出失敗，請檢查目標目錄權限。</value>
+  </data>
+  <data name="Diag_Finding_Startup" xml:space="preserve">
+    <value>開機啟動項</value>
+  </data>
+  <data name="Diag_Finding_StartupDetail" xml:space="preserve">
+    <value>目前啟用 {0} 項，其中高影響 {1} 項。</value>
+  </data>
+  <data name="Diag_Finding_Services" xml:space="preserve">
+    <value>第三方背景服務</value>
+  </data>
+  <data name="Diag_Finding_ServicesDetail" xml:space="preserve">
+    <value>排查隨系統自啟動的非微軟服務，僅停用不刪除。</value>
+  </data>
+  <data name="Diag_Finding_Memory" xml:space="preserve">
+    <value>記憶體佔用</value>
+  </data>
+  <data name="Diag_Finding_DiskSpace" xml:space="preserve">
+    <value>系統槽剩餘空間</value>
+  </data>
+  <data name="Diag_Finding_DiskDetail" xml:space="preserve">
+    <value>剩餘 {0} / 共 {1}。</value>
+  </data>
+  <data name="Diag_Finding_DiskUnknown" xml:space="preserve">
+    <value>暫未取得磁碟容量資料。</value>
+  </data>
+  <data name="Diag_Finding_SpaceTrend" xml:space="preserve">
+    <value>空間分佈與變化追蹤</value>
+  </data>
+  <data name="Diag_Finding_SpaceTrendDetail" xml:space="preserve">
+    <value>定位佔用最大的目錄、重複檔案與近期增長項。</value>
+  </data>
+  <data name="Diag_Finding_DevCache" xml:space="preserve">
+    <value>開發快取與虛擬磁碟</value>
+  </data>
+  <data name="Diag_Finding_DevCacheDetail" xml:space="preserve">
+    <value>排查 WSL/Docker 虛擬磁碟體積與可重建開發快取。</value>
+  </data>
+  <data name="Diag_Finding_Network" xml:space="preserve">
+    <value>網路與連線狀態</value>
+  </data>
+  <data name="Diag_Finding_NetworkDetail" xml:space="preserve">
+    <value>開啟網路診斷排查網卡、DNS、代理與連通性。</value>
+  </data>
+  <data name="Diag_Finding_Hosts" xml:space="preserve">
+    <value>Hosts 與系統修復箱</value>
+  </data>
+  <data name="Diag_Finding_HostsDetail" xml:space="preserve">
+    <value>檢查 Hosts 自訂條目或使用白名單修復箱。</value>
+  </data>
+  <data name="Diag_Finding_PeDeps" xml:space="preserve">
+    <value>DLL / PE 相依性檢查</value>
+  </data>
+  <data name="Diag_Finding_PeDepsDetail" xml:space="preserve">
+    <value>分析缺失 DLL、位元數不相符（0xc000007b）與數位簽章。</value>
+  </data>
+  <data name="Diag_Finding_Runtimes" xml:space="preserve">
+    <value>微軟官方執行庫中心</value>
+  </data>
+  <data name="Diag_Finding_RuntimesDetail" xml:space="preserve">
+    <value>透過官方管道安裝 VC++、.NET 或 WebView2 執行庫。</value>
+  </data>
+  <data name="Diag_Finding_FileLock" xml:space="preserve">
+    <value>檔案佔用查詢</value>
+  </data>
+  <data name="Diag_Finding_FileLockDetail" xml:space="preserve">
+    <value>在工具箱中使用佔用定位查詢鎖定檔案的程序。</value>
+  </data>
+  <data name="Diag_Finding_Tidy" xml:space="preserve">
+    <value>空目錄與失效捷徑</value>
+  </data>
+  <data name="Diag_Finding_TidyDetail" xml:space="preserve">
+    <value>安全排查並僅移入資源回收筒清理。</value>
+  </data>
+  <data name="Diag_Finding_Cpu" xml:space="preserve">
+    <value>CPU 即時負載</value>
+  </data>
+  <data name="Diag_Finding_BgApps" xml:space="preserve">
+    <value>背景程式佔用</value>
+  </data>
+  <data name="Diag_Finding_BgAppsDetail" xml:space="preserve">
+    <value>共 {0} 組背景程式，佔用約 {1}。</value>
+  </data>
+  <data name="Diag_Finding_Power" xml:space="preserve">
+    <value>電池與電源診斷</value>
+  </data>
+  <data name="Diag_Finding_PowerDetail" xml:space="preserve">
+    <value>檢視電池健康度、電源計畫與上次喚醒源。</value>
+  </data>
+  <data name="Diag_Action_Startup" xml:space="preserve">
+    <value>管理啟動項</value>
+  </data>
+  <data name="Diag_Action_Services" xml:space="preserve">
+    <value>檢視服務</value>
+  </data>
+  <data name="Diag_Action_Boost" xml:space="preserve">
+    <value>去加速</value>
+  </data>
+  <data name="Diag_Action_Cleanup" xml:space="preserve">
+    <value>去清理</value>
+  </data>
+  <data name="Diag_Action_Space" xml:space="preserve">
+    <value>空間分析</value>
+  </data>
+  <data name="Diag_Action_DevEnv" xml:space="preserve">
+    <value>開發者中心</value>
+  </data>
+  <data name="Diag_Action_Network" xml:space="preserve">
+    <value>網路診斷</value>
+  </data>
+  <data name="Diag_Action_Toolbox" xml:space="preserve">
+    <value>開啟工具箱</value>
+  </data>
+  <data name="Diag_Action_Uninstall" xml:space="preserve">
+    <value>官方執行庫</value>
+  </data>
+  <data name="Diag_Action_Tidy" xml:space="preserve">
+    <value>去整理</value>
+  </data>
+  <data name="Diag_Action_Hardware" xml:space="preserve">
+    <value>硬體健康</value>
+  </data>
+  <data name="Title_DevEnv" xml:space="preserve">
+    <value>開發者環境</value>
+  </data>
+  <data name="Sub_DevEnv" xml:space="preserve">
+    <value>唯讀盤點本機開發工具鏈、WSL/Docker 虛擬磁碟與可重建建置快取。</value>
+  </data>
+  <data name="More_DevEnvDesc" xml:space="preserve">
+    <value>盤點 .NET、Node、Python、Java、Go、Rust、WSL/Docker 虛擬磁碟與開發快取。</value>
+  </data>
+  <data name="DevEnv_CopySummary" xml:space="preserve">
+    <value>複製摘要</value>
+  </data>
+  <data name="DevEnv_KpiRuntimes" xml:space="preserve">
+    <value>已偵測工具鏈</value>
+  </data>
+  <data name="DevEnv_KpiVhdx" xml:space="preserve">
+    <value>WSL / Docker 虛擬磁碟</value>
+  </data>
+  <data name="DevEnv_KpiCaches" xml:space="preserve">
+    <value>可重建開發快取</value>
+  </data>
+  <data name="DevEnv_TabRuntimes" xml:space="preserve">
+    <value>開發工具鏈</value>
+  </data>
+  <data name="DevEnv_TabVirtualDisks" xml:space="preserve">
+    <value>虛擬磁碟</value>
+  </data>
+  <data name="DevEnv_TabCaches" xml:space="preserve">
+    <value>開發快取</value>
+  </data>
+  <data name="DevEnv_Installed" xml:space="preserve">
+    <value>已安裝</value>
+  </data>
+  <data name="DevEnv_NotFound" xml:space="preserve">
+    <value>未偵測到</value>
+  </data>
+  <data name="DevEnv_VhdxNote" xml:space="preserve">
+    <value>虛擬磁碟（.vhdx）包含 WSL/Docker 資料，本工具絕不會自動修改或刪除。請複製官方命令按需壓縮或排查。</value>
+  </data>
+  <data name="DevEnv_CopyCmd" xml:space="preserve">
+    <value>複製命令</value>
+  </data>
+  <data name="DevEnv_NoVhdx" xml:space="preserve">
+    <value>本機未偵測到 WSL 或 Docker 虛擬磁碟檔案。</value>
+  </data>
+  <data name="DevEnv_CacheNote" xml:space="preserve">
+    <value>僅列出已知可重建快取，不會影響專案原始碼與 Git 儲存庫。</value>
+  </data>
+  <data name="DevEnv_Copied" xml:space="preserve">
+    <value>已複製開發者環境摘要到剪貼簿。</value>
+  </data>
+  <data name="DevEnv_CopiedCmd" xml:space="preserve">
+    <value>已複製命令：{0}</value>
+  </data>
+  <data name="DevEnv_ScanFailed" xml:space="preserve">
+    <value>開發者環境掃描失敗，請重試。</value>
+  </data>
 </root>

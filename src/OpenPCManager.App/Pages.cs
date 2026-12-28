@@ -19,6 +19,8 @@ public static class Pages
     public static Page ContextMenu => Page.ContextMenu;
     public static Page Services => Page.Services;
     public static Page Toolbox => Page.Toolbox;
+    public static Page Diagnostics => Page.Diagnostics;
+    public static Page DevEnv => Page.DevEnv;
     public static Page Boost => Page.Boost;
     public static Page Startup => Page.Startup;
     public static Page Uninstall => Page.Uninstall;

@@ -31,7 +31,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, Toolbox, History, Settings }
+public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, Toolbox, Diagnostics, DevEnv, History, Settings }
 
 public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
 {
@@ -199,7 +199,8 @@ public sealed partial class MainViewModel : ObservableObject
         IHostsEditorManager? hostsEditorManager = null,
         IHashReputationConfigStore? hashReputationStore = null,
         Func<IHashReputationConfigStore, IHashReputationClient>? refreshHashReputationClient = null,
-        SpaceSnapshotStore? spaceSnapshotStore = null)
+        SpaceSnapshotStore? spaceSnapshotStore = null,
+        IDevEnvInspector? devEnvInspector = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -424,6 +425,21 @@ public sealed partial class MainViewModel : ObservableObject
                     e.Enabled && e.Kind == CleanupExclusionKind.RuleId
                     && string.Equals(e.Pattern, ruleId, StringComparison.OrdinalIgnoreCase));
             });
+        Diagnostics = new(
+            _meter,
+            () => Snapshot,
+            Navigate,
+            getStartupStats: () => (Startup.Suggested.Count + Startup.Keep.Count + Startup.MachineItems.Count, Startup.Suggested.Count),
+            getBoostStats: () => (Boost.Rows.Count, Boost.Rows.Sum(r => r.Group?.TotalWorkingSetBytes ?? 0L)),
+            getSecuritySummary: () => Cockpit.Summary,
+            getNetworkSummary: () => string.IsNullOrWhiteSpace(Network.HeroSubtitle) ? Network.HeroTitle : $"{Network.HeroTitle} · {Network.HeroSubtitle}",
+            getHardwareSummary: () => string.IsNullOrWhiteSpace(Hardware.HeroSubtitle) ? Hardware.HeroTitle : $"{Hardware.HeroTitle} · {Hardware.HeroSubtitle}",
+            pickExportPath: (filter, defaultName) =>
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = defaultName };
+                return dlg.ShowDialog() == true ? dlg.FileName : null;
+            });
+        DevEnv = new(devEnvInspector, revealFolder, copyText, () => Navigate(Page.Cleanup));
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
         Wizard = isTestRoot ? new() : new(session, executeClean, maxExecutableRisk, startupReader, executeStartup);
@@ -486,6 +502,8 @@ public sealed partial class MainViewModel : ObservableObject
     public ContextMenuViewModel ContextMenu { get; }
     public ServicesViewModel Services { get; }
     public ToolboxViewModel Toolbox { get; }
+    public DiagnosticsViewModel Diagnostics { get; }
+    public DevEnvViewModel DevEnv { get; }
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
@@ -1273,7 +1291,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSecurity => CurrentPage == Page.Security;
     // Security, cleanup, plans (and live pages when real readers are attached) show this PC.
     public bool ShowsThisPc =>
-        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu or Page.Services or Page.Toolbox
+        CurrentPage is Page.Security or Page.Popups or Page.CleanupHub or Page.Cleanup or Page.Space or Page.SystemClean or Page.TidyTools or Page.Plans or Page.Network or Page.Hardware or Page.More or Page.ContextMenu or Page.Services or Page.Toolbox or Page.Diagnostics or Page.DevEnv
         || (CurrentPage == Page.Home && IsRealHome)
         || (CurrentPage == Page.History && History.IsReal)
         || (CurrentPage == Page.Boost && Boost.IsReal)
@@ -1296,6 +1314,8 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsContextMenu => CurrentPage == Page.ContextMenu;
     public bool IsServices => CurrentPage == Page.Services;
     public bool IsToolbox => CurrentPage == Page.Toolbox;
+    public bool IsDiagnostics => CurrentPage == Page.Diagnostics;
+    public bool IsDevEnv => CurrentPage == Page.DevEnv;
     public bool IsSpace => CurrentPage == Page.Space;
     public bool IsPlans => CurrentPage == Page.Plans;
     public bool IsWizard => CurrentPage == Page.Wizard;
@@ -1448,12 +1468,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             History.Load();
         }
+        else if (page == Page.DevEnv)
+        {
+            _ = DevEnv.EnsureLoadedAsync();
+        }
 
         // Sub-pages keep their parent highlighted.
         var highlight = page switch
         {
             Page.Cleanup or Page.Space or Page.Plans or Page.SystemClean or Page.TidyTools => Page.CleanupHub,
-            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu or Page.Services or Page.Toolbox => Page.More,
+            Page.Leftovers or Page.History or Page.Popups or Page.ContextMenu or Page.Services or Page.Toolbox or Page.Diagnostics or Page.DevEnv => Page.More,
             Page.Report or Page.Wizard => Page.Home,
             _ => page,
         };
