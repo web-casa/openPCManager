@@ -302,7 +302,9 @@ public sealed partial class MainViewModel : ObservableObject
             winGetService: winGetService,
             requestWinGetAction: dispatchWinGet,
             copyText: copyText,
-            openOfficialUrl: openOfficialUrl);
+            openOfficialUrl: openOfficialUrl,
+            winGetIgnoreStore: isTestRoot ? null : new WinGetIgnoreStore(WinGetIgnoreStore.DefaultPath),
+            isAppRunning: isTestRoot ? null : IsWinGetAppRunning);
         SpaceViewModel? spaceVm = null;
         LargeFilesViewModel? largeFilesVm = null;
         if (largeFileSession is not null)
@@ -504,6 +506,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ToolboxViewModel Toolbox { get; }
     public DiagnosticsViewModel Diagnostics { get; }
     public DevEnvViewModel DevEnv { get; }
+    public TaskCenterViewModel TaskCenter { get; } = new();
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
@@ -544,9 +547,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSpaceChanged()
     {
-        if (Space.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        if (Space.Session.Phase == SpacePhase.Scanning)
         {
-            return;
+            TaskCenter.ReportRunning(
+                "space",
+                Loc.Get("TaskCenter_SpaceTitle"),
+                Loc.Format("Space_Progress", Space.Session.Progress.FoldersScanned, Space.Session.Progress.FilesScanned, Text.Size(Space.Session.Progress.TotalBytes)),
+                Space.Session.Cancel);
+            if (!IsSpace)
+            {
+                return;
+            }
+        }
+        else if (Space.Session.Phase == SpacePhase.Done)
+        {
+            TaskCenter.ReportCompleted("space", Loc.Get("TaskCenter_SpaceTitle"), Loc.Get("TaskCenter_Done"));
         }
 
         Loc.Use();
@@ -589,6 +604,19 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnScanChanged()
     {
+        if (Scan.Session.Phase == ScanPhase.Scanning)
+        {
+            TaskCenter.ReportRunning(
+                "scan",
+                Loc.Get("TaskCenter_ScanTitle"),
+                $"{Scan.Session.Progress.Files:N0} files",
+                Scan.Session.Cancel);
+        }
+        else if (Scan.Session.Phase == ScanPhase.Done)
+        {
+            TaskCenter.ReportCompleted("scan", Loc.Get("TaskCenter_ScanTitle"), Loc.Get("TaskCenter_Done"));
+        }
+
         // The language may have changed since the scan was started.
         Loc.Use();
         Scan.Refresh();
@@ -1820,4 +1848,95 @@ public sealed partial class MainViewModel : ObservableObject
     private static string Gb(double value) => Text.Gb(value);
 
     private static GridLength Star(double value) => new(value, GridUnitType.Star);
+
+    private static bool IsWinGetAppRunning(string displayName, string packageId)
+    {
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static void AddToken(HashSet<string> set, string? raw, int minLen = 3)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return;
+            }
+
+            var cleaned = new string(raw.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            if (cleaned.Length >= minLen)
+            {
+                set.Add(cleaned);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(packageId))
+        {
+            var leaf = packageId.Split('.').LastOrDefault();
+            if (!string.IsNullOrWhiteSpace(leaf))
+            {
+                var trimmedLeaf = leaf.Trim().ToLowerInvariant();
+                if (trimmedLeaf.Length >= 3)
+                {
+                    candidates.Add(trimmedLeaf);
+                }
+
+                AddToken(candidates, leaf);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(displayName))
+        {
+            AddToken(candidates, displayName);
+            var firstWord = displayName.Split([' ', '-', '_', '(', ')'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            AddToken(candidates, firstWord, minLen: 4);
+        }
+
+        if (candidates.Count == 0)
+        {
+            return false;
+        }
+
+        System.Diagnostics.Process[]? procs = null;
+        try
+        {
+            procs = System.Diagnostics.Process.GetProcesses();
+            foreach (var p in procs)
+            {
+                string? name;
+                try
+                {
+                    name = p.ProcessName;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var lower = name.ToLowerInvariant();
+                var stripped = new string(lower.Where(char.IsLetterOrDigit).ToArray());
+                if (candidates.Contains(lower) || (stripped.Length >= 3 && candidates.Contains(stripped)))
+                {
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            if (procs is not null)
+            {
+                foreach (var p in procs)
+                {
+                    try { p.Dispose(); } catch { }
+                }
+            }
+        }
+
+        return false;
+    }
 }

@@ -107,6 +107,51 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="10,5" FontSize="13"
                         AutomationProperties.AutomationId="SwitchShell"
                         Command="{Binding SwitchShellCommand}" Content="{l:T Classic_SwitchToSimple}" />
+                <Button x:Name="TaskPill" DockPanel.Dock="Right" Style="{StaticResource Outline}"
+                        Margin="0,0,10,0" Padding="10,3" FontSize="12"
+                        Visibility="{Binding TaskCenter.HasAnyTasks, Converter={StaticResource Visible}}"
+                        Command="{Binding TaskCenter.TogglePopupCommand}"
+                        Content="{Binding TaskCenter.StatusPillText}" />
+                <Popup PlacementTarget="{Binding ElementName=TaskPill}" Placement="Top" StaysOpen="False"
+                       IsOpen="{Binding TaskCenter.IsPopupOpen, Mode=TwoWay}">
+                    <Border Width="320" Padding="14,12" CornerRadius="10"
+                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="4,0" FontSize="11.5"
+                                        Visibility="{Binding TaskCenter.HasRecentTasks, Converter={StaticResource Visible}}"
+                                        Command="{Binding TaskCenter.ClearRecentCommand}" Content="{l:T TaskCenter_Clear}" />
+                                <TextBlock FontWeight="SemiBold" FontSize="13" Text="{l:T TaskCenter_Title}" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding TaskCenter.ActiveTasks}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="6,2" FontSize="11.5"
+                                                    Visibility="{Binding CanCancel, Converter={StaticResource Visible}}"
+                                                    Command="{Binding DataContext.TaskCenter.CancelTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" Content="{l:T Space_Cancel}" />
+                                            <StackPanel>
+                                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding TaskCenter.RecentTasks}" Focusable="False" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3">
+                                            <TextBlock FontSize="12" Text="{Binding Title}" />
+                                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
                 <TextBlock FontSize="13" Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding FooterNote}" />
             </DockPanel>
         </Border>

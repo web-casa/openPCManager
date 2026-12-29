@@ -221,7 +221,9 @@ public sealed partial class UninstallViewModel : ObservableObject
         IWinGetService? winGetService = null,
         Action<RuntimeWinGetCommand, Action>? requestWinGetAction = null,
         Action<string>? copyText = null,
-        Action<string>? openOfficialUrl = null)
+        Action<string>? openOfficialUrl = null,
+        WinGetIgnoreStore? winGetIgnoreStore = null,
+        Func<string, string, bool>? isAppRunning = null)
     {
         _overlay = overlay;
         IsElevated = isElevated;
@@ -237,7 +239,7 @@ public sealed partial class UninstallViewModel : ObservableObject
         _loadIcon = loadIcon ?? AppIconLoader.Load;
         _zombieDetector = zombieDetector;
         _winGetService = winGetService;
-        Runtimes = new RuntimeCatalogViewModel(requestWinGetAction, winGetService, copyText, openOfficialUrl);
+        Runtimes = new RuntimeCatalogViewModel(requestWinGetAction, winGetService, copyText, openOfficialUrl, winGetIgnoreStore, isAppRunning);
         KindFilters =
         [
             new(UninstallKindFilter.All, Loc.Get("Uninstall_FilterAll")),
@@ -730,5 +732,94 @@ public sealed partial class UninstallViewModel : ObservableObject
                 _onLeftoversChanged?.Invoke();
                 _ = ScanDiffAsync();
             });
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasExportStatus))]
+    public partial string ExportStatusText { get; private set; } = "";
+
+    public bool HasExportStatus => ExportStatusText.Length > 0;
+
+    [RelayCommand]
+    private void ExportInstalledList()
+    {
+        string? tmp = null;
+        try
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Markdown (*.md)|*.md|CSV (*.csv)|*.csv|JSON (*.json)|*.json",
+                FileName = $"openpcmanager-installed-{DateTimeOffset.Now:yyyyMMdd}.md",
+            };
+            if (dlg.ShowDialog() != true)
+            {
+                return;
+            }
+
+            var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            string content;
+            if (ext == ".json")
+            {
+                var items = Rows.Select(r => new { r.Name, r.Publisher, r.Version, r.Source, r.SizeText, r.InstallDateText }).ToList();
+                content = System.Text.Json.JsonSerializer.Serialize(items, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            }
+            else if (ext == ".csv")
+            {
+                var sb = new System.Text.StringBuilder("Name,Publisher,Version,Source,Size,Installed\r\n");
+                foreach (var r in Rows)
+                {
+                    static string CsvCell(string? s)
+                    {
+                        var v = s ?? "";
+                        var trimmed = v.TrimStart();
+                        if (v.Length > 0 && (v[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+                            || (trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@')))
+                        {
+                            v = "'" + v;
+                        }
+
+                        return "\"" + v.Replace("\"", "\"\"") + "\"";
+                    }
+
+                    sb.AppendLine($"{CsvCell(r.Name)},{CsvCell(r.Publisher)},{CsvCell(r.Version)},{CsvCell(r.Source)},{CsvCell(r.SizeText)},{CsvCell(r.InstallDateText)}");
+                }
+
+                content = sb.ToString();
+            }
+            else
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("# Installed Software");
+                sb.AppendLine();
+                sb.AppendLine("| Name | Publisher | Version | Source | Size | Installed |");
+                sb.AppendLine("| --- | --- | --- | --- | --- | --- |");
+                foreach (var r in Rows)
+                {
+                    static string MdCell(string? s) =>
+                        (s ?? "").Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Replace("|", "\\|");
+
+                    sb.AppendLine($"| {MdCell(r.Name)} | {MdCell(r.Publisher)} | {MdCell(r.Version)} | {MdCell(r.Source)} | {MdCell(r.SizeText)} | {MdCell(r.InstallDateText)} |");
+                }
+
+                content = sb.ToString();
+            }
+
+            tmp = dlg.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            File.WriteAllText(tmp, content, new System.Text.UTF8Encoding(false));
+            File.Move(tmp, dlg.FileName, overwrite: true);
+            tmp = null;
+            ExportStatusText = Loc.Format("Uninstall_ExportOk", Path.GetFileName(dlg.FileName));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ExportStatusText = Loc.Get("Uninstall_ExportFailed");
+        }
+        finally
+        {
+            if (tmp is not null)
+            {
+                try { File.Delete(tmp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
     }
 }

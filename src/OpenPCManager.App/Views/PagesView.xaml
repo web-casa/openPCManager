@@ -228,6 +228,9 @@
                             Visibility="{Binding IsReal, Converter={StaticResource Visible}}"
                             AutomationProperties.AutomationId="Uninstall_Refresh"
                             Command="{Binding RefreshCommand}" Content="{l:T Action_Refresh}" />
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            AutomationProperties.AutomationId="Uninstall_ExportList"
+                            Command="{Binding ExportInstalledListCommand}" Content="{l:T Uninstall_ExportList}" />
                     <Button Style="{StaticResource Outline}" Margin="0,0,10,0"
                             Visibility="{Binding HasLeftoverShortcut, Converter={StaticResource Visible}}"
                             AutomationProperties.AutomationId="Uninstall_CheckLeftovers"
@@ -317,7 +320,13 @@
                 <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
                         Background="{DynamicResource BrandSoftBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                         Visibility="{Binding HasUpgradesStatus, Converter={StaticResource Visible}}">
-                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandInkBrush}" Text="{Binding UpgradesStatusText}" TextWrapping="Wrap" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="8,2" FontSize="12"
+                                Visibility="{Binding HasIgnoredUpgrades, Converter={StaticResource Visible}}"
+                                Command="{Binding ClearIgnoredUpgradesCommand}"
+                                Content="{Binding ClearIgnoredText}" />
+                        <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandInkBrush}" VerticalAlignment="Center" Text="{Binding UpgradesStatusText}" TextWrapping="Wrap" />
+                    </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Visibility="{Binding HasUpgrades, Converter={StaticResource Visible}}">
                     <ItemsControl Focusable="False" ItemsSource="{Binding Upgrades}">
@@ -326,6 +335,10 @@
                                 <Border Style="{StaticResource Line}" Padding="16,12">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button Style="{StaticResource Outline}" Padding="8,5" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.IgnoreUpgradeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="{l:T Uninstall_IgnoreVersion}" />
                                             <Button Style="{StaticResource Outline}" Padding="10,5" Margin="0,0,6,0"
                                                     Command="{Binding DataContext.CopyWingetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}"
@@ -345,7 +358,11 @@
                                             </c:Chip.Text>
                                         </c:Chip>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock FontWeight="SemiBold" Margin="0,0,6,0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <c:Chip Tone="Warn" Text="{l:T Uninstall_RunningBadge}"
+                                                        Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+                                            </WrapPanel>
                                             <TextBlock Style="{StaticResource Caption}" Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </DockPanel>
@@ -446,6 +463,12 @@
                               SelectedValue="{Binding SelectedSortOrder, Mode=TwoWay}" />
                 </StackPanel>
             </DockPanel>
+            <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                    Background="{DynamicResource BrandSoftBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                    Visibility="{Binding HasExportStatus, Converter={StaticResource Visible}}">
+                <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandInkBrush}"
+                           Text="{Binding ExportStatusText}" TextWrapping="Wrap" />
+            </Border>
             <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
                     Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
                     Visibility="{Binding IsElevated, Converter={StaticResource Visible}}">

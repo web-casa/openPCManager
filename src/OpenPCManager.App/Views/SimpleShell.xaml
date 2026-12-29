@@ -59,6 +59,56 @@
                     <ContentControl Focusable="False" Content="{Binding MoreItem}" ContentTemplate="{StaticResource NavTemplate}" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
+                    <Button x:Name="SimpleTaskPill" Style="{StaticResource Flat}" Margin="0,1" Padding="0"
+                            Visibility="{Binding TaskCenter.HasAnyTasks, Converter={StaticResource Visible}}"
+                            Command="{Binding TaskCenter.TogglePopupCommand}">
+                        <DockPanel MinHeight="34">
+                            <ui:SymbolIcon Width="46" FontSize="17" VerticalAlignment="Center" Foreground="{DynamicResource BrandInkBrush}" Symbol="TasksApp24" />
+                            <TextBlock Margin="0,6,10,6" FontSize="12" VerticalAlignment="Center"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding TaskCenter.StatusPillText}" />
+                        </DockPanel>
+                    </Button>
+                    <Popup PlacementTarget="{Binding ElementName=SimpleTaskPill}" Placement="Right" StaysOpen="False"
+                           IsOpen="{Binding TaskCenter.IsPopupOpen, Mode=TwoWay}">
+                        <Border Width="320" Padding="14,12" CornerRadius="10"
+                                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="4,0" FontSize="11.5"
+                                            Visibility="{Binding TaskCenter.HasRecentTasks, Converter={StaticResource Visible}}"
+                                            Command="{Binding TaskCenter.ClearRecentCommand}" Content="{l:T TaskCenter_Clear}" />
+                                    <TextBlock FontWeight="SemiBold" FontSize="13" Text="{l:T TaskCenter_Title}" />
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding TaskCenter.ActiveTasks}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,4">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="6,2" FontSize="11.5"
+                                                        Visibility="{Binding CanCancel, Converter={StaticResource Visible}}"
+                                                        Command="{Binding DataContext.TaskCenter.CancelTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" Content="{l:T Space_Cancel}" />
+                                                <StackPanel>
+                                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                    <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding TaskCenter.RecentTasks}" Focusable="False" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,3">
+                                                <TextBlock FontSize="12" Text="{Binding Title}" />
+                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
                     <Button Style="{StaticResource Flat}" Margin="0,1" Padding="0" AutomationProperties.AutomationId="Nav_Palette"
                             AutomationProperties.Name="{l:T Palette_Open}" AutomationProperties.AcceleratorKey="Ctrl+K" Command="{Binding Palette.OpenCommand}">
                         <DockPanel MinHeight="38">

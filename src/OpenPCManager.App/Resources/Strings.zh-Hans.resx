@@ -6204,4 +6204,43 @@ SHA-256：{2}
   <data name="DevEnv_ScanFailed" xml:space="preserve">
     <value>开发者环境扫描失败，请重试。</value>
   </data>
+  <data name="Uninstall_ExportList" xml:space="preserve">
+    <value>导出清单</value>
+  </data>
+  <data name="Uninstall_ExportOk" xml:space="preserve">
+    <value>已导出已安装软件清单：{0}</value>
+  </data>
+  <data name="Uninstall_ExportFailed" xml:space="preserve">
+    <value>导出软件清单失败。</value>
+  </data>
+  <data name="Uninstall_IgnoreVersion" xml:space="preserve">
+    <value>忽略此版本</value>
+  </data>
+  <data name="Uninstall_ClearIgnored" xml:space="preserve">
+    <value>恢复已忽略（{0}）</value>
+  </data>
+  <data name="Uninstall_RunningBadge" xml:space="preserve">
+    <value>正在运行</value>
+  </data>
+  <data name="TaskCenter_Title" xml:space="preserve">
+    <value>任务中心</value>
+  </data>
+  <data name="TaskCenter_RunningPill" xml:space="preserve">
+    <value>{0} 个任务运行中</value>
+  </data>
+  <data name="TaskCenter_IdlePill" xml:space="preserve">
+    <value>最近 {0} 个任务</value>
+  </data>
+  <data name="TaskCenter_Clear" xml:space="preserve">
+    <value>清空</value>
+  </data>
+  <data name="TaskCenter_ScanTitle" xml:space="preserve">
+    <value>垃圾扫描</value>
+  </data>
+  <data name="TaskCenter_SpaceTitle" xml:space="preserve">
+    <value>空间地图扫描</value>
+  </data>
+  <data name="TaskCenter_Done" xml:space="preserve">
+    <value>已完成</value>
+  </data>
 </root>

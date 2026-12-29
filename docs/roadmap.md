@@ -2,14 +2,12 @@
 
 最后更新：2026-12-29。上一已推送基线：**`v0.5.0`**（`bd76fa6`）；**`v0.6.0` 核心与生态增强已完成本地开发与验证**（`#03` 产品图标、`OpenPCManager / 开放电脑管家` 品牌升级、**M1 统一恢复中心**、**M2 磁盘空间变化追踪**、**M3 清理规则通俗解释与一键排除**、**中文双分辨率换行走查修复**、**多套主题风格框架［供 Claude Code 扩展］**、**设计稿 `#9` 桌面右下角小面板与可关闭悬浮条**、**「更多」页开源鸣谢与 `openpcmanager.com` / `web.casa`**、**Microsoft Store MSIX 打包基建 `53660AlanM.openpcmanager`**；未推送、未打标签）。
 
-## 下一步：v0.7.0 故障诊断向导与开发者增强（已确认）
+## v0.7.0 故障诊断向导与开发者增强（已完成第一批）
 
-- **电脑问题诊断向导**：按真实用户场景编排现有模块（开机很慢 / C 盘满了 / 无法上网 / 软件打不开 / 文件无法删除 / 异常卡顿 / 笔记本续航下降）。
-- **开机耗时分析 & 应用空间占用关联**：关联应用本体、缓存与用户数据。
-- **开发者与进阶缓存治理**：WSL / Docker 虚拟磁盘空间分析、多版本 .NET / Python / Node / Java 环境检测、可重建构建缓存透明管理。
-- **WinGet 更新中心完善 & 脱敏综合报告导出**：忽略指定版本、运行中提示、清单导出与 HTML / Markdown / JSON 诊断报告。
-- **主题风格艺术资源扩展（交接 Claude Code）**：见 [theming-guide.md](theming-guide.md)，为 `emerald-forest` / `sunset-amber` / `midnight-violet` 补充 6 张天气背景图并新增更多个性化主题。
-- **Microsoft Store 正式上架渠道**：见 [packaging/msix/README.md](../packaging/msix/README.md)（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`）。
+- **电脑问题诊断向导 & 脱敏报告导出**：已完成（`640bdbf`）— 7 大故障场景编排 + HTML / Markdown / JSON 脱敏导出。
+- **开发者与进阶缓存治理**：已完成（`640bdbf`）— 10 种工具链只读探测、WSL / Docker `.vhdx` 虚拟磁盘统计、11 类可重建构建缓存分析。
+- **WinGet 更新中心完善 & 全局任务中心**：已完成（本地提交）— 忽略指定版本、运行中提示、清单导出与双外壳轻量化任务中心胶囊。
+- **后续待做**：开机耗时历史趋势、应用空间占用关联（本体 + 缓存 + 数据）、主题风格艺术资源扩展（见 [theming-guide.md](theming-guide.md)）、Microsoft Store 正式提交（见 [packaging/msix/README.md](../packaging/msix/README.md)）。
 
 本路线图采用 **“契约先行 → 隔离分支多 Subagent 并发开发 → 主控汇合与四语对齐 → 统一多模型交叉审查（Codex + Pi DeepSeek + Pi Kimi）与修复 → 自动化验证”** 模式推进。所有新功能严守既定安全底线：
 - **零第三方内核驱动**（绝不捆绑 `WinRing0` 等高危驱动；硬件监控保持免驱动 / 仅检测用户自装官方驱动）。

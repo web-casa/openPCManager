@@ -38,7 +38,8 @@ public sealed record WinGetUpgradeRow(
     string AvailableVersion,
     string Source,
     string? WingetUpgradeCommand,
-    bool IsValidPackageId)
+    bool IsValidPackageId,
+    bool IsRunning = false)
 {
     public override string ToString() => $"{Name} {InstalledVersion} -> {AvailableVersion}";
 }
@@ -61,18 +62,25 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
     private readonly IWinGetService? _winGetService;
     private readonly Action<string>? _copyText;
     private readonly Action<string>? _openOfficialUrl;
+    private readonly WinGetIgnoreStore? _ignoreStore;
+    private readonly Func<string, string, bool>? _isAppRunning;
     private readonly List<RuntimeCatalogRow> _allRuntimes = [];
+    private List<WinGetUpgradeItem> _lastFetchedUpgrades = [];
 
     public RuntimeCatalogViewModel(
         Action<RuntimeWinGetCommand, Action>? requestWinGetAction = null,
         IWinGetService? winGetService = null,
         Action<string>? copyText = null,
-        Action<string>? openOfficialUrl = null)
+        Action<string>? openOfficialUrl = null,
+        WinGetIgnoreStore? ignoreStore = null,
+        Func<string, string, bool>? isAppRunning = null)
     {
         _requestWinGetAction = requestWinGetAction;
         _winGetService = winGetService;
         _copyText = copyText;
         _openOfficialUrl = openOfficialUrl;
+        _ignoreStore = ignoreStore;
+        _isAppRunning = isAppRunning;
 
         foreach (var rec in RuntimeDependencyCatalog.GetAllKnownRuntimes())
         {
@@ -128,6 +136,14 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
     public bool HasRuntimes => Runtimes.Count > 0;
     public bool HasUpgradesStatus => !string.IsNullOrWhiteSpace(UpgradesStatusText);
     public bool HasStatusText => !string.IsNullOrWhiteSpace(StatusText);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIgnoredUpgrades))]
+    [NotifyPropertyChangedFor(nameof(ClearIgnoredText))]
+    public partial int IgnoredCount { get; private set; }
+
+    public bool HasIgnoredUpgrades => IgnoredCount > 0;
+    public string ClearIgnoredText => Loc.Format("Uninstall_ClearIgnored", IgnoredCount);
 
     partial void OnUpgradesStatusTextChanged(string value) => OnPropertyChanged(nameof(HasUpgradesStatus));
     partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatusText));
@@ -217,28 +233,14 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
 
             if (!result.Succeeded)
             {
+                _lastFetchedUpgrades = [];
                 OnPropertyChanged(nameof(HasUpgrades));
                 UpgradesStatusText = Loc.Format("Uninstall_WinGetError", result.Detail ?? result.Error);
                 return;
             }
 
-            foreach (var item in result.Items)
-            {
-                var cmd = BuildSafeWingetCommand(isUpgrade: true, item.Id);
-                Upgrades.Add(new WinGetUpgradeRow(
-                    item.Name,
-                    item.Id,
-                    item.InstalledVersion,
-                    item.AvailableVersion,
-                    item.Source,
-                    cmd,
-                    cmd is not null));
-            }
-
-            OnPropertyChanged(nameof(HasUpgrades));
-            UpgradesStatusText = Upgrades.Count == 0
-                ? Loc.Get("Uninstall_WinGetEmpty")
-                : Loc.Format("Uninstall_WinGetCount", Upgrades.Count);
+            _lastFetchedUpgrades = result.Items.ToList();
+            RebuildUpgradeRows();
         }
         catch (OperationCanceledException)
         {
@@ -296,6 +298,66 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
 
         _copyText?.Invoke(cmd);
         StatusText = Loc.Get("Toolbox_Copied");
+    }
+
+    private void RebuildUpgradeRows()
+    {
+        Upgrades.Clear();
+        var ignored = _ignoreStore?.Load() ?? [];
+        var hidden = 0;
+
+        foreach (var item in _lastFetchedUpgrades)
+        {
+            if (ignored.Any(e =>
+                string.Equals(e.PackageId, item.Id, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.IgnoredVersion, item.AvailableVersion, StringComparison.OrdinalIgnoreCase)))
+            {
+                hidden++;
+                continue;
+            }
+
+            var cmd = BuildSafeWingetCommand(isUpgrade: true, item.Id);
+            var running = _isAppRunning?.Invoke(item.Name, item.Id) ?? false;
+            Upgrades.Add(new WinGetUpgradeRow(
+                item.Name,
+                item.Id,
+                item.InstalledVersion,
+                item.AvailableVersion,
+                item.Source,
+                cmd,
+                cmd is not null,
+                running));
+        }
+
+        IgnoredCount = hidden;
+        OnPropertyChanged(nameof(HasUpgrades));
+        UpgradesStatusText = Upgrades.Count == 0
+            ? Loc.Get("Uninstall_WinGetEmpty")
+            : Loc.Format("Uninstall_WinGetCount", Upgrades.Count);
+    }
+
+    [RelayCommand]
+    private void IgnoreUpgrade(WinGetUpgradeRow? row)
+    {
+        if (row is null || _ignoreStore is null)
+        {
+            return;
+        }
+
+        _ignoreStore.Add(row.Id, row.AvailableVersion);
+        RebuildUpgradeRows();
+    }
+
+    [RelayCommand]
+    private void ClearIgnoredUpgrades()
+    {
+        if (_ignoreStore is null)
+        {
+            return;
+        }
+
+        _ignoreStore.Clear();
+        RebuildUpgradeRows();
     }
 
     [RelayCommand]

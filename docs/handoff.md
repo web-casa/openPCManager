@@ -6,9 +6,11 @@
 
 **OpenPCManager（开放电脑管家）**：开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，**GPL-3.0-or-later**，x64 和 ARM64），有“简约”和“经典”两套界面（经典顶部栏固定单行 10 个标签）。内部可执行文件名、数据目录（`%LocalAppData%\openPCManager`、`%ProgramData%\openPCManager`）、`ProductName`、`UserAgent` 与 WinGet `PackageIdentifier` 保持 `openPCManager` / `WebCasa.openPCManager` 以保证兼容性。
 
-**`v0.6.0` 核心与生态增强已完成本地开发与验证。** 除 M1–M3 外，已完成：多套主题风格框架（[theming-guide.md](theming-guide.md)，供 Claude Code 继续补图与扩主题）、设计稿 `#9` 托盘小面板与可关闭悬浮条、「更多」页开源鸣谢与 `openpcmanager.com` / `web.casa`、中文双分辨率换行走查修复，以及 Microsoft Store MSIX 打包基建（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](../packaging/msix/README.md)）。已确认下一阶段为 **`v0.7.0` 故障诊断向导与开发者增强**。
+**`v0.6.0` 核心与生态增强已完成本地开发与验证。** 除 M1–M3 外，已完成：多套主题风格框架（[theming-guide.md](theming-guide.md)，供 Claude Code 继续补图与扩主题）、设计稿 `#9` 托盘小面板与可关闭悬浮条、「更多」页开源鸣谢与 `openpcmanager.com` / `web.casa`、中文双分辨率换行走查修复，以及 Microsoft Store MSIX 打包基建（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](../packaging/msix/README.md)）。
 
-代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1` 与 `v0.6.0` 所有提交目前仅在本地，未推送、未打标签。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
+**`v0.7.0` 故障诊断向导与开发者增强核心批次已完成本地开发与验证。** 包括：故障诊断向导与自动脱敏 HTML/Markdown/JSON 报告导出（`Page.Diagnostics`）、只读开发者环境与 WSL/Docker `.vhdx` 及可重建缓存分析中心（`Page.DevEnv`，「更多」页对称 2×4 网格）、WinGet 忽略指定版本持久化/运行中进程提示/软件清单导出（MD/CSV/JSON），以及全局任务中心状态胶囊（经典底部栏与简约侧栏弹窗）。
+
+代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1`、`v0.6.0` 与 `v0.7.0` 所有提交目前仅在本地，未推送、未打标签。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 
 ### 哪些是真的，哪些是示例数据
 

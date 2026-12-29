@@ -1,6 +1,7 @@
 using OpenPCManager.App.ViewModels;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Diagnostics;
+using OpenPCManager.Core.Uninstall;
 using Xunit;
 
 namespace OpenPCManager.Tests;
@@ -114,5 +115,75 @@ public sealed class V070Tests
         Assert.NotNull(copied);
         Assert.Contains(".NET SDK", copied!);
         Assert.Contains("Ubuntu", copied);
+    }
+
+    private sealed class StubWinGetService(IReadOnlyList<WinGetUpgradeItem> items) : IWinGetService
+    {
+        public WinGetAvailability GetAvailability() => new(WinGetAvailabilityStatus.Available, "1.9", "OK");
+        public Task<WinGetCheckResult> CheckUpgradesAsync(CancellationToken cancel = default) =>
+            Task.FromResult(new WinGetCheckResult(true, items, 0, ""));
+        public Task<WinGetUpgradeResult> UpgradePackageAsync(string packageId, CancellationToken cancel = default) =>
+            Task.FromResult(new WinGetUpgradeResult(true, packageId, 0, "", ""));
+    }
+
+    [Fact]
+    public async Task WinGetIgnoreStore_PersistsAndFiltersIgnoredVersions()
+    {
+        var tempDir = Directory.CreateTempSubdirectory("opcm-wg-ignore-");
+        try
+        {
+            var store = new WinGetIgnoreStore(Path.Combine(tempDir.FullName, "ignored.json"));
+            var items = new List<WinGetUpgradeItem>
+            {
+                new("Git", "Git.Git", "2.45.0", "2.46.0", "winget"),
+                new("Node.js", "OpenJS.NodeJS", "20.0.0", "22.0.0", "winget"),
+            };
+
+            var vm = new RuntimeCatalogViewModel(
+                winGetService: new StubWinGetService(items),
+                ignoreStore: store,
+                isAppRunning: (name, _) => string.Equals(name, "Git", StringComparison.OrdinalIgnoreCase));
+
+            await vm.CheckUpgradesAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, vm.Upgrades.Count);
+            Assert.True(vm.Upgrades[0].IsRunning);
+            Assert.False(vm.Upgrades[1].IsRunning);
+
+            vm.IgnoreUpgradeCommand.Execute(vm.Upgrades[0]);
+            Assert.Single(vm.Upgrades);
+            Assert.Equal(1, vm.IgnoredCount);
+            Assert.True(store.IsIgnored("Git.Git", "2.46.0"));
+
+            vm.ClearIgnoredUpgradesCommand.Execute(null);
+            Assert.Equal(2, vm.Upgrades.Count);
+            Assert.Equal(0, vm.IgnoredCount);
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TaskCenterViewModel_TracksActiveAndCompletedTasksWithCancellation()
+    {
+        var cancelled = false;
+        var vm = new TaskCenterViewModel();
+        Assert.False(vm.HasAnyTasks);
+
+        vm.ReportRunning("scan", "Junk scan", "10 files", () => cancelled = true);
+        Assert.True(vm.HasActiveTasks);
+        Assert.Equal(1, vm.ActiveCount);
+
+        vm.CancelTaskCommand.Execute(vm.ActiveTasks[0]);
+        Assert.True(cancelled);
+
+        vm.ReportCompleted("scan", "Junk scan", "Done");
+        Assert.False(vm.HasActiveTasks);
+        Assert.True(vm.HasRecentTasks);
+        Assert.True(vm.HasAnyTasks);
+
+        vm.ClearRecentCommand.Execute(null);
+        Assert.False(vm.HasAnyTasks);
     }
 }
