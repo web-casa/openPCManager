@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using OpenPCManager.Core;
 using OpenPCManager.Core.Diagnostics;
 using OpenPCManager.Core.Scan;
@@ -336,8 +337,12 @@ public sealed class V051PerfAndReleaseTests : IDisposable
         var installerText = File.ReadAllText(Path.Combine(wingetDir, "WebCasa.openPCManager.installer.yaml"));
         Assert.Contains($"v{ver}/openPCManager-{ver}-win-x64-setup.exe", installerText, StringComparison.Ordinal);
         Assert.Contains($"v{ver}/openPCManager-{ver}-win-arm64-setup.exe", installerText, StringComparison.Ordinal);
-        Assert.Contains("REPLACE_WITH_SHA256_WIN_X64_SETUP", installerText, StringComparison.Ordinal);
-        Assert.Contains("REPLACE_WITH_SHA256_WIN_ARM64_SETUP", installerText, StringComparison.Ordinal);
+        Assert.Matches(
+            new Regex($@"openPCManager-{Regex.Escape(ver)}-win-x64-setup\.exe\r?\n\s*InstallerSha256:\s*(?:REPLACE_WITH_SHA256_WIN_X64_SETUP|[0-9A-F]{{64}})\b", RegexOptions.CultureInvariant),
+            installerText);
+        Assert.Matches(
+            new Regex($@"openPCManager-{Regex.Escape(ver)}-win-arm64-setup\.exe\r?\n\s*InstallerSha256:\s*(?:REPLACE_WITH_SHA256_WIN_ARM64_SETUP|[0-9A-F]{{64}})\b", RegexOptions.CultureInvariant),
+            installerText);
 
         var publishScript = File.ReadAllText(Path.Combine(repoRoot, "tools", "publish.ps1"));
         Assert.Contains($"$AppVersion = '{ver}'", publishScript, StringComparison.Ordinal);
