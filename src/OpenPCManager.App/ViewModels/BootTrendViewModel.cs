@@ -268,7 +268,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
                 .TakeLast(30)
                 .ToList();
             SparklineValues = comparable.Select(r => Math.Round(r.DurationMs / 1000.0, 2)).ToList();
-            SampleRangeText = Loc.Format("Boot_SampleCount", comparable.Count);
+            SampleRangeText = FormatSampleCount(comparable.Count);
         }
         else
         {
@@ -280,7 +280,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
             DeltaChipText = "";
             MetricCaptionText = MetricLabel(latest.MetricKind);
             SparklineValues = boots.Select(r => Math.Round(r.DurationMs / 1000.0, 2)).ToList();
-            SampleRangeText = Loc.Format("Boot_SampleCount", boots.Count);
+            SampleRangeText = FormatSampleCount(boots.Count);
         }
 
         var maxDuration = Math.Max(1, boots.Max(b => b.DurationMs));
@@ -328,6 +328,9 @@ public sealed partial class BootTrendViewModel : ObservableObject
         HasSlowApps = SlowApps.Count > 0;
         StatusMessage = "";
     }
+
+    private static string FormatSampleCount(int count) =>
+        count == 1 ? Loc.Get("Boot_SampleCountOne") : Loc.Format("Boot_SampleCount", count);
 
     private static string FormatSeconds(int ms) => $"{ms / 1000.0:0.0} s";
 

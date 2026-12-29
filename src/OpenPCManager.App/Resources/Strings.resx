@@ -90,6 +90,9 @@
   <data name="Classic_Title" xml:space="preserve">
     <value>Your PC is in good shape. {0} things can be improved.</value>
   </data>
+  <data name="Classic_TitleOne" xml:space="preserve">
+    <value>Your PC is in good shape. 1 thing can be improved.</value>
+  </data>
   <data name="Classic_CheckedAt" xml:space="preserve">
     <value>Checked today at 09:40</value>
   </data>
@@ -101,6 +104,9 @@
   </data>
   <data name="Classic_Deduction" xml:space="preserve">
     <value>-{0} points</value>
+  </data>
+  <data name="Classic_DeductionOne" xml:space="preserve">
+    <value>-1 point</value>
   </data>
   <data name="Classic_SwitchToSimple" xml:space="preserve">
     <value>Switch to the simple interface</value>
@@ -114,8 +120,14 @@
   <data name="Issue_Startup" xml:space="preserve">
     <value>{0} startup apps slow down sign-in</value>
   </data>
+  <data name="Issue_StartupOne" xml:space="preserve">
+    <value>1 startup app slows down sign-in</value>
+  </data>
   <data name="Issue_Leftovers" xml:space="preserve">
     <value>{0} leftovers from uninstalled software</value>
+  </data>
+  <data name="Issue_LeftoversOne" xml:space="preserve">
+    <value>1 leftover from uninstalled software</value>
   </data>
   <data name="Action_Clean" xml:space="preserve">
     <value>Clean</value>
@@ -6331,6 +6343,9 @@ Only import files downloaded from the official release page.</value>
   </data>
   <data name="Boot_SampleCount" xml:space="preserve">
     <value>{0} comparable boots</value>
+  </data>
+  <data name="Boot_SampleCountOne" xml:space="preserve">
+    <value>1 comparable boot</value>
   </data>
   <data name="Boot_TrendHeading" xml:space="preserve">
     <value>Boot duration trend</value>

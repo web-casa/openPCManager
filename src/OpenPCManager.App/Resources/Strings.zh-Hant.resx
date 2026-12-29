@@ -90,6 +90,9 @@
   <data name="Classic_Title" xml:space="preserve">
     <value>電腦狀態良好，有 {0} 項可以最佳化</value>
   </data>
+  <data name="Classic_TitleOne" xml:space="preserve">
+    <value>電腦狀態良好，有 1 項可以最佳化</value>
+  </data>
   <data name="Classic_CheckedAt" xml:space="preserve">
     <value>今天 09:40 完成健檢</value>
   </data>
@@ -101,6 +104,9 @@
   </data>
   <data name="Classic_Deduction" xml:space="preserve">
     <value>扣 {0} 分</value>
+  </data>
+  <data name="Classic_DeductionOne" xml:space="preserve">
+    <value>扣 1 分</value>
   </data>
   <data name="Classic_SwitchToSimple" xml:space="preserve">
     <value>切換至簡約介面</value>
@@ -114,8 +120,14 @@
   <data name="Issue_Startup" xml:space="preserve">
     <value>{0} 個啟動項拖慢開機</value>
   </data>
+  <data name="Issue_StartupOne" xml:space="preserve">
+    <value>1 個啟動項拖慢開機</value>
+  </data>
   <data name="Issue_Leftovers" xml:space="preserve">
     <value>{0} 項軟體解除安裝後的殘留</value>
+  </data>
+  <data name="Issue_LeftoversOne" xml:space="preserve">
+    <value>1 項軟體解除安裝後的殘留</value>
   </data>
   <data name="Action_Clean" xml:space="preserve">
     <value>前往清理</value>
@@ -6332,6 +6344,9 @@ SHA-256：{2}
   </data>
   <data name="Boot_SampleCount" xml:space="preserve">
     <value>{0} 次同口徑啟動</value>
+  </data>
+  <data name="Boot_SampleCountOne" xml:space="preserve">
+    <value>1 次同口徑啟動</value>
   </data>
   <data name="Boot_TrendHeading" xml:space="preserve">
     <value>開機耗時變化趨勢</value>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Xml.Linq;
@@ -215,6 +216,109 @@ public sealed partial class Stage6BetaTests
 
         Assert.Contains("zh-Hant", AppSettings.Languages);
         Assert.Contains("de", AppSettings.Languages);
+    }
+
+    private sealed class StubBootReader(BootTimeSnapshot snap) : IBootTimeReader
+    {
+        public Task<BootTimeSnapshot> ReadAsync(int maxBoots = 30, CancellationToken cancel = default) => Task.FromResult(snap);
+    }
+
+    [Fact]
+    public async Task Home_And_BootTrend_Use_Singular_Copy_When_Count_Is_One()
+    {
+        var previous = CultureInfo.CurrentUICulture.Name;
+        Loc.Apply("en");
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            const long gib = 1024L * 1024 * 1024;
+            var security = new StubSecurityReader();
+            var meter = new StubSystemMeter(diskUsed: 200 * gib, diskTotal: 500 * gib);
+            var scans = new ScanSession((_, _) => new ScanSnapshot(Guid.NewGuid(), now, "u", "v1", ScanStatus.Complete, [], []));
+            var singleSnapshot = new HealthSnapshot(
+                DiskTotalGb: 500,
+                DiskFreeGb: 300,
+                CleanableGb: 0.2,
+                NeedsReviewGb: 0.1,
+                StartupEnabled: 3,
+                StartupSuggested: 1,
+                InstalledApps: 20,
+                Leftovers: 1,
+                BackgroundApps: 2,
+                BackgroundMemoryGb: 0.5,
+                Issues: [new HealthIssue(IssueKind.SlowStartup, 1)],
+                CheckedAt: now);
+            var singleMain = new MainViewModel(singleSnapshot, new AppSettings { Shell = ShellMode.Classic }, () => { }, Page.Home, security, meter, scans);
+            Assert.Equal("Your PC is in good shape. 1 thing can be improved.", singleMain.ScoreTitle);
+            Assert.Single(singleMain.Issues);
+            Assert.Equal("1 startup app slows down sign-in", singleMain.Issues[0].Text);
+            Assert.Equal("-1 point", singleMain.Issues[0].Deduction);
+            singleMain.Detach();
+
+            var singleLeftover = singleSnapshot with
+            {
+                Issues = [new HealthIssue(IssueKind.Leftovers, 1)],
+            };
+            var singleLeftoverMain = new MainViewModel(singleLeftover, new AppSettings { Shell = ShellMode.Classic }, () => { }, Page.Home, security, meter, scans);
+            Assert.Equal("1 leftover from uninstalled software", singleLeftoverMain.Issues[0].Text);
+            Assert.Equal("-1 point", singleLeftoverMain.Issues[0].Deduction);
+            singleLeftoverMain.Detach();
+
+            var pluralSnapshot = new HealthSnapshot(
+                DiskTotalGb: 500,
+                DiskFreeGb: 300,
+                CleanableGb: 0.2,
+                NeedsReviewGb: 0.1,
+                StartupEnabled: 3,
+                StartupSuggested: 2,
+                InstalledApps: 20,
+                Leftovers: 2,
+                BackgroundApps: 2,
+                BackgroundMemoryGb: 0.5,
+                Issues: [new HealthIssue(IssueKind.SlowStartup, 4), new HealthIssue(IssueKind.Leftovers, 6)],
+                CheckedAt: now);
+            var pluralMain = new MainViewModel(pluralSnapshot, new AppSettings { Shell = ShellMode.Classic }, () => { }, Page.Home, security, meter, scans);
+            Assert.Equal("Your PC is in good shape. 2 things can be improved.", pluralMain.ScoreTitle);
+            Assert.Equal("2 startup apps slow down sign-in", pluralMain.Issues[0].Text);
+            Assert.Equal("-4 points", pluralMain.Issues[0].Deduction);
+            Assert.Equal("2 leftovers from uninstalled software", pluralMain.Issues[1].Text);
+            Assert.Equal("-6 points", pluralMain.Issues[1].Deduction);
+            pluralMain.Detach();
+
+            var boot1 = new BootRecord("b1", now.AddMinutes(-10), 9_800, 4_000, 5_800, BootMetricKind.DiagnosticsBootDuration, BootKind.ColdBoot, BootTelemetrySource.DiagnosticsPerformance);
+            var boot2 = new BootRecord("b2", now.AddMinutes(-5), 10_200, 4_200, 6_000, BootMetricKind.DiagnosticsBootDuration, BootKind.ColdBoot, BootTelemetrySource.DiagnosticsPerformance);
+            var snap1 = new BootTimeSnapshot(
+                now,
+                BootTelemetrySource.DiagnosticsPerformance,
+                new BootChannelReport("diag", BootChannelStatus.Available),
+                new BootChannelReport("sys", BootChannelStatus.Skipped),
+                new BootChannelReport("wl", BootChannelStatus.Skipped),
+                FastStartupConfigured: true,
+                LastReportedFirmwarePostMs: null,
+                RecentBoots: [boot1],
+                SlowApps: [],
+                Trend: new BootTrendSummary(BootMetricKind.DiagnosticsBootDuration, BootKind.ColdBoot, 9_800, null, null, 9_800, 9_800, 1));
+            var s1 = new BootHistorySession(new StubBootReader(snap1));
+            var vm1 = new BootTrendViewModel(s1, () => { });
+            await s1.RefreshAsync();
+            Assert.Equal("1 comparable boot", vm1.SampleRangeText);
+            vm1.Detach();
+
+            var snap2 = snap1 with
+            {
+                RecentBoots = [boot1, boot2],
+                Trend = new BootTrendSummary(BootMetricKind.DiagnosticsBootDuration, BootKind.ColdBoot, 10_200, 9_800, 400, 9_800, 10_200, 2),
+            };
+            var s2 = new BootHistorySession(new StubBootReader(snap2));
+            var vm2 = new BootTrendViewModel(s2, () => { });
+            await s2.RefreshAsync();
+            Assert.Equal("2 comparable boots", vm2.SampleRangeText);
+            vm2.Detach();
+        }
+        finally
+        {
+            Loc.Apply(string.IsNullOrEmpty(previous) ? null : previous);
+        }
     }
 
     [Fact]

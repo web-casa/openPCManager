@@ -1505,9 +1505,12 @@ public sealed partial class MainViewModel : ObservableObject
     public string ScoreName => Loc.Format("Score_Name", Snapshot.Score);
     public Weather Weather => Snapshot.Weather;
     public string WeatherText => Loc.Get("Weather_" + Snapshot.Weather);
-    public string ScoreTitle => Snapshot.Issues.Count == 0
-        ? Loc.Get("Classic_TitlePerfect")
-        : Loc.Format("Classic_Title", Snapshot.Issues.Count);
+    public string ScoreTitle => Snapshot.Issues.Count switch
+    {
+        0 => Loc.Get("Classic_TitlePerfect"),
+        1 => Loc.Get("Classic_TitleOne"),
+        var count => Loc.Format("Classic_Title", count),
+    };
 
     [ObservableProperty]
     public partial Page CurrentPage { get; private set; }
@@ -2071,12 +2074,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     private IssueRow ToRow(HealthIssue issue)
     {
-        var deduction = Loc.Format("Classic_Deduction", issue.Deduction);
+        var deduction = issue.Deduction == 1
+            ? Loc.Get("Classic_DeductionOne")
+            : Loc.Format("Classic_Deduction", issue.Deduction);
         return issue.Kind switch
         {
             IssueKind.LowDiskSpace => new(Loc.Format("Issue_Disk", Gb(Snapshot.CleanableGb)), deduction, Loc.Get("Action_Clean"), Page.Cleanup, Art.Clean),
-            IssueKind.SlowStartup => new(Loc.Format("Issue_Startup", Snapshot.StartupSuggested), deduction, Loc.Get("Action_View"), Page.Startup, Art.Startup),
-            IssueKind.Leftovers => new(Loc.Format("Issue_Leftovers", Snapshot.Leftovers), deduction, Loc.Get("Action_Handle"), Page.Leftovers, Art.Leftovers),
+            IssueKind.SlowStartup => new(
+                Snapshot.StartupSuggested == 1 ? Loc.Get("Issue_StartupOne") : Loc.Format("Issue_Startup", Snapshot.StartupSuggested),
+                deduction, Loc.Get("Action_View"), Page.Startup, Art.Startup),
+            IssueKind.Leftovers => new(
+                Snapshot.Leftovers == 1 ? Loc.Get("Issue_LeftoversOne") : Loc.Format("Issue_Leftovers", Snapshot.Leftovers),
+                deduction, Loc.Get("Action_Handle"), Page.Leftovers, Art.Leftovers),
             _ => throw new ArgumentOutOfRangeException(nameof(issue)),
         };
     }
