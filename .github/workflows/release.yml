@@ -79,6 +79,14 @@ jobs:
           $sums | Set-Content -Path .\artifacts\msix\MSIX-SHA256SUMS.txt -Encoding ascii
           Get-Content .\artifacts\msix\MSIX-SHA256SUMS.txt
 
+          # Include .msixbundle and its checksum file directly in the GitHub Release assets
+          Copy-Item $bundle .\artifacts\release\ -Force
+          Copy-Item .\artifacts\msix\MSIX-SHA256SUMS.txt .\artifacts\release\ -Force
+          $bundleLine = $sums | Where-Object { $_ -like "*OpenPCManager-$ver.msixbundle" }
+          if ($bundleLine) {
+            Add-Content -Path .\artifacts\release\SHA256SUMS.txt -Value $bundleLine -Encoding ascii
+          }
+
       - name: Prepare release notes from CHANGELOG.md
         shell: pwsh
         run: |
@@ -94,6 +102,7 @@ jobs:
             "### Download Verification & Notes",
             "",
             "- **Installer vs Portable**: `*-setup.exe` includes `OpenPCManager.Helper.exe` for reversible machine-scope changes. `*-portable.zip` is user-mode only (zero Helper binaries). Both offer self-contained and framework-dependent (`-fd`, requires .NET 11 Desktop Runtime) variants.",
+            "- **Microsoft Store MSIX (`.msixbundle`)**: Dual-arch (`x64` + `ARM64`) user-mode-only package (zero Helper binaries, external updater hidden) intended for Microsoft Store Partner Center submission or local sideloading.",
             "- **SHA256 verification**: Verify every downloaded file against `SHA256SUMS.txt` before running.",
             "- **SmartScreen**: Direct-download builds are currently unsigned; Windows SmartScreen may display an unknown publisher warning. The Microsoft Store edition (`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`) is signed by Microsoft."
           ) -join "`n"
