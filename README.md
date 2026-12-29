@@ -4,7 +4,7 @@
 
 开源的 Windows 10 (2004+) / Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
 
-## 当前版本：v0.6.0（开发中）
+## 当前版本：v0.6.0
 
 - **安全中心（六宫格 Bento 枢纽）**：顶部态势卡 + 6 张对称下钻卡片（病毒与威胁查杀、实时防护与防火墙、系统与硬件基线、家用系统加固清单、Defender 高级策略、安全审计与弹窗守护）；支持 ASR 攻击面减少规则、受控文件夹访问（CFA）、排除项风险审计、近 30 天拦截事件与 IFEO/非微软根证书/浏览器扩展持久化审计（系统级修改仅限安装版经 Helper 备份并可回滚）；提供可选多引擎只读查杀增强（默认关闭，仅使用 Microsoft Defender）。
 - **安全清理与系统整理（102 条规则）**：精选规则库 + 离线 ECDSA P-256 签名规则包（`tools/rulepack-sign.ps1`）；扫描 → 方案 → 一次性审批（`ApprovalGate`）→ 文件句柄身份校验；拒绝重解析点与云端占位文件，真实模式默认仅开放 `Risk.Low` 规则，保留 30 天隔离区与操作日志；支持清理规则通俗解释卡片（如实标注恢复方式与绝不会影响范围）与一键加入排除列表；新增系统缓存评估清理（安装版 `HelperOperation 14`）与空目录/失效快捷方式整理（仅移入回收站）。
@@ -77,6 +77,9 @@ pcctl plan --scan-id <扫描编号> --free-gb 20
 
 ## 文档
 
+- [更新日志（CHANGELOG）](CHANGELOG.md)
+- [隐私政策（PRIVACY）](PRIVACY.md)
+- [安全策略（SECURITY）](SECURITY.md)
 - [交接说明](docs/handoff.md)
 - [进度记录](docs/progress.md)
 - [多波次开发路线图](docs/roadmap.md)

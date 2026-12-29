@@ -4,27 +4,28 @@ on:
   workflow_dispatch:
     inputs:
       app_version:
-        description: "Release version (e.g. 0.2.0)"
+        description: "Release version (e.g. 0.6.0)"
         required: true
-        default: "0.2.0"
+        default: "0.6.0"
         type: string
   push:
     tags:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   package-release:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           persist-credentials: false
@@ -40,18 +41,18 @@ jobs:
           "version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore openPCManager.slnx
+        run: dotnet restore OpenPCManager.slnx
 
       - name: Build solution (Release, zero warnings)
-        run: dotnet build openPCManager.slnx -c Release --no-restore /warnaserror
+        run: dotnet build OpenPCManager.slnx -c Release --no-restore /warnaserror
 
       - name: Run unit tests (Release)
-        run: dotnet test openPCManager.slnx -c Release --no-build
+        run: dotnet test OpenPCManager.slnx -c Release --no-build
 
       - name: Publish full 8-package release matrix with SHA256SUMS
         shell: pwsh
@@ -59,9 +60,69 @@ jobs:
           .\tools\publish.ps1 -Rid @('win-x64', 'win-arm64') -AppVersion "${{ steps.ver.outputs.version }}" -IncludeInstallerStage -IncludeFrameworkDependent -PackageRelease
           Get-Content .\artifacts\release\SHA256SUMS.txt
 
+      - name: Stage and bundle Microsoft Store MSIX package
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          .\tools\package-msix.ps1 -Rid @('win-x64', 'win-arm64') -AppVersion $ver
+          $bundle = ".\artifacts\msix\OpenPCManager-$ver.msixbundle"
+          if (-not (Test-Path $bundle)) {
+            throw "Expected MSIX bundle not created: $bundle"
+          }
+          $sums = @()
+          Get-Item $bundle | ForEach-Object {
+            $sums += "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
+          }
+          Get-ChildItem .\artifacts\msix\bundle-input -Filter '*.msix' -File | Sort-Object Name | ForEach-Object {
+            $sums += "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  bundle-input/$($_.Name)"
+          }
+          $sums | Set-Content -Path .\artifacts\msix\MSIX-SHA256SUMS.txt -Encoding ascii
+          Get-Content .\artifacts\msix\MSIX-SHA256SUMS.txt
+
+      - name: Prepare release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $changelog = Get-Content -Path CHANGELOG.md -Raw -Encoding UTF8
+          $pattern = "(?ms)^## \[$([regex]::Escape($ver))\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)"
+          $match = [regex]::Match($changelog, $pattern)
+          $body = if ($match.Success) { $match.Groups[1].Value.Trim() } else { "Release v$ver." }
+          $footer = @(
+            "",
+            "---",
+            "",
+            "### Download Verification & Notes",
+            "",
+            "- **Installer vs Portable**: `*-setup.exe` includes `OpenPCManager.Helper.exe` for reversible machine-scope changes. `*-portable.zip` is user-mode only (zero Helper binaries). Both offer self-contained and framework-dependent (`-fd`, requires .NET 11 Desktop Runtime) variants.",
+            "- **SHA256 verification**: Verify every downloaded file against `SHA256SUMS.txt` before running.",
+            "- **SmartScreen**: Direct-download builds are currently unsigned; Windows SmartScreen may display an unknown publisher warning. The Microsoft Store edition (`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`) is signed by Microsoft."
+          ) -join "`n"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'artifacts/release-notes.md'), ($body + "`n" + $footer + "`n"), $utf8NoBom)
+
       - name: Upload release bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openPCManager-v${{ steps.ver.outputs.version }}-release
           if-no-files-found: error
           path: artifacts/release
+
+      - name: Upload Microsoft Store MSIX artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: openPCManager-v${{ steps.ver.outputs.version }}-msix-store
+          if-no-files-found: error
+          path: |
+            artifacts/msix/OpenPCManager-*.msixbundle
+            artifacts/msix/bundle-input/*.msix
+            artifacts/msix/MSIX-SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          name: OpenPCManager v${{ steps.ver.outputs.version }}
+          body_path: artifacts/release-notes.md
+          files: artifacts/release/*
+          prerelease: ${{ contains(steps.ver.outputs.version, '-') }}
+          generate_release_notes: false

@@ -12,7 +12,7 @@ LicenseUrl: https://github.com/web-casa/openPCManager/blob/main/LICENSE
 ShortDescription: Open-source Windows 10/11 PC manager with safe cleanup, offline network diagnostics, and driverless hardware health.
 Description: >-
   OpenPCManager is an open-source Windows 10/11 PC manager built with C# / .NET 11 / WPF.
-  It offers safe handle-verified cleanup (80 curated rules), disk space & duplicate analysis,
+  It offers safe handle-verified cleanup (102 curated rules), disk space & duplicate analysis,
   offline network diagnostics, driverless hardware health monitoring, startup and context-menu
   management, and a read-only CLI/MCP server (pcctl).
 Tags:
@@ -22,6 +22,7 @@ Tags:
   - diagnostics
   - hardware-monitor
   - open-source
+PrivacyUrl: https://github.com/web-casa/openPCManager/blob/main/PRIVACY.md
 ReleaseNotesUrl: https://github.com/web-casa/openPCManager/releases/tag/v0.6.0
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0
