@@ -56,12 +56,13 @@ public sealed record EnvPathEntryInfo(
     /// flags are always preserved during automatic cleanup.
     /// </summary>
     public bool IsSafeAutoCleanCandidate =>
-        Issues.HasFlag(EnvPathEntryIssue.Duplicate)
-        || (Issues.HasFlag(EnvPathEntryIssue.MissingDirectory)
-            && !Issues.HasFlag(EnvPathEntryIssue.AccessDenied)
-            && !Issues.HasFlag(EnvPathEntryIssue.NetworkPath)
-            && !Issues.HasFlag(EnvPathEntryIssue.UnmountedDrive)
-            && !Issues.HasFlag(EnvPathEntryIssue.UnexpandedVariable));
+        !Issues.HasFlag(EnvPathEntryIssue.AccessDenied)
+        && !Issues.HasFlag(EnvPathEntryIssue.NetworkPath)
+        && !Issues.HasFlag(EnvPathEntryIssue.UnmountedDrive)
+        && !Issues.HasFlag(EnvPathEntryIssue.UnexpandedVariable)
+        && !Issues.HasFlag(EnvPathEntryIssue.RelativePath)
+        && (Issues.HasFlag(EnvPathEntryIssue.Duplicate)
+            || Issues.HasFlag(EnvPathEntryIssue.MissingDirectory));
 }
 
 /// <summary>

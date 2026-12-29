@@ -156,15 +156,16 @@ public sealed class AppStorageAnalyzer : IAppStorageAnalyzer
             }
         }
 
-        public IEnumerable<SafeDirEntry> EnumerateChildrenSafe(string canonicalDir, out bool accessDenied)
+        public DirEnumerationResult EnumerateChildrenSafe(string canonicalDir, int maxEntries, CancellationToken cancel)
         {
-            accessDenied = false;
+            var accessDenied = false;
+            var truncated = false;
             var results = new List<SafeDirEntry>();
             try
             {
                 var options = new EnumerationOptions
                 {
-                    IgnoreInaccessible = true,
+                    IgnoreInaccessible = false,
                     RecurseSubdirectories = false,
                     ReturnSpecialDirectories = false,
                     AttributesToSkip = FileAttributes.ReparsePoint,
@@ -173,6 +174,13 @@ public sealed class AppStorageAnalyzer : IAppStorageAnalyzer
                 var dirInfo = new DirectoryInfo(canonicalDir);
                 foreach (var fsi in dirInfo.EnumerateFileSystemInfos("*", options))
                 {
+                    cancel.ThrowIfCancellationRequested();
+                    if (results.Count >= maxEntries)
+                    {
+                        truncated = true;
+                        break;
+                    }
+
                     FileAttributes attrs;
                     try
                     {
@@ -207,6 +215,7 @@ public sealed class AppStorageAnalyzer : IAppStorageAnalyzer
                             continue;
                         }
 
+                        cancel.ThrowIfCancellationRequested();
                         FileIdentity identity = default;
                         try
                         {
@@ -226,6 +235,10 @@ public sealed class AppStorageAnalyzer : IAppStorageAnalyzer
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (UnauthorizedAccessException)
             {
                 accessDenied = true;
@@ -234,7 +247,7 @@ public sealed class AppStorageAnalyzer : IAppStorageAnalyzer
             {
             }
 
-            return results;
+            return new DirEnumerationResult(results, accessDenied, truncated);
         }
     }
 }

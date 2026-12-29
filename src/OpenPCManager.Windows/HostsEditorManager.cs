@@ -354,6 +354,15 @@ public sealed class HostsEditorManager : IHostsEditorManager
                 .SelectMany(l => l.Warnings!)
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
+            if (parsedSnapshot.Lines.Any(l => l.Kind == HostsLineKind.Unparsed && l.Enabled) && !allowCriticalDomains)
+            {
+                return new HostsSaveResult(
+                    false,
+                    BackupSnapshot: null,
+                    Warnings: warnings,
+                    Error: "Restore blocked because snapshot contains active unparsed lines. Confirm override to proceed.");
+            }
+
             if (warnings.Length > 0 && !allowCriticalDomains)
             {
                 return new HostsSaveResult(

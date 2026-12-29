@@ -82,6 +82,12 @@ internal static class Program
                 }
             }
 
+            if (!dispatchTask.Wait(TimeSpan.FromSeconds(5)))
+            {
+                // Client disconnected and operation did not respond to cooperative cancel within grace period.
+                return 5;
+            }
+
             var response = dispatchTask.GetAwaiter().GetResult();
             if (client.IsConnected)
             {

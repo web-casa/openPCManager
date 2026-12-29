@@ -980,6 +980,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             return;
         }
 
+        var seq = Volatile.Read(ref _envSeq);
         var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
         IsBusy = true;
         EnvPathDiagnostics diag;
@@ -997,6 +998,12 @@ public sealed partial class ToolboxViewModel : ObservableObject
             IsBusy = false;
         }
 
+        var currentScope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
+        if (seq != Volatile.Read(ref _envSeq) || currentScope != scope)
+        {
+            return;
+        }
+
         var cleaned = diag.Entries
             .Where(e => !e.IsSafeAutoCleanCandidate)
             .Select(e => e.RawValue)
@@ -1008,7 +1015,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             return;
         }
 
-        ProposeEnvPathApply(diag.RawPath, newRaw, Loc.Format("Toolbox_EnvCleanSummary", diag.Entries.Count - cleaned.Count));
+        ProposeEnvPathApply(scope, diag.RawPath, newRaw, Loc.Format("Toolbox_EnvCleanSummary", diag.Entries.Count - cleaned.Count));
     }
 
     [RelayCommand]
@@ -1019,6 +1026,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
             return;
         }
 
+        var scope = IsMachineEnvScope ? EnvPathScope.Machine : EnvPathScope.User;
         var candidate = EnvPathEditText ?? "";
         if (!HelperRequest.IsValidEnvPathValue(candidate))
         {
@@ -1027,7 +1035,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
         }
 
         var oldRaw = string.Join(';', EnvPathEntries.Select(e => e.RawValue));
-        ProposeEnvPathApply(oldRaw, candidate, Loc.Get("Toolbox_EnvApplySummary"));
+        ProposeEnvPathApply(scope, oldRaw, candidate, Loc.Get("Toolbox_EnvApplySummary"));
     }
 
     [RelayCommand]
@@ -1116,6 +1124,22 @@ public sealed partial class ToolboxViewModel : ObservableObject
             }
         }
 
+        // When entry counts match but order changed (e.g. A;B -> B;A), show explicit positional moves!
+        if (diffs.Count == 0 && !oldList.SequenceEqual(newList, StringComparer.Ordinal))
+        {
+            var maxLen = Math.Max(oldList.Count, newList.Count);
+            for (var i = 0; i < maxLen; i++)
+            {
+                var o = i < oldList.Count ? oldList[i] : "";
+                var n = i < newList.Count ? newList[i] : "";
+                if (!string.Equals(o, n, StringComparison.Ordinal))
+                {
+                    if (o.Length > 0) diffs.Add(new ResultLine($"- [{i + 1}] {o}", removedLabel));
+                    if (n.Length > 0) diffs.Add(new ResultLine($"+ [{i + 1}] {n}", addedLabel));
+                }
+            }
+        }
+
         var take = Math.Max(0, maxDiffLines);
         lines.AddRange(diffs.Take(take));
         if (diffs.Count > take)
@@ -1134,21 +1158,22 @@ public sealed partial class ToolboxViewModel : ObservableObject
             .Where(p => p.Length > 0)
             .ToList();
 
-    private void ProposeEnvPathApply(string oldRaw, string newRaw, string summary)
+    private void ProposeEnvPathApply(EnvPathScope scope, string oldRaw, string newRaw, string summary)
     {
         if (_overlay is null || !HelperRequest.IsValidEnvPathValue(newRaw))
         {
             return;
         }
 
-        if (IsMachineEnvScope)
+        var expectedHash = UserEnvPathEngine.ComputeRawHash(oldRaw);
+        if (scope == EnvPathScope.Machine)
         {
             if (!CanExecuteMachineEnvPath)
             {
                 return;
             }
 
-            var req = HelperRequest.ApplyMachineEnvPath(newRaw);
+            var req = HelperRequest.ApplyMachineEnvPath(newRaw, expectedHash);
             _overlay.RequestHelperAction(
                 req,
                 "envpath-machine",
@@ -1160,7 +1185,7 @@ public sealed partial class ToolboxViewModel : ObservableObject
         }
         else if (CanExecuteUserEnvPath)
         {
-            var req = new UserEnvPathChangeRequest(NewRawPath: newRaw, RestoreBackupId: null, Note: summary);
+            var req = new UserEnvPathChangeRequest(NewRawPath: newRaw, RestoreBackupId: null, Note: summary, ExpectedOriginalRawHash: expectedHash);
             _overlay.RequestUserEnvPathChange(
                 req,
                 summary,

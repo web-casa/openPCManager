@@ -128,6 +128,7 @@ public sealed partial class AppStorageViewModel : ObservableObject
     private readonly Action _openCleanup;
     private readonly Action _openUninstall;
     private List<AppStorageEntry> _allEntries = [];
+    private bool _detached;
 
     public AppStorageViewModel(
         AppStorageSession session,
@@ -285,11 +286,33 @@ public sealed partial class AppStorageViewModel : ObservableObject
         return (snap.Partial ? "Partial" : "Available", snap.MatchedAppCount, snap.TotalMeasuredBytes, snap.TotalCacheBytes, snap.Partial);
     }
 
+    public void Detach()
+    {
+        if (_detached)
+        {
+            return;
+        }
+
+        _detached = true;
+        _session.Changed -= OnSessionChanged;
+    }
+
     private void OnSessionChanged()
     {
+        if (_detached)
+        {
+            return;
+        }
+
         if (_uiContext is not null && SynchronizationContext.Current != _uiContext)
         {
-            _uiContext.Post(_ => ApplyState(), null);
+            _uiContext.Post(_ =>
+            {
+                if (!_detached)
+                {
+                    ApplyState();
+                }
+            }, null);
         }
         else
         {

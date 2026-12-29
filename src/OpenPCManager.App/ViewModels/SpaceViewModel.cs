@@ -139,7 +139,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         HoveredText = Loc.Get("Space_HoverHint");
         if (session.Snapshot is { } existing)
         {
-            ApplySnapshot(existing);
+            ApplySnapshot(existing, persist: false);
         }
         else if (_snapshotStore is not null)
         {
@@ -411,7 +411,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         OnPropertyChanged(nameof(CanSaveSnapshot));
     }
 
-    private void ApplySnapshot(SpaceSnapshot snap)
+    private void ApplySnapshot(SpaceSnapshot snap, bool persist = true)
     {
         _loaded = snap;
         var rootBytes = snap.Root.Bytes;
@@ -430,7 +430,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         NavigateToChain([snap.Root]);
         ExtensionStatsTask = ComputeExtensionStatsAsync(snap);
 
-        if (_snapshotStore is not null && snap.Root.Bytes > 0
+        if (persist && _snapshotStore is not null && snap.Root.Bytes > 0
             && snap.Status is SpaceScanStatus.Complete or SpaceScanStatus.Partial)
         {
             try

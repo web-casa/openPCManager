@@ -1588,7 +1588,17 @@ public sealed class WindowsHelperBackend : IHelperBackend
         var stopResult = TryStopServiceVerified(serviceName, TimeSpan.FromSeconds(10));
         if (!stopResult.ReadyToClean)
         {
-            return new(target, HelperStatus.Failed, 0, 0, 0, stopResult.Error ?? $"Service '{serviceName}' could not be stopped safely.");
+            var errMsg = stopResult.Error ?? $"Service '{serviceName}' could not be stopped safely.";
+            if (stopResult.WasRunning && stopResult.StopRequested)
+            {
+                var recoveryErr = TryStartServiceVerified(serviceName, TimeSpan.FromSeconds(10));
+                if (recoveryErr is not null)
+                {
+                    errMsg += $" Recovery failed: {recoveryErr}";
+                }
+            }
+
+            return new(target, HelperStatus.Failed, 0, 0, 0, errMsg);
         }
 
         long freedBytes = 0;
@@ -1816,12 +1826,12 @@ public sealed class WindowsHelperBackend : IHelperBackend
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseServiceHandle(IntPtr handle);
 
-    private static (bool ReadyToClean, bool WasRunning, string? Error) TryStopServiceVerified(string serviceName, TimeSpan timeout)
+    private static (bool ReadyToClean, bool WasRunning, bool StopRequested, string? Error) TryStopServiceVerified(string serviceName, TimeSpan timeout)
     {
         var scm = OpenSCManagerW(null, null, ScManagerConnect);
         if (scm == IntPtr.Zero)
         {
-            return (false, false, $"Cannot open Service Control Manager to inspect '{serviceName}'.");
+            return (false, false, false, $"Cannot open Service Control Manager to inspect '{serviceName}'.");
         }
 
         try
@@ -1832,26 +1842,32 @@ public sealed class WindowsHelperBackend : IHelperBackend
                 var err = Marshal.GetLastWin32Error();
                 // 1060 = ERROR_SERVICE_DOES_NOT_EXIST
                 return err == 1060
-                    ? (true, false, null)
-                    : (false, false, $"Cannot open service '{serviceName}' (error {err}).");
+                    ? (true, false, false, null)
+                    : (false, false, false, $"Cannot open service '{serviceName}' (error {err}).");
             }
 
             try
             {
                 if (!QueryServiceStatus(svc, out var status))
                 {
-                    return (false, false, $"Cannot query status of service '{serviceName}'.");
+                    return (false, false, false, $"Cannot query status of service '{serviceName}'.");
                 }
 
                 if (status.CurrentState == ServiceStateStopped)
                 {
-                    return (true, false, null);
+                    return (true, false, false, null);
                 }
 
                 var wasRunning = status.CurrentState == ServiceStateRunning;
-                if (wasRunning && !ControlService(svc, ServiceControlStop, out _))
+                var stopRequested = false;
+                if (wasRunning)
                 {
-                    return (false, true, $"Failed to send stop control to service '{serviceName}'.");
+                    if (!ControlService(svc, ServiceControlStop, out _))
+                    {
+                        return (false, true, false, $"Failed to send stop control to service '{serviceName}'.");
+                    }
+
+                    stopRequested = true;
                 }
 
                 var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
@@ -1859,18 +1875,18 @@ public sealed class WindowsHelperBackend : IHelperBackend
                 {
                     if (!QueryServiceStatus(svc, out status))
                     {
-                        return (false, wasRunning, $"Lost status while stopping service '{serviceName}'.");
+                        return (false, wasRunning, stopRequested, $"Lost status while stopping service '{serviceName}'.");
                     }
 
                     if (status.CurrentState == ServiceStateStopped)
                     {
-                        return (true, wasRunning, null);
+                        return (true, wasRunning, stopRequested, null);
                     }
 
                     Thread.Sleep(200);
                 }
 
-                return (false, wasRunning, $"Timed out waiting for service '{serviceName}' to stop.");
+                return (false, wasRunning, stopRequested, $"Timed out waiting for service '{serviceName}' to stop.");
             }
             finally
             {
@@ -2082,11 +2098,24 @@ public sealed class WindowsHelperBackend : IHelperBackend
         key.SetValue(PathValueName, rawPath, kind);
     }
 
-    public (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath)
+    public (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath) =>
+        ApplyMachineEnvPath(newRawPath, expectedOriginalHash: null);
+
+    public (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath, string? expectedOriginalHash)
     {
         if (!HelperRequest.IsValidEnvPathValue(newRawPath))
         {
             return (HelperStatus.Rejected, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Invalid machine PATH value."), null);
+        }
+
+        if (expectedOriginalHash is not null)
+        {
+            var currentRaw = ReadMachinePathRaw() ?? string.Empty;
+            var actualHash = UserEnvPathEngine.ComputeRawHash(currentRaw);
+            if (!string.Equals(actualHash, expectedOriginalHash, StringComparison.OrdinalIgnoreCase))
+            {
+                return (HelperStatus.VerifyFailed, new EnvPathRollbackResult(false, EnvPathScope.Machine, currentRaw, "Machine PATH changed externally since approval."), null);
+            }
         }
 
         var dir = TrustedEnvPathBackupDir;

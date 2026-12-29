@@ -76,6 +76,11 @@ public sealed class BootHistoryStore
                     acquired = true;
                 }
 
+                if (!acquired)
+                {
+                    return MergeRecords(LoadUnlocked(), fresh);
+                }
+
                 var existing = LoadUnlocked();
                 var merged = MergeRecords(existing, fresh);
                 SaveUnlocked(merged);
@@ -297,9 +302,13 @@ public sealed class BootHistoryStore
         {
             return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
             return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return true;
         }
     }
 }

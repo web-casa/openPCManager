@@ -10,10 +10,12 @@ public sealed class AppStoragePathPolicy
 {
     private readonly HashSet<string> _blockedRoots;
     private readonly HashSet<string> _blockedVendorNames;
+    private readonly string? _windowsRoot;
 
     public AppStoragePathPolicy(
         IEnumerable<string> blockedContainerRoots,
-        IEnumerable<string>? blockedVendorNames = null)
+        IEnumerable<string>? blockedVendorNames = null,
+        string? windowsRoot = null)
     {
         _blockedRoots = new HashSet<string>(
             blockedContainerRoots
@@ -24,6 +26,9 @@ public sealed class AppStoragePathPolicy
         _blockedVendorNames = new HashSet<string>(
             blockedVendorNames ?? DefaultBlockedVendorNames,
             StringComparer.OrdinalIgnoreCase);
+
+        var normWin = NormalizePath(windowsRoot);
+        _windowsRoot = normWin.Length > 0 ? normWin : null;
     }
 
     public static IReadOnlyList<string> DefaultBlockedVendorNames { get; } =
@@ -92,7 +97,7 @@ public sealed class AppStoragePathPolicy
         AddChild(roots, userProfile, "Videos");
         AddChild(roots, userProfile, "OneDrive");
 
-        return new AppStoragePathPolicy(roots);
+        return new AppStoragePathPolicy(roots, windowsRoot: windows);
     }
 
     public bool IsBlockedContainerRoot(string path)
@@ -129,14 +134,10 @@ public sealed class AppStoragePathPolicy
             return false;
         }
 
-        // Reject Windows directory and its descendants outright.
-        foreach (var blocked in _blockedRoots)
+        // Reject Windows directory and its descendants outright using explicit root.
+        if (_windowsRoot is not null && IsStrictChildOf(norm, _windowsRoot))
         {
-            if (blocked.EndsWith(@"\Windows", StringComparison.OrdinalIgnoreCase)
-                && norm.StartsWith(blocked + @"\", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
+            return false;
         }
 
         return true;

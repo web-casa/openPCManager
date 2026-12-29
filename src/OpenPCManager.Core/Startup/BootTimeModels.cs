@@ -29,6 +29,7 @@ public enum BootChannelStatus
     AccessDenied,
     NotFound,
     Timeout,
+    Skipped,
     Error,
 }
 

@@ -169,6 +169,12 @@ public sealed class SpaceSnapshotStore(string filePath)
 
             return parsed
                 .Where(s => s is not null && !string.IsNullOrWhiteSpace(s.Id) && !string.IsNullOrWhiteSpace(s.RootPath))
+                .Select(s => s with
+                {
+                    Directories = (s.Directories ?? [])
+                        .Where(d => d is not null && !string.IsNullOrWhiteSpace(d.Path))
+                        .ToList(),
+                })
                 .OrderByDescending(s => s.CapturedAtUtc)
                 .ToList();
         }
@@ -196,6 +202,9 @@ public sealed class SpaceSnapshotStore(string filePath)
     /// Saves a snapshot with rotation (at most <see cref="MaxSnapshots"/>) and byte-size cap (<see cref="MaxStoreFileBytes"/>),
     /// refusing reparse points and verifying read-back deserialization before replacing the store file.
     /// </summary>
+    private readonly Lock _gate = new();
+    private const string MutexName = @"Local\OpenPCManager.SpaceSnapshotStore";
+
     public bool SaveSnapshot(SpaceHistorySnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -204,87 +213,124 @@ public sealed class SpaceSnapshotStore(string filePath)
             return false;
         }
 
-        string? tmpPath = null;
-        try
+        lock (_gate)
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (string.IsNullOrEmpty(dir))
+            Mutex? mutex = null;
+            var acquired = false;
+            string? tmpPath = null;
+            try
+            {
+                mutex = new Mutex(false, MutexName);
+                try
+                {
+                    acquired = mutex.WaitOne(TimeSpan.FromSeconds(2));
+                }
+                catch (AbandonedMutexException)
+                {
+                    acquired = true;
+                }
+
+                if (!acquired)
+                {
+                    return false;
+                }
+
+                var dir = Path.GetDirectoryName(FilePath);
+                if (string.IsNullOrEmpty(dir))
+                {
+                    return false;
+                }
+
+                if (Directory.Exists(dir) && IsReparsePoint(dir))
+                {
+                    return false;
+                }
+
+                if (File.Exists(FilePath) && IsReparsePoint(FilePath))
+                {
+                    return false;
+                }
+
+                Directory.CreateDirectory(dir);
+                if (IsReparsePoint(dir))
+                {
+                    return false;
+                }
+
+                var normRoot = NormalizeRoot(snapshot.RootPath);
+                var utcTime = snapshot.CapturedAtUtc.ToUniversalTime();
+                var existing = LoadAll();
+                if (existing.Any(s => string.Equals(NormalizeRoot(s.RootPath), normRoot, StringComparison.OrdinalIgnoreCase)
+                    && Math.Abs((s.CapturedAtUtc.ToUniversalTime() - utcTime).TotalSeconds) < 1.0
+                    && s.TotalBytes == snapshot.TotalBytes))
+                {
+                    return true;
+                }
+
+                var list = existing
+                    .Where(s => !string.Equals(s.Id, snapshot.Id, StringComparison.Ordinal))
+                    .ToList();
+
+                list.Insert(0, snapshot with { RootPath = normRoot, CapturedAtUtc = utcTime });
+
+                list = list
+                    .OrderByDescending(s => s.CapturedAtUtc)
+                    .Take(MaxSnapshots)
+                    .ToList();
+
+                byte[] payload = SerializeUtf8(list);
+                while (payload.Length > MaxStoreFileBytes && list.Count > 1)
+                {
+                    list.RemoveAt(list.Count - 1);
+                    payload = SerializeUtf8(list);
+                }
+
+                if (payload.Length > MaxStoreFileBytes)
+                {
+                    return false;
+                }
+
+                tmpPath = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                File.WriteAllBytes(tmpPath, payload);
+
+                // Verify read-back before moving over the real store file.
+                var verifyInfo = new FileInfo(tmpPath);
+                if (verifyInfo.Length <= 0 || verifyInfo.Length > MaxStoreFileBytes)
+                {
+                    return false;
+                }
+
+                var roundTrip = JsonSerializer.Deserialize<List<SpaceHistorySnapshot>>(
+                    File.ReadAllText(tmpPath, Encoding.UTF8), JsonOptions);
+                if (roundTrip is null || roundTrip.Count != list.Count
+                    || !string.Equals(roundTrip[0].Id, list[0].Id, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                File.Move(tmpPath, FilePath, overwrite: true);
+                tmpPath = null;
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or WaitHandleCannotBeOpenedException)
             {
                 return false;
             }
-
-            if (Directory.Exists(dir) && IsReparsePoint(dir))
+            finally
             {
-                return false;
-            }
+                if (tmpPath is not null)
+                {
+                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
 
-            if (File.Exists(FilePath) && IsReparsePoint(FilePath))
-            {
-                return false;
-            }
+                if (acquired && mutex is not null)
+                {
+                    try { mutex.ReleaseMutex(); } catch { }
+                }
 
-            Directory.CreateDirectory(dir);
-            if (IsReparsePoint(dir))
-            {
-                return false;
-            }
-
-            var list = LoadAll()
-                .Where(s => !string.Equals(s.Id, snapshot.Id, StringComparison.Ordinal))
-                .ToList();
-
-            list.Insert(0, snapshot with { RootPath = NormalizeRoot(snapshot.RootPath), CapturedAtUtc = snapshot.CapturedAtUtc.ToUniversalTime() });
-
-            list = list
-                .OrderByDescending(s => s.CapturedAtUtc)
-                .Take(MaxSnapshots)
-                .ToList();
-
-            byte[] payload = SerializeUtf8(list);
-            while (payload.Length > MaxStoreFileBytes && list.Count > 1)
-            {
-                list.RemoveAt(list.Count - 1);
-                payload = SerializeUtf8(list);
-            }
-
-            if (payload.Length > MaxStoreFileBytes)
-            {
-                return false;
-            }
-
-            tmpPath = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            File.WriteAllBytes(tmpPath, payload);
-
-            // Verify read-back before moving over the real store file.
-            var verifyInfo = new FileInfo(tmpPath);
-            if (verifyInfo.Length <= 0 || verifyInfo.Length > MaxStoreFileBytes)
-            {
-                return false;
-            }
-
-            var roundTrip = JsonSerializer.Deserialize<List<SpaceHistorySnapshot>>(
-                File.ReadAllText(tmpPath, Encoding.UTF8), JsonOptions);
-            if (roundTrip is null || roundTrip.Count != list.Count
-                || !string.Equals(roundTrip[0].Id, list[0].Id, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            File.Move(tmpPath, FilePath, overwrite: true);
-            tmpPath = null;
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
-        {
-            return false;
-        }
-        finally
-        {
-            if (tmpPath is not null)
-            {
-                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                mutex?.Dispose();
             }
         }
     }

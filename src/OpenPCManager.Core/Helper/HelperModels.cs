@@ -94,7 +94,8 @@ public sealed record HelperRequest(
     DefenderPolicyActionKind? DefenderAction = null,
     string? DefenderTarget = null,
     int? DefenderModeValue = null,
-    DefenderExclusionKind? DefenderExclusionKind = null)
+    DefenderExclusionKind? DefenderExclusionKind = null,
+    string? ExpectedOriginalEnvPathHash = null)
 {
     public const int MaxEnvPathChars = 32_767;
     public const int MaxHostsContentChars = 192 * 1024;
@@ -225,8 +226,8 @@ public sealed record HelperRequest(
     public static HelperRequest RunRepairAction(RepairActionId action) =>
         new(HelperOperation.RunRepairAction, RepairAction: action);
 
-    public static HelperRequest ApplyMachineEnvPath(string envPathValue) =>
-        new(HelperOperation.ApplyMachineEnvPath, EnvPathValue: envPathValue);
+    public static HelperRequest ApplyMachineEnvPath(string envPathValue, string? expectedOriginalHash = null) =>
+        new(HelperOperation.ApplyMachineEnvPath, EnvPathValue: envPathValue, ExpectedOriginalEnvPathHash: expectedOriginalHash);
 
     public static HelperRequest RestoreMachineEnvPath(string backupId) =>
         new(HelperOperation.RestoreMachineEnvPath, BackupId: backupId);
@@ -277,7 +278,15 @@ public sealed record HelperRequest(
                 || AllowCriticalHostsDomains || DefenderAction is not null || DefenderTarget is not null
                 || DefenderModeValue is not null || DefenderExclusionKind is not null)
             {
-                reason = "ApplyMachineEnvPath accepts only EnvPathValue.";
+                reason = "ApplyMachineEnvPath accepts only EnvPathValue and optional ExpectedOriginalEnvPathHash.";
+                return false;
+            }
+
+            if (ExpectedOriginalEnvPathHash is not null
+                && (ExpectedOriginalEnvPathHash.Length != 64
+                    || ExpectedOriginalEnvPathHash.AsSpan().IndexOfAnyExcept("0123456789abcdefABCDEF") >= 0))
+            {
+                reason = "Invalid ExpectedOriginalEnvPathHash.";
                 return false;
             }
 
@@ -926,6 +935,9 @@ public interface IHelperBackend
     (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath) =>
         (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Not implemented."), null);
 
+    (HelperStatus Status, EnvPathRollbackResult Result, string? BackupId) ApplyMachineEnvPath(string newRawPath, string? expectedOriginalHash) =>
+        ApplyMachineEnvPath(newRawPath);
+
     (HelperStatus Status, EnvPathRollbackResult Result) RestoreMachineEnvPath(string backupId) =>
         (HelperStatus.Failed, new EnvPathRollbackResult(false, EnvPathScope.Machine, null, "Not implemented."));
 
@@ -1016,7 +1028,7 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
                 HelperOperation.DisableThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: false),
                 HelperOperation.RestoreThirdPartyService => HandleThirdPartyService(request.ServiceName!, restore: true),
                 HelperOperation.RunRepairAction => HandleRunRepairAction(request.RepairAction!.Value, cancel),
-                HelperOperation.ApplyMachineEnvPath => HandleApplyMachineEnvPath(request.EnvPathValue!),
+                HelperOperation.ApplyMachineEnvPath => HandleApplyMachineEnvPath(request.EnvPathValue!, request.ExpectedOriginalEnvPathHash),
                 HelperOperation.RestoreMachineEnvPath => HandleRestoreMachineEnvPath(request.BackupId!),
                 HelperOperation.SaveHostsFile => HandleSaveHostsFile(request.HostsContent!, request.AllowCriticalHostsDomains),
                 HelperOperation.RestoreHostsSnapshot => HandleRestoreHostsSnapshot(request.BackupId!, request.AllowCriticalHostsDomains),
@@ -1997,9 +2009,9 @@ public sealed class HelperDispatcher(IHelperBackend backend, TimeProvider clock)
         return new(status, boundedResult.Summary, RepairResult: boundedResult);
     }
 
-    private HelperResponse HandleApplyMachineEnvPath(string envPathValue)
+    private HelperResponse HandleApplyMachineEnvPath(string envPathValue, string? expectedOriginalHash)
     {
-        var (status, result, backupId) = backend.ApplyMachineEnvPath(envPathValue);
+        var (status, result, backupId) = backend.ApplyMachineEnvPath(envPathValue, expectedOriginalHash);
         return new(status, result.Error, EnvPathResult: result, BackupId: backupId);
     }
 

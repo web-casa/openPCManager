@@ -322,7 +322,7 @@ public partial class App : Application
                 WindowsHelperBackend.TrustedHostsBackupDir);
             _engineSetupManager = new EngineSetupManager();
             _multiEngineOrchestrator = BuildMultiEngineOrchestrator(_engineSetupManager);
-            _appUpdateChecker = new AppUpdateChecker();
+            _appUpdateChecker = _runtimeEnv.IsPackagedMsix ? null : new AppUpdateChecker();
             _processDetailInspector = new ProcessDetailInspector();
             _similarImageScanner = new SimilarImageScanner();
         }

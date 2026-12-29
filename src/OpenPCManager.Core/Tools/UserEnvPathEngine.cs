@@ -9,7 +9,8 @@ namespace OpenPCManager.Core.Tools;
 public sealed record UserEnvPathChangeRequest(
     string? NewRawPath,
     string? RestoreBackupId,
-    string? Note = null);
+    string? Note = null,
+    string? ExpectedOriginalRawHash = null);
 
 public sealed record UserEnvPathChangeResult(
     bool Succeeded,
@@ -61,6 +62,9 @@ public sealed class UserEnvPathEngine
 
     public string BackupPath => _backupPath;
 
+    public static string ComputeRawHash(string? rawPath) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawPath ?? string.Empty)));
+
     public static bool IsValidRequest(UserEnvPathChangeRequest? request)
     {
         if (request is null)
@@ -69,6 +73,11 @@ public sealed class UserEnvPathEngine
         }
 
         if (request.Note is not null && (request.Note.Length > MaxNoteChars || request.Note.Any(static ch => ch < 0x20)))
+        {
+            return false;
+        }
+
+        if (request.ExpectedOriginalRawHash is not null && !IsHex64(request.ExpectedOriginalRawHash))
         {
             return false;
         }
@@ -93,11 +102,14 @@ public sealed class UserEnvPathEngine
         var startedAt = ValidateAndConsume(approval);
         var request = approval.Request;
         return request.NewRawPath is not null
-            ? ApplyNewPath(request.NewRawPath, request.Note, startedAt)
+            ? ApplyNewPath(request.NewRawPath, request.Note, request.ExpectedOriginalRawHash, startedAt)
             : RestoreBackup(request.RestoreBackupId!, startedAt);
     }
 
-    private UserEnvPathChangeResult ApplyNewPath(string newRawPath, string? note, DateTimeOffset startedAt)
+    private static bool IsHex64(string value) =>
+        value.Length == 64 && value.AsSpan().IndexOfAnyExcept("0123456789abcdefABCDEF") < 0;
+
+    private UserEnvPathChangeResult ApplyNewPath(string newRawPath, string? note, string? expectedOriginalHash, DateTimeOffset startedAt)
     {
         const string ruleId = "envpath.user.apply";
         using var writer = TryBeginJournal(startedAt, ruleId);
@@ -108,6 +120,17 @@ public sealed class UserEnvPathEngine
             const string err = "PATH value exceeds length limit or contains illegal control characters.";
             RecordJournalResult(writer, ruleId, "HKCU\\Environment\\Path", CleanOutcome.Failed, CleanReason.ScopeBlocked);
             return new(false, null, null, IsRestore: false, Error: err);
+        }
+
+        if (expectedOriginalHash is not null)
+        {
+            var currentRaw = _readUserPath() ?? string.Empty;
+            if (!string.Equals(ComputeRawHash(currentRaw), expectedOriginalHash, StringComparison.OrdinalIgnoreCase))
+            {
+                const string err = "User PATH changed since approval; refresh and retry.";
+                RecordJournalResult(writer, ruleId, "HKCU\\Environment\\Path", CleanOutcome.Failed, CleanReason.Changed);
+                return new(false, currentRaw, null, IsRestore: false, Error: err);
+            }
         }
 
         var backup = _envPathManager.CreateBackup(

@@ -1551,6 +1551,7 @@ public sealed class ApprovalGate
             request.NewRawPath,
             request.RestoreBackupId,
             request.Note,
+            request.ExpectedOriginalRawHash,
         })));
 
     private sealed record NetworkFixProposal(NetworkFixRequest Request, string RequestHash, DateTimeOffset ProposedAt, DateTimeOffset ExpiresAt);

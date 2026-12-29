@@ -1122,7 +1122,8 @@
         </StackPanel>
 
         <!-- Tab 6: App Storage Footprint (Install + Cache + User Data) -->
-        <StackPanel Visibility="{Binding IsAppStorageTab, Converter={StaticResource Visible}}" DataContext="{Binding AppStorage}">
+        <StackPanel Visibility="{Binding IsAppStorageTab, Converter={StaticResource Visible}}">
+        <StackPanel DataContext="{Binding AppStorage}">
             <DockPanel Margin="0,0,0,12">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
@@ -1288,6 +1289,7 @@
                     </ListBox>
                 </Border>
             </StackPanel>
+        </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

@@ -552,8 +552,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (Space.AppStorage is not null)
         {
+            Space.AppStorage.Detach();
             Space.AppStorage.Session.Changed -= OnAppStorageChanged;
         }
+        Startup.BootTrend?.Detach();
         if (_popupEngine is not null)
         {
             _popupEngine.Changed -= OnPopupsChanged;
@@ -1119,13 +1121,13 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasAppUpdateMessage => AppUpdateMessage.Length > 0;
     public bool HasAppUpdateAssets => AppUpdateAssetSummary.Length > 0;
     public bool HasAppUpdateReleaseUrl => AppUpdatePolicy.IsSafeReleasePageUrl(AppUpdateReleaseUrl);
-    public bool CanCheckAppUpdates => _appUpdateChecker is not null && AllowOnlineUpdateCheck && !IsCheckingAppUpdates;
+    public bool CanCheckAppUpdates => !IsPackagedMsix && _appUpdateChecker is not null && AllowOnlineUpdateCheck && !IsCheckingAppUpdates;
     public string CheckAppUpdatesText => Loc.Get(IsCheckingAppUpdates ? "Settings_CheckingAppUpdates" : "Settings_CheckAppUpdates");
 
     [RelayCommand(CanExecute = nameof(CanCheckAppUpdates))]
     private async Task CheckAppUpdatesAsync()
     {
-        if (_appUpdateChecker is null)
+        if (IsPackagedMsix || _appUpdateChecker is null)
         {
             return;
         }
@@ -1170,7 +1172,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenAppReleasePage()
     {
-        if (!AppUpdatePolicy.IsSafeReleasePageUrl(AppUpdateReleaseUrl))
+        if (IsPackagedMsix || !AppUpdatePolicy.IsSafeReleasePageUrl(AppUpdateReleaseUrl))
         {
             return;
         }

@@ -165,6 +165,7 @@ public sealed class V060Tests
                 snapshotStore: store);
 
             Assert.True(vm.HasHistoryTab);
+            vm.SaveSnapshotCommand.Execute(null);
             vm.SelectTabCommand.Execute(SpaceTab.History);
             Assert.True(vm.IsHistoryTab);
             Assert.True(vm.HasDiffReport);

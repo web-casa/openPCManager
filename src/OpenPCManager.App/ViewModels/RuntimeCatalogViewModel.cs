@@ -344,7 +344,12 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
             return;
         }
 
-        _ignoreStore.Add(row.Id, row.AvailableVersion);
+        if (!_ignoreStore.Add(row.Id, row.AvailableVersion))
+        {
+            UpgradesStatusText = Loc.Format("Uninstall_WinGetError", "save failed");
+            return;
+        }
+
         RebuildUpgradeRows();
     }
 
@@ -356,7 +361,12 @@ public sealed partial class RuntimeCatalogViewModel : ObservableObject
             return;
         }
 
-        _ignoreStore.Clear();
+        if (!_ignoreStore.Clear())
+        {
+            UpgradesStatusText = Loc.Format("Uninstall_WinGetError", "save failed");
+            return;
+        }
+
         RebuildUpgradeRows();
     }
 

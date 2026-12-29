@@ -32,6 +32,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
     private readonly SynchronizationContext? _uiContext;
     private readonly Action _openStartupItems;
     private bool _initialLoadStarted;
+    private bool _detached;
 
     public BootTrendViewModel(BootHistorySession session, Action openStartupItems)
     {
@@ -150,11 +151,33 @@ public sealed partial class BootTrendViewModel : ObservableObject
         return ("Unavailable", snap.UnavailableReason ?? "");
     }
 
+    public void Detach()
+    {
+        if (_detached)
+        {
+            return;
+        }
+
+        _detached = true;
+        _session.Changed -= OnSessionChanged;
+    }
+
     private void OnSessionChanged()
     {
+        if (_detached)
+        {
+            return;
+        }
+
         if (_uiContext is not null && SynchronizationContext.Current != _uiContext)
         {
-            _uiContext.Post(_ => ApplyState(), null);
+            _uiContext.Post(_ =>
+            {
+                if (!_detached)
+                {
+                    ApplyState();
+                }
+            }, null);
         }
         else
         {

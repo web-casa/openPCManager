@@ -161,9 +161,23 @@ public sealed class FadePicture : Border
                 }
 
                 using var fs = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var probe = BitmapFrame.Create(fs, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+                if (probe.PixelWidth <= 0 || probe.PixelHeight <= 0
+                    || probe.PixelWidth > 8192 || probe.PixelHeight > 8192
+                    || (long)probe.PixelWidth * probe.PixelHeight > 33_554_432L)
+                {
+                    continue;
+                }
+
+                fs.Position = 0;
                 var image = new BitmapImage();
                 image.BeginInit();
                 image.StreamSource = fs;
+                if (probe.PixelWidth > 1920)
+                {
+                    image.DecodePixelWidth = 1920;
+                }
+
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.EndInit();
                 image.Freeze();

@@ -5,8 +5,9 @@ namespace OpenPCManager.Core.Space;
 
 /// <summary>
 /// Streaming, budgeted, deterministic storage scanner that deduplicates hardlinks globally
-/// across all apps via <see cref="FileIdentity"/> and tracks cross-app shared bytes separately.
-/// Never follows reparse points or hydrates cloud placeholders.
+/// across all apps via <see cref="FileIdentity"/> (with normalized path fallback when identity
+/// cannot be read) and credits cross-app shared bytes truthfully to every referencing app
+/// while counting each physical file strictly once in snapshot totals.
 /// </summary>
 public sealed class BoundedStorageScanner
 {
@@ -24,18 +25,14 @@ public sealed class BoundedStorageScanner
         _clock = clock ?? TimeProvider.System;
     }
 
+    private sealed record FileFact(FileIdentity Id, string FallbackKey, long Bytes, AppStorageBucketKind Bucket);
+
     private sealed record ClaimScanOutput(
         DirectoryClaim Claim,
         bool CanonicalOk,
         bool AccessDenied,
         bool Truncated,
-        long InstallBytes,
-        long CacheBytes,
-        long UserDataBytes,
-        int InstallFiles,
-        int CacheFiles,
-        int UserDataFiles,
-        List<(FileIdentity Id, long Bytes, AppStorageBucketKind Bucket)> FileFacts);
+        List<FileFact> FileFacts);
 
     public AppStorageSnapshot Scan(
         AppCorrelationPlan plan,
@@ -51,7 +48,6 @@ public sealed class BoundedStorageScanner
         var lastReportMs = 0L;
         var sw = Stopwatch.StartNew();
 
-        // Parallel scan produces isolated per-claim outputs; merge happens deterministically afterwards!
         var outputs = new ClaimScanOutput[totalClaims];
         var options = new ParallelOptions
         {
@@ -80,30 +76,36 @@ public sealed class BoundedStorageScanner
             }
         });
 
-        // Deterministic global hardlink dedup & cross-app shared attribution
+        // Build deterministic owner map keyed by FileIdentity (or fallback path+size when identity unavailable).
         var identityOwners = new Dictionary<FileIdentity, HashSet<string>>();
-        var identityBytes = new Dictionary<FileIdentity, long>();
+        var fallbackOwners = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var outItem in outputs)
         {
-            foreach (var (fid, bytes, _) in outItem.FileFacts)
+            foreach (var fact in outItem.FileFacts)
             {
-                if (fid == default)
+                if (fact.Id != default)
                 {
-                    continue;
-                }
+                    if (!identityOwners.TryGetValue(fact.Id, out var owners))
+                    {
+                        owners = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        identityOwners[fact.Id] = owners;
+                    }
 
-                if (!identityOwners.TryGetValue(fid, out var owners))
+                    owners.Add(outItem.Claim.AppInstanceKey);
+                }
+                else
                 {
-                    owners = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    identityOwners[fid] = owners;
-                    identityBytes[fid] = bytes;
-                }
+                    if (!fallbackOwners.TryGetValue(fact.FallbackKey, out var owners))
+                    {
+                        owners = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        fallbackOwners[fact.FallbackKey] = owners;
+                    }
 
-                owners.Add(outItem.Claim.AppInstanceKey);
+                    owners.Add(outItem.Claim.AppInstanceKey);
+                }
             }
         }
 
-        // Map claims back to apps cleanly
         var byApp = new Dictionary<string, List<ClaimScanOutput>>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in outputs)
         {
@@ -116,9 +118,10 @@ public sealed class BoundedStorageScanner
             list.Add(item);
         }
 
-        var globalUniqueCounted = new HashSet<FileIdentity>();
+        var globalUniqueIdentities = new HashSet<FileIdentity>();
+        var globalUniqueFallbacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var entries = new List<AppStorageEntry>(plan.Apps.Count);
-        long totalInstallMeasured = 0, totalRegistryEstimated = 0, totalCache = 0, totalUserData = 0, totalShared = 0;
+        long totalInstallMeasured = 0, totalRegistryEstimated = 0, totalCache = 0, totalUserData = 0, totalSharedUnique = 0;
         var matchedApps = 0;
         var unknownInstall = 0;
         var anyPartial = Volatile.Read(ref globalBudgetHit) != 0;
@@ -162,6 +165,8 @@ public sealed class BoundedStorageScanner
             }
 
             matchedApps++;
+            var appSeenIdentities = new HashSet<FileIdentity>();
+            var appSeenFallbacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long appInstall = 0, appCache = 0, appUserData = 0, appShared = 0;
             var hasInstallMeasured = false;
             var hasUnreadable = false;
@@ -187,35 +192,51 @@ public sealed class BoundedStorageScanner
                     bestOwnership = item.Claim.Ownership;
                 }
 
-                long claimUniqueInstall = 0, claimUniqueCache = 0, claimUniqueUserData = 0, claimShared = 0;
-                int fInstall = 0, fCache = 0, fUser = 0;
-                foreach (var (fid, bytes, bucket) in item.FileFacts)
+                long claimInstall = 0, claimCache = 0, claimUserData = 0, claimShared = 0;
+                int claimFiles = 0;
+                foreach (var fact in item.FileFacts)
                 {
-                    var isCrossAppShared = fid != default && identityOwners.TryGetValue(fid, out var owners) && owners.Count > 1;
-                    if (fid != default && !globalUniqueCounted.Add(fid))
+                    var hasId = fact.Id != default;
+                    var isNewForApp = hasId ? appSeenIdentities.Add(fact.Id) : appSeenFallbacks.Add(fact.FallbackKey);
+                    var isNewGlobal = hasId ? globalUniqueIdentities.Add(fact.Id) : globalUniqueFallbacks.Add(fact.FallbackKey);
+                    var isShared = hasId
+                        ? identityOwners.TryGetValue(fact.Id, out var owners) && owners.Count > 1
+                        : fallbackOwners.TryGetValue(fact.FallbackKey, out var fbOwners) && fbOwners.Count > 1;
+
+                    if (isShared)
+                    {
+                        // Credit shared dependency bytes to every referencing app (deduped per app),
+                        // while counting globally ONLY once in snapshot totals!
+                        if (isNewForApp)
+                        {
+                            claimShared += fact.Bytes;
+                            claimFiles++;
+                        }
+
+                        if (isNewGlobal)
+                        {
+                            totalSharedUnique += fact.Bytes;
+                        }
+
+                        continue;
+                    }
+
+                    if (!isNewGlobal)
                     {
                         continue;
                     }
 
-                    if (isCrossAppShared)
-                    {
-                        claimShared += bytes;
-                        continue;
-                    }
-
-                    switch (bucket)
+                    claimFiles++;
+                    switch (fact.Bucket)
                     {
                         case AppStorageBucketKind.InstallBinary:
-                            claimUniqueInstall += bytes;
-                            fInstall++;
+                            claimInstall += fact.Bytes;
                             break;
                         case AppStorageBucketKind.Cache:
-                            claimUniqueCache += bytes;
-                            fCache++;
+                            claimCache += fact.Bytes;
                             break;
                         default:
-                            claimUniqueUserData += bytes;
-                            fUser++;
+                            claimUserData += fact.Bytes;
                             break;
                     }
                 }
@@ -225,9 +246,9 @@ public sealed class BoundedStorageScanner
                     hasInstallMeasured = true;
                 }
 
-                appInstall += claimUniqueInstall;
-                appCache += claimUniqueCache;
-                appUserData += claimUniqueUserData;
+                appInstall += claimInstall;
+                appCache += claimCache;
+                appUserData += claimUserData;
                 appShared += claimShared;
 
                 var coverage = !item.CanonicalOk || item.AccessDenied
@@ -242,13 +263,11 @@ public sealed class BoundedStorageScanner
                         ? SizeMeasurementKind.Partial
                         : SizeMeasurementKind.Measured;
 
-                var claimTotalBytes = claimUniqueInstall + claimUniqueCache + claimUniqueUserData + claimShared;
-                var claimTotalFiles = fInstall + fCache + fUser;
                 locations.Add(new AppStorageLocation(
                     Path: item.Claim.Path,
                     Bucket: item.Claim.DefaultBucket,
-                    Bytes: claimTotalBytes,
-                    FileCount: claimTotalFiles,
+                    Bytes: claimInstall + claimCache + claimUserData + claimShared,
+                    FileCount: claimFiles,
                     Ownership: item.Claim.Ownership,
                     Measurement: locMeasKind,
                     Coverage: coverage,
@@ -280,7 +299,6 @@ public sealed class BoundedStorageScanner
 
             totalCache += appCache;
             totalUserData += appUserData;
-            totalShared += appShared;
 
             var entryCoverage = hasTruncated
                 ? ScanCoverage.Partial
@@ -313,7 +331,7 @@ public sealed class BoundedStorageScanner
             .ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        var totalMeasured = totalInstallMeasured + totalCache + totalUserData + totalShared;
+        var totalMeasured = totalInstallMeasured + totalCache + totalUserData + totalSharedUnique;
         string? truncReason = Volatile.Read(ref globalBudgetHit) != 0
             ? "Global scan budget reached"
             : anyPartial
@@ -330,7 +348,7 @@ public sealed class BoundedStorageScanner
             TotalRegistryEstimatedBytes: totalRegistryEstimated,
             TotalCacheBytes: totalCache,
             TotalUserDataBytes: totalUserData,
-            TotalSharedBytes: totalShared,
+            TotalSharedBytes: totalSharedUnique,
             TotalMeasuredBytes: totalMeasured,
             Partial: anyPartial,
             TruncationReason: truncReason);
@@ -343,10 +361,10 @@ public sealed class BoundedStorageScanner
         ref int globalBudgetHit,
         CancellationToken cancel)
     {
-        var facts = new List<(FileIdentity, long, AppStorageBucketKind)>();
+        var facts = new List<FileFact>();
         if (!_fs.IsAllowedLocalVolume(claim.Path) || !_fs.TryCanonicalizeSafeDirectory(claim.Path, out var canonicalRoot))
         {
-            return new ClaimScanOutput(claim, false, true, false, 0, 0, 0, 0, 0, 0, facts);
+            return new ClaimScanOutput(claim, false, true, false, facts);
         }
 
         var stack = new Stack<(string Dir, int Depth, string RelPath)>();
@@ -355,13 +373,19 @@ public sealed class BoundedStorageScanner
         var truncated = false;
         var accessDenied = false;
 
-        while (stack.Count > 0)
+        while (stack.Count > 0 && !truncated)
         {
             cancel.ThrowIfCancellationRequested();
             if (Volatile.Read(ref globalDirs) >= _budget.MaxTotalDirectories
-                || Volatile.Read(ref globalFiles) >= _budget.MaxTotalFiles)
+                || Volatile.Read(ref globalFiles) >= _budget.MaxTotalFiles
+                || rootFiles >= _budget.MaxFilesPerRoot)
             {
-                Interlocked.Exchange(ref globalBudgetHit, 1);
+                if (Volatile.Read(ref globalDirs) >= _budget.MaxTotalDirectories
+                    || Volatile.Read(ref globalFiles) >= _budget.MaxTotalFiles)
+                {
+                    Interlocked.Exchange(ref globalBudgetHit, 1);
+                }
+
                 truncated = true;
                 break;
             }
@@ -374,11 +398,23 @@ public sealed class BoundedStorageScanner
             }
 
             Interlocked.Increment(ref globalDirs);
-            var dirDenied = false;
-            IEnumerable<SafeDirEntry> children;
+            var remaining = Math.Min(_budget.MaxFilesPerRoot - rootFiles, _budget.MaxTotalFiles - Volatile.Read(ref globalFiles));
+            if (remaining <= 0)
+            {
+                truncated = true;
+                break;
+            }
+
+            // Allow extra headroom for directory entries while still capping runaway directories early.
+            var entryBudget = Math.Min(remaining + 2048, 25_000);
+            DirEnumerationResult dirResult;
             try
             {
-                children = _fs.EnumerateChildrenSafe(currentDir, out dirDenied);
+                dirResult = _fs.EnumerateChildrenSafe(currentDir, entryBudget, cancel);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -386,13 +422,18 @@ public sealed class BoundedStorageScanner
                 continue;
             }
 
-            if (dirDenied)
+            if (dirResult.AccessDenied)
             {
                 accessDenied = true;
                 continue;
             }
 
-            foreach (var entry in children)
+            if (dirResult.Truncated)
+            {
+                truncated = true;
+            }
+
+            foreach (var entry in dirResult.Entries)
             {
                 cancel.ThrowIfCancellationRequested();
                 if (entry.IsReparsePoint || entry.IsCloudPlaceholder)
@@ -403,7 +444,9 @@ public sealed class BoundedStorageScanner
                 if (entry.IsDirectory)
                 {
                     var normChild = AppStoragePathPolicy.NormalizePath(entry.FullPath);
-                    if (claim.ExcludedSubPaths.Any(ex => string.Equals(normChild, ex, StringComparison.OrdinalIgnoreCase)))
+                    if (claim.ExcludedSubPaths.Any(ex =>
+                        string.Equals(normChild, ex, StringComparison.OrdinalIgnoreCase)
+                        || AppStoragePathPolicy.IsStrictChildOf(normChild, ex)))
                     {
                         continue;
                     }
@@ -435,11 +478,13 @@ public sealed class BoundedStorageScanner
 
                     rootFiles++;
                     var bucket = AppStorageCorrelator.ClassifyBucket(claim, relPath);
-                    facts.Add((entry.Identity, Math.Max(0, entry.Bytes), bucket));
+                    var bytes = Math.Max(0, entry.Bytes);
+                    var fallbackKey = $"{AppStoragePathPolicy.NormalizePath(entry.FullPath)}|{bytes}";
+                    facts.Add(new FileFact(entry.Identity, fallbackKey, bytes, bucket));
                 }
             }
         }
 
-        return new ClaimScanOutput(claim, true, accessDenied, truncated, 0, 0, 0, 0, 0, 0, facts);
+        return new ClaimScanOutput(claim, true, accessDenied, truncated, facts);
     }
 }

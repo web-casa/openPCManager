@@ -69,15 +69,59 @@ public sealed class WinGetIgnoreStore(string filePath)
             return false;
         }
 
-        var list = Load()
-            .Where(e => !(string.Equals(e.PackageId, packageId, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(e.IgnoredVersion, version, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-        list.Insert(0, new IgnoredWinGetUpdate(packageId.Trim(), version.Trim(), DateTimeOffset.UtcNow));
-        return Save(list.Take(MaxEntries).ToList());
+        var id = packageId.Trim();
+        var ver = version.Trim();
+        return WithStoreLock(() =>
+        {
+            var list = Load()
+                .Where(e => !(string.Equals(e.PackageId, id, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(e.IgnoredVersion, ver, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            list.Insert(0, new IgnoredWinGetUpdate(id, ver, DateTimeOffset.UtcNow));
+            return Save(list.Take(MaxEntries).ToList());
+        });
     }
 
-    public bool Clear() => Save([]);
+    public bool Clear() => WithStoreLock(() => Save([]));
+
+    private readonly Lock _gate = new();
+    private const string MutexName = @"Local\OpenPCManager.WinGetIgnoreStore";
+
+    private bool WithStoreLock(Func<bool> action)
+    {
+        lock (_gate)
+        {
+            Mutex? mutex = null;
+            var acquired = false;
+            try
+            {
+                mutex = new Mutex(false, MutexName);
+                try
+                {
+                    acquired = mutex.WaitOne(TimeSpan.FromSeconds(2));
+                }
+                catch (AbandonedMutexException)
+                {
+                    acquired = true;
+                }
+
+                return acquired && action();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (acquired && mutex is not null)
+                {
+                    try { mutex.ReleaseMutex(); } catch { }
+                }
+
+                mutex?.Dispose();
+            }
+        }
+    }
 
     private bool Save(List<IgnoredWinGetUpdate> items)
     {

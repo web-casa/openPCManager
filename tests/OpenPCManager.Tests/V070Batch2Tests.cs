@@ -411,10 +411,11 @@ public class V070Batch2Tests
             return _dirs.Contains(canonical);
         }
 
-        public IEnumerable<SafeDirEntry> EnumerateChildrenSafe(string canonicalDir, out bool accessDenied)
+        public DirEnumerationResult EnumerateChildrenSafe(string canonicalDir, int maxEntries, CancellationToken cancel)
         {
-            accessDenied = false;
-            return _children.TryGetValue(AppStoragePathPolicy.NormalizePath(canonicalDir), out var list) ? list : [];
+            cancel.ThrowIfCancellationRequested();
+            var list = _children.TryGetValue(AppStoragePathPolicy.NormalizePath(canonicalDir), out var entries) ? entries : [];
+            return new DirEnumerationResult(list.Take(maxEntries).ToList(), false, list.Count > maxEntries);
         }
     }
 }

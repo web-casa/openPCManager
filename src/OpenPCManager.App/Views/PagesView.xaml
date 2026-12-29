@@ -263,7 +263,8 @@
             </StackPanel>
             </StackPanel>
             <!-- Tab 2: Boot Time History & Trend -->
-            <StackPanel Visibility="{Binding IsBootTrendTab, Converter={StaticResource Visible}}" DataContext="{Binding BootTrend}">
+            <StackPanel Visibility="{Binding IsBootTrendTab, Converter={StaticResource Visible}}">
+            <StackPanel DataContext="{Binding BootTrend}">
                 <DockPanel Margin="0,0,0,12">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6"
                             AutomationProperties.AutomationId="Boot_Refresh"
@@ -415,6 +416,7 @@
                         </DockPanel>
                     </Border>
                 </StackPanel>
+            </StackPanel>
             </StackPanel>
         </StackPanel>
 
