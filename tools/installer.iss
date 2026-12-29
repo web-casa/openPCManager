@@ -48,6 +48,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
+MinVersion=10.0.19041
 UninstallDisplayIcon={app}\openPCManager.exe
 #if Arch == "arm64"
 ArchitecturesAllowed=arm64

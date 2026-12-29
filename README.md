@@ -2,7 +2,7 @@
 
 官网：[openpcmanager.com](https://openpcmanager.com) · 出品：[WebCasa（web.casa）](https://web.casa) · 开源协议：GPL-3.0-or-later
 
-开源的 Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
+开源的 Windows 10 (2004+) / Windows 11 电脑管家（C# / .NET 11 / WPF / WPF-UI，GPL-3.0-or-later），提供“简约”和“经典”两套界面、四语言（English / 简体中文 / 繁體中文 / Deutsch），原生支持 **x64** 与 **ARM64**。
 
 ## 当前版本：v0.6.0（开发中）
 
@@ -18,7 +18,7 @@
 - **只读命令行与 MCP 服务 `pcctl`**：输出脱敏 JSON，提供 `scan` / `clean inspect` / `plan` / `health` / `network` / `hardware` / `audit` 与 `pcctl mcp`（16 个严格只读本地 stdio 工具，`0.6.0`，永不能批准、修改或执行删除）。
 
 - **问题诊断向导、开发者中心、启动趋势与应用占用（v0.7）**：「更多」页新增 7 大故障场景诊断向导（附 HTML/Markdown/JSON 脱敏报告导出，区分未检测/权限受限状态）与开发者环境中心（只读探测 10 种工具链、WSL/Docker `.vhdx` 与 11 类构建缓存）；「启动项」新增**开机耗时历史趋势**（Event 100/101 与标准用户系统/Winlogon 事件回退，严格区分口径且不落盘慢应用名）；「空间分析」新增**应用占用**（本体/纯缓存/用户数据只读关联、全局硬链接去重、估算与实测分列）；软件管理支持导出已安装清单与 WinGet 忽略指定版本/运行中提示；双外壳底部提供轻量化全局任务中心状态胶囊。
-- **主题风格与桌面小工具**：内置 9 套完整主题风格（晴空蔚蓝、软陶小屋、纯色极简、水墨丹青、像素往事、霓虹夜色、极光玻璃、植物手札、孔版海报）与安全外部主题包框架（[docs/theming-guide.md](docs/theming-guide.md)）；设计稿 `#9` 桌面右下角托盘小面板（3×2 快捷操作 + 实时仪表条 + 体检按钮）与可拖动/可关闭悬浮条。
+- **主题风格与桌面小工具**：内置 9 套完整主题风格（晴空蔚蓝、软陶小屋、纯色极简、水墨丹青、像素往事、霓虹夜色、极光玻璃、植物手札、孔版海报）与安全外部主题包框架（[docs/theming-guide.md](docs/theming-guide.md)）；设计稿 `#9` 桌面右下角托盘小面板（3×2 快捷操作 + 实时仪表条 + 体检按钮）与 56px 圆形桌面悬浮球（内存/网络/游戏/综合模式）。
 - **微软商店 MSIX 渠道**：支持无 Helper 纯用户态 MSIX 打包（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](packaging/msix/README.md)），商店签名版自动隐藏外部更新器以符合 Microsoft Store 政策。
 - **关于与开源鸣谢**：「更多」页提供完整开源项目鸣谢、WebCasa（`web.casa`）出品说明与官网 `openpcmanager.com` 入口。
 
@@ -30,7 +30,7 @@
 
 ## 环境
 
-- Windows 11 24H2 或更高（`x64` / `ARM64`）
+- Windows 10 2004（19041）/ Windows 11 或更高（`x64` / `ARM64`）
 - .NET SDK 11.0.101（见 `global.json`）
 - 可选：Inno Setup 6（`ISCC.exe`，用于编译安装程序 `.exe`）
 
