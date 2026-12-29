@@ -195,7 +195,8 @@ public sealed class SkyScene : Grid
         BitmapImage? loaded = null;
         if (!string.IsNullOrWhiteSpace(style.Artwork.ExternalFolder))
         {
-            loaded = TryLoadExternal(style.Artwork.ExternalFolder, fileStem);
+            loaded = TryLoadExternal(style.Artwork.ExternalFolder, fileStem)
+                ?? TryLoadExternal(style.Artwork.ExternalFolder, dark ? "night" : "day");
         }
         else if (!string.IsNullOrWhiteSpace(style.Artwork.PackFolder))
         {

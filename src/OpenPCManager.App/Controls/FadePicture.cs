@@ -1,7 +1,9 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using OpenPCManager.Core.Theming;
 
 namespace OpenPCManager.App.Controls;
 
@@ -14,6 +16,8 @@ public sealed class FadePicture : Border
 
     private static readonly Dictionary<string, BitmapImage> Cache = [];
     private readonly Border _front = new();
+
+    public static void ClearCache() => Cache.Clear();
 
     public FadePicture()
     {
@@ -37,19 +41,47 @@ public sealed class FadePicture : Border
 
         // The step pictures belong to the sky world; other styles show their own banner, or a plain fill.
         var style = Palette.ActiveStyle;
-        var path = style.Artwork.PackFolder switch
+        var dark = Palette.IsDark;
+        BitmapImage? image = null;
+        var isSky = style.Artwork.PackFolder == "Assets/Sky";
+
+        if (!string.IsNullOrWhiteSpace(style.Artwork.ExternalFolder))
         {
-            "Assets/Sky" => $"Assets/Steps/{Source}.jpg",
-            { Length: > 0 } pack => $"{pack}/{(Palette.IsDark ? "night" : "day")}.jpg",
-            _ => null,
-        };
-        if (path is null)
+            image = TryLoadExternalBanner(style.Artwork.ExternalFolder, dark ? "night" : "day");
+        }
+        else
+        {
+            var path = style.Artwork.PackFolder switch
+            {
+                "Assets/Sky" => $"Assets/Steps/{Source}.jpg",
+                { Length: > 0 } pack => $"{pack}/{(dark ? "night" : "day")}.jpg",
+                _ => null,
+            };
+            if (path is not null)
+            {
+                if (!Cache.TryGetValue(path, out image))
+                {
+                    image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/{path}"));
+                    image.Freeze();
+                    Cache[path] = image;
+                }
+            }
+        }
+
+        if (image is null)
         {
             _front.Background = (Brush)FindResource("BrandSoftBrush");
             _front.CornerRadius = CornerRadius;
-            _front.Child = new Image
+            var fallbackIcon = Art.ForStep(Source);
+            ImageSource? fallbackSource = fallbackIcon switch
             {
-                Source = Art.ForStep(Source) as ImageSource,
+                ImageSource img => img,
+                string uriText => LoadPackImage(uriText),
+                _ => null,
+            };
+            _front.Child = fallbackSource is null ? null : new Image
+            {
+                Source = fallbackSource,
                 Width = 160,
                 Height = 160,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -59,22 +91,14 @@ public sealed class FadePicture : Border
         }
 
         _front.Child = null;
-
-        if (!Cache.TryGetValue(path, out var image))
-        {
-            image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/{path}"));
-            image.Freeze();
-            Cache[path] = image;
-        }
-
         Background = _front.Background;
         // The bright day pictures are turned down a little so they do not glare in the dark theme.
         var brush = new ImageBrush(image)
         {
             Stretch = Stretch.UniformToFill,
-            AlignmentX = style.Artwork.PackFolder == "Assets/Sky" ? AlignmentX.Center : AlignmentX.Right,
+            AlignmentX = isSky ? AlignmentX.Center : AlignmentX.Right,
             AlignmentY = AlignmentY.Bottom,
-            Opacity = Palette.IsDark ? 0.78 : 1,
+            Opacity = dark ? 0.78 : 1,
         };
         brush.Freeze();
         _front.Background = brush;
@@ -83,5 +107,74 @@ public sealed class FadePicture : Border
         {
             Motion.Play(_front, OpacityProperty, 0, 1, Motion.Normal);
         }
+    }
+
+    private static BitmapImage? LoadPackImage(string packUri)
+    {
+        if (Cache.TryGetValue(packUri, out var cached))
+        {
+            return cached;
+        }
+
+        try
+        {
+            var img = new BitmapImage(new Uri(packUri));
+            img.Freeze();
+            Cache[packUri] = img;
+            return img;
+        }
+        catch (Exception e) when (e is IOException or NotSupportedException or UriFormatException)
+        {
+            return null;
+        }
+    }
+
+    private static BitmapImage? TryLoadExternalBanner(string externalFolder, string stem)
+    {
+        var cacheKey = $"ext|{externalFolder}|{stem}";
+        if (Cache.TryGetValue(cacheKey, out var cached))
+        {
+            return cached;
+        }
+
+        try
+        {
+            var dirFull = Path.GetFullPath(externalFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            foreach (var ext in new[] { ".jpg", ".png" })
+            {
+                var candidate = Path.GetFullPath(Path.Combine(externalFolder, stem + ext));
+                if (!candidate.StartsWith(dirFull, StringComparison.OrdinalIgnoreCase) || !File.Exists(candidate))
+                {
+                    continue;
+                }
+
+                if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+
+                var info = new FileInfo(candidate);
+                if (info.Length <= 0 || info.Length > ThemeStyleRegistry.MaxArtworkFileBytes)
+                {
+                    continue;
+                }
+
+                using var fs = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.StreamSource = fs;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                Cache[cacheKey] = image;
+                return image;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+        }
+
+        return null;
     }
 }

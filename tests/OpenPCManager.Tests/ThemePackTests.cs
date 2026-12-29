@@ -104,6 +104,41 @@ public class ThemePackTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    [Fact]
+    public void ExternalPackLoader_LoadsValidPackWithoutTouchingBuiltIns()
+    {
+        var temp = Directory.CreateTempSubdirectory("opcm-ext-theme-");
+        try
+        {
+            var packDir = Path.Combine(temp.FullName, "custom-sample");
+            Directory.CreateDirectory(packDir);
+            var baseStyle = ThemeStyleRegistry.Default;
+            var manifest = new ExternalThemePackManifest(
+                Id: "custom-sample",
+                Name: "Custom Sample",
+                Description: "Test external pack",
+                PreviewPrimaryHex: "#2563EB",
+                PreviewSecondaryHex: "#38BDF8",
+                PreviewSurfaceHex: "#F8FAFC",
+                Light: baseStyle.Light,
+                Dark: baseStyle.Dark);
+            File.WriteAllText(
+                Path.Combine(packDir, "theme.json"),
+                System.Text.Json.JsonSerializer.Serialize(manifest));
+
+            var loaded = ThemeStyleRegistry.LoadExternalPacks(temp.FullName);
+            Assert.Single(loaded);
+            Assert.Equal("custom-sample", loaded[0].Id);
+            Assert.False(loaded[0].IsBuiltIn);
+            Assert.Equal(packDir, loaded[0].Artwork.ExternalFolder);
+            Assert.Equal(9, ThemeStyleRegistry.BuiltIn.Count);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
     private static double Contrast(string first, string second)
     {
         var (a, b) = (Luminance(first), Luminance(second));

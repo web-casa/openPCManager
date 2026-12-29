@@ -835,6 +835,7 @@ public partial class App : Application
         if (themeOrContrastChanged)
         {
             OpenPCManager.App.Controls.SkyScene.ClearCache();
+            OpenPCManager.App.Controls.FadePicture.ClearCache();
             Palette.Apply(Resources, dark, highContrast, activeStyle);
             ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
             ApplicationAccentColorManager.Apply(Palette.Brand(dark), dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
