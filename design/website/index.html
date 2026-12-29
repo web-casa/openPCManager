@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPCManager 官网 · 六个设计方向</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#14161a;--mid:#666b73;--line:#e2e2de}
+@media(prefers-color-scheme:dark){:root{--bg:#101216;--card:#181b21;--ink:#eceef2;--mid:#979da8;--line:#292d36}}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,"Segoe UI Variable","Microsoft YaHei",sans-serif;padding:clamp(28px,6vw,90px) clamp(18px,5vw,72px) 80px}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #2a74db;outline-offset:3px}
+header{max-width:1320px;margin:0 auto 56px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:end}
+h1{font-size:clamp(34px,5vw,64px);line-height:1.15;letter-spacing:-.02em}
+header p{color:var(--mid);max-width:36em}
+main{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px}
+.shot{display:block;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:var(--card)}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.16,.8,.2,1)}
+article:hover .shot img{transform:scale(1.035)}
+h2{font-size:24px;margin:18px 0 4px;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+h2 a:last-child{font-size:14px;font-weight:500;color:var(--mid);white-space:nowrap}
+article p{color:var(--mid)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin-top:12px;font-size:13.5px;border-top:1px solid var(--line);padding-top:12px}
+dt{color:var(--mid)}
+.dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dots i{width:16px;height:16px;border-radius:50%;border:1px solid var(--line)}
+footer{max-width:1320px;margin:72px auto 0;border-top:1px solid var(--line);padding-top:28px;color:var(--mid);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+footer h3{color:var(--ink);font-size:16px;margin-bottom:6px}
+@media(max-width:860px){header,main,footer{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>OpenPCManager<br>官网 · 六个方向</h1>
+  <p>开放电脑管家的首页设计稿。每一个都是可以滚动、点击、拖动的完整页面，电脑和手机都能看。页面底部的浮条可以在方向之间切换。</p>
+</header>
+
+<main>
+  <article>
+    <a class="shot" href="01-sky.html"><img src="assets/previews/01-sky.webp" alt="晴空方向首屏"></a>
+    <h2><a href="01-sky.html">01 晴空</a><a href="01-sky.html">打开 →</a></h2>
+    <p>电脑也有天气。延续程序里现有的钴蓝风景，滚动从清晨走到深夜。</p>
+    <dl><dt>气质</dt><dd>安静、诗意，和产品本身一脉相承</dd><dt>字体</dt><dd>思源宋体 + Fraunces</dd><dt>招牌交互</dt><dd>滚动换时辰、天气拨盘、界面切换器</dd><dt>色彩</dt><dd class="dots"><i style="background:#1458b8"></i><i style="background:#eef5fd"></i><i style="background:#f3a860"></i><i style="background:#081427"></i></dd></dl>
+  </article>
+  <article>
+    <a class="shot" href="02-ledger.html"><img src="assets/previews/02-ledger.webp" alt="明细方向首屏"></a>
+    <h2><a href="02-ledger.html">02 明细</a><a href="02-ledger.html">打开 →</a></h2>
+    <p>瑞士网格加一张可以操作的清单：访问者亲手走一遍“先看清单，再批准”。</p>
+    <dl><dt>气质</dt><dd>理性、直接，把信任讲清楚</dd><dt>字体</dt><dd>Archivo + 思源黑体 Black + Plex Mono</dd><dt>招牌交互</dt><dd>勾选清单、按住批准、盖章</dd><dt>色彩</dt><dd class="dots"><i style="background:#f1efe8"></i><i style="background:#12110f"></i><i style="background:#ff4a1c"></i></dd></dl>
+  </article>
+  <article>
+    <a class="shot" href="03-glass.html"><img src="assets/previews/03-glass.webp" alt="透明机箱方向首屏"></a>
+    <h2><a href="03-glass.html">03 透明机箱</a><a href="03-glass.html">打开 →</a></h2>
+    <p>开源，所以看得见里面。面向开发者和懂行的用户，讲清命令行、AI 边界和架构。</p>
+    <dl><dt>气质</dt><dd>深色、电影感、技术可信</dd><dt>字体</dt><dd>Sora + JetBrains Mono</dd><dt>招牌交互</dt><dd>光标透视镜、终端演示、分层展开</dd><dt>色彩</dt><dd class="dots"><i style="background:#07090c"></i><i style="background:#6ef3d6"></i><i style="background:#f3a860"></i></dd></dl>
+  </article>
+  <article>
+    <a class="shot" href="04-museum.html"><img src="assets/previews/04-museum.webp" alt="标本馆方向首屏"></a>
+    <h2><a href="04-museum.html">04 标本馆</a><a href="04-museum.html">打开 →</a></h2>
+    <p>把垃圾当展品：能清的进常设展，聊天记录和书签进“请勿触摸”展厅。</p>
+    <dl><dt>气质</dt><dd>编辑设计、博物馆，叙事最有记忆点</dd><dt>字体</dt><dd>Cormorant Garamond + 思源宋体</dd><dt>招牌交互</dt><dd>横向展厅、关灯夜游、撕票下载</dd><dt>色彩</dt><dd class="dots"><i style="background:#ebe4d6"></i><i style="background:#1f3b30"></i><i style="background:#3b1517"></i><i style="background:#a9823f"></i></dd></dl>
+  </article>
+  <article>
+    <a class="shot" href="05-clay.html"><img src="assets/previews/05-clay.webp" alt="软陶小屋方向首屏"></a>
+    <h2><a href="05-clay.html">05 软陶小屋</a><a href="05-clay.html">打开 →</a></h2>
+    <p>装给家里人的版本：大字、人话、常见问题，两种界面拖动对比。</p>
+    <dl><dt>气质</dt><dd>亲和、有手感，面向普通家庭用户</dd><dt>字体</dt><dd>Baloo 2 + 思源黑体</dd><dt>招牌交互</dt><dd>可拖动玩具、扫描清理演示、对比滑块</dd><dt>色彩</dt><dd class="dots"><i style="background:#fff6ea"></i><i style="background:#2a74db"></i><i style="background:#6fb1f7"></i><i style="background:#f6a85c"></i></dd></dl>
+  </article>
+  <article>
+    <a class="shot" href="06-manifesto.html"><img src="assets/previews/06-manifesto.webp" alt="宣言方向首屏"></a>
+    <h2><a href="06-manifesto.html">06 宣言</a><a href="06-manifesto.html">打开 →</a></h2>
+    <p>孔版印刷海报。用一堆戏仿弹窗开场，一键扫干净，然后亮出立场。</p>
+    <dl><dt>气质</dt><dd>张扬、有态度，最容易传播</dd><dt>字体</dt><dd>站酷庆科黄油体 + Anton</dd><dt>招牌交互</dt><dd>弹窗堆积与清扫、拖动贴纸、跑马灯</dd><dt>色彩</dt><dd class="dots"><i style="background:#f4efe2"></i><i style="background:#2a45d4"></i><i style="background:#ff4f64"></i><i style="background:#ffd23f"></i></dd></dl>
+  </article>
+</main>
+
+<footer>
+  <div><h3>我的建议</h3><p>以 01 晴空为主体（和程序界面是同一个世界，扩展子页面最省力），把 02 的“按住批准”清单搬进去做产品演示。若更看重传播话题，选 06 或 04。</p></div>
+  <div><h3>说明</h3><p>界面截图来自真实程序，数据为虚构的示例；插画与物件图由 gpt-image-2.5 生成。目前只有中文文案，字体从 Google Fonts 加载；正式版需要补英文、自托管字体并接入真实下载链接。</p></div>
+</footer>
+</body>
+</html>

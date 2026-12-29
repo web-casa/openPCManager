@@ -1,0 +1,110 @@
+{
+  "model": "gpt-image-2.5",
+  "styles": {
+    "none": "",
+    "gouache": "Style: contemporary gouache and screen-print landscape illustration. Broad flat planes with crisp silhouettes, very fine paper grain, soft atmospheric perspective. Limited palette. No text, no letters, no numbers, no logos, no people, no user interface, no frame, no border.",
+    "still": "Style: refined editorial still-life photography, medium format, a single hard directional sunlight from the upper left casting one long crisp shadow, seamless warm off-white paper surface #F1EFE8, enormous negative space, only one accent colour: vivid vermilion #FF4A1C. No text, no letters, no numbers, no logos, no people.",
+    "specimen": "Style: museum collection catalogue photography. A single object centred on a seamless warm bone-white plinth #EDE8DD, photographed straight on from slightly above, soft top gallery light, gentle contact shadow, quiet and precise, rich material texture, muted natural colours. The object fills about 60 percent of the frame with generous empty space around it. No labels, no text, no letters, no numbers, no logos, no people, no frame.",
+    "clay": "Style: handmade soft clay 3D render, matte plasticine material with subtle fingerprints, chubby rounded forms, warm studio softbox light from upper left, soft ambient occlusion. Palette: cobalt blue #2A74DB, sky blue #6FB1F7, warm apricot #F6A85C, cream #FFF6EA. No text, no letters, no numbers, no logos, no faces.",
+    "riso": "Style: risograph screen print poster illustration, three spot inks only: deep ultramarine #2A45D4, fluorescent coral #FF4F64 and sunflower yellow #FFD23F on uncoated cream paper #F4EFE2. Bold flat shapes, visible halftone dots and grain, slight misregistration, overprint where inks cross, confident mid-century composition. No text, no letters, no numbers, no logos, no frame."
+  },
+  "pictures": {
+    "sky-dawn": {
+      "from": "fair-day", "size": "2048x1152",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the time to quiet dawn: the sky goes from muted cobalt at the top through soft lavender to a warm apricot glow just above the mountains, thin mist on the lake, ridges in dusky blue. No sun disc, no birds, no text."
+    },
+    "sky-dusk": {
+      "from": "fair-day", "size": "2048x1152",
+      "prompt": "Keep this exact illustration, composition, mountains, lake, headland and cabin unchanged. Change only the time to dusk just after sunset: deep indigo sky at the top easing into a warm apricot and rose band behind the mountains, reflected in the still lake, ridges as darker blue silhouettes, the cabin window glowing. No sun disc, no birds, no text."
+    },
+
+    "ledger-receipt": {
+      "style": "still", "size": "1024x1536",
+      "prompt": "A very long strip of blank white thermal receipt paper unrolling in one elegant S-shaped curl from a small roll, standing and looping on the surface. A single vermilion binder clip holds its upper end. The paper is completely blank."
+    },
+    "ledger-drawer": {
+      "style": "still", "size": "1536x1024",
+      "prompt": "A small off-white metal index-card drawer pulled half open, filled with neatly ordered blank cards, one single card in vivid vermilion standing slightly higher than the rest."
+    },
+
+    "glass-closed": {
+      "style": "none", "size": "2048x1152",
+      "prompt": "Cinematic product photograph of a generic unbranded thin laptop, open about 100 degrees, seen in three-quarter view from the front left and slightly above, centred, filling about 65 percent of the frame width. Matte graphite aluminium body, the screen is completely black and off. Pure near-black background #07090C with a very soft floor reflection, a single thin cool rim light tracing the edges. Extremely minimal, premium, no logos, no text, no stickers, no people."
+    },
+    "glass-xray": {
+      "from": "glass-closed", "size": "2048x1152",
+      "prompt": "Keep exactly the same camera angle, the same laptop outline, position, size and framing, and the same near-black background. Turn the whole laptop into a transparent glass X-ray: its shell becomes clear glass with glowing thin edges, revealing neatly arranged internals inside the base (circuit board, chips, heat pipe, two fans, battery cells) and fine circuit traces in the screen lid, all drawn with luminous mint-green #6EF3D6 light and a little pale cyan. No text, no logos, no labels."
+    },
+
+    "spec-cache": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A clear glass apothecary jar with a glass stopper, packed full of tiny crumpled scraps of pale blue and white paper."
+    },
+    "spec-thumbs": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A leaning fan-shaped stack of dozens of tiny vintage photographic slide mounts, their little film windows showing only soft abstract colour."
+    },
+    "spec-temp": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A loose airy nest of long curled pencil shavings and fine paper trimmings."
+    },
+    "spec-dump": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A broken white porcelain plate with cobalt blue pattern, its large shards carefully laid out next to each other like an archaeological find."
+    },
+    "spec-shader": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A cluster of small optical glass prisms casting faint spectral colour patches on the plinth."
+    },
+    "spec-packages": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A precarious tidy tower of many tiny plain kraft cardboard parcels tied with thin string."
+    },
+    "spec-letter": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A small bundle of old handwritten-looking envelopes with no readable writing, tied with a ribbon and sealed with deep red wax."
+    },
+    "spec-key": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A single ornate antique brass key."
+    },
+    "spec-book": {
+      "style": "specimen", "size": "1024x1024",
+      "prompt": "A closed cloth-bound old book in deep green with several silk ribbon bookmarks of different colours flowing out from its pages."
+    },
+
+    "clay-desk": {
+      "style": "clay", "size": "1536x1024",
+      "prompt": "A cosy tiny diorama: a chunky rounded clay desktop computer with a plain sky-blue screen showing only one big apricot check mark, a clay keyboard and mouse, a small potted plant, a mug of tea and a little desk lamp, on a round cream desk, seen slightly from above. Plain seamless cream background #FFF6EA."
+    },
+    "clay-broom": {
+      "style": "clay", "size": "1024x1024", "background": "transparent",
+      "prompt": "A single chubby clay broom leaning slightly, cobalt handle, apricot bristles, sweeping three little clay crumbs. Completely transparent background."
+    },
+    "clay-shield": {
+      "style": "clay", "size": "1024x1024", "background": "transparent",
+      "prompt": "A single chubby clay shield in cobalt and sky blue with a thick apricot check mark. Completely transparent background."
+    },
+    "clay-rocket": {
+      "style": "clay", "size": "1024x1024", "background": "transparent",
+      "prompt": "A single chubby clay rocket tilted to the upper right, cream body, cobalt fins, apricot flame and two little clay smoke puffs. Completely transparent background."
+    },
+    "clay-lens": {
+      "style": "clay", "size": "1024x1024", "background": "transparent",
+      "prompt": "A single chubby clay magnifying glass, thick cobalt rim, pale glass, apricot handle. Completely transparent background."
+    },
+
+    "riso-sweep": {
+      "style": "riso", "size": "1024x1536",
+      "prompt": "A giant broom sweeping a swirling avalanche of small blank rectangular pop-up windows with close buttons off the edge of the poster. Dynamic diagonal composition, the broom in ultramarine, the windows in coral and yellow."
+    },
+    "riso-eye": {
+      "style": "riso", "size": "1024x1536",
+      "prompt": "A large open transparent cardboard box seen from above at an angle with all its contents visible and neatly arranged: gears, folders, a key, a magnifying glass. A single big stylised eye looks into it from the top."
+    },
+    "riso-lighthouse": {
+      "style": "riso", "size": "1024x1536",
+      "prompt": "A tall lighthouse on a small rock at night casting one wide calm beam across stylised waves, a tiny boat safely passing."
+    }
+  }
+}

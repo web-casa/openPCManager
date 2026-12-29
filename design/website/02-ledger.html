@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPCManager 开放电脑管家 · 先看清单，再动手</title>
+<meta name="description" content="开源的 Windows 11 电脑管家。每一项清理都列成清单，你批准了才执行。">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f1efe8;--white:#fbfaf6;--ink:#12110f;--mid:#6d6a62;--rule:#c9c5b8;--red:#ff4a1c;
+  --sans:Archivo,"Noto Sans SC","Microsoft YaHei",sans-serif;--mono:"IBM Plex Mono","Noto Sans SC",Consolas,monospace;--pad:clamp(16px,3vw,44px);--gap:clamp(12px,1.6vw,24px)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.65 var(--sans);overflow-x:clip}
+img{display:block;width:100%}
+a{color:inherit}
+::selection{background:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap)}
+.wrap{padding-left:var(--pad);padding-right:var(--pad)}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.02em;text-transform:uppercase}
+[data-reveal]{transition:opacity .7s,transform .9s cubic-bezier(.16,.84,.3,1)}
+.js [data-reveal]:not(.in){opacity:0;transform:translateY(24px)}
+
+header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1.5px solid var(--ink);height:56px;align-items:center}
+header a{text-decoration:none}
+.logo{grid-column:1/5;display:flex;gap:10px;align-items:center;font-weight:800;font-stretch:112%;font-size:17px;white-space:nowrap}
+.logo img{width:24px;height:24px}
+.logo span{font-weight:500;font-size:13px;color:var(--mid)}
+header .spec{grid-column:5/9;color:var(--mid)}
+header nav{grid-column:9/13;display:flex;justify-content:flex-end;gap:22px;font-weight:600}
+header nav a:hover{color:var(--red)}
+@media(max-width:900px){header .spec{display:none}.logo{grid-column:1/8}header nav{grid-column:8/13}header nav a:not(:last-child){display:none}}
+@media(max-width:420px){.logo span{display:none}}
+
+.hero{padding-top:clamp(36px,6vw,90px);padding-bottom:clamp(60px,8vw,120px);align-items:start}
+.hero-text{grid-column:1/8}
+h1{font-weight:900;font-size:clamp(58px,10vw,168px);line-height:.98;letter-spacing:-.035em;margin:18px 0 34px}
+h1 span{display:block;white-space:nowrap}
+h1 span:last-child{color:var(--red)}
+.lede{font-size:clamp(17px,1.5vw,22px);line-height:1.6;max-width:28em;margin-bottom:34px}
+.cta{display:flex;flex-wrap:wrap;gap:0;border:1.5px solid var(--ink);width:fit-content}
+.cta a{padding:16px 26px;text-decoration:none;font-weight:700;display:flex;gap:28px;transition:background .25s,color .25s}
+.cta a:first-child{background:var(--ink);color:var(--paper)}
+.cta a:hover{background:var(--red);color:#fff}
+@media(max-width:1000px){.hero-text{grid-column:1/13;margin-bottom:56px}}
+@media(max-width:380px){h1{font-size:52px}}
+
+/* The receipt */
+.slip{grid-column:9/13;position:relative;filter:drop-shadow(0 30px 30px rgba(40,30,10,.16))}
+@media(max-width:1000px){.slip{grid-column:3/11}}
+@media(max-width:700px){.slip{grid-column:1/13}}
+.receipt{overflow:clip;background:var(--white);padding:26px 22px 30px;font:400 13px/1.6 var(--mono);position:relative;
+  --tooth:radial-gradient(circle at 6px 0,transparent 5px,#000 5.5px);mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,var(--tooth) bottom/12px 8px repeat-x}
+.receipt h2{font:500 15px var(--mono);text-align:center;letter-spacing:.3em}
+.receipt .meta{text-align:center;color:var(--mid);font-size:11px;border-bottom:1px dashed var(--ink);padding-bottom:12px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:6px 0;cursor:pointer;position:relative}
+.row input{appearance:none;width:15px;height:15px;border:1.5px solid var(--ink);cursor:pointer;display:grid;place-content:center;transition:background .15s,transform .15s}
+.row input:active{transform:scale(.85)}
+.row input:checked{background:var(--ink)}
+.row input:checked::after{content:"";width:8px;height:4px;border:solid var(--white);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.row small{display:block;font-size:10.5px;color:var(--mid);line-height:1.3}
+.row b{font-weight:400;font-variant-numeric:tabular-nums}
+.row::after{content:"";position:absolute;left:28px;right:0;top:50%;height:1.5px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .35s}
+.row.done::after{transform:scaleX(1)}
+.sum{display:flex;justify-content:space-between;border-top:1px dashed var(--ink);margin-top:10px;padding-top:12px;font-size:18px;font-weight:500}
+.hold{margin-top:18px;width:100%;height:56px;border:0;background:var(--ink);color:var(--paper);font:700 16px var(--sans);letter-spacing:.06em;cursor:pointer;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold i{position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:left}
+.hold span{position:relative}
+.hold:disabled{opacity:.35;cursor:not-allowed}
+.status{text-align:center;font-size:11px;color:var(--mid);margin-top:12px;min-height:2.8em}
+.stamp{position:absolute;right:18px;bottom:110px;border:3px solid var(--red);color:var(--red);font:900 26px var(--sans);padding:4px 16px;transform:rotate(-12deg) scale(2.4);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+.stamp.on{transform:rotate(-12deg) scale(1);opacity:.92}
+.reset{border:0;background:none;font:500 11px var(--mono);text-decoration:underline;cursor:pointer;display:none;margin:0 auto}
+
+.stats{border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.stat{grid-column:span 3;padding:28px 0 24px;border-left:1px solid var(--rule);padding-left:14px}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:block;font-weight:900;font-stretch:75%;font-size:clamp(72px,11vw,184px);line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat:last-child b{color:var(--red)}
+@media(max-width:760px){.stat{grid-column:span 6}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:1px solid var(--rule)}}
+
+.title{padding-top:clamp(90px,12vw,180px);padding-bottom:48px}
+.title .mono{grid-column:1/4;border-top:6px solid var(--ink);padding-top:10px}
+.title h2{grid-column:4/13;font-weight:900;font-size:clamp(36px,5.6vw,88px);line-height:1.08;letter-spacing:-.02em;border-top:1.5px solid var(--ink);padding-top:10px}
+@media(max-width:760px){.title .mono,.title h2{grid-column:1/13}.title h2{border:0}}
+
+.steps{counter-reset:s}
+.step{grid-column:span 3;position:relative;padding-top:24px}
+.step::before{content:"";position:absolute;top:0;left:0;height:4px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .8s cubic-bezier(.6,0,.2,1)}
+.step.in::before{transform:scaleX(1)}
+.step:nth-child(2)::before{transition-delay:.25s}.step:nth-child(3)::before{transition-delay:.5s}.step:nth-child(4)::before{transition-delay:.75s}
+.step em{font:900 58px/1 var(--sans);font-style:normal;font-stretch:75%}
+.step h3{font-size:24px;margin:14px 0 8px}
+.step p{color:var(--mid);max-width:22em}
+@media(max-width:900px){.step{grid-column:span 6;margin-bottom:40px}}
+@media(max-width:520px){.step{grid-column:span 12}}
+
+.photo{margin-top:clamp(80px,10vw,150px);align-items:end}
+.photo figure.a{grid-column:1/5}.photo figure.b{grid-column:5/13}
+.photo img{aspect-ratio:2/3;object-fit:cover}
+.photo figure.b img{aspect-ratio:3/2}
+figcaption{display:flex;justify-content:space-between;border-top:1.5px solid var(--ink);margin-top:10px;padding-top:8px;gap:16px}
+@media(max-width:760px){.photo figure.a{grid-column:1/13;margin-bottom:32px}.photo figure.b{grid-column:1/13}}
+
+.index{border-top:1.5px solid var(--ink)}
+.line{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:20px var(--pad);border-bottom:1px solid var(--rule);align-items:baseline;transition:background .2s,color .2s;cursor:default}
+.line:hover{background:var(--ink);color:var(--paper)}
+.line:hover .mono{color:var(--red)}
+.line .mono{grid-column:1/4;color:var(--mid)}
+.line h3{grid-column:4/7;font-size:clamp(20px,2.4vw,34px);font-weight:700}
+.line p{grid-column:7/13}
+@media(max-width:760px){.line .mono{display:none}.line h3{grid-column:1/13}.line p{grid-column:1/13}}
+
+.tri{gap:var(--gap) var(--gap)}
+.tri article{grid-column:span 4;border:1.5px solid var(--ink);padding:24px;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;background:var(--white)}
+.tri article:nth-child(2){background:repeating-linear-gradient(-45deg,var(--white) 0 10px,#f4ead9 10px 20px)}
+.tri article:nth-child(3){background:var(--ink);color:var(--paper)}
+.tri h3{font-size:clamp(28px,3.2vw,48px);font-weight:900;line-height:1.1}
+.tri ul{list-style:none;margin-top:30px}
+.tri li{border-top:1px solid currentColor;padding:7px 0}
+@media(max-width:860px){.tri article{grid-column:span 12;min-height:0}}
+
+.screen{margin-top:clamp(90px,12vw,180px);background:var(--red);padding-top:clamp(28px,5vw,70px);padding-bottom:clamp(28px,5vw,70px)}
+.screen figure{grid-column:2/12}
+.screen img{box-shadow:24px 24px 0 rgba(18,17,15,.22)}
+.screen figcaption{border-color:var(--ink);margin-top:38px}
+@media(max-width:760px){.screen figure{grid-column:1/13}.screen img{box-shadow:8px 8px 0 rgba(18,17,15,.22)}}
+
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:18px 12px 18px 0;border-bottom:1px solid var(--rule)}
+th{border-bottom:1.5px solid var(--ink)}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--white)}
+td a{font-weight:800;text-decoration:none;background:var(--ink);color:var(--paper);padding:9px 18px;display:inline-block;transition:background .2s}
+td a:hover{background:var(--red)}
+.tablebox{grid-column:4/13;overflow-x:auto}
+.tablebox p{color:var(--mid);margin-top:18px;font-size:13px}
+@media(max-width:900px){.tablebox{grid-column:1/13}th:nth-child(3),td:nth-child(3){display:none}}
+footer{margin-top:120px;border-top:1.5px solid var(--ink);padding-top:24px;padding-bottom:90px}
+footer .big{grid-column:1/13;font-weight:900;font-stretch:62%;font-size:13.4vw;line-height:.9;letter-spacing:-.01em;white-space:nowrap}
+footer p{grid-column:1/13;color:var(--mid);font-size:12px;margin-top:20px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="grid wrap">
+  <a class="logo" href="#"><img src="assets/icon.png" alt="">OpenPCManager <span>开放电脑管家</span></a>
+  <div class="spec mono">Windows 11 · x64 / ARM64 · GPL-3.0</div>
+  <nav><a href="#flow">流程</a><a href="#index">功能</a><a href="#limits">边界</a><a href="#get">下载 ↓</a></nav>
+</header>
+
+<main>
+<section class="hero grid wrap">
+  <div class="hero-text">
+    <p class="mono">开源的 Windows 11 电脑管家</p>
+    <h1><span>先看清单，</span><span>再动手。</span></h1>
+    <p class="lede">开放电脑管家把每一项改动写在纸面上：在哪里、为什么能删、删了会怎样。你批准之前，它什么都不碰。</p>
+    <div class="cta"><a href="#get">下载 <span>↓</span></a><a href="https://github.com/web-casa/openPCManager">GitHub <span>↗</span></a></div>
+  </div>
+
+  <div class="slip">
+    <form class="receipt" id="receipt" aria-label="清理方案演示">
+      <h2>清理方案</h2>
+      <p class="meta">可交互演示 · 示例数据 · 不会扫描你的电脑</p>
+      <label class="row"><input type="checkbox" checked data-mb="972"><span>Chrome 浏览器缓存<small>登录状态保留</small></span><b>972 MB</b></label>
+      <label class="row"><input type="checkbox" checked data-mb="840"><span>Edge 浏览器缓存<small>登录状态保留</small></span><b>840 MB</b></label>
+      <label class="row"><input type="checkbox" checked data-mb="532"><span>临时文件<small>只包括 1 天前的文件</small></span><b>532 MB</b></label>
+      <label class="row"><input type="checkbox" checked data-mb="112"><span>DirectX 着色器缓存<small>游戏首次启动可能稍慢</small></span><b>112 MB</b></label>
+      <label class="row"><input type="checkbox" checked data-mb="96"><span>缩略图缓存<small>文件夹预览图会重新生成</small></span><b>96 MB</b></label>
+      <label class="row"><input type="checkbox" data-mb="792"><span>npm 缓存<small>需确认 · 需要重新下载</small></span><b>792 MB</b></label>
+      <label class="row"><input type="checkbox" data-mb="360"><span>崩溃转储<small>需确认</small></span><b>360 MB</b></label>
+      <div class="sum"><span id="count">5 项</span><span id="total">2.5 GB</span></div>
+      <button type="button" class="hold" id="hold"><i></i><span>按住批准</span></button>
+      <p class="status" id="status" aria-live="polite">按住 1 秒。松手即取消。</p>
+      <button type="button" class="reset" id="reset">重新生成方案</button>
+      <div class="stamp" id="stamp">已批准</div>
+    </form>
+  </div>
+</section>
+
+<section class="stats grid wrap" aria-label="事实">
+  <div class="stat"><b data-count="102">102</b><span>条逐行审核的清理规则</span></div>
+  <div class="stat"><b data-count="16">16</b><span>个只读 MCP 工具</span></div>
+  <div class="stat"><b data-count="4">4</b><span>种界面语言</span></div>
+  <div class="stat"><b>0</b><span>个第三方内核驱动</span></div>
+</section>
+
+<div class="title grid wrap" id="flow"><p class="mono">§ 01 流程</p><h2 data-reveal>四步，顺序不能换。</h2></div>
+<section class="steps grid wrap">
+  <div class="step" data-reveal><em>1</em><h3>扫描</h3><p>只读。不跟随联接与符号链接，不打开云端占位文件。</p></div>
+  <div class="step" data-reveal><em>2</em><h3>方案</h3><p>每一项列出位置、规则、文件数和可释放空间。</p></div>
+  <div class="step" data-reveal><em>3</em><h3>批准</h3><p>内容一变就失效，只能批准一次。命令行和 AI 无权代劳。</p></div>
+  <div class="step" data-reveal><em>4</em><h3>记录</h3><p>结果逐项落盘。隔离区保留 30 天，可以恢复。</p></div>
+</section>
+
+<section class="photo grid wrap">
+  <figure class="a" data-reveal><img src="assets/img/ledger-receipt.webp" alt="卷曲的空白小票" loading="lazy"><figcaption class="mono"><span>图 1</span><span>一张不藏项目的清单</span></figcaption></figure>
+  <figure class="b" data-reveal><img src="assets/img/ledger-drawer.webp" alt="卡片抽屉里立着一张红色卡片" loading="lazy"><figcaption class="mono"><span>图 2</span><span>隔离区：先收好，30 天内可取回</span></figcaption></figure>
+</section>
+
+<div class="title grid wrap" id="index"><p class="mono">§ 02 功能索引</p><h2 data-reveal>一本目录，八个章节。</h2></div>
+<section class="index">
+  <div class="line"><span class="mono">2.1</span><h3>清理与空间</h3><p>垃圾清理、空间地图、大文件、重复文件、相似图片。用户文件只移入回收站，每组至少留 1 份。</p></div>
+  <div class="line"><span class="mono">2.2</span><h3>安全</h3><p>基于 Microsoft Defender：攻击面减少规则、受控文件夹访问、排除项与持久化审计。</p></div>
+  <div class="line"><span class="mono">2.3</span><h3>加速与启动</h3><p>温和关闭后台程序，启动项可逆禁用，从不强杀。</p></div>
+  <div class="line"><span class="mono">2.4</span><h3>软件</h3><p>卸载与残留扫描、WinGet 更新、微软官方运行库。绝不下载散装 DLL。</p></div>
+  <div class="line"><span class="mono">2.5</span><h3>弹窗守护</h3><p>默认只记录；要关也用温和方式。</p></div>
+  <div class="line"><span class="mono">2.6</span><h3>网络与硬件</h3><p>默认零外发包。硬件与电池健康走 Windows 原生接口。</p></div>
+  <div class="line"><span class="mono">2.7</span><h3>工具箱</h3><p>DLL 分析、系统修复、文件占用、.reg 预览、哈希、PATH、Hosts。</p></div>
+  <div class="line"><span class="mono">2.8</span><h3>pcctl 与 MCP</h3><p>脱敏 JSON 输出，给脚本和 AI 看。只读，永远不能批准或执行。</p></div>
+</section>
+
+<div class="title grid wrap" id="limits"><p class="mono">§ 03 边界</p><h2 data-reveal>三种东西，三种对待。</h2></div>
+<section class="tri grid wrap">
+  <article data-reveal><h3>可以放心清理</h3><ul><li>临时文件</li><li>浏览器与应用缓存</li><li>缩略图与着色器缓存</li></ul></article>
+  <article data-reveal><h3>需要你确认</h3><ul><li>开发缓存（要重新下载）</li><li>崩溃转储</li><li>旧的系统组件</li></ul></article>
+  <article data-reveal><h3>绝对不碰</h3><ul><li>聊天记录、收到的文件</li><li>登录状态、书签、历史</li><li>设置、扩展、源代码</li></ul></article>
+</section>
+
+<section class="screen grid wrap">
+  <figure data-reveal><img src="assets/shots/preview-light.webp" alt="程序里的确认对话框" loading="lazy"><figcaption class="mono"><span>真实程序界面 · 示例数据</span><span>执行前最后一步：这就是将要做的全部事情</span></figcaption></figure>
+</section>
+
+<div class="title grid wrap" id="get"><p class="mono">§ 04 下载</p><h2 data-reveal>免费。源代码公开。</h2></div>
+<section class="grid wrap">
+  <div class="tablebox">
+    <table>
+      <thead><tr class="mono"><th>版本</th><th>架构</th><th>区别</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>安装版</b></td><td>x64 · ARM64</td><td>支持需要管理员权限的系统级设置，改前备份</td><td><a href="https://github.com/web-casa/openPCManager/releases">获取 ↗</a></td></tr>
+        <tr><td><b>便携版</b></td><td>x64 · ARM64</td><td>解压即用，系统级设置保持只读</td><td><a href="https://github.com/web-casa/openPCManager/releases">获取 ↗</a></td></tr>
+        <tr><td><b>源代码</b></td><td>.NET 11</td><td>自行构建</td><td><a href="https://github.com/web-casa/openPCManager">打开 ↗</a></td></tr>
+      </tbody>
+    </table>
+    <p>需要 Windows 11 24H2 或更高。首个公开版本准备中，尚未代码签名；下载后请对照 SHA256SUMS.txt 校验。</p>
+  </div>
+</section>
+</main>
+
+<footer class="grid wrap">
+  <div class="big">OpenPCManager</div>
+  <p>开放电脑管家 · GPL-3.0-or-later · 独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。</p>
+</footer>
+
+<script src="assets/common.js"></script>
+<script>
+(() => {
+  const form = document.getElementById('receipt'), rows = [...form.querySelectorAll('.row')], boxes = rows.map((r) => r.querySelector('input'));
+  const hold = document.getElementById('hold'), bar = hold.querySelector('i'), status = document.getElementById('status');
+  const stamp = document.getElementById('stamp'), reset = document.getElementById('reset');
+  let done = false, start = 0, frame = 0;
+
+  const picked = () => boxes.filter((b) => b.checked);
+  const size = (mb) => (mb >= 1000 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
+  const update = () => {
+    const mb = picked().reduce((s, b) => s + +b.dataset.mb, 0);
+    document.getElementById('count').textContent = `${picked().length} 项`;
+    document.getElementById('total').textContent = size(mb);
+    hold.disabled = !picked().length;
+  };
+  form.addEventListener('change', update);
+
+  const approve = () => {
+    done = true;
+    boxes.forEach((b) => (b.disabled = true));
+    const chosen = rows.filter((r) => r.querySelector('input').checked);
+    chosen.forEach((r, i) => setTimeout(() => r.classList.add('done'), site.calm ? 0 : i * 180));
+    setTimeout(() => {
+      stamp.classList.add('on');
+      status.textContent = `演示完成：处理了 ${chosen.length} 项。这次批准已经用掉，不能再次执行。`;
+      reset.style.display = 'block';
+    }, site.calm ? 0 : chosen.length * 180 + 150);
+    hold.disabled = true;
+    hold.querySelector('span').textContent = '已批准';
+  };
+  const tick = (t) => {
+    const p = Math.min(1, (t - start) / 1000);
+    bar.style.transform = `scaleX(${p})`;
+    if (p >= 1) return approve();
+    frame = requestAnimationFrame(tick);
+  };
+  const down = () => {
+    if (done || hold.disabled) return;
+    cancelAnimationFrame(frame);
+    start = performance.now();
+    status.textContent = '继续按住…';
+    frame = requestAnimationFrame(tick);
+  };
+  const up = () => {
+    if (done || !start) return;
+    cancelAnimationFrame(frame);
+    start = 0;
+    bar.style.transform = '';
+    status.textContent = '已取消，什么都没有改。';
+  };
+  hold.addEventListener('pointerdown', down);
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((e) => hold.addEventListener(e, up));
+  hold.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
+  hold.addEventListener('keyup', up);
+  reset.addEventListener('click', () => {
+    done = false; start = 0;
+    rows.forEach((r) => r.classList.remove('done'));
+    boxes.forEach((b) => (b.disabled = false));
+    stamp.classList.remove('on');
+    bar.style.transform = '';
+    hold.querySelector('span').textContent = '按住批准';
+    status.textContent = '按住 1 秒。松手即取消。';
+    reset.style.display = 'none';
+    update();
+  });
+
+  // Count the figures up once they come into view.
+  if (!site.calm) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const end = +e.target.dataset.count, t0 = performance.now();
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / 1200);
+        e.target.textContent = Math.round(end * (1 - (1 - p) ** 4));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }), { threshold: 0.6 });
+    document.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
+  }
+  update();
+})();
+</script>
+</body>
+</html>

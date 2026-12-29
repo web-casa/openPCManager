@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPCManager · 看得见里面的电脑管家</title>
+<meta name="description" content="开放电脑管家：源代码公开的 Windows 11 电脑管家。规则、流程、权限边界全部看得见。">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@300;400;500;700&family=Sora:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090c;--panel:#0d1116;--edge:#1d252e;--text:#e9eef2;--dim:#8593a1;--mint:#6ef3d6;--warn:#f3a860;
+  --sans:Sora,"Noto Sans SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono","Noto Sans SC",Consolas,monospace;--pad:clamp(20px,5vw,72px)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{color:var(--text);font:300 16px/1.8 var(--sans);overflow-x:clip}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+h1,h2,h3{font-weight:500;line-height:1.18;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,64px)}
+.k{font:600 12px var(--mono);color:var(--mint);letter-spacing:.14em;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.k::before{content:"";width:26px;height:1px;background:var(--mint)}
+[data-reveal]{transition:opacity .9s,transform 1s cubic-bezier(.16,.8,.2,1),filter .9s}
+.js [data-reveal]:not(.in){opacity:0;transform:translateY(30px);filter:blur(8px)}
+
+header{position:fixed;inset:14px 14px auto;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 18px;
+  border:1px solid var(--edge);border-radius:14px;background:rgba(9,12,16,.72);backdrop-filter:blur(16px);max-width:1240px;margin:0 auto}
+header a{text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.logo img{width:24px;height:24px}
+header nav{display:flex;gap:28px;font-size:13px;color:var(--dim)}
+header nav a:hover{color:var(--mint)}
+.pill{font:600 12px var(--mono);border:1px solid var(--mint);color:var(--mint);border-radius:9px;padding:6px 14px;transition:background .25s,color .25s;white-space:nowrap}
+.pill:hover{background:var(--mint);color:var(--bg)}
+@media(max-width:820px){header nav{display:none}}
+
+.hero{overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(100px,13vh,150px) var(--pad) 80px;position:relative;
+  background:radial-gradient(60% 40% at 50% 70%,rgba(110,243,214,.07),transparent 70%)}
+@media(min-width:900px){.hero h1 br{display:none}}
+.hero h1{font-size:clamp(40px,6vw,92px);font-weight:700;letter-spacing:-.035em;background:linear-gradient(180deg,#fff 40%,#7d8b98);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+.hero p{color:var(--dim);max-width:34em;margin-top:18px;font-size:clamp(15px,1.3vw,18px)}
+.lens{--x:52%;--y:55%;--r:clamp(90px,13vw,190px);position:relative;width:min(1180px,128vw,max(600px,118vh));flex:none;aspect-ratio:16/9;margin-top:-2vh;cursor:crosshair;touch-action:pan-y;mix-blend-mode:lighten;
+  mask-image:radial-gradient(56% 58% at 50% 52%,#000 66%,transparent 100%)}
+.lens img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lens .x{clip-path:circle(var(--r) at var(--x) var(--y))}
+.lens.all .x{clip-path:circle(120% at 50% 50%)}
+.lens .x{transition:clip-path .08s linear}
+.lens.all .x,.lens.easing .x{transition:clip-path .7s cubic-bezier(.6,0,.2,1)}
+.ring{position:absolute;left:var(--x);top:var(--y);width:calc(var(--r) * 2);height:calc(var(--r) * 2);border-radius:50%;transform:translate(-50%,-50%);border:1px solid rgba(110,243,214,.55);box-shadow:0 0 40px rgba(110,243,214,.18),inset 0 0 40px rgba(110,243,214,.1);pointer-events:none;transition:opacity .4s}
+.ring::after{content:"X-RAY";position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font:600 10px var(--mono);letter-spacing:.3em;color:var(--mint)}
+.lens.all .ring{opacity:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:-10px;position:relative}
+.btn{font:500 14px var(--sans);border-radius:12px;padding:14px 24px;border:1px solid var(--edge);background:var(--panel);color:var(--text);text-decoration:none;cursor:pointer;transition:border-color .25s,transform .25s,box-shadow .25s}
+.btn:hover{transform:translateY(-2px);border-color:var(--mint)}
+.btn.primary{background:var(--mint);color:#04120e;border-color:var(--mint);font-weight:700}
+.btn.primary:hover{box-shadow:0 10px 40px rgba(110,243,214,.3)}
+
+section{padding:clamp(90px,13vw,180px) var(--pad);max-width:1400px;margin:0 auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(32px,6vw,90px);align-items:center}
+.two p.lead{color:var(--dim);margin-top:22px;max-width:30em}
+@media(max-width:960px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.term{background:#05070a;border:1px solid var(--edge);border-radius:16px;overflow:hidden;box-shadow:0 40px 100px -40px rgba(110,243,214,.2)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--edge);padding:8px}
+.tabs button{font:400 12px var(--mono);color:var(--dim);background:none;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--edge);color:var(--text)}
+.term pre{font:400 12.5px/1.75 var(--mono);padding:20px 22px;height:390px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#b9c6d2}
+.term pre b{color:var(--mint);font-weight:600}
+.term pre i{color:var(--warn);font-style:normal}
+.term pre s{color:var(--dim);text-decoration:none}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--mint);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.gate{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;margin-top:64px;gap:0}
+.node{border:1px solid var(--edge);border-radius:16px;padding:26px;background:var(--panel);min-height:170px}
+.node h3{font-size:20px;margin-bottom:8px}
+.node p{color:var(--dim);font-size:14px}
+.node.me{border-color:var(--mint)}
+.wire{width:clamp(30px,6vw,90px);height:1px;background:repeating-linear-gradient(90deg,var(--mint) 0 6px,transparent 6px 12px);position:relative;animation:flow 1s linear infinite}
+@keyframes flow{to{background-position:12px 0}}
+.wire.blocked{background:repeating-linear-gradient(90deg,#4a5663 0 6px,transparent 6px 12px);animation:none}
+.wire.blocked::after{content:"✕";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--warn);background:var(--bg);padding:0 6px;font-size:18px}
+@media(max-width:900px){.gate{grid-template-columns:1fr}.wire{width:1px;height:44px;margin:0 auto;background:repeating-linear-gradient(180deg,var(--mint) 0 6px,transparent 6px 12px);animation:none}
+  .wire.blocked{background:repeating-linear-gradient(180deg,#4a5663 0 6px,transparent 6px 12px)}.node{min-height:0}}
+
+/* Exploded layers, pinned while they separate. */
+.stack{max-width:none;padding:0;height:260vh}
+.stack .pin{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-columns:1fr 1.3fr;align-items:center;gap:40px;padding:0 var(--pad);max-width:1400px;margin:0 auto;overflow:hidden}
+.iso{--open:0;position:relative;height:min(70vh,520px);perspective:2000px}
+.plate{position:absolute;left:50%;top:50%;width:min(420px,70%);aspect-ratio:1.4;border-radius:22px;border:1px solid rgba(110,243,214,.45);background:linear-gradient(135deg,rgba(110,243,214,.14),rgba(13,17,22,.85));
+  transform:translate(-50%,-50%) translateY(calc(var(--i) * var(--open) * var(--spread,-135px) + var(--i) * -10px)) rotateX(58deg) rotateZ(-38deg);
+  padding:22px;transition:border-color .3s,background .3s;backdrop-filter:blur(3px)}
+.plate b{font:600 14px var(--mono);color:var(--mint)}
+.plate.hot{border-color:var(--mint);background:linear-gradient(135deg,rgba(110,243,214,.42),rgba(13,17,22,.85))}
+.layers{list-style:none;margin-top:32px}
+.layers li{border-left:2px solid var(--edge);padding:10px 0 10px 20px;color:var(--dim);transition:color .3s,border-color .3s}
+.layers li b{display:block;font:600 14px var(--mono);color:inherit}
+.layers li.hot{border-color:var(--mint);color:var(--text)}
+@media(max-width:900px){.stack .pin{grid-template-columns:1fr;align-content:center;gap:0}.iso{height:34vh;--spread:-52px}.plate{width:220px;padding:14px}.layers li{font-size:13px;padding:6px 0 6px 16px}.stack h2{font-size:28px}.layers{margin-top:14px}}
+
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--edge);border:1px solid var(--edge);border-radius:20px;overflow:hidden;margin-top:60px}
+.rule{background:var(--bg);padding:30px;position:relative;overflow:hidden}
+.rule::before{content:"";position:absolute;width:320px;height:320px;left:var(--mx,-400px);top:var(--my,-400px);transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(110,243,214,.14),transparent 65%);pointer-events:none}
+.rule code{font:600 12px var(--mono);color:var(--mint)}
+.rule h3{font-size:19px;margin:14px 0 6px}
+.rule p{color:var(--dim);font-size:14px}
+@media(max-width:900px){.rules{grid-template-columns:1fr 1fr}}@media(max-width:600px){.rules{grid-template-columns:1fr}}
+
+.shots{position:relative;margin-top:60px;padding-bottom:clamp(40px,8vw,120px)}
+.shots img{border-radius:12px;border:1px solid var(--edge);box-shadow:0 50px 120px -30px #000}
+.shots img:first-child{width:80%}
+.shots img:last-child{position:absolute;width:56%;right:0;bottom:0;box-shadow:0 30px 100px rgba(110,243,214,.13),0 30px 60px #000}
+
+.build{position:relative;background:#05070a;border:1px solid var(--edge);border-radius:16px;padding:26px 28px;font:400 13px/2 var(--mono);color:#b9c6d2;overflow-x:auto;white-space:pre}
+.copy{position:absolute;right:14px;top:14px;font:600 11px var(--mono);border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer}
+.copy:hover{border-color:var(--mint)}
+.end{text-align:center}
+.end .k{justify-content:center}
+.end .hero-actions{margin:40px 0 20px}
+.end small{display:block;color:var(--dim)}
+footer{border-top:1px solid var(--edge);color:var(--dim);font-size:12px;padding:28px var(--pad) 90px;text-align:center}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#"><img src="assets/icon.png" alt="">OpenPCManager</a>
+  <nav><a href="#cli">命令行与 AI</a><a href="#arch">架构</a><a href="#rules">安全边界</a><a href="#ui">界面</a></nav>
+  <a class="pill" href="https://github.com/web-casa/openPCManager">GitHub ↗</a>
+</header>
+
+<main>
+<div class="hero">
+  <p class="k">开放电脑管家 · GPL-3.0-OR-LATER</p>
+  <h1>看得见里面的<br>电脑管家。</h1>
+  <p>清理哪些文件、依据哪条规则、谁有权执行，全部写在公开的代码里。移动光标，看看里面。</p>
+  <div class="lens" id="lens">
+    <img src="assets/img/glass-closed.webp" alt="一台合上屏幕内容的深色笔记本电脑">
+    <img class="x" src="assets/img/glass-xray.webp" alt="同一台电脑的透视图，露出主板与风扇">
+    <div class="ring"></div>
+  </div>
+  <div class="hero-actions">
+    <a class="btn primary" href="#get">下载</a>
+    <button class="btn" id="seeall" aria-pressed="false">全部透视</button>
+  </div>
+</div>
+
+<section id="cli" class="two">
+  <div data-reveal>
+    <p class="k">PCCTL + MCP</p>
+    <h2>AI 可以看，<br>不能动。</h2>
+    <p class="lead">自带只读命令行 <code>pcctl</code> 和本地 MCP 服务，输出脱敏 JSON：默认不含用户名和完整路径。让脚本或 AI 帮你分析，决定权仍在你手里。</p>
+  </div>
+  <div class="term" data-reveal>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-cmd="scan">pcctl scan</button>
+      <button role="tab" aria-selected="false" data-cmd="plan">pcctl plan</button>
+      <button role="tab" aria-selected="false" data-cmd="mcp">pcctl mcp</button>
+    </div>
+    <pre id="out" aria-live="off"></pre>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="gate" data-reveal>
+    <div class="node"><h3>脚本 / AI 助手</h3><p>读取扫描结果、提出建议。</p></div>
+    <div class="wire"></div>
+    <div class="node"><h3>pcctl · 只读</h3><p>16 个 MCP 工具，没有一个能批准、修改或删除。</p></div>
+    <div class="wire blocked"></div>
+    <div class="node me"><h3>批准入口 · 只属于你</h3><p>只在程序界面里。内容变化即失效，一次批准只执行一次。</p></div>
+  </div>
+</section>
+
+<section class="stack" id="arch">
+  <div class="pin">
+    <div>
+      <p class="k">ARCHITECTURE</p>
+      <h2>依赖只朝一个方向。</h2>
+      <ul class="layers" id="layers">
+        <li><b>Core</b>扫描、方案、批准与记录的规则本身。</li>
+        <li><b>Windows</b>读取系统。扫描器拿不到任何写入能力。</li>
+        <li><b>App</b>简约与经典两套界面，共用同一套逻辑。</li>
+        <li><b>Helper · 仅安装版</b>需要管理员权限时出场，只做固定操作。</li>
+      </ul>
+    </div>
+    <div class="iso" id="iso" aria-hidden="true">
+      <div class="plate" style="--i:-1.5"><b>Core</b></div>
+      <div class="plate" style="--i:-.5"><b>Windows</b></div>
+      <div class="plate" style="--i:.5"><b>App</b></div>
+      <div class="plate" style="--i:1.5"><b>Helper</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <p class="k" data-reveal>HARD LIMITS</p>
+  <h2 data-reveal>写死的边界。</h2>
+  <div class="rules">
+    <div class="rule" data-reveal><code>no-follow</code><h3>不跟随链接</h3><p>联接、符号链接、挂载点一律不进入。</p></div>
+    <div class="rule" data-reveal><code>cloud-safe</code><h3>不惊动云端文件</h3><p>不打开云端占位文件，不触发下载。</p></div>
+    <div class="rule" data-reveal><code>cache-only</code><h3>规则只碰缓存和日志</h3><p>聊天记录、书签、设置、源代码不在范围内。</p></div>
+    <div class="rule" data-reveal><code>handle-verify</code><h3>删除前再核对一次</h3><p>用同一个文件句柄核对身份、大小与时间，对不上就跳过。</p></div>
+    <div class="rule" data-reveal><code>offline</code><h3>默认零外发</h3><p>联网检查只在你主动发起时进行。</p></div>
+    <div class="rule" data-reveal><code>no-driver</code><h3>没有内核驱动</h3><p>不捆绑任何第三方驱动。</p></div>
+  </div>
+</section>
+
+<section id="ui">
+  <p class="k" data-reveal>INTERFACE</p>
+  <h2 data-reveal>打开来是这样。</h2>
+  <div class="shots">
+    <img data-reveal src="assets/shots/simple-clean-dark.webp" alt="深色清理页，右侧显示路径、规则和对应的 pcctl 命令" loading="lazy">
+    <img data-reveal src="assets/shots/classic-home-dark.webp" alt="深色经典界面首页" loading="lazy">
+  </div>
+  <p style="color:var(--dim);font-size:13px;margin-top:16px">真实程序界面，数据为示例。</p>
+</section>
+
+<section class="end" id="get">
+  <p class="k" data-reveal>GET IT</p>
+  <h2 data-reveal>下载，或者自己编译。</h2>
+  <div class="hero-actions">
+    <a class="btn primary" href="https://github.com/web-casa/openPCManager/releases">下载 x64 / ARM64</a>
+    <a class="btn" href="https://github.com/web-casa/openPCManager">阅读源代码</a>
+  </div>
+  <small>Windows 11 24H2+ · 首个公开版本准备中，尚未代码签名，请校验 SHA256SUMS.txt</small>
+  <div style="text-align:left;max-width:760px;margin:48px auto 0;position:relative" data-reveal>
+    <div class="build" id="build">git clone --recurse-submodules https://github.com/web-casa/openPCManager.git
+cd openPCManager
+dotnet build openPCManager.slnx -c Release
+dotnet run --project src/OpenPCManager.App</div>
+    <button class="copy" id="copy">复制</button>
+  </div>
+</section>
+</main>
+<footer>OpenPCManager · 开放电脑管家 · 独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。</footer>
+
+<script src="assets/common.js"></script>
+<script>
+(() => {
+  const { clamp, calm, onScroll, progress } = window.site;
+
+  // X-ray lens: follows the pointer, wanders on its own until then.
+  const lens = document.getElementById('lens');
+  let touched = false;
+  const put = (x, y) => { lens.style.setProperty('--x', `${x}%`); lens.style.setProperty('--y', `${y}%`); };
+  const move = (e) => {
+    touched = true;
+    const r = lens.getBoundingClientRect();
+    put((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+  };
+  lens.addEventListener('pointermove', move);
+  lens.addEventListener('pointerdown', move);
+  if (!calm) {
+    const wander = (t) => {
+      if (touched) return;
+      put(50 + Math.sin(t / 1900) * 17, 54 + Math.sin(t / 1300) * 10);
+      requestAnimationFrame(wander);
+    };
+    requestAnimationFrame(wander);
+  }
+  const all = document.getElementById('seeall');
+  all.addEventListener('click', () => {
+    const on = lens.classList.toggle('all');
+    lens.classList.add('easing');
+    setTimeout(() => lens.classList.remove('easing'), 800);
+    all.setAttribute('aria-pressed', on);
+    all.textContent = on ? '回到透镜' : '全部透视';
+  });
+
+  // Terminal with sample output.
+  const samples = {
+    scan: `<b>$ pcctl scan</b>
+<s># 示例输出，已省略部分字段</s>
+{
+  "schemaVersion": 1,
+  "kind": "scan",
+  "status": <i>"complete"</i>,
+  "candidates": [
+    {
+      "ruleId": <i>"browser.chrome.cache"</i>,
+      "risk": <i>"low"</i>,
+      "location": "%LocalAppData%\\\\Google\\\\Chrome\\\\User Data\\\\*\\\\Cache",
+      "files": 36,
+      "bytes": 1019215872
+    }
+  ],
+  "skipped": [ { "reason": <i>"link"</i>, "count": 2 } ]
+}`,
+    plan: `<b>$ pcctl plan --scan-id 3f9a…12e2 --free-gb 20</b>
+<s># 只生成建议。执行需要你在程序里批准。</s>
+{
+  "kind": "plan",
+  "...": <i>"按风险从低到高挑选项目"</i>
+}
+
+<s># pcctl 没有 approve 或 delete 子命令。</s>`,
+    mcp: `<b>$ pcctl mcp</b>
+<s># 本地 stdio 服务 · 16 个只读工具，部分如下</s>
+  get_system_health
+  list_clean_rules
+  list_recent_scans
+  inspect_clean_candidate
+  list_startup_items
+  list_installed_apps
+  get_network_status
+  get_hardware_health
+  get_defender_exclusions
+  get_firewall_summary
+  get_defender_events
+  get_persistence_audit
+  get_power_diagnostics
+  get_system_audit
+
+<i>没有任何工具可以批准、修改或删除。</i>`,
+  };
+  const out = document.getElementById('out');
+  let run = 0;
+  const type = (name) => {
+    const id = ++run, html = samples[name];
+    if (calm) { out.innerHTML = html; return; }
+    const lines = html.split('\n');
+    let n = 0;
+    const next = () => {
+      if (id !== run) return;
+      out.innerHTML = lines.slice(0, ++n).join('\n') + ' <span class="cursor"></span>';
+      if (n < lines.length) setTimeout(next, n === 1 ? 420 : 55);
+    };
+    next();
+  };
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
+    type(b.dataset.cmd);
+  }));
+  new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { io.disconnect(); type('scan'); } }, { threshold: .3 }).observe(out);
+
+  // Layers separate as the section scrolls.
+  const stack = document.getElementById('arch'), iso = document.getElementById('iso');
+  const plates = [...iso.children], items = [...document.getElementById('layers').children];
+  onScroll(() => {
+    const p = progress(stack);
+    iso.style.setProperty('--open', calm ? 1 : clamp(p * 2.6));
+    const hot = Math.min(3, Math.floor(clamp((p - .12) / .8) * 4));
+    plates.forEach((el, i) => el.classList.toggle('hot', i === hot));
+    items.forEach((el, i) => el.classList.toggle('hot', i === hot));
+  });
+
+  document.querySelectorAll('.rule').forEach((el) => el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }));
+
+  const copy = document.getElementById('copy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('build').textContent); copy.textContent = '已复制 ✓'; }
+    catch { copy.textContent = '请手动选择'; }
+    setTimeout(() => (copy.textContent = '复制'), 1800);
+  });
+})();
+</script>
+</body>
+</html>

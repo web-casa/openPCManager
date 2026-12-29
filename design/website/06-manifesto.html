@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPCManager · 安静电脑宣言</title>
+<meta name="description" content="开放电脑管家：不弹窗、不吓人、不吹牛的开源 Windows 11 电脑管家。">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+SC:wght@400;500;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4efe2;--blue:#2a45d4;--coral:#ff4f64;--yellow:#ffd23f;--ink:#171a3d;
+  --poster:"ZCOOL QingKe HuangYou","Noto Sans SC","Microsoft YaHei",sans-serif;--latin:Anton,Impact,sans-serif;--pad:clamp(18px,4vw,60px)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.8 "Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+/* Paper grain over everything. */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.2;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+h1,h2,h3{font-family:var(--poster);font-weight:400;line-height:1.02}
+[data-reveal]{transition:opacity .3s,transform .6s cubic-bezier(.2,1.6,.4,1)}
+.js [data-reveal]:not(.in){opacity:0;transform:translateY(60px) rotate(2deg)}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px var(--pad);border-bottom:3px solid var(--ink);position:relative;z-index:30;background:var(--paper)}
+header a{text-decoration:none;font-weight:900}
+.logo{display:flex;align-items:center;gap:10px;font:400 22px var(--latin);letter-spacing:.02em;white-space:nowrap}
+.logo img{width:30px;height:30px}
+header nav{display:flex;gap:26px;font-size:14px}
+header nav a:hover{background:var(--yellow)}
+@media(max-width:700px){header nav a:not(:last-child){display:none}}
+
+.hero{position:relative;min-height:calc(100vh - 62px);min-height:calc(100svh - 62px);padding:clamp(30px,6vh,70px) var(--pad) 40px;display:flex;flex-direction:column;justify-content:space-between;gap:30px;overflow:hidden}
+.hero h1{font-size:clamp(84px,17.5vw,290px);color:var(--blue);line-height:.94;position:relative;z-index:1}
+.hero h1 span{display:block;width:fit-content;mix-blend-mode:multiply}
+.hero h1 span:nth-child(2){color:var(--coral);margin-left:.55em}
+.hero-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;position:relative;z-index:12}
+.hero-foot p{max-width:24em;font-size:clamp(16px,1.5vw,20px);font-weight:500;background:var(--paper);padding:6px 0}
+.btn{display:inline-block;font:400 28px/1 var(--poster);letter-spacing:.04em;text-decoration:none;border:3px solid var(--ink);padding:16px 30px;background:var(--yellow);box-shadow:6px 6px 0 var(--ink);cursor:pointer;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:9px 9px 0 var(--ink)}
+.btn:active{transform:translate(6px,6px);box-shadow:0 0 0 var(--ink)}
+.btn.blue{background:var(--blue);color:#fff}
+
+.popups{position:absolute;inset:0;pointer-events:none;z-index:10}
+.pop{pointer-events:auto;position:absolute;width:min(300px,68vw);background:#fff;border:3px solid var(--ink);box-shadow:8px 8px 0 rgba(23,26,61,.25);animation:popin .45s cubic-bezier(.2,1.8,.4,1) both;font-size:14px;transition:transform .7s cubic-bezier(.6,-.3,1,.6),opacity .6s;cursor:grab;touch-action:none}
+.pop header{padding:2px 4px 2px 12px;border-bottom:3px solid var(--ink);background:var(--coral);font-size:12px;font-weight:900;user-select:none}
+.pop:nth-child(3n+2) header{background:var(--yellow)}.pop:nth-child(3n) header{background:var(--blue);color:#fff}
+.pop header button{border:0;background:none;color:inherit;font:900 18px/1 sans-serif;cursor:pointer;width:34px;height:30px}
+.pop header button:hover{background:var(--ink);color:#fff}
+.pop strong{display:block;font:400 25px/1.15 var(--poster);padding:14px 14px 4px}
+.pop span{display:block;padding:0 14px 14px;color:#666a8c;font-size:12.5px}
+.pop.swept{transform:translate(120vw,40vh) rotate(50deg)!important;opacity:0}
+.pop.shut{transform:scale(.2)!important;opacity:0;transition:.25s}
+@keyframes popin{from{opacity:0;transform:scale(.4)}}
+.guard{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.guard small{font-size:12px;font-weight:500;background:var(--paper);min-height:1.8em;max-width:26em}
+
+.marquee{border-block:3px solid var(--ink);background:var(--coral);overflow:hidden;white-space:nowrap;font:400 clamp(30px,4.4vw,62px)/1.5 var(--poster);color:var(--paper);display:flex}
+.marquee div{flex:none;animation:run 26s linear infinite;padding-right:.6em}
+.marquee:hover div{animation-play-state:paused}
+.marquee b{font-weight:400;color:var(--ink);margin:0 .6em}
+.marquee.alt{background:var(--yellow);color:var(--blue)}
+.marquee.alt div{animation-direction:reverse;animation-duration:34s}
+@keyframes run{to{transform:translateX(-100%)}}
+
+.article{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,7vw,110px);align-items:center;padding:clamp(80px,11vw,170px) var(--pad);border-bottom:3px solid var(--ink)}
+.article:nth-of-type(even) figure{order:-1}
+.no{font:400 clamp(90px,12vw,200px)/.9 var(--latin);color:transparent;-webkit-text-stroke:2px var(--blue)}
+.article h2{font-size:clamp(54px,8vw,128px);color:var(--blue);margin:14px 0 24px}
+.article h2 mark{background:linear-gradient(transparent 62%,var(--yellow) 62% 92%,transparent 92%);color:inherit;padding:0 .04em}
+.article p{max-width:28em;font-size:17px}
+.article ul{list-style:none;margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
+.article li{border:2px solid var(--ink);border-radius:99px;padding:3px 16px;font-weight:500;font-size:14px;transition:background .2s,transform .2s}
+.article li:hover{background:var(--yellow);transform:rotate(-3deg)}
+figure.poster{justify-self:center;width:min(480px,100%);border:3px solid var(--ink);background:var(--paper);padding:14px;box-shadow:14px 14px 0 var(--blue);rotate:2deg;transition:rotate .5s cubic-bezier(.2,1.8,.4,1),box-shadow .3s}
+.article:nth-of-type(even) figure.poster{rotate:-2deg;box-shadow:-14px 14px 0 var(--coral)}
+figure.poster:hover{rotate:0deg!important}
+figure.poster figcaption{font:400 14px var(--latin);letter-spacing:.14em;display:flex;justify-content:space-between;padding-top:10px}
+@media(max-width:860px){.article{grid-template-columns:1fr}.article figure{order:-1}.article figure.poster{width:min(360px,92%)}}
+
+.proof{background:var(--blue);color:var(--paper);padding:clamp(80px,11vw,160px) var(--pad);border-bottom:3px solid var(--ink)}
+.proof h2{font-size:clamp(50px,9vw,150px);color:var(--yellow);text-align:center}
+.proof>p{text-align:center;margin:14px 0 56px}
+.proof figure{max-width:1150px;margin:0 auto;position:relative}
+.proof img{border:3px solid var(--ink);box-shadow:16px 16px 0 var(--coral)}
+.sticker{position:absolute;width:clamp(96px,12vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;font:400 clamp(20px,2.4vw,34px)/1.05 var(--poster);border:3px solid var(--ink);color:var(--ink);cursor:grab;touch-action:none;user-select:none;z-index:2}
+.sticker:active{cursor:grabbing}
+.s1{left:-2%;top:-7%;background:var(--yellow);rotate:-12deg}.s2{right:-2%;top:22%;background:var(--coral);rotate:9deg}.s3{left:8%;bottom:-8%;background:var(--paper);rotate:5deg}
+
+.list{padding:clamp(70px,9vw,130px) 0;border-bottom:3px solid var(--ink)}
+.list h2{font-size:clamp(44px,6vw,90px);padding:0 var(--pad) 40px}
+.list div{display:flex;justify-content:space-between;align-items:baseline;gap:20px;border-top:3px solid var(--ink);padding:14px var(--pad);position:relative;isolation:isolate}
+.list div::before{content:"";position:absolute;inset:0;background:var(--yellow);z-index:-1;transform:scaleY(0);transform-origin:bottom;transition:transform .35s cubic-bezier(.6,0,.2,1)}
+.list div:hover::before{transform:scaleY(1)}
+.list b{font:400 clamp(34px,5vw,74px)/1.1 var(--poster)}
+.list span{font-size:14px;font-weight:500;text-align:right;max-width:30em}
+@media(max-width:760px){.list div{display:block}.list span{display:block;text-align:left}}
+
+.get{padding:clamp(90px,12vw,190px) var(--pad);text-align:center;background:var(--yellow)}
+.get h2{font-size:clamp(80px,17vw,270px);color:var(--blue)}
+.get p{font-weight:500;margin:22px 0 40px}
+.get .row{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+.get .btn{background:var(--paper)}.get .btn.blue{background:var(--blue)}
+.get small{display:block;margin-top:40px;font-size:13px;max-width:44em;margin-inline:auto}
+footer{border-top:3px solid var(--ink);padding:26px var(--pad) 90px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:12.5px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#"><img src="assets/icon.png" alt="">OPENPCMANAGER</a>
+  <nav><a href="#m">宣言</a><a href="#proof">实物</a><a href="#list">清单</a><a href="#get">下载 ↓</a></nav>
+</header>
+
+<main>
+<section class="hero" id="hero">
+  <h1><span>电脑，</span><span>请安静。</span></h1>
+  <div class="popups" id="popups" aria-hidden="true"></div>
+  <div class="hero-foot">
+    <p>开放电脑管家 OpenPCManager：开源的 Windows 11 电脑管家。不弹广告，不吓人，不吹牛。</p>
+    <div class="guard">
+      <button class="btn" id="sweep">开启弹窗守护 ✳</button>
+      <small id="count" aria-live="polite">右边这些是戏仿演示。这种弹窗，我们永远不发。</small>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div>不弹广告<b>✳</b>不吓唬人<b>✳</b>不虚构提速<b>✳</b>不装内核驱动<b>✳</b></div>
+  <div>不弹广告<b>✳</b>不吓唬人<b>✳</b>不虚构提速<b>✳</b>不装内核驱动<b>✳</b></div>
+</div>
+
+<section class="article" id="m">
+  <div data-reveal>
+    <div class="no">01</div>
+    <h2>弹窗，<br><mark>扫出去。</mark></h2>
+    <p>弹窗守护默认只做记录，让你看清是谁在打扰你。决定拦下时，用温和的方式关闭窗口。拖动准星就能锁定那一个。</p>
+    <ul><li>弹窗守护</li><li>启动项管理</li><li>右键菜单整理</li><li>软件卸载与残留</li></ul>
+  </div>
+  <figure class="poster" data-reveal><img src="assets/img/riso-sweep.webp" alt="海报：大扫帚把一堆弹窗扫出画面" loading="lazy"><figcaption><span>POSTER No.1</span><span>SWEEP</span></figcaption></figure>
+</section>
+
+<section class="article">
+  <div data-reveal>
+    <div class="no">02</div>
+    <h2>盒子，<br><mark>打开看。</mark></h2>
+    <p>代码公开，102 条清理规则公开。每次动手前先列清单，你批准了才执行，批准只能用一次。</p>
+    <ul><li>GPL-3.0-or-later</li><li>30 天隔离区</li><li>操作记录</li><li>只读 pcctl 与 MCP</li></ul>
+  </div>
+  <figure class="poster" data-reveal><img src="assets/img/riso-eye.webp" alt="海报：一只眼睛看进敞开的盒子" loading="lazy"><figcaption><span>POSTER No.2</span><span>LOOK INSIDE</span></figcaption></figure>
+</section>
+
+<section class="article">
+  <div data-reveal>
+    <div class="no">03</div>
+    <h2>夜里，<br><mark>不出声。</mark></h2>
+    <p>默认纯离线，不外发数据包。安全部分站在 Windows 自带的 Defender 上，不自研引擎，不抢着守门。</p>
+    <ul><li>默认离线</li><li>Defender 设置与审计</li><li>网络诊断</li><li>硬件健康</li></ul>
+  </div>
+  <figure class="poster" data-reveal><img src="assets/img/riso-lighthouse.webp" alt="海报：夜里的灯塔照着一艘小船" loading="lazy"><figcaption><span>POSTER No.3</span><span>QUIET WATCH</span></figcaption></figure>
+</section>
+
+<div class="marquee alt" aria-hidden="true">
+  <div>OPEN SOURCE<b>✳</b>WINDOWS 11<b>✳</b>X64 + ARM64<b>✳</b>先问后做<b>✳</b></div>
+  <div>OPEN SOURCE<b>✳</b>WINDOWS 11<b>✳</b>X64 + ARM64<b>✳</b>先问后做<b>✳</b></div>
+</div>
+
+<section class="proof" id="proof">
+  <h2 data-reveal>不是海报，是实物。</h2>
+  <p>真实程序界面，数据为示例。贴纸可以随手撕下来挪走。</p>
+  <figure data-reveal>
+    <div class="sticker s1">先看<br>清单</div>
+    <div class="sticker s2">两套<br>界面</div>
+    <div class="sticker s3">四种<br>语言</div>
+    <img src="assets/shots/classic-clean-light.webp" alt="程序的清理列表" loading="lazy">
+  </figure>
+</section>
+
+<section class="list" id="list">
+  <h2>全部家当</h2>
+  <div><b>清理与空间</b><span>缓存清理、空间地图、大文件、重复文件、相似图片</span></div>
+  <div><b>安全</b><span>Defender 查杀与策略、攻击面减少规则、受控文件夹访问、审计</span></div>
+  <div><b>加速启动</b><span>后台程序温和关闭、启动项可逆禁用</span></div>
+  <div><b>软件管理</b><span>卸载、残留、WinGet 更新、官方运行库</span></div>
+  <div><b>网络硬件</b><span>离线读取、连通性排查、电池与硬盘健康</span></div>
+  <div><b>工具箱</b><span>DLL 分析、系统修复、文件占用、.reg 预览、哈希、PATH、Hosts</span></div>
+</section>
+
+<section class="get" id="get">
+  <h2 data-reveal>拿走。</h2>
+  <p>免费，开源，源代码一起给你。</p>
+  <div class="row">
+    <a class="btn blue" href="https://github.com/web-casa/openPCManager/releases">下载 X64</a>
+    <a class="btn blue" href="https://github.com/web-casa/openPCManager/releases">下载 ARM64</a>
+    <a class="btn" href="https://github.com/web-casa/openPCManager">看源代码</a>
+  </div>
+  <small>需要 Windows 11 24H2 或更高。首个公开版本准备中，尚未代码签名，SmartScreen 可能提示“未知发布者”，请核对 SHA256SUMS.txt。</small>
+</section>
+</main>
+<footer><span>OpenPCManager · 开放电脑管家</span><span>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。</span></footer>
+
+<script src="assets/common.js"></script>
+<script>
+(() => {
+  const { calm } = window.site;
+  const box = document.getElementById('popups'), count = document.getElementById('count'), sweep = document.getElementById('sweep');
+  const copy = [
+    ['您的电脑已落后全国 97% 的用户！', '（数字是编的）'],
+    ['立即一键加速 300%！', '（这个也是编的）'],
+    ['发现 1,284 个严重威胁！！', '（其实是缓存）'],
+    ['限时领取豪华清理礼包', '倒计时 00:59'],
+    ['是否设为默认浏览器？', '［是］［好的］'],
+    ['今日热点：震惊……', '和电脑管家有什么关系'],
+  ];
+  const narrow = matchMedia('(max-width:760px)').matches;
+  // Where they land: kept to the right so the headline and buttons stay readable.
+  const spots = narrow ? [[15, 30], [5, 39], [21, 47]] : [[62, 3], [73, 14], [60, 28], [76, 37], [63, 52], [75, 57]];
+  let timers = [], z = 1;
+
+  const left = () => box.querySelectorAll('.pop:not(.shut):not(.swept)').length;
+  const tell = () => { count.textContent = left() ? `还有 ${left()} 个。戏仿演示——这种弹窗，我们永远不发。` : '清静了。'; sweep.textContent = left() ? '开启弹窗守护 ✳' : '再吵一次（演示）'; };
+
+  const drag = (el, handle) => {
+    let from = null, at = { x: 0, y: 0 };
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      from = { x: e.clientX - at.x, y: e.clientY - at.y };
+      handle.setPointerCapture(e.pointerId);
+      el.style.zIndex = ++z;
+      el.style.transition = 'none';
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      at = { x: e.clientX - from.x, y: e.clientY - from.y };
+      el.style.transform = `translate(${at.x}px,${at.y}px)`;
+    });
+    const end = () => { from = null; el.style.transition = ''; };
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  };
+
+  const spawn = (i) => {
+    const el = document.createElement('div');
+    el.className = 'pop';
+    el.innerHTML = `<header><em style="font-style:normal">系统提醒（假的）</em><button type="button" aria-label="关闭" tabindex="-1">×</button></header><strong>${copy[i][0]}</strong><span>${copy[i][1]}</span>`;
+    el.style.left = `${spots[i][0]}%`;
+    el.style.top = `${spots[i][1]}%`;
+    el.querySelector('button').addEventListener('click', () => { el.classList.add('shut'); tell(); setTimeout(() => el.remove(), 300); });
+    drag(el, el);
+    box.append(el);
+    tell();
+  };
+  const start = () => {
+    box.textContent = '';
+    timers = spots.map((_, i) => setTimeout(() => spawn(i), calm ? 0 : 900 + i * 650));
+  };
+  sweep.addEventListener('click', () => {
+    if (!box.querySelector('.pop')) return start();
+    timers.forEach(clearTimeout);
+    [...box.children].forEach((el, i) => setTimeout(() => el.classList.add('swept'), calm ? 0 : i * 90));
+    setTimeout(() => { box.textContent = ''; tell(); }, calm ? 0 : 1100);
+  });
+  start();
+
+  document.querySelectorAll('.sticker').forEach((s) => drag(s, s));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "model": "gpt-image-2.5",
+  "styles": {
+    "clay": "Style: handmade soft clay 3D render, matte plasticine material with subtle fingerprints, chubby rounded forms, warm studio softbox light from upper left, soft ambient occlusion. Palette: cobalt blue #2A74DB, sky blue #6FB1F7, warm apricot #F6A85C, cream #FFF6EA. No text, no letters, no numbers, no logos, no faces."
+  },
+  "pictures": {
+    "clay-desk": {
+      "style": "clay", "size": "1536x1024",
+      "prompt": "A cosy tiny diorama: a chunky rounded clay desktop computer with a plain sky-blue screen showing only one big apricot check mark, a clay keyboard and mouse, a small potted plant, a mug of tea and a little desk lamp, on a round cream desk, seen slightly from above. Plain seamless cream background #FFF6EA."
+    },
+    "clay-broom": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay broom leaning slightly, cobalt handle, apricot bristles, sweeping three little clay crumbs. Completely transparent background." },
+    "clay-shield": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay shield in cobalt and sky blue with a thick apricot check mark. Completely transparent background." },
+    "clay-rocket": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay rocket tilted to the upper right, cream body, cobalt fins, apricot flame and two little clay smoke puffs. Completely transparent background." },
+    "clay-lens": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay magnifying glass, thick cobalt rim, pale glass, apricot handle. Completely transparent background." },
+    "clay-box": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay open cardboard box in sky blue with three rounded app tiles popping out of it, one cobalt, one apricot, one cream. Completely transparent background." },
+    "clay-folder": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay folder in cobalt and sky blue with a small thick three-slice pie chart standing in front of it, one slice apricot. Completely transparent background." },
+    "clay-undo": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay round clock with cream face and two cobalt hands, encircled by one thick apricot arrow curving counter-clockwise. Completely transparent background." },
+    "clay-toolbox": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay toolbox, cobalt body with apricot handle and latches, a little wrench and screwdriver peeking out. Completely transparent background." },
+    "clay-popup": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay application pop-up window, cream panel with a sky blue title bar and a round apricot close button, tilted, with two tiny motion puffs behind it as if being gently pushed away. The panel is blank. Completely transparent background." },
+    "clay-globe": { "style": "clay", "size": "1024x1024", "background": "transparent", "prompt": "A single chubby clay globe in sky blue with cobalt continents and one small apricot plug with a short unplugged cable resting beside it. Completely transparent background." },
+    "clay-house": {
+      "style": "clay", "size": "1536x1024", "background": "transparent",
+      "prompt": "A small diorama of a cosy chunky clay house with cobalt roof and a warmly lit apricot window, a round green clay tree, a tiny fence and a little mailbox, on a small round cream base, seen slightly from above. Completely transparent background."
+    }
+  }
+}
