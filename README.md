@@ -29,6 +29,8 @@
 
 </div>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-web-casa-openpcmanager-dd558653/badge.svg)](https://www.tensorblock.co/mcp/servers/github-web-casa-openpcmanager-dd558653)
+
 ---
 
 ## ✨ 产品定位与克制原则
