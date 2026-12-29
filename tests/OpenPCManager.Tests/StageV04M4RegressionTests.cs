@@ -14,6 +14,7 @@ using Xunit;
 
 namespace OpenPCManager.Tests;
 
+[Collection("RulePackSignScript")]
 public sealed class StageV04M4RegressionTests : IDisposable
 {
     private readonly DirectoryInfo _tempDir = Directory.CreateTempSubdirectory("openpcmanager-v04m4-");

@@ -12,6 +12,7 @@ using Xunit;
 
 namespace OpenPCManager.Tests;
 
+[Collection("RulePackSignScript")]
 public sealed class V051PerfAndReleaseTests : IDisposable
 {
     private readonly DirectoryInfo _tempDir = Directory.CreateTempSubdirectory("openpcmanager-v051-s1-");

@@ -10,6 +10,10 @@ using Xunit;
 
 namespace OpenPCManager.Tests;
 
+[CollectionDefinition("RulePackSignScript", DisableParallelization = true)]
+public sealed class RulePackSignScriptCollection;
+
+[Collection("RulePackSignScript")]
 public sealed class StageV04M3Tests : IDisposable
 {
     private readonly DirectoryInfo _tempDir = Directory.CreateTempSubdirectory("openpcmanager-v04m3-");
