@@ -92,7 +92,7 @@ public static class Palette
         "OnArt" or "NavSelectedInk" or "NavDisc" or "ArtButton" => Colors.White,
         "ArtButtonInk" => Colors.Black,
         "OnArtHover" => Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF),
-        "OnArtGlass" => Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF),
+        "OnArtGlass" or "OnArtGlassHover" => Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF),
         "OnArtGlassLine" => Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF),
         "OnArtLine" => Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF),
         "NavMark" => Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF),

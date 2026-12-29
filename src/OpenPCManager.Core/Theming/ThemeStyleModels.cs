@@ -38,7 +38,10 @@ public sealed record ThemeColorTokens(
     string NavMark = "",
     string NavSelectedInk = "",
     string ArtButton = "#FFFFFF",
-    string ArtButtonInk = "")
+    string ArtButtonInk = "",
+    string OnArtGlass = "",
+    string OnArtGlassLine = "",
+    string OnArtGlassHover = "")
 {
     public IEnumerable<(string Key, string Hex)> EnumeratePaletteEntries()
     {
@@ -70,8 +73,9 @@ public sealed record ThemeColorTokens(
         yield return ("Free", Free);
         yield return ("OnArt", OnArt);
         yield return ("OnArtHover", WithAlpha(OnArt, "1F"));
-        yield return ("OnArtGlass", WithAlpha(OnArt, "24"));
-        yield return ("OnArtGlassLine", WithAlpha(OnArt, "66"));
+        yield return ("OnArtGlass", OnArtGlass.Length > 0 ? OnArtGlass : WithAlpha(OnArt, "24"));
+        yield return ("OnArtGlassLine", OnArtGlassLine.Length > 0 ? OnArtGlassLine : WithAlpha(OnArt, "66"));
+        yield return ("OnArtGlassHover", OnArtGlassHover.Length > 0 ? OnArtGlassHover : WithAlpha(OnArt, "24"));
         yield return ("OnArtLine", WithAlpha(OnArt, "4D"));
         yield return ("NavDisc", NavDisc);
         yield return ("NavMark", NavMark.Length > 0 ? NavMark : WithAlpha(OnArt, "2E"));

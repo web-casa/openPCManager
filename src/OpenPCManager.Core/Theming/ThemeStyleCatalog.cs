@@ -57,7 +57,7 @@ public static partial class ThemeStyleRegistry
         "clay", "Clay", "Clay House", "Soft clay, warm cream and chunky corners, matching the website.", "#2268CC", "#F6A85C", "#FFF6EA",
         Day("#FFF6EA", "#FFFDF9", "#FFF9F1", "#173058", "#51668C", "#F0DFC6", "#122268CC", "#1F2268CC",
             "#2268CC", "#FFFFFF", "#174F9E", "#DCEBFD", "#C9B9A4", "#6FB1F7", "#2268CC", "#F6E8D3", "#FFF1DC")
-            with { OnArt = "#173058", NavDisc = "#FFFDF9", NavMark = "#FFFFFFFF", ArtButton = "#2268CC", ArtButtonInk = "#FFFFFF" },
+            with { OnArt = "#173058", NavDisc = "#FFFDF9", NavMark = "#FFFFFFFF", ArtButton = "#2268CC", ArtButtonInk = "#FFFFFF", OnArtGlass = "#D9FFFDF9", OnArtGlassLine = "#66173058", OnArtGlassHover = "#F5FFFDF9" },
         Night("#111B31", "#1B2946", "#223255", "#FFF4E4", "#B9C6E0", "#2F4269", "#18F6A85C", "#2CF6A85C",
             "#F6A85C", "#2A1503", "#FFC48C", "#3D2C22", "#5C6C8C", "#3F77BF", "#F6A85C", "#26365A", "#14203A")
             with { OnArt = "#FFF4E4", NavDisc = "#FFF6EA", ArtButton = "#FFF6EA", ArtButtonInk = "#173058" },
@@ -79,7 +79,7 @@ public static partial class ThemeStyleRegistry
         "ink", "Ink", "Ink Wash", "Rice paper, brush ink and a cinnabar seal.", "#B23A2B", "#1C1B19", "#F6F2E9",
         Day("#F6F2E9", "#FCFAF4", "#F9F6EE", "#1C1B19", "#5E5A52", "#DDD5C5", "#0E1C1B19", "#18B23A2B",
             "#B23A2B", "#FFFFFF", "#94281B", "#F4E1DB", "#B5AD9E", "#D89A8E", "#B23A2B", "#EAE4D6", "#F6F2E9")
-            with { OnArt = "#1C1B19", NavDisc = "#00FFFFFF", NavMark = "#FFFCFAF4", ArtButton = "#B23A2B", ArtButtonInk = "#FFFFFF" },
+            with { OnArt = "#1C1B19", NavDisc = "#00FFFFFF", NavMark = "#FFFCFAF4", ArtButton = "#B23A2B", ArtButtonInk = "#FFFFFF", OnArtGlass = "#CCFCFAF4", OnArtGlassLine = "#731C1B19", OnArtGlassHover = "#F2FCFAF4" },
         Night("#141312", "#1E1C1A", "#262320", "#EDE8DC", "#B0A99B", "#37332D", "#12EDE8DC", "#2CE0685A",
             "#E0685A", "#1F0906", "#F09385", "#3B201C", "#5F584E", "#8E463C", "#E0685A", "#2B2824", "#141312")
             with { OnArt = "#EDE8DC", NavDisc = "#00FFFFFF", ArtButton = "#EDE8DC", ArtButtonInk = "#94281B" },
@@ -123,7 +123,7 @@ public static partial class ThemeStyleRegistry
         "botanical", "Botanical", "Botanical", "Watercolour plants and field-journal badges.", "#3E6B3A", "#C9764A", "#F4F1E8",
         Day("#F4F1E8", "#FDFBF5", "#F9F7EF", "#22301F", "#53604C", "#DCD8C6", "#103E6B3A", "#1C3E6B3A",
             "#3E6B3A", "#FFFFFF", "#2F552C", "#E3EDDB", "#A9AF9B", "#9CC58A", "#3E6B3A", "#E7E4D5", "#F4F1E8")
-            with { OnArt = "#22301F", NavDisc = "#00FFFFFF", NavMark = "#FFFDFBF5", ArtButton = "#3E6B3A", ArtButtonInk = "#FFFFFF" },
+            with { OnArt = "#22301F", NavDisc = "#00FFFFFF", NavMark = "#FFFDFBF5", ArtButton = "#3E6B3A", ArtButtonInk = "#FFFFFF", OnArtGlass = "#D4FDFBF5", OnArtGlassLine = "#7322301F", OnArtGlassHover = "#F5FDFBF5" },
         Night("#121A13", "#1B261C", "#233024", "#E8EFE0", "#A9B8A2", "#304231", "#149CC58A", "#2A9CC58A",
             "#9CC58A", "#10200F", "#BCDCAE", "#25391F", "#4F6150", "#5B8550", "#9CC58A", "#273428", "#121A13")
             with { OnArt = "#E8EFE0", NavDisc = "#00FFFFFF", ArtButton = "#E8EFE0", ArtButtonInk = "#2F552C" },
@@ -134,7 +134,7 @@ public static partial class ThemeStyleRegistry
         "riso", "Riso", "Riso Poster", "Three bold inks, hard edges and die-cut stickers.", "#2A45D4", "#FF4F64", "#F4EFE2",
         Day("#F4EFE2", "#FFFCF3", "#FBF7EC", "#171A3D", "#454973", "#171A3D", "#142A45D4", "#242A45D4",
             "#2A45D4", "#FFFFFF", "#1F35AD", "#DFE3FA", "#A6A7BC", "#FF8D9A", "#2A45D4", "#E8E2D0", "#F4EFE2")
-            with { OnArt = "#171A3D", NavDisc = "#00FFFFFF", NavMark = "#FFFFD23F", ArtButton = "#FFD23F", ArtButtonInk = "#171A3D" },
+            with { OnArt = "#171A3D", NavDisc = "#00FFFFFF", NavMark = "#FFFFD23F", ArtButton = "#FFD23F", ArtButtonInk = "#171A3D", OnArtGlass = "#EBFFFCF3", OnArtGlassLine = "#FF171A3D", OnArtGlassHover = "#FFFFFCF3" },
         Night("#12142F", "#1D2048", "#262A5C", "#F4EFE2", "#B4B6DC", "#7D84C4", "#18FF4F64", "#2CFF4F64",
             "#FF6B7C", "#26060B", "#FF98A4", "#48223C", "#565A8C", "#B8485C", "#FFD23F", "#2A2E62", "#171A3D")
             with { OnArt = "#F4EFE2", NavDisc = "#00FFFFFF", ArtButton = "#FFD23F", ArtButtonInk = "#171A3D" },

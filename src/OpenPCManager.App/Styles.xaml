@@ -205,7 +205,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Padding" Value="18,8" />
-        <Setter Property="c:Hover.Fill" Value="{DynamicResource OnArtGlassBrush}" />
+        <Setter Property="c:Hover.Fill" Value="{DynamicResource OnArtGlassHoverBrush}" />
     </Style>
 
     <Style TargetType="c:PageHeader">
