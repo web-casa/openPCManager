@@ -74,7 +74,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Margin="0,0,10,8" Padding="10,8" Width="178"
+                                    <Button Margin="0,0,10,10" Padding="7,7,7,9" Width="204" VerticalContentAlignment="Top"
                                             AutomationProperties.AutomationId="{Binding AutomationId}"
                                             AutomationProperties.Name="{Binding Name}"
                                             Command="{Binding DataContext.SelectThemeStyleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -93,20 +93,16 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Button.Style>
-                                        <DockPanel>
-                                            <Border DockPanel.Dock="Left" Width="34" Height="26" CornerRadius="6" Margin="0,0,10,0"
-                                                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
-                                                    Background="{Binding SurfaceBrush}">
-                                                <Grid ClipToBounds="True">
-                                                    <Border Width="18" HorizontalAlignment="Left" Background="{Binding PrimaryBrush}" CornerRadius="5,0,0,5" />
-                                                    <Border Width="12" HorizontalAlignment="Right" Background="{Binding SecondaryBrush}" CornerRadius="0,5,5,0" />
-                                                </Grid>
-                                            </Border>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock FontWeight="SemiBold" FontSize="12.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding Description}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                                            </StackPanel>
-                                        </DockPanel>
+                                        <StackPanel>
+                                            <Border Height="72" CornerRadius="{DynamicResource ButtonRadius}" Background="{Binding PreviewBrush}"
+                                                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" />
+                                            <DockPanel Margin="3,8,3,0">
+                                                <Border DockPanel.Dock="Right" Width="10" Height="10" CornerRadius="5" Margin="3,0,0,0" VerticalAlignment="Center" Background="{Binding SecondaryBrush}" />
+                                                <Border DockPanel.Dock="Right" Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding PrimaryBrush}" />
+                                                <TextBlock FontWeight="SemiBold" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                            </DockPanel>
+                                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="3,2,3,0" Text="{Binding Description}" TextWrapping="Wrap" />
+                                        </StackPanel>
                                     </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -339,7 +335,7 @@
 
         <Grid Height="132" Margin="0,16,0,0">
             <c:SkyScene Weather="Clear" Radius="12" Shade="0.9" />
-            <DockPanel VerticalAlignment="Center" Margin="28,0,28,0" TextElement.Foreground="White">
+            <DockPanel VerticalAlignment="Center" Margin="28,0,28,0" TextElement.Foreground="{DynamicResource OnArtBrush}">
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Button Style="{StaticResource OnSky}" Padding="14,6" FontSize="12.5" Margin="0,0,8,0"
                             Command="{Binding OpenProjectUrlCommand}"

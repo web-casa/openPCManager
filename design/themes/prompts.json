@@ -1,0 +1,44 @@
+{
+  "model": "gpt-image-2.5",
+  "heroSize": "2048x768",
+  "heroRule": "This is a very wide banner used behind the header of a desktop application. All subjects sit in the right third and lower part. The left 55 percent and the whole top quarter are calm, nearly uniform, low-detail background so that text can be laid on top. No text, no letters, no numbers, no logos, no people, no user interface, no frame, no border.",
+  "sheetA": "A sheet of 16 application icons arranged in an exact grid of 4 columns and 4 rows on a completely transparent background. Every icon is centred in its own equal square cell, fills about 68 percent of the cell and never touches a neighbour. No grid lines, no cell backgrounds, no labels, no text, no letters, no numbers. In reading order: Row 1: (1) a gauge dial open at the bottom with a needle pointing upper right; (2) a shield with a check mark; (3) a broom; (4) a rocket pointing upper right. Row 2: (5) a power button symbol; (6) an open box with an app tile rising out of it; (7) a jigsaw puzzle piece with one small piece coming loose; (8) a clock wrapped by a counter-clockwise arrow. Row 3: (9) a gear; (10) a waste bin with a lid; (11) a globe with latitude and longitude lines; (12) a computer processor chip with pins. Row 4: (13) a small application window with a little shield in front of its corner; (14) a context menu panel with several rows, one highlighted; (15) two meshing gears of different sizes; (16) a toolbox with a wrench.",
+  "sheetB": "Using exactly the same icon style, palette, weight and lighting as this sheet, draw a new sheet of 12 different icons in an exact grid of 4 columns and 3 rows on a completely transparent background. Every icon is centred in its own equal square cell, fills about 68 percent of the cell and never touches a neighbour. No grid lines, no labels, no text, no letters, no numbers. In reading order: Row 1: (1) a hard disk drive with a sparkle; (2) a tidy folder with a sparkle; (3) two photo cards with a magnifying glass; (4) two identical document pages with a swap arrow badge. Row 2: (5) three connected cubes like a dependency graph; (6) a globe with a small padlocked card; (7) a shield with a fingerprint and a check badge; (8) a folder with a padlock. Row 3: (9) a cube with a downward arrow; (10) a layered shield with a hexagon core; (11) a pair of square brackets holding a small gear on a line; (12) two circular arrows with a sparkle in the middle.",
+  "themes": {
+    "clay": {
+      "icons": "Style: handmade soft clay 3D icons, matte plasticine with chubby rounded forms, soft studio light from upper left. Palette: cobalt #2A74DB, sky blue #6FB1F7, warm apricot #F6A85C, cream #FFF6EA. Every icon uses the same materials and weight.",
+      "day": "A handmade soft clay 3D diorama in matte plasticine: on the right a cosy round desk with a chunky clay computer showing one apricot check mark, a small desk lamp, a potted plant and a mug; a few tiny clay toys nearby. The background is a perfectly plain warm cream #FFF1DC.",
+      "night": "Keep this exact composition and objects. Change the time to a calm night: the background becomes a plain deep navy #14203A, the desk lamp glows warm apricot and lights the desk, the screen glows softly."
+    },
+    "ink": {
+      "icons": "Style: every icon is a traditional Chinese carved seal stamp: a slightly irregular rounded square of solid vermilion cinnabar red #B23A2B with rough hand-pressed edges and fine paper texture, and the subject carved out of it in cream white #F7F1E3 with bold confident brush-like strokes. All sixteen or twelve seals are the same size and the same red.",
+      "day": "A traditional Chinese ink wash painting on warm rice paper #F6F2E9: on the right, layered misty mountains in soft grey and black ink, a single small boat on still water and a few pine branches; one tiny vermilion red sun. Vast empty rice paper on the left.",
+      "night": "Keep this exact composition. Change it into a night ink painting: the paper becomes deep charcoal #141312, mountains and water are painted in soft silver-grey ink, the small sun becomes a pale moon."
+    },
+    "pixel": {
+      "icons": "Style: crisp 16-bit pixel art icons with chunky square pixels, a dark navy #1A1C2C one-pixel outline around every shape, flat shading with two tones, palette: #3B5DC9, #41A6F6, #73EFF7, #FFCD75, #EF7D57, #F4F4F4. No anti-aliasing blur.",
+      "day": "Crisp 16-bit pixel art landscape: a cheerful late-afternoon sky in medium-dark blue #3B5DC9 to #41A6F6, on the right a tiny pixel house with a computer visible through its window, pixel trees and hills along the bottom, two small square clouds on the right.",
+      "night": "Keep this exact pixel composition. Change it to night: deep navy #1A1C2C sky with a few single-pixel stars, a pixel moon on the right, the window glowing warm yellow."
+    },
+    "neon": {
+      "icons": "Style: every icon is a rounded-square tile of very dark indigo glass #14102A with a thin glowing rim, containing the subject drawn as bright neon tube lines in electric cyan #33E1ED with magenta #FF3DAE accents. All tiles are identical in size and rim.",
+      "day": "Synthwave neon scene at dusk: a deep violet to dark magenta sky, on the right a glowing wireframe city skyline and a large striped neon sun sinking low, a perspective grid floor in cyan along the bottom. The left side stays deep dark violet.",
+      "night": "Keep this exact composition. Change it to late night: the sky becomes near black #0A0814, the sun is gone, the city windows and grid glow cyan and magenta, a few faint stars."
+    },
+    "aurora": {
+      "icons": "Style: premium glassmorphism 3D icons: a saturated gradient solid shape in indigo #5B54F0, violet #9A6BFF and teal #2DD4BF behind a frosted translucent glass shape with a bright thin edge highlight. Clean geometric forms, consistent lighting, strong enough to read on both white and dark backgrounds.",
+      "day": "Abstract aurora scene: smooth flowing ribbons of indigo, violet and teal light over a deep blue-violet background, with a few floating frosted glass spheres and rounded glass slabs on the right side. The left side is a calm deep indigo #2A2A78.",
+      "night": "Keep this exact composition. Darken it to night: background near black navy #0E1024, the aurora ribbons glow softly in teal and violet, the glass shapes catch thin highlights."
+    },
+    "botanical": {
+      "icons": "Style: every icon is a vintage botanical journal badge: a circle of warm cream paper #FDF8EA with a thin double sage-green ring, containing the subject painted in delicate watercolour with fine ink linework in sage green #4F7A4A, moss, and a little terracotta #C9764A. All badges are identical in size.",
+      "day": "Delicate watercolour botanical illustration on warm cream paper #F4F1E8: on the right a windowsill with a few potted plants, ferns and trailing leaves in sage, moss and terracotta, soft morning light. Large areas of clean paper on the left.",
+      "night": "Keep this exact composition. Change it to a calm night: the paper becomes deep forest black-green #121A13, the plants are painted in muted moonlit greens, one small warm lamp glows among the pots."
+    },
+    "riso": {
+      "icons": "Style: every icon is a die-cut risograph sticker: the subject in flat ultramarine #2A45D4, fluorescent coral #FF4F64 and sunflower yellow #FFD23F with halftone grain and slight misregistration, surrounded by a thick cream white #F4EFE2 sticker border and a thin dark navy outline.",
+      "day": "Risograph screen print in three spot inks on cream paper #F4EFE2: on the right a tall lighthouse on a rock, bold stylised waves in ultramarine along the bottom, coral clouds and a yellow sun. Large clean cream paper on the left.",
+      "night": "Keep this exact composition. Invert it to a night print: the paper is deep navy ink #171A3D, the lighthouse casts a wide yellow beam, waves in ultramarine and coral highlights, a yellow crescent moon."
+    }
+  }
+}

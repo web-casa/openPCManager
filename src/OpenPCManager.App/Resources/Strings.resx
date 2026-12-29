@@ -5849,24 +5849,6 @@ Only import files downloaded from the official release page.</value>
   <data name="ThemeStyle_SkyBlue_Desc" xml:space="preserve">
     <value>Classic mountain sky</value>
   </data>
-  <data name="ThemeStyle_Emerald_Name" xml:space="preserve">
-    <value>Emerald</value>
-  </data>
-  <data name="ThemeStyle_Emerald_Desc" xml:space="preserve">
-    <value>Calm mint &amp; jade</value>
-  </data>
-  <data name="ThemeStyle_Amber_Name" xml:space="preserve">
-    <value>Sunset Amber</value>
-  </data>
-  <data name="ThemeStyle_Amber_Desc" xml:space="preserve">
-    <value>Warm dusk palette</value>
-  </data>
-  <data name="ThemeStyle_Violet_Name" xml:space="preserve">
-    <value>Violet</value>
-  </data>
-  <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
-    <value>Lavender &amp; indigo</value>
-  </data>
   <data name="Tray_QuickCheck" xml:space="preserve">
     <value>Check</value>
   </data>
@@ -6241,5 +6223,53 @@ Only import files downloaded from the official release page.</value>
   </data>
   <data name="TaskCenter_Done" xml:space="preserve">
     <value>Completed</value>
+  </data>
+  <data name="ThemeStyle_Clay_Name" xml:space="preserve">
+    <value>Clay House</value>
+  </data>
+  <data name="ThemeStyle_Clay_Desc" xml:space="preserve">
+    <value>Soft clay and warm cream, like the website.</value>
+  </data>
+  <data name="ThemeStyle_Flat_Name" xml:space="preserve">
+    <value>Plain Colour</value>
+  </data>
+  <data name="ThemeStyle_Flat_Desc" xml:space="preserve">
+    <value>Solid colours and line icons, no pictures.</value>
+  </data>
+  <data name="ThemeStyle_Ink_Name" xml:space="preserve">
+    <value>Ink Wash</value>
+  </data>
+  <data name="ThemeStyle_Ink_Desc" xml:space="preserve">
+    <value>Rice paper, brush ink and a cinnabar seal.</value>
+  </data>
+  <data name="ThemeStyle_Pixel_Name" xml:space="preserve">
+    <value>Pixel Days</value>
+  </data>
+  <data name="ThemeStyle_Pixel_Desc" xml:space="preserve">
+    <value>Square corners and 16-bit icons.</value>
+  </data>
+  <data name="ThemeStyle_Neon_Name" xml:space="preserve">
+    <value>Neon Night</value>
+  </data>
+  <data name="ThemeStyle_Neon_Desc" xml:space="preserve">
+    <value>Synthwave skyline and glowing tube icons.</value>
+  </data>
+  <data name="ThemeStyle_Aurora_Name" xml:space="preserve">
+    <value>Aurora Glass</value>
+  </data>
+  <data name="ThemeStyle_Aurora_Desc" xml:space="preserve">
+    <value>Frosted glass icons over flowing colour.</value>
+  </data>
+  <data name="ThemeStyle_Botanical_Name" xml:space="preserve">
+    <value>Botanical</value>
+  </data>
+  <data name="ThemeStyle_Botanical_Desc" xml:space="preserve">
+    <value>Watercolour plants and field-journal badges.</value>
+  </data>
+  <data name="ThemeStyle_Riso_Name" xml:space="preserve">
+    <value>Riso Poster</value>
+  </data>
+  <data name="ThemeStyle_Riso_Desc" xml:space="preserve">
+    <value>Three bold inks, hard edges, die-cut stickers.</value>
   </data>
 </root>

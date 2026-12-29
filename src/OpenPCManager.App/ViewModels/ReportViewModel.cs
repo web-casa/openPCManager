@@ -102,7 +102,7 @@ public sealed partial class ReportViewModel : ObservableObject
         Update();
     }
 
-    private CheckRow Group(string titleKey, string noteKey, string picture, params string[] ids)
+    private CheckRow Group(string titleKey, string noteKey, object picture, params string[] ids)
     {
         var items = SampleCatalog.Candidates.Where(c => ids.Contains(c.Id)).ToList();
         var entries = Planner.FromSelection(items, items.Select(c => c.Id).ToHashSet()).Entries;

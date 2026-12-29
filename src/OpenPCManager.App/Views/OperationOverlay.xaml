@@ -19,7 +19,7 @@
                 <!-- The weather clears when the work is done. -->
                 <Grid DockPanel.Dock="Top" Height="112">
                     <c:SkyScene Radius="16,16,0,0" Shade="0.9" Weather="{Binding Weather}" />
-                    <StackPanel VerticalAlignment="Center" Margin="28,0" TextElement.Foreground="White">
+                    <StackPanel VerticalAlignment="Center" Margin="28,0" TextElement.Foreground="{DynamicResource OnArtBrush}">
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Confirm_Title}" Visibility="{Binding IsConfirm, Converter={StaticResource Visible}}" />
                         <TextBlock FontSize="26" FontWeight="Light" Text="{l:T Clean_RunningTitle}" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
                         <TextBlock FontSize="26" FontWeight="Light" Text="{Binding ResultHeading}" Visibility="{Binding IsResult, Converter={StaticResource Visible}}" />

@@ -33,11 +33,14 @@ namespace OpenPCManager.App.ViewModels;
 
 public enum Page { Home, Security, Popups, CleanupHub, Cleanup, Space, SystemClean, TidyTools, Plans, Report, Wizard, Boost, Startup, Uninstall, Network, Hardware, More, Leftovers, ContextMenu, Services, Toolbox, Diagnostics, DevEnv, History, Settings }
 
-public sealed partial class NavItem(Page page, SymbolRegular icon, string picture, string title, string status) : ObservableObject
+public sealed partial class NavItem(Page page, SymbolRegular icon, object picture, string title, string status) : ObservableObject
 {
     public Page Page { get; } = page;
     public SymbolRegular Icon { get; } = icon;
-    public string Picture { get; } = picture;
+    public object Picture { get; } = picture;
+
+    /// <summary>The icon as drawn on the classic header, where flat glyphs need the banner's ink.</summary>
+    public object HeaderPicture { get; } = Art.OnHeader(picture);
     public string Title { get; } = title;
     [ObservableProperty]
     public partial string Status { get; set; } = status;
@@ -49,7 +52,7 @@ public sealed partial class NavItem(Page page, SymbolRegular icon, string pictur
     public override string ToString() => Title;
 }
 
-public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, string Picture)
+public sealed record IssueRow(string Text, string Deduction, string ActionText, Page Target, object Picture)
 {
     public override string ToString() => Text;
 }
@@ -64,6 +67,7 @@ public sealed record ThemeStyleOption(
     string Id,
     string Name,
     string Description,
+    System.Windows.Media.Brush PreviewBrush,
     System.Windows.Media.Brush PrimaryBrush,
     System.Windows.Media.Brush SecondaryBrush,
     System.Windows.Media.Brush SurfaceBrush,
@@ -1408,6 +1412,7 @@ public sealed partial class MainViewModel : ObservableObject
                     Id: def.Id,
                     Name: def.NameKey.Length > 0 ? Loc.Get(def.NameKey) : def.FallbackName,
                     Description: def.DescriptionKey.Length > 0 ? Loc.Get(def.DescriptionKey) : def.FallbackDescription,
+                    PreviewBrush: PreviewOf(def),
                     PrimaryBrush: ParseFrozenBrush(def.PreviewPrimaryHex),
                     SecondaryBrush: ParseFrozenBrush(def.PreviewSecondaryHex),
                     SurfaceBrush: ParseFrozenBrush(def.PreviewSurfaceHex),
@@ -1415,6 +1420,43 @@ public sealed partial class MainViewModel : ObservableObject
                     AutomationId: $"Settings_ThemeStyle_{def.Id}"))
                 .ToList();
         }
+    }
+
+    // A small copy of the style's banner; styles without one show their colour.
+    private static System.Windows.Media.Brush PreviewOf(ThemeStyleDefinition style)
+    {
+        var path = style.Artwork.PackFolder switch
+        {
+            "Assets/Sky" => "Assets/Sky/fair-day.jpg",
+            { Length: > 0 } pack => pack + "/day.jpg",
+            _ => null,
+        };
+        if (path is not null)
+        {
+            try
+            {
+                var image = new System.Windows.Media.Imaging.BitmapImage();
+                image.BeginInit();
+                image.UriSource = new Uri($"pack://application:,,,/openPCManager;component/{path}");
+                image.DecodePixelWidth = 400;
+                image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                var picture = new System.Windows.Media.ImageBrush(image)
+                {
+                    Stretch = System.Windows.Media.Stretch.UniformToFill,
+                    AlignmentX = System.Windows.Media.AlignmentX.Right,
+                };
+                picture.Freeze();
+                return picture;
+            }
+            catch (Exception e) when (e is System.IO.IOException or UriFormatException or NotSupportedException)
+            {
+                // Outside the running app (unit tests) there is no resource to load.
+            }
+        }
+
+        return ParseFrozenBrush(style.PreviewPrimaryHex);
     }
 
     [RelayCommand]

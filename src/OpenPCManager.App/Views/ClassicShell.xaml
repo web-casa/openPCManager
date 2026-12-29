@@ -9,7 +9,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="TabTemplate">
-            <Button Style="{StaticResource Flat}" Padding="0" Margin="2,0" VerticalContentAlignment="Stretch" c:Hover.Fill="#1FFFFFFF"
+            <Button Style="{StaticResource Flat}" Padding="0" Margin="2,0" VerticalContentAlignment="Stretch" c:Hover.Fill="{DynamicResource OnArtHoverBrush}"
                     FocusVisualStyle="{StaticResource FocusRingOnBrand}"
                     AutomationProperties.AutomationId="{Binding AutomationId}"
                     AutomationProperties.Name="{Binding Title}"
@@ -18,15 +18,17 @@
                 <!-- Ten of these fit the 900 minimum width even with large text. -->
                 <StackPanel MinWidth="58" Margin="3,9,3,9">
                     <!-- The icons are blue like the sky, so each sits on a white disc. -->
-                    <Border Width="46" Height="46" CornerRadius="23" Background="#F7FFFFFF" HorizontalAlignment="Center">
-                        <Image Style="{StaticResource Art}" Width="33" Height="33" HorizontalAlignment="Center" Source="{Binding Picture}" />
+                    <Border Width="46" Height="46" CornerRadius="{DynamicResource DiscRadius}" Background="{DynamicResource NavDiscBrush}" HorizontalAlignment="Center">
+                        <Image x:Name="Icon" Style="{StaticResource Art}" Width="{DynamicResource DiscIcon}" Height="{DynamicResource DiscIcon}" HorizontalAlignment="Center" Source="{Binding HeaderPicture}" />
                     </Border>
-                    <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" Text="{Binding Title}" />
+                    <TextBlock x:Name="Label" Margin="0,7,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource OnArtBrush}" Text="{Binding Title}" />
                 </StackPanel>
             </Button>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NavSelectedInkBrush}" />
+                    <Setter TargetName="Icon" Property="Source" Value="{Binding Picture}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -39,7 +41,7 @@
                 <c:SkyScene x:Name="Sky" Weather="{Binding Weather}" Shade="0.65" Veil="0.74" />
             </Canvas>
             <StackPanel>
-                <ui:TitleBar Title="{Binding WindowTitle}" Foreground="White" ButtonsForeground="White">
+                <ui:TitleBar Title="{Binding WindowTitle}" Foreground="{DynamicResource OnArtBrush}" ButtonsForeground="{DynamicResource OnArtBrush}">
                     <ui:TitleBar.Icon>
                         <ui:ImageIcon Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
                     </ui:TitleBar.Icon>
@@ -48,7 +50,7 @@
                     <Grid.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ClassicScale}" ScaleY="{Binding ClassicScale}" />
                     </Grid.LayoutTransform>
-                    <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=TabItems}" CornerRadius="12" Background="#2EFFFFFF" BorderBrush="#4DFFFFFF" BorderThickness="1" />
+                    <c:SlidingMarker Page="{Binding CurrentPage}" Items="{Binding ElementName=TabItems}" CornerRadius="12" Background="{DynamicResource NavMarkBrush}" BorderBrush="{DynamicResource OnArtLineBrush}" BorderThickness="1" />
                     <ItemsControl x:Name="TabItems" Focusable="False" ItemsSource="{Binding ClassicTabs}" ItemTemplate="{StaticResource TabTemplate}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -68,7 +70,7 @@
                             <ColumnDefinition />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel l:Motion.Enter="True" VerticalAlignment="Center" Margin="0,0,32,34" TextElement.Foreground="White">
+                        <StackPanel l:Motion.Enter="True" VerticalAlignment="Center" Margin="0,0,32,34" TextElement.Foreground="{DynamicResource OnArtBrush}">
                             <TextBlock TextWrapping="Wrap">
                                 <Run Text="{l:T Weather_Label}" /><Run Text=" · " /><Run Text="{Binding WeatherText, Mode=OneWay}" />
                             </TextBlock>
@@ -86,7 +88,7 @@
                         </StackPanel>
                         <Grid x:Name="Arc" Grid.Column="1" Width="380" Height="212" VerticalAlignment="Top" Margin="0,2,0,0" ToolTip="{l:T Weather_Explain}" Background="Transparent">
                             <c:SunPath Score="{Binding Score}" />
-                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6" TextElement.Foreground="White">
+                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6" TextElement.Foreground="{DynamicResource OnArtBrush}">
                                 <StackPanel Orientation="Horizontal">
                                     <c:CountText FontSize="84" FontWeight="Light" LineStackingStrategy="BlockLineHeight" LineHeight="92" Value="{Binding Score}" AutomationProperties.Name="{Binding ScoreName}" />
                                     <TextBlock VerticalAlignment="Bottom" Margin="6,0,0,17" Text="{l:T Classic_ScoreUnit}" />

@@ -29,7 +29,7 @@
                 <!-- Compact sky header with score & white Quick Check pill (Concept #9) -->
                 <Grid Height="106">
                     <c:SkyScene Weather="{Binding Weather}" Radius="13,13,0,0" Shade="0.78" Veil="0.45" />
-                    <DockPanel Margin="18,12" TextElement.Foreground="White">
+                    <DockPanel Margin="18,12" TextElement.Foreground="{DynamicResource OnArtBrush}">
                         <Button DockPanel.Dock="Right" Style="{StaticResource OnSky}"
                                 Padding="18,7" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="Tray_QuickCheck"
@@ -38,7 +38,7 @@
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock FontSize="15" FontWeight="SemiBold" Text="{l:T AppName}" VerticalAlignment="Center" />
-                                <Border Margin="8,0,0,0" Padding="7,1" CornerRadius="10" Background="#33FFFFFF" VerticalAlignment="Center">
+                                <Border Margin="8,0,0,0" Padding="7,1" CornerRadius="10" Background="{DynamicResource OnArtGlassBrush}" VerticalAlignment="Center">
                                     <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding WeatherText}" />
                                 </Border>
                             </StackPanel>

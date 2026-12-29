@@ -1,55 +1,69 @@
-# OpenPCManager（开放电脑管家）主题风格与壁纸包开发指南
+# OpenPCManager（开放电脑管家）主题风格开发指南
 
-> 本文档面向 **Claude Code** 与主题作者，说明如何为已内置的主题风格框架补充高质量图片资源、调整配色或新增主题包。
+一套“主题风格”决定：配色（浅色与深色）、首屏主视觉、28 枚功能图标、圆角与边框、首屏文字颜色。主题不必和天气有关。
 
-## 1. 框架现状
+## 1. 内置主题
 
-核心契约已就绪：
-
-- **模型与注册表**：[`src/OpenPCManager.Core/Theming/ThemeStyleModels.cs`](../src/OpenPCManager.Core/Theming/ThemeStyleModels.cs)
-- **运行时调色板**：[`src/OpenPCManager.App/Palette.cs`](../src/OpenPCManager.App/Palette.cs)
-- **动态天气背景控件**：[`src/OpenPCManager.App/Controls/SkyScene.cs`](../src/OpenPCManager.App/Controls/SkyScene.cs)
-- **设置项持久化**：`AppSettings.ThemeStyle`（默认 `"sky-blue"`）与 `ConfigTransferService`（可选字段 `themeStyle`）
-- **设置页可视化切换**：`SettingsView.xaml`「主题风格」色卡选择器（`Settings_ThemeStyle_{id}`）
-
-内置 4 套主题：
-
-| `id` | 中文名 | 英文名 | 内置资源目录 | 状态 |
+| `id` | 中文名 | 主视觉 | 图标 | 形状 |
 | --- | --- | --- | --- | --- |
-| `sky-blue` | 晴空蔚蓝 | Sky Blue | `src/OpenPCManager.App/Assets/Sky/` | 已有 6 张实图 |
-| `emerald-forest` | 森屿青岚 | Emerald Forest | `src/OpenPCManager.App/Assets/Themes/emerald-forest/` | 渐变兜底（待补图） |
-| `sunset-amber` | 暮光暖橘 | Sunset Amber | `src/OpenPCManager.App/Assets/Themes/sunset-amber/` | 渐变兜底（待补图） |
-| `midnight-violet` | 星夜幻紫 | Midnight Violet | `src/OpenPCManager.App/Assets/Themes/midnight-violet/` | 渐变兜底（待补图） |
+| `sky-blue` | 晴空蔚蓝（默认） | 6 张天气风景 `Assets/Sky/` | 标准 `Assets/Icons/` | 圆角 12 |
+| `clay` | 软陶小屋 | 软陶书桌（与官网同款） | 软陶 3D | 大圆角、厚底边 |
+| `flat` | 纯色极简 | 无图片，纯色 | 系统字形（Segoe Fluent Icons） | 小圆角 |
+| `ink` | 水墨丹青 | 水墨山水 | 朱红印章 | 近直角、楷体标题 |
+| `pixel` | 像素时光 | 16 位像素风景 | 像素图标 | 直角、粗边 |
+| `neon` | 霓虹夜行 | 合成波天际线 | 霓虹灯牌 | 中圆角 |
+| `aurora` | 极光玻璃 | 极光与磨砂玻璃 | 玻璃拟态 | 大圆角 |
+| `botanical` | 植物手札 | 水彩植物 | 手札圆章 | 胶囊按钮 |
+| `riso` | 孔版海报 | 三色版画灯塔 | 模切贴纸 | 直角按钮、粗黑边 |
 
-## 2. 为内置主题添加图片（零改代码自动生效）
+代码位置：
 
-只需向对应目录放入 6 张（或部分）统一构图的 JPG/PNG 图片，并确保 `.csproj` 已按通配符打包为 WPF `Resource`：
+- 模型与外部包加载：`src/OpenPCManager.Core/Theming/ThemeStyleModels.cs`
+- 内置主题清单：`src/OpenPCManager.Core/Theming/ThemeStyleCatalog.cs`
+- 运行时应用（画刷与形状资源）：`src/OpenPCManager.App/Palette.cs`
+- 图标选择：`src/OpenPCManager.App/Art.cs`
+- 主视觉：`src/OpenPCManager.App/Controls/SkyScene.cs`
+- 名称与说明：四语 `.resx` 的 `ThemeStyle_<Key>_Name` / `_Desc`
+
+## 2. 素材
 
 ```text
 src/OpenPCManager.App/Assets/Themes/<theme-id>/
-├── clear-day.jpg       # 浅色模式 · 晴（高分）
-├── fair-day.jpg        # 浅色模式 · 多云（中分）
-├── overcast-day.jpg    # 浅色模式 · 阴（低分）
-├── clear-night.jpg     # 深色模式 · 晴夜
-├── fair-night.jpg      # 深色模式 · 多云夜
-└── overcast-night.jpg  # 深色模式 · 阴夜
+├── day.jpg              # 浅色模式主视觉
+├── night.jpg            # 深色模式主视觉
+└── icons/<name>.png     # 28 枚，160×160 透明底，文件名见 Art.cs
 ```
 
-### 构图与对比度要求
+需要让画面随体检分数变化时，改放 `clear-day.jpg`、`fair-day.jpg`、`overcast-day.jpg` 和对应的 `-night.jpg`；程序优先找天气文件，没有再用 `day.jpg` / `night.jpg`。
 
-- **尺寸建议**：`1920×720` 或 `1600×640`（横向宽幅，右侧为视觉焦点，左侧留出干净暗区供白色标题文字叠加）。
-- **构图一致性**：同一套主题的 6 张图片应共享同一构图，保证评分天气切换时 cross-fade 自然。
-- **对比度红线**：叠加 `Shade` / `Veil` 后，左侧白色主标题与顶部导航文字必须满足 **WCAG AA ≥ 4.5:1**。
-- **高对比度模式**：Windows High Contrast 开启时，`Palette.Apply` 会强制回退至 `SystemColors`，禁止绕过。
+主视觉要求：宽 `1600×600`，主体在右三分之一，左侧与顶部保持干净，颜色与该主题的 `SkyTint` 接近。首屏文字颜色是 `OnArt`：浅色画面用深色字，深色画面用白字。
 
-## 3. 外部用户主题包格式（可选扩展）
+重新生成（提示词在 `design/themes/prompts.json`，密钥文件里的 `hudim_key` 只发给图片接口）：
 
-无需重新编译，可在 `%LocalAppData%\openPCManager\themes\<id>\` 放置 `theme.json` + 同目录图片：
+```powershell
+node tools/generate-theme-art.mjs --env <密钥文件> --out <原图目录>     # 已有的图片会跳过，失败可直接重跑
+python -I tools/pack-theme-art.py <原图目录>                           # 裁切图标、压缩主视觉（需要 Pillow）
+```
 
-- 目录名必须与 `manifest.id` 完全一致，且匹配 `^[a-z0-9][a-z0-9\-]{1,31}$`。
-- `theme.json` 不超过 `256 KB`，单张图片不超过 `10 MB`，禁止符号链接/联接点。
-- 所有颜色值必须为 `#RRGGBB` 或 `#AARRGGBB`。
-- 最多加载 `24` 个外部主题包，非法或损坏包会被安全跳过。
+## 3. 新增一套内置主题
+
+1. 在 `ThemeStyleCatalog.cs` 里照现有条目添加：浅色、深色两组颜色，`ThemeArtworkSet`，`ThemeShape`。
+2. 放入素材；四语 `.resx` 补名称与说明。
+3. 跑测试。`ThemePackTests` 会检查素材齐全、图标完整、正文与按钮对比度不低于 4.5:1。
+
+`ThemeShape.IconSet`：`null` 用标准图标，`"glyph"` 用系统字形，其他值是 `Assets/Themes/<值>/icons/`。
+
+Windows 高对比度开启时，程序回到默认主题的图片、图标和形状，颜色全部取系统色。
+
+## 4. 外部用户主题包（只改配色和主视觉）
+
+放在 `%LocalAppData%\openPCManager\themes\<id>\`：`theme.json` 加同目录图片，无需重新编译。
+
+- 目录名必须与 `manifest.id` 一致，且匹配 `^[a-z0-9][a-z0-9\-]{1,31}$`。
+- `theme.json` 不超过 `256 KB`，单张图片不超过 `10 MB`，禁止符号链接和联接点。
+- 颜色必须是 `#RRGGBB` 或 `#AARRGGBB`；最多加载 `24` 个包，非法或损坏的包会被跳过。
+- `light` / `dark` 里可选 `onArt`、`navDisc`、`artButton`、`artButtonInk`；省略时按深色画面处理（白字）。
+- 外部包不能带图标和形状，使用标准图标。
 
 ```json
 {
@@ -90,26 +104,13 @@ src/OpenPCManager.App/Assets/Themes/<theme-id>/
 }
 ```
 
-## 4. 开发与截图验证命令（Claude Code）
+## 5. 预览
 
 ```powershell
-# 编译
-dotnet build OpenPCManager.slnx -c Release
-
-# 离屏预览指定主题（浅色/深色 × 经典/简约）
+dotnet build openPCManager.slnx -c Release
 .\src\OpenPCManager.App\bin\Release\net11.0-windows\openPCManager.exe `
-  --shell Classic --theme Light --style emerald-forest --lang zh-Hans `
-  --page Home --size 1280x820 --screenshot artifacts\theme-emerald-light.png
-
-.\src\OpenPCManager.App\bin\Release\net11.0-windows\openPCManager.exe `
-  --shell Classic --theme Dark --style midnight-violet --lang zh-Hans `
-  --page Home --size 1280x820 --screenshot artifacts\theme-violet-dark.png
+  --shell Classic --theme Light --style clay --lang zh-Hans `
+  --page Home --size 1280x820 --screenshot artifacts\theme-clay-light.png
 ```
 
-> 注：`--style` 仅在开发/便携版生效，在安装版与 MSIX 商店版中自动禁用。
-
-## 5. 可继续扩展的方向（交给 Claude Code）
-
-1. 生成/精修 `emerald-forest`、`sunset-amber`、`midnight-violet` 三套 6 张天气背景图放入 `src/OpenPCManager.App/Assets/Themes/<id>/`。
-2. 增加更多精选主题（如「极简水墨」「樱花浅雾」「赛博青霓」「北欧松灰」）并同步四语 `.resx`（`ThemeStyle_<Key>_Name` / `_Desc`）。
-3. 在「设置 → 主题风格」增加外部主题包导入按钮（走文件校验 + 大小限制 + 禁符号链接）与实时预览缩略图。
+`--screenshot` 在屏幕外渲染。`--style` 只在开发版和便携版生效。

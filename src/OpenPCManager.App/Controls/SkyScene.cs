@@ -199,7 +199,9 @@ public sealed class SkyScene : Grid
         }
         else if (!string.IsNullOrWhiteSpace(style.Artwork.PackFolder))
         {
-            loaded = TryLoadPack(style.Artwork.PackFolder, fileStem);
+            // A style need not be about the weather: day.jpg / night.jpg then serve every weather.
+            loaded = TryLoadPack(style.Artwork.PackFolder, fileStem)
+                ?? TryLoadPack(style.Artwork.PackFolder, dark ? "night" : "day");
         }
 
         if (loaded is not null)

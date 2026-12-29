@@ -5850,24 +5850,6 @@ SHA-256：{2}
   <data name="ThemeStyle_SkyBlue_Desc" xml:space="preserve">
     <value>經典山水晴空</value>
   </data>
-  <data name="ThemeStyle_Emerald_Name" xml:space="preserve">
-    <value>森嶼青嵐</value>
-  </data>
-  <data name="ThemeStyle_Emerald_Desc" xml:space="preserve">
-    <value>清新薄荷青綠</value>
-  </data>
-  <data name="ThemeStyle_Amber_Name" xml:space="preserve">
-    <value>暮光暖橘</value>
-  </data>
-  <data name="ThemeStyle_Amber_Desc" xml:space="preserve">
-    <value>溫暖日落暮色</value>
-  </data>
-  <data name="ThemeStyle_Violet_Name" xml:space="preserve">
-    <value>星夜幻紫</value>
-  </data>
-  <data name="ThemeStyle_Violet_Desc" xml:space="preserve">
-    <value>淺紫與深靛夜色</value>
-  </data>
   <data name="Tray_QuickCheck" xml:space="preserve">
     <value>體檢</value>
   </data>
@@ -6242,5 +6224,53 @@ SHA-256：{2}
   </data>
   <data name="TaskCenter_Done" xml:space="preserve">
     <value>已完成</value>
+  </data>
+  <data name="ThemeStyle_Clay_Name" xml:space="preserve">
+    <value>軟陶小屋</value>
+  </data>
+  <data name="ThemeStyle_Clay_Desc" xml:space="preserve">
+    <value>和官網同款的軟陶與奶油色。</value>
+  </data>
+  <data name="ThemeStyle_Flat_Name" xml:space="preserve">
+    <value>純色極簡</value>
+  </data>
+  <data name="ThemeStyle_Flat_Desc" xml:space="preserve">
+    <value>純色與線條圖示，沒有圖片。</value>
+  </data>
+  <data name="ThemeStyle_Ink_Name" xml:space="preserve">
+    <value>水墨丹青</value>
+  </data>
+  <data name="ThemeStyle_Ink_Desc" xml:space="preserve">
+    <value>宣紙、墨色與朱紅印章。</value>
+  </data>
+  <data name="ThemeStyle_Pixel_Name" xml:space="preserve">
+    <value>像素時光</value>
+  </data>
+  <data name="ThemeStyle_Pixel_Desc" xml:space="preserve">
+    <value>直角邊框和 16 位元像素圖示。</value>
+  </data>
+  <data name="ThemeStyle_Neon_Name" xml:space="preserve">
+    <value>霓虹夜行</value>
+  </data>
+  <data name="ThemeStyle_Neon_Desc" xml:space="preserve">
+    <value>合成波天際線與霓虹燈管圖示。</value>
+  </data>
+  <data name="ThemeStyle_Aurora_Name" xml:space="preserve">
+    <value>極光玻璃</value>
+  </data>
+  <data name="ThemeStyle_Aurora_Desc" xml:space="preserve">
+    <value>流動的色彩與磨砂玻璃圖示。</value>
+  </data>
+  <data name="ThemeStyle_Botanical_Name" xml:space="preserve">
+    <value>植物手札</value>
+  </data>
+  <data name="ThemeStyle_Botanical_Desc" xml:space="preserve">
+    <value>水彩植物與手札圓章。</value>
+  </data>
+  <data name="ThemeStyle_Riso_Name" xml:space="preserve">
+    <value>孔版海報</value>
+  </data>
+  <data name="ThemeStyle_Riso_Desc" xml:space="preserve">
+    <value>三色專色、硬朗邊框和模切貼紙。</value>
   </data>
 </root>

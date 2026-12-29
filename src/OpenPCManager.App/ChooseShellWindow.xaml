@@ -22,7 +22,7 @@
     <Grid>
         <c:SkyScene Weather="Clear" Shade="0.35" />
         <DockPanel>
-            <ui:TitleBar DockPanel.Dock="Top" Title="{l:T AppName}" ShowMaximize="False" Foreground="White" ButtonsForeground="White">
+            <ui:TitleBar DockPanel.Dock="Top" Title="{l:T AppName}" ShowMaximize="False" Foreground="{DynamicResource OnArtBrush}" ButtonsForeground="{DynamicResource OnArtBrush}">
                 <ui:TitleBar.Icon>
                     <ui:ImageIcon Source="pack://application:,,,/openPCManager;component/Assets/AppIcon.ico" />
                 </ui:TitleBar.Icon>
@@ -33,7 +33,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition />
                 </Grid.RowDefinitions>
-                <StackPanel l:Motion.Enter="True" TextElement.Foreground="White">
+                <StackPanel l:Motion.Enter="True" TextElement.Foreground="{DynamicResource OnArtBrush}">
                     <TextBlock FontSize="36" FontWeight="Light" TextWrapping="Wrap" Text="{l:T Choose_Title}" />
                     <TextBlock Margin="1,8,0,24" TextWrapping="Wrap" Text="{l:T Choose_Subtitle}" />
                 </StackPanel>

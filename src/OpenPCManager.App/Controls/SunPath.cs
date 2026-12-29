@@ -78,7 +78,7 @@ public sealed class SunPath : FrameworkElement
             dc.DrawGeometry(null, Stroke(0xE6, 2.5), Arc(At(0), sun, radiusX, radiusY));
         }
 
-        var markBrush = new SolidColorBrush(Color.FromArgb(0xB0, 255, 255, 255));
+        var markBrush = new SolidColorBrush(Ink(0xB0));
         markBrush.Freeze();
         for (var mark = 0; mark <= 100; mark += 25)
         {
@@ -95,15 +95,23 @@ public sealed class SunPath : FrameworkElement
         halo.Freeze();
         var sunBrush = new SolidColorBrush(colour);
         sunBrush.Freeze();
-        var sunPen = new Pen(Brushes.White, 1.5);
+        var rim = new SolidColorBrush(Ink(0xFF));
+        rim.Freeze();
+        var sunPen = new Pen(rim, 1.5);
         sunPen.Freeze();
         dc.DrawEllipse(halo, null, sun, glow, glow);
         dc.DrawEllipse(sunBrush, sunPen, sun, 11, 11);
     }
 
+    private static Color Ink(byte alpha)
+    {
+        var ink = Palette.Get("OnArt", Palette.IsDark);
+        return Color.FromArgb(alpha, ink.R, ink.G, ink.B);
+    }
+
     private static Pen Stroke(byte alpha, double thickness)
     {
-        var brush = new SolidColorBrush(Color.FromArgb(alpha, 255, 255, 255));
+        var brush = new SolidColorBrush(Ink(alpha));
         brush.Freeze();
         var pen = new Pen(brush, thickness)
         {

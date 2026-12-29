@@ -56,7 +56,8 @@ public static class Palette
 
     public static void Apply(ResourceDictionary target, bool dark, bool highContrast, ThemeStyleDefinition? style)
     {
-        ActiveStyle = style ?? ThemeStyleRegistry.Default;
+        // High contrast also drops a style's pictures, icons and shapes: they were not drawn for it.
+        ActiveStyle = highContrast ? ThemeStyleRegistry.Default : style ?? ThemeStyleRegistry.Default;
         IsDark = dark;
 
         var tokens = dark ? ActiveStyle.Dark : ActiveStyle.Light;
@@ -70,6 +71,14 @@ public static class Palette
         {
             target[key] = target[from + "Brush"];
         }
+
+        var look = ActiveStyle.Look;
+        target["CardRadius"] = new CornerRadius(look.CardRadius);
+        target["ButtonRadius"] = new CornerRadius(look.ButtonRadius);
+        target["DiscRadius"] = new CornerRadius(look.DiscRadius);
+        target["DiscIcon"] = look.DiscIcon;
+        target["CardBorder"] = new Thickness(look.CardBorder, look.CardBorder, look.CardBorder, look.CardBorder + look.CardDepth);
+        target["TitleFont"] = new FontFamily(look.TitleFont);
     }
 
     // High contrast keeps only the user's own colours.
@@ -79,6 +88,14 @@ public static class Palette
         "Selected" or "BrandSoft" or "GoodSoft" or "WarnSoft" or "DangerSoft" => SystemColors.WindowColor,
         "Brand" or "Clean" or "SelectedLine" => SystemColors.HighlightColor,
         "OnBrand" => SystemColors.HighlightTextColor,
+        // Banners keep their white-on-picture treatment, as before.
+        "OnArt" or "NavSelectedInk" or "NavDisc" or "ArtButton" => Colors.White,
+        "ArtButtonInk" => Colors.Black,
+        "OnArtHover" => Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF),
+        "OnArtGlass" => Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF),
+        "OnArtGlassLine" => Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF),
+        "OnArtLine" => Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF),
+        "NavMark" => Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF),
         // The disk map needs its parts to stay apart.
         "Review" => SystemColors.GrayTextColor,
         _ => SystemColors.WindowTextColor,

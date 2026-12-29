@@ -133,14 +133,14 @@ public partial class CheckRow : ObservableObject
 {
     private readonly Action? _changed;
 
-    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, string picture = "", string details = "")
+    public CheckRow(string title, string note, string sizeText, IReadOnlyList<PlanEntry> entries, bool isChecked, Action changed, object? picture = null, string details = "")
     {
         Title = title;
         Note = note;
         SizeText = sizeText;
         Entries = entries;
         Details = details;
-        Picture = picture;
+        Picture = picture ?? "";
         // In this order: the callback reports ticks made later, not the state a row starts with.
         IsChecked = isChecked;
         _changed = changed;
@@ -151,7 +151,7 @@ public partial class CheckRow : ObservableObject
     public string SizeText { get; }
     public string Details { get; }
     public bool HasDetails => Details.Length > 0;
-    public string Picture { get; }
+    public object Picture { get; }
     public IReadOnlyList<PlanEntry> Entries { get; }
 
     /// <summary>Stable across languages, for automation.</summary>
