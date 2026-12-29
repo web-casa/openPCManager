@@ -1,0 +1,50 @@
+{
+    "model":  "gpt-image-2.5",
+    "icons":  "Style: Windows 11 Fluent 3D icons: simple rounded geometry built from two or three overlapping solid and frosted-glass layers, soft satin gradients, gentle light from the upper left, crisp edges, front view. Palette: blue #005FB8, light blue #60CDFF, violet #8764B8, white, and a small warm amber #F7A93C accent. Consistent weight and size. No text, no letters, no numbers, no logos, no outlines.",
+    "pictures":  {
+                     "things":  {
+                                    "size":  "2048x2048",
+                                    "transparent":  true,
+                                    "style":  "icons",
+                                    "prompt":  "A sheet of 16 icons in an exact grid of 4 columns and 4 rows on a completely transparent background, each centred in its own equal cell, filling about 68 percent of it and never touching a neighbour. In reading order: Row 1: (1) a globe with two small stacked cards; (2) a sheet of paper with a small clock; (3) a two by two grid of tiny photo tiles; (4) a graphics processor chip with a sparkle. Row 2: (5) an application window with layered panels behind it; (6) a small stack of parcel boxes; (7) a document torn in two; (8) a document with several text lines and a small magnifier. Row 3: (9) two overlapping speech bubbles; (10) a ribbon bookmark with a star; (11) a key; (12) a photo card showing a mountain and a sun. Row 4: (13) a folder holding documents; (14) a window with a pair of angle brackets; (15) a round user badge with a check; (16) a game controller."
+                                },
+                     "scenarios":  {
+                                       "size":  "2048x1024",
+                                       "transparent":  true,
+                                       "style":  "icons",
+                                       "prompt":  "A sheet of 8 icons in an exact grid of 4 columns and 2 rows on a completely transparent background, each centred in its own equal cell, filling about 70 percent of it and never touching a neighbour. In reading order: Row 1: (1) a power button with a small hourglass; (2) a hard disk drive with an almost full level bar; (3) a globe with an unplugged network cable; (4) an application window with a cracked gear. Row 2: (5) a file with a padlock; (6) a processor chip with a circular loading arc; (7) a nearly empty battery; (8) a shield with a stethoscope."
+                                   },
+                     "mica-light":  {
+                                        "size":  "2048x1152",
+                                        "prompt":  "An original abstract desktop wallpaper: a few broad translucent frosted-glass ribbons sweeping softly from the lower right, in pale sky blue, soft violet and white, over a very light warm grey #F3F3F3 background. Calm, airy, large empty areas, soft focus, subtle depth. No text, no logos, no objects, no flowers, no people."
+                                    },
+                     "mica-dark":  {
+                                       "size":  "2048x1152",
+                                       "prompt":  "An original abstract desktop wallpaper: a few broad translucent frosted-glass ribbons sweeping softly from the lower right, glowing gently in deep blue, cyan and violet, over a very dark neutral grey #202020 background. Calm, large empty areas, soft focus, subtle depth. No text, no logos, no objects, no flowers, no people."
+                                   },
+                     "startup":  {
+                                     "size":  "2048x1024",
+                                     "transparent":  true,
+                                     "style":  "icons",
+                                     "prompt":  "A sheet of 8 icons of invented, generic background programs in an exact grid of 4 columns and 2 rows on a completely transparent background, each a rounded square app tile centred in its own equal cell, filling about 70 percent of it and never touching a neighbour. In reading order: Row 1: (1) a cloud with two circular sync arrows; (2) a keyboard with a small upward arrow; (3) a game controller on a dark violet tile; (4) a speech bubble with three dots. Row 2: (5) a printer; (6) a musical note; (7) a sun behind a small cloud; (8) a circular arrow around a downward arrow."
+                                 },
+                     "glasses":  {
+                                     "size":  "1536x1024",
+                                     "transparent":  true,
+                                     "style":  "icons",
+                                     "prompt":  "A single pair of folded reading glasses with round blue frames resting next to a small white teacup with a saucer, seen slightly from above, centred, on a completely transparent background."
+                                 },
+                     "fluent-desk":  {
+                                         "size":  "1536x1024",
+                                         "transparent":  false,
+                                         "style":  "icons",
+                                         "prompt":  "One large 3D illustration of a tidy little desk scene: a slim desktop monitor with a blue screen showing a single big white check mark, a low white keyboard and a mouse, a small potted plant with a few green leaves, a white cup, and a slim blue desk lamp, all standing on a rounded pale blue-white tabletop with two short legs, seen slightly from above, centred. The background is one perfectly flat, solid, pure magenta #FF00FF colour, evenly lit, with no gradient, no floor, no shadow and no reflection. All objects are opaque and contain no magenta or pink."
+                                     },
+                     "fluent-toys":  {
+                                         "size":  "2048x2048",
+                                         "transparent":  false,
+                                         "style":  "icons",
+                                         "prompt":  "Four large 3D icons arranged in an exact grid of 2 columns and 2 rows, each centred in its own equal cell, filling about 70 percent of it and never touching a neighbour. In reading order: (1) a broom with an amber band; (2) a blue shield with a white check mark; (3) a magnifying glass with a blue rim; (4) a rocket pointing to the upper right. The background is one perfectly flat, solid, pure magenta #FF00FF colour, evenly lit, with no gradient, no floor, no shadow and no reflection. All objects are opaque and contain no magenta or pink."
+                                     }
+                 }
+}
