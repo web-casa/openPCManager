@@ -146,3 +146,62 @@ public sealed class ShareBar : FrameworkElement
         }
     }
 }
+
+/// <summary>A compact 2- or 3-segment proportional bar clipped inside a rounded track.</summary>
+public sealed class SegmentedBar : FrameworkElement
+{
+    public static readonly DependencyProperty Part1Property = DependencyProperty.Register(
+        nameof(Part1), typeof(double), typeof(SegmentedBar), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty Part2Property = DependencyProperty.Register(
+        nameof(Part2), typeof(double), typeof(SegmentedBar), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty Part3Property = DependencyProperty.Register(
+        nameof(Part3), typeof(double), typeof(SegmentedBar), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty Fill1Property = DependencyProperty.Register(
+        nameof(Fill1), typeof(Brush), typeof(SegmentedBar), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty Fill2Property = DependencyProperty.Register(
+        nameof(Fill2), typeof(Brush), typeof(SegmentedBar), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty Fill3Property = DependencyProperty.Register(
+        nameof(Fill3), typeof(Brush), typeof(SegmentedBar), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public SegmentedBar() => Height = 8;
+
+    public double Part1 { get => (double)GetValue(Part1Property); set => SetValue(Part1Property, value); }
+    public double Part2 { get => (double)GetValue(Part2Property); set => SetValue(Part2Property, value); }
+    public double Part3 { get => (double)GetValue(Part3Property); set => SetValue(Part3Property, value); }
+    public Brush? Fill1 { get => (Brush?)GetValue(Fill1Property); set => SetValue(Fill1Property, value); }
+    public Brush? Fill2 { get => (Brush?)GetValue(Fill2Property); set => SetValue(Fill2Property, value); }
+    public Brush? Fill3 { get => (Brush?)GetValue(Fill3Property); set => SetValue(Fill3Property, value); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        var r = ActualHeight / 2;
+        var clip = new RectangleGeometry(new Rect(RenderSize), r, r);
+        clip.Freeze();
+        dc.PushClip(clip);
+        dc.DrawRectangle((Brush)FindResource("FreeBrush"), null, new Rect(RenderSize));
+
+        var x = 0.0;
+        DrawSegment(dc, ref x, Part1, Fill1 ?? (Brush)FindResource("CleanBrush"));
+        DrawSegment(dc, ref x, Part2, Fill2 ?? (Brush)FindResource("ReviewBrush"));
+        DrawSegment(dc, ref x, Part3, Fill3 ?? (Brush)FindResource("GoodBrush"));
+        dc.Pop();
+    }
+
+    private void DrawSegment(DrawingContext dc, ref double x, double share, Brush brush)
+    {
+        var clamped = double.IsFinite(share) ? Math.Clamp(share, 0, 1) : 0;
+        var w = Math.Min(ActualWidth - x, ActualWidth * clamped);
+        if (w <= 0.2)
+        {
+            return;
+        }
+
+        dc.DrawRectangle(brush, null, new Rect(x, 0, w, ActualHeight));
+        x += w;
+    }
+}

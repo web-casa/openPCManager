@@ -1,6 +1,13 @@
 # 进度
 
-**当前状态（2026-12-29）：** **`v0.7.0` 第一批（问题诊断向导、脱敏报告导出、开发者环境与 WSL/Docker 虚拟磁盘诊断中心、WinGet 忽略/运行中提示/清单导出、全局任务中心状态胶囊）已在 `v0.6.0` 全部成果基础上完成开发与本地验证（均仅本地提交，未推送、未打标签）。**
+**当前状态（2026-12-29）：** **`v0.7.0` 全批次（问题诊断向导、开发者环境中心、WinGet 增强、全局任务中心、开机耗时历史趋势、应用空间占用关联）及 9 套完整主题风格（含外部包修复 `88368a8`）均已完成本地开发与验证（仅本地提交，未推送、未打标签）。**
+
+## v0.7.0 Batch 2：开机耗时历史趋势 & 应用空间占用关联（2026-12-29，经 Codex 独立方案审查）
+
+- **方案前置审查**：通过只读 `codex-review` 对两项功能初版设计进行对抗性审查（0 P0 / 9 P1 / 6 P2 / 3 P3），全部核心修正均已落地后再进入实现。
+- **开机耗时历史趋势（`Page.Startup` 第 2 标签 `BootTrend`）**：新增 `BootTimeModels`、`BootEventCorrelator`、`BootHistoryStore`（跨进程互斥锁 + `SchemaVersion=1` + 仅存匿名时长/类型，不存慢应用名或 SID）、`BootHistorySession`（单调 `RunId` 防过期覆盖）、`BootTimeReader`（Event 100/101 分离查询 + 标准用户 `System 12/27/6005` & `Winlogon 812` 当前用户 SID 回退，严禁混算不同口径或启动类型）与 `Sparkline.FitToCount` / `SegmentedBar` 可视化。
+- **应用空间占用关联（`Page.Space` 第 6 标签 `AppStorage`）**：保持现有卸载 `ProtectedFolderSet.CreateDefault()` 零改动；新增独立只读 `AppStoragePathPolicy`、`AppStorageCatalog`（无损枚举 + Win32 `PackageFamilyNameFromFullName` 解析）、`AppStorageCorrelator`（Store 按 PFN 去重、Chromium/Electron 多 Profile 纯缓存严格白名单、父子目录/LocalAppData\\Programs 零重叠）、`BoundedStorageScanner`（全局 `FileIdentity` 硬链接去重、估算与实测严格分列、全局预算截断返回 `Partial`）、`AppStorageSession` 与 `TaskCenter` 进度/取消联动。
+- **诊断与外部主题包修复**：`DiagnosticsViewModel` 如实区分 `NotScanned / AccessDenied / Partial` 避免误报健康，导出保持纯聚合脱敏；`88368a8` 补齐 `SkyScene` 外部包 `day/night` 回退、`FadePicture` 外部包加载与字符串 URI 向导图修复及切主题清缓存。
 
 ## 主题风格：8 套新主题（2026-12-29，负责人确认全部保留）
 

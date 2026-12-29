@@ -17,6 +17,11 @@ public sealed class Sparkline : FrameworkElement
         nameof(Maximum), typeof(double), typeof(Sparkline),
         new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>When true, spaces the current samples across the full chart width instead of using <see cref="Capacity"/>.</summary>
+    public static readonly DependencyProperty FitToCountProperty = DependencyProperty.Register(
+        nameof(FitToCount), typeof(bool), typeof(Sparkline),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public IReadOnlyList<double>? Values
     {
         get => (IReadOnlyList<double>?)GetValue(ValuesProperty);
@@ -27,6 +32,12 @@ public sealed class Sparkline : FrameworkElement
     {
         get => (double)GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
+    }
+
+    public bool FitToCount
+    {
+        get => (bool)GetValue(FitToCountProperty);
+        set => SetValue(FitToCountProperty, value);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -40,14 +51,21 @@ public sealed class Sparkline : FrameworkElement
         var baselinePen = new Pen((Brush)FindResource("LineBrush"), 1);
         baselinePen.Freeze();
         dc.DrawLine(baselinePen, new Point(0, height + 5.5), new Point(ActualWidth, height + 5.5));
-        if (Values is not { Count: > 0 } values)
+        if (Values is not { Count: > 0 } rawValues)
+        {
+            return;
+        }
+
+        var values = rawValues.Where(v => double.IsFinite(v) && v >= 0).ToList();
+        if (values.Count == 0)
         {
             return;
         }
 
         var top = Maximum > 0 ? Maximum : Math.Max(values.Max(), 1);
+        var intervals = FitToCount ? Math.Max(1, values.Count - 1) : Capacity - 1;
         Point At(int i) => new(
-            width - (values.Count - 1 - i) * width / (Capacity - 1),
+            width - (values.Count - 1 - i) * width / intervals,
             4 + height - Math.Clamp(values[i] / top, 0, 1) * height);
 
         var brand = ((SolidColorBrush)FindResource("CleanBrush")).Color;

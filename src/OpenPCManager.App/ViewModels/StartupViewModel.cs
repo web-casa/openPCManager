@@ -54,6 +54,8 @@ public sealed class StartupRow : CheckRow
     public string MachineActionName { get; } = "";
 }
 
+public enum StartupTab { Items, BootTrend }
+
 public sealed partial class StartupViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
@@ -67,14 +69,54 @@ public sealed partial class StartupViewModel : ObservableObject
         IStartupReader? reader = null,
         Func<ApprovedStartupChange, CancellationToken, StartupChangeSummary>? executeChange = null,
         Func<ApprovedHelperAction, StartupEntry, CancellationToken, HelperResponse>? executeMachineStartup = null,
-        Func<string, StartupBackupRecord?>? readStartupBackup = null)
+        Func<string, StartupBackupRecord?>? readStartupBackup = null,
+        BootHistorySession? bootHistorySession = null)
     {
         _overlay = overlay;
         _reader = reader;
         _executeChange = executeChange;
         _executeMachineStartup = executeMachineStartup;
         _readStartupBackup = readStartupBackup;
+        BootTrend = bootHistorySession is null ? null : new BootTrendViewModel(bootHistorySession, () => ActiveTab = StartupTab.Items);
         Load();
+    }
+
+    public BootTrendViewModel? BootTrend { get; }
+
+    public bool HasBootTrendTab => BootTrend is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsItemsTab))]
+    [NotifyPropertyChangedFor(nameof(IsBootTrendTab))]
+    public partial StartupTab ActiveTab { get; set; } = StartupTab.Items;
+
+    public bool IsItemsTab => ActiveTab == StartupTab.Items || BootTrend is null;
+    public bool IsBootTrendTab => ActiveTab == StartupTab.BootTrend && BootTrend is not null;
+
+    [RelayCommand]
+    private void SelectTab(StartupTab tab)
+    {
+        if (tab == StartupTab.BootTrend && BootTrend is null)
+        {
+            return;
+        }
+
+        ActiveTab = tab;
+        if (tab == StartupTab.BootTrend)
+        {
+            _ = BootTrend?.EnsureLoadedAsync();
+        }
+    }
+
+    public void OpenBootTrend()
+    {
+        if (BootTrend is null)
+        {
+            return;
+        }
+
+        ActiveTab = StartupTab.BootTrend;
+        _ = BootTrend.EnsureLoadedAsync();
     }
 
     public bool IsReal => _reader is not null && _executeChange is not null;

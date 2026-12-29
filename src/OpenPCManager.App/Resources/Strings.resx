@@ -5760,7 +5760,7 @@ Only import files downloaded from the official release page.</value>
     <value>Excluded</value>
   </data>
   <data name="Work_ExcludedStatus" xml:space="preserve">
-    <value>&quot;{0}&quot; was added to the exclusion list and unselected.</value>
+    <value>"{0}" was added to the exclusion list and unselected.</value>
   </data>
   <data name="Explain_Recovery_Quarantine" xml:space="preserve">
     <value>Quarantine (restorable for 30 days)</value>
@@ -6271,5 +6271,254 @@ Only import files downloaded from the official release page.</value>
   </data>
   <data name="ThemeStyle_Riso_Desc" xml:space="preserve">
     <value>Three bold inks, hard edges, die-cut stickers.</value>
+  </data>
+  <data name="Startup_TabItems" xml:space="preserve">
+    <value>Startup items</value>
+  </data>
+  <data name="Boot_TabTitle" xml:space="preserve">
+    <value>Boot time trend</value>
+  </data>
+  <data name="Boot_Loading" xml:space="preserve">
+    <value>Reading local boot events…</value>
+  </data>
+  <data name="Boot_EmptyTitle" xml:space="preserve">
+    <value>No boot history yet</value>
+  </data>
+  <data name="Boot_EmptyDesc" xml:space="preserve">
+    <value>Windows has not recorded readable boot timing events for this account yet.</value>
+  </data>
+  <data name="Boot_AccessDeniedDesc" xml:space="preserve">
+    <value>Standard user accounts cannot read Diagnostics-Performance/Operational. Showing read-only System and Winlogon event estimates instead — no elevation needed.</value>
+  </data>
+  <data name="Boot_Source_Diag" xml:space="preserve">
+    <value>Windows Boot Telemetry</value>
+  </data>
+  <data name="Boot_Source_Estimate" xml:space="preserve">
+    <value>System Event Estimate</value>
+  </data>
+  <data name="Boot_Source_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Boot_FastStartup_On" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Boot_FastStartup_Off" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Boot_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Boot_KpiLatest" xml:space="preserve">
+    <value>Latest boot</value>
+  </data>
+  <data name="Boot_KpiAverage" xml:space="preserve">
+    <value>Prior average</value>
+  </data>
+  <data name="Boot_KpiFirmware" xml:space="preserve">
+    <value>Firmware POST</value>
+  </data>
+  <data name="Boot_FirmwareNote" xml:space="preserve">
+    <value>Last reported, separate</value>
+  </data>
+  <data name="Boot_KpiFastStartup" xml:space="preserve">
+    <value>Fast startup</value>
+  </data>
+  <data name="Boot_FastStartupNote" xml:space="preserve">
+    <value>Current registry setting</value>
+  </data>
+  <data name="Boot_DeltaVsAvg" xml:space="preserve">
+    <value>{0} vs avg</value>
+  </data>
+  <data name="Boot_SampleCount" xml:space="preserve">
+    <value>{0} comparable boots</value>
+  </data>
+  <data name="Boot_TrendHeading" xml:space="preserve">
+    <value>Boot duration trend</value>
+  </data>
+  <data name="Boot_AxisNote" xml:space="preserve">
+    <value>Each point is one boot of the same metric and boot kind (oldest on the left, latest on the right).</value>
+  </data>
+  <data name="Boot_RecentHeading" xml:space="preserve">
+    <value>Recent boots</value>
+  </data>
+  <data name="Boot_PhaseDetail" xml:space="preserve">
+    <value>Core OS {0} · Post-boot {1}</value>
+  </data>
+  <data name="Boot_Metric_Diag" xml:space="preserve">
+    <value>Diagnostics BootTime</value>
+  </data>
+  <data name="Boot_Metric_Shell" xml:space="preserve">
+    <value>System → Desktop shell</value>
+  </data>
+  <data name="Boot_Metric_EventLog" xml:space="preserve">
+    <value>System → EventLog ready</value>
+  </data>
+  <data name="Boot_Kind_Cold" xml:space="preserve">
+    <value>Cold boot</value>
+  </data>
+  <data name="Boot_Kind_Fast" xml:space="preserve">
+    <value>Fast startup</value>
+  </data>
+  <data name="Boot_Kind_Hibernate" xml:space="preserve">
+    <value>Hibernate resume</value>
+  </data>
+  <data name="Boot_SlowAppsHeading" xml:space="preserve">
+    <value>Slow startup apps (Event 101)</value>
+  </data>
+  <data name="Boot_SlowAppsEmpty" xml:space="preserve">
+    <value>Slow-app degradation records require Event 101 from Diagnostics-Performance. You can still review and disable startup items safely.</value>
+  </data>
+  <data name="Boot_ManageStartup" xml:space="preserve">
+    <value>Manage startup items</value>
+  </data>
+  <data name="AppStorage_TabTitle" xml:space="preserve">
+    <value>App storage</value>
+  </data>
+  <data name="AppStorage_Disclaimer" xml:space="preserve">
+    <value>Read-only correlation of install folders, pure caches, and user data. Cleanup eligibility is still decided strictly by Cleanup rules.</value>
+  </data>
+  <data name="AppStorage_ReadyTitle" xml:space="preserve">
+    <value>Analyze installed app storage</value>
+  </data>
+  <data name="AppStorage_ReadyDesc" xml:space="preserve">
+    <value>Correlates desktop and Store apps with install folders, pure caches, and user data without modifying files or hydrating cloud placeholders.</value>
+  </data>
+  <data name="AppStorage_ScanningTitle" xml:space="preserve">
+    <value>Analyzing app storage…</value>
+  </data>
+  <data name="AppStorage_Scanning" xml:space="preserve">
+    <value>Scanning installed app catalog…</value>
+  </data>
+  <data name="AppStorage_Progress" xml:space="preserve">
+    <value>{0} / {1} · {2}</value>
+  </data>
+  <data name="AppStorage_FailedTitle" xml:space="preserve">
+    <value>Analysis could not finish</value>
+  </data>
+  <data name="AppStorage_CancelledTitle" xml:space="preserve">
+    <value>Analysis cancelled</value>
+  </data>
+  <data name="AppStorage_Start" xml:space="preserve">
+    <value>Start analysis</value>
+  </data>
+  <data name="AppStorage_Rescan" xml:space="preserve">
+    <value>Re-analyze</value>
+  </data>
+  <data name="AppStorage_KpiMatched" xml:space="preserve">
+    <value>Matched apps</value>
+  </data>
+  <data name="AppStorage_KpiInstall" xml:space="preserve">
+    <value>Install binaries</value>
+  </data>
+  <data name="AppStorage_EstNote" xml:space="preserve">
+    <value>Registry est. {0} · {1} unknown</value>
+  </data>
+  <data name="AppStorage_KpiCache" xml:space="preserve">
+    <value>Pure cache</value>
+  </data>
+  <data name="AppStorage_KpiUserData" xml:space="preserve">
+    <value>User data</value>
+  </data>
+  <data name="AppStorage_PartialNote" xml:space="preserve">
+    <value>Some folders hit the global scan budget or were unreadable (showing partial totals).</value>
+  </data>
+  <data name="AppStorage_SharedNote" xml:space="preserve">
+    <value>Cross-app shared hardlinks: {0} (counted once)</value>
+  </data>
+  <data name="AppStorage_Search" xml:space="preserve">
+    <value>Search apps…</value>
+  </data>
+  <data name="AppStorage_Sort_Total" xml:space="preserve">
+    <value>Measured total</value>
+  </data>
+  <data name="AppStorage_Sort_Cache" xml:space="preserve">
+    <value>Cache size</value>
+  </data>
+  <data name="AppStorage_Sort_UserData" xml:space="preserve">
+    <value>User data</value>
+  </data>
+  <data name="AppStorage_Sort_Install" xml:space="preserve">
+    <value>Install size</value>
+  </data>
+  <data name="AppStorage_RowCount" xml:space="preserve">
+    <value>Showing {0} of {1}</value>
+  </data>
+  <data name="AppStorage_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="AppStorage_Details" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="AppStorage_Bucket_InstallBinary" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="AppStorage_Bucket_Cache" xml:space="preserve">
+    <value>Cache</value>
+  </data>
+  <data name="AppStorage_Bucket_UserData" xml:space="preserve">
+    <value>User data</value>
+  </data>
+  <data name="AppStorage_Badge_Verified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="AppStorage_Badge_High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="AppStorage_Badge_Ambiguous" xml:space="preserve">
+    <value>Matched</value>
+  </data>
+  <data name="AppStorage_Badge_Partial" xml:space="preserve">
+    <value>Partial</value>
+  </data>
+  <data name="AppStorage_Badge_Unmatched" xml:space="preserve">
+    <value>Unmatched</value>
+  </data>
+  <data name="AppStorage_Own_Verified" xml:space="preserve">
+    <value>Verified owner</value>
+  </data>
+  <data name="AppStorage_Own_High" xml:space="preserve">
+    <value>High confidence</value>
+  </data>
+  <data name="AppStorage_Own_Ambiguous" xml:space="preserve">
+    <value>Name match</value>
+  </data>
+  <data name="AppStorage_Meas_Measured" xml:space="preserve">
+    <value>Measured</value>
+  </data>
+  <data name="AppStorage_Meas_Partial" xml:space="preserve">
+    <value>Partial</value>
+  </data>
+  <data name="AppStorage_Meas_RegistryEstimate" xml:space="preserve">
+    <value>Estimate</value>
+  </data>
+  <data name="AppStorage_Meas_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="AppStorage_Cov_Complete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="AppStorage_Cov_Partial" xml:space="preserve">
+    <value>Partial</value>
+  </data>
+  <data name="AppStorage_Cov_Unreadable" xml:space="preserve">
+    <value>Unreadable</value>
+  </data>
+  <data name="Diag_NotCheckedTag" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Diag_Summary_Partial" xml:space="preserve">
+    <value>Some checks were not run yet or had limited permissions.</value>
+  </data>
+  <data name="Diag_BootNotScanned" xml:space="preserve">
+    <value>Open Startup → Boot time trend to read local boot history.</value>
+  </data>
+  <data name="Diag_AppStorageNotScanned" xml:space="preserve">
+    <value>Open Space → App storage to analyze per-app install, cache, and user data.</value>
+  </data>
+  <data name="Diag_AppStorageDetail" xml:space="preserve">
+    <value>{0} apps matched · {1} measured · {2} pure cache</value>
+  </data>
+  <data name="AppStorage_SharedInline" xml:space="preserve">
+    <value> · Shared {0}</value>
   </data>
 </root>

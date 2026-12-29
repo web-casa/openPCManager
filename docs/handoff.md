@@ -8,7 +8,7 @@
 
 **`v0.6.0` 核心与生态增强已完成本地开发与验证。** 除 M1–M3 外，已完成：多套主题风格框架（[theming-guide.md](theming-guide.md)，供 Claude Code 继续补图与扩主题）、设计稿 `#9` 托盘小面板与可关闭悬浮条、「更多」页开源鸣谢与 `openpcmanager.com` / `web.casa`、中文双分辨率换行走查修复，以及 Microsoft Store MSIX 打包基建（`53660AlanM.openpcmanager` / Store ID `9N115CJ0V05T`，见 [packaging/msix/README.md](../packaging/msix/README.md)）。
 
-**`v0.7.0` 故障诊断向导与开发者增强核心批次已完成本地开发与验证。** 包括：故障诊断向导与自动脱敏 HTML/Markdown/JSON 报告导出（`Page.Diagnostics`）、只读开发者环境与 WSL/Docker `.vhdx` 及可重建缓存分析中心（`Page.DevEnv`，「更多」页对称 2×4 网格）、WinGet 忽略指定版本持久化/运行中进程提示/软件清单导出（MD/CSV/JSON），以及全局任务中心状态胶囊（经典底部栏与简约侧栏弹窗）。
+**`v0.7.0` 故障诊断向导与开发者增强全批次已完成本地开发与验证。** 包括：故障诊断向导与自动脱敏 HTML/Markdown/JSON 报告导出（`Page.Diagnostics`，区分未检查/无权限/部分状态）、只读开发者环境与 WSL/Docker `.vhdx` 及可重建缓存分析中心（`Page.DevEnv`，「更多」页对称 2×4 网格）、WinGet 忽略指定版本持久化/运行中进程提示/软件清单导出（MD/CSV/JSON）、全局任务中心状态胶囊（经典底部栏与简约侧栏弹窗），以及经 Codex 独立方案审查修正后的**开机耗时历史趋势**（`Page.Startup` 第 2 标签）与**应用空间占用关联**（`Page.Space` 第 6 标签，独立只读路径策略 + Win32 PFN 解析 + 全局硬链接去重）。另已完成 9 套完整内置主题风格（`45e45f3`）与外部主题包修复（`88368a8`）。
 
 代码状态：公开仓库 <https://github.com/web-casa/openPCManager>（`main`）。`origin/main` 与 `v0.5.0` 标签仍在 `bd76fa6`；**`v0.5.1`、`v0.6.0` 与 `v0.7.0` 所有提交目前仅在本地，未推送、未打标签。** 已配置 `.github/workflows/ci.yml` 与 `packaging/winget/` 清单模板。
 

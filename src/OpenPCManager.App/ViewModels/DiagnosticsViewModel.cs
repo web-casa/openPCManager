@@ -40,6 +40,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     private readonly Func<string>? _getHardwareSummary;
     private readonly Func<IReadOnlyList<string>>? _getDevToolSummaries;
     private readonly Func<string, string, string?>? _pickExportPath;
+    private readonly Func<(string Status, string Detail)>? _getBootSummary;
+    private readonly Func<(string Status, int AppCount, long MeasuredBytes, long CacheBytes, bool Partial)>? _getAppStorageSummary;
 
     public DiagnosticsViewModel(
         ISystemMeter meter,
@@ -51,7 +53,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         Func<string>? getNetworkSummary = null,
         Func<string>? getHardwareSummary = null,
         Func<IReadOnlyList<string>>? getDevToolSummaries = null,
-        Func<string, string, string?>? pickExportPath = null)
+        Func<string, string, string?>? pickExportPath = null,
+        Func<(string Status, string Detail)>? getBootSummary = null,
+        Func<(string Status, int AppCount, long MeasuredBytes, long CacheBytes, bool Partial)>? getAppStorageSummary = null)
     {
         _meter = meter;
         _getSnapshot = getSnapshot;
@@ -63,6 +67,8 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         _getHardwareSummary = getHardwareSummary;
         _getDevToolSummaries = getDevToolSummaries;
         _pickExportPath = pickExportPath;
+        _getBootSummary = getBootSummary;
+        _getAppStorageSummary = getAppStorageSummary;
 
         Symptoms =
         [
@@ -137,9 +143,12 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             }
 
             var issueCount = built.Count(f => f.Severity is DiagnosticSeverity.ActionNeeded or DiagnosticSeverity.Attention);
+            var incompleteCount = built.Count(f => f.Severity == DiagnosticSeverity.Info && f.Detail.Contains(Loc.Get("Diag_NotCheckedTag"), StringComparison.Ordinal));
             ResultSummary = issueCount > 0
                 ? Loc.Format("Diag_Summary_Issues", issueCount)
-                : Loc.Get("Diag_Summary_Clean");
+                : incompleteCount > 0
+                    ? Loc.Get("Diag_Summary_Partial")
+                    : Loc.Get("Diag_Summary_Clean");
             RanAtText = DateTimeOffset.Now.ToString("HH:mm:ss");
             HasCompletedRun = true;
             OnPropertyChanged(nameof(HasResult));
@@ -160,6 +169,25 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         switch (symptom)
         {
             case DiagnosticSymptom.SlowBoot:
+                if (_getBootSummary is not null)
+                {
+                    var (bootStatus, bootDetail) = _getBootSummary();
+                    var (sev, text) = bootStatus switch
+                    {
+                        "Available" => (DiagnosticSeverity.Ok, bootDetail),
+                        "Partial" => (DiagnosticSeverity.Info, bootDetail),
+                        "AccessDenied" => (DiagnosticSeverity.Info, $"{Loc.Get("Diag_NotCheckedTag")} · {Loc.Get("Boot_AccessDeniedDesc")}"),
+                        "NotScanned" => (DiagnosticSeverity.Info, $"{Loc.Get("Diag_NotCheckedTag")} · {Loc.Get("Diag_BootNotScanned")}"),
+                        _ => (DiagnosticSeverity.Info, $"{Loc.Get("Diag_NotCheckedTag")} · {Loc.Get("Boot_EmptyDesc")}"),
+                    };
+                    list.Add(new(
+                        Loc.Get("Boot_TabTitle"),
+                        text,
+                        sev,
+                        Loc.Get("Diag_Action_Startup"),
+                        nameof(Page.Startup)));
+                }
+
                 list.Add(new(
                     Loc.Get("Diag_Finding_Startup"),
                     Loc.Format("Diag_Finding_StartupDetail", startupEnabled, startupHigh),
@@ -187,10 +215,28 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
                     Loc.Get("Diag_Finding_DiskSpace"),
                     sample.DiskTotal > 0
                         ? Loc.Format("Diag_Finding_DiskDetail", Text.Size(freeBytes), Text.Size(sample.DiskTotal))
-                        : Loc.Get("Diag_Finding_DiskUnknown"),
-                    lowDisk ? DiagnosticSeverity.ActionNeeded : DiagnosticSeverity.Ok,
+                        : $"{Loc.Get("Diag_NotCheckedTag")} · {Loc.Get("Diag_Finding_DiskUnknown")}",
+                    sample.DiskTotal <= 0 ? DiagnosticSeverity.Info : lowDisk ? DiagnosticSeverity.ActionNeeded : DiagnosticSeverity.Ok,
                     Loc.Get("Diag_Action_Cleanup"),
                     nameof(Page.Cleanup)));
+                if (_getAppStorageSummary is not null)
+                {
+                    var (stStatus, appCount, measuredBytes, cacheBytes, partial) = _getAppStorageSummary();
+                    var (stSev, stDetail) = stStatus switch
+                    {
+                        "Available" or "Partial" => (
+                            partial ? DiagnosticSeverity.Info : DiagnosticSeverity.Ok,
+                            Loc.Format("Diag_AppStorageDetail", appCount, Text.Size(measuredBytes), Text.Size(cacheBytes))),
+                        _ => (DiagnosticSeverity.Info, $"{Loc.Get("Diag_NotCheckedTag")} · {Loc.Get("Diag_AppStorageNotScanned")}"),
+                    };
+                    list.Add(new(
+                        Loc.Get("AppStorage_TabTitle"),
+                        stDetail,
+                        stSev,
+                        Loc.Get("Diag_Action_Space"),
+                        nameof(Page.Space)));
+                }
+
                 list.Add(new(
                     Loc.Get("Diag_Finding_SpaceTrend"),
                     Loc.Get("Diag_Finding_SpaceTrendDetail"),

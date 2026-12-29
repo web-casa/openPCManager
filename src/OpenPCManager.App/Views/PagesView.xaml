@@ -134,12 +134,55 @@
         <!-- Startup apps -->
         <StackPanel l:Motion.Enter="True" Visibility="{Binding DataContext.IsStartup, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Visible}}" DataContext="{Binding Startup}">
             <c:PageHeader Title="{l:T Title_Startup}" Subtitle="{l:T Sub_Startup}">
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsItemsTab, Converter={StaticResource Visible}}">
                     <Button Style="{StaticResource Outline}" Margin="0,0,10,0" AutomationProperties.AutomationId="Startup_Refresh"
                             Visibility="{Binding IsReal, Converter={StaticResource Visible}}" Command="{Binding RefreshCommand}" Content="{l:T Action_Refresh}" />
                     <Button Style="{StaticResource Primary}" AutomationProperties.AutomationId="Startup_Apply" Command="{Binding ApplyCommand}" Content="{Binding ActionText}" />
                 </StackPanel>
             </c:PageHeader>
+            <!-- 2-tab segmented switcher: Startup Items | Boot Time Trend -->
+            <Border Style="{StaticResource Card}" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,14"
+                    Visibility="{Binding HasBootTrendTab, Converter={StaticResource Visible}}">
+                <WrapPanel>
+                    <Button Padding="16,7" Margin="0,0,4,0"
+                            AutomationProperties.AutomationId="Startup_TabItems"
+                            Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:StartupTab.Items}"
+                            Content="{l:T Startup_TabItems}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsItemsTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Padding="16,7"
+                            AutomationProperties.AutomationId="Startup_TabBootTrend"
+                            Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:StartupTab.BootTrend}"
+                            Content="{l:T Boot_TabTitle}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBootTrendTab}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </WrapPanel>
+            </Border>
+            <StackPanel Visibility="{Binding IsItemsTab, Converter={StaticResource Visible}}">
             <TextBlock Style="{StaticResource Section}" Margin="0,0,0,10" Text="{Binding FirstSectionTitle}" />
             <TextBlock Style="{StaticResource Secondary}" Margin="4,6,0,14" Text="{l:T Startup_EmptyUser}" Visibility="{Binding IsUserEmpty, Converter={StaticResource Visible}}" />
             <Border Style="{StaticResource Card}" Visibility="{Binding HasSuggested, Converter={StaticResource Visible}}">
@@ -217,6 +260,161 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Border>
+            </StackPanel>
+            </StackPanel>
+            <!-- Tab 2: Boot Time History & Trend -->
+            <StackPanel Visibility="{Binding IsBootTrendTab, Converter={StaticResource Visible}}" DataContext="{Binding BootTrend}">
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="14,6"
+                            AutomationProperties.AutomationId="Boot_Refresh"
+                            Command="{Binding RefreshCommand}" Content="{l:T Action_Refresh}" />
+                    <WrapPanel VerticalAlignment="Center">
+                        <c:Chip Tone="{Binding SourceTone}" Text="{Binding SourceBadgeText}" Margin="0,0,8,0"
+                                Visibility="{Binding HasData, Converter={StaticResource Visible}}" />
+                        <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding MetricCaptionText}" />
+                    </WrapPanel>
+                </DockPanel>
+                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                        Visibility="{Binding ShowAccessDeniedNote, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="12.5" Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap"
+                               Text="{l:T Boot_AccessDeniedDesc}" />
+                </Border>
+                <!-- 4 KPI Cards -->
+                <UniformGrid Columns="4" Margin="0,0,0,14">
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T Boot_KpiLatest}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding LatestDurationText}" />
+                            <c:Chip Margin="0,4,0,0" HorizontalAlignment="Left" Tone="{Binding DeltaTone}" Text="{Binding DeltaChipText}"
+                                    Visibility="{Binding HasDeltaChip, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T Boot_KpiAverage}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding AverageText}" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{Binding SampleRangeText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T Boot_KpiFirmware}" />
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding FirmwarePostText}" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{l:T Boot_FirmwareNote}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T Boot_KpiFastStartup}" />
+                            <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding FastStartupText}" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{l:T Boot_FastStartupNote}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <!-- Empty / loading state -->
+                <Border Style="{StaticResource Card}" Padding="28,32" Visibility="{Binding ShowEmptyState, Converter={StaticResource Visible}}">
+                    <StackPanel MaxWidth="560" HorizontalAlignment="Center">
+                        <ui:SymbolIcon Symbol="History24" FontSize="34" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,10,0,6" TextAlignment="Center" Text="{l:T Boot_EmptyTitle}" />
+                        <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+                    </StackPanel>
+                </Border>
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,12" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
+                <StackPanel Visibility="{Binding HasData, Converter={StaticResource Visible}}">
+                    <!-- Sparkline Trend Card -->
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{Binding SampleRangeText}" />
+                                <TextBlock FontWeight="SemiBold" FontSize="14.5" Text="{l:T Boot_TrendHeading}" />
+                            </DockPanel>
+                            <c:Sparkline Height="88" Maximum="0" FitToCount="True" Values="{Binding SparklineValues}" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,6,0,0" Text="{l:T Boot_AxisNote}" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Recent Boots Breakdown -->
+                    <TextBlock Style="{StaticResource Section}" Margin="0,0,0,8" Text="{l:T Boot_RecentHeading}" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <ItemsControl Focusable="False" ItemsSource="{Binding BootRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Line}" Padding="14,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="138" />
+                                                <ColumnDefinition Width="86" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="74" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="{Binding TimeText}" />
+                                            <c:Chip Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Tone="{Binding KindTone}" Text="{Binding KindLabel}" />
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="10,0,12,0">
+                                                <c:SegmentedBar Height="8" Visibility="{Binding HasPhaseBreakdown, Converter={StaticResource Visible}}"
+                                                                Part1="{Binding MainPathShare}" Part2="{Binding PostBootShare}"
+                                                                Fill1="{DynamicResource CleanBrush}" Fill2="{DynamicResource ReviewBrush}" />
+                                                <c:ShareBar Height="8" Share="{Binding TotalShare}" Fill="{DynamicResource CleanBrush}">
+                                                    <c:ShareBar.Style>
+                                                        <Style TargetType="c:ShareBar">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasPhaseBreakdown}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </c:ShareBar.Style>
+                                                </c:ShareBar>
+                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,3,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding PhaseDetailText}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding DurationText}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <!-- Slow Startup Apps (Event 101 or honest standard-user card) -->
+                    <Border Style="{StaticResource Card}" Padding="16,12" Visibility="{Binding HasSlowApps, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock FontWeight="SemiBold" FontSize="14.5" Margin="0,0,0,8" Text="{l:T Boot_SlowAppsHeading}" />
+                            <ItemsControl Focusable="False" ItemsSource="{Binding SlowApps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Line}" Padding="0,8">
+                                            <DockPanel>
+                                                <c:Chip DockPanel.Dock="Right" Tone="Warn" Text="{Binding DegradationText}" />
+                                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="0,0,10,0" VerticalAlignment="Center" Text="{Binding TotalTimeText}" />
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Padding="16,12">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSlowApps}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Padding="12,5" Margin="12,0,0,0"
+                                    Command="{Binding OpenStartupItemsCommand}" Content="{l:T Boot_ManageStartup}" />
+                            <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:T Boot_SlowAppsEmpty}" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </StackPanel>
 

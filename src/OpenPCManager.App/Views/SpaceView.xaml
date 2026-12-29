@@ -17,7 +17,8 @@
                 CommandParameter="{x:Static l:Pages.CleanupHub}"
                 Content="{l:T Nav_BackToCleanup}" />
         <c:PageHeader Title="{l:T Title_Space}" Subtitle="{l:T Sub_Space}">
-            <WrapPanel VerticalAlignment="Center" HorizontalAlignment="Right">
+            <WrapPanel VerticalAlignment="Center" HorizontalAlignment="Right"
+                       Visibility="{Binding ShowRootPicker, Converter={StaticResource Visible}}">
                 <ComboBox MinWidth="170" Margin="0,0,8,0" VerticalAlignment="Center"
                           AutomationProperties.AutomationId="Space_RootCombo"
                           AutomationProperties.Name="{l:T Title_Space}"
@@ -36,11 +37,11 @@
             </WrapPanel>
         </c:PageHeader>
 
-        <!-- Top segmented tabs: Space Map | Large Files | Duplicate Files | Similar Images -->
+        <!-- Top segmented tabs: Space Map | Large Files | Duplicate Files | Similar Images | History | App Storage -->
         <Border Style="{StaticResource Card}" Padding="4" Margin="0,0,0,16" HorizontalAlignment="Left"
                 Visibility="{Binding HasExtraTabs, Converter={StaticResource Visible}}">
-            <StackPanel Orientation="Horizontal">
-                <Button Padding="18,7" Margin="0,0,4,0"
+            <WrapPanel>
+                <Button Padding="14,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabMap"
                         Command="{Binding SelectTabCommand}"
                         CommandParameter="{x:Static vm:SpaceTab.Map}"
@@ -59,7 +60,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7" Margin="0,0,4,0"
+                <Button Padding="14,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabLargeFiles"
                         Visibility="{Binding HasLargeFilesTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
@@ -79,7 +80,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7" Margin="0,0,4,0"
+                <Button Padding="14,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabDuplicates"
                         Visibility="{Binding HasDuplicatesTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
@@ -99,7 +100,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7" Margin="0,0,4,0"
+                <Button Padding="14,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabSimilarImages"
                         Visibility="{Binding HasSimilarImagesTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
@@ -119,7 +120,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Padding="18,7"
+                <Button Padding="14,7" Margin="0,0,4,0"
                         AutomationProperties.AutomationId="Space_TabHistory"
                         Visibility="{Binding HasHistoryTab, Converter={StaticResource Visible}}"
                         Command="{Binding SelectTabCommand}"
@@ -139,7 +140,27 @@
                         </Style>
                     </Button.Style>
                 </Button>
-            </StackPanel>
+                <Button Padding="14,7"
+                        AutomationProperties.AutomationId="Space_TabAppStorage"
+                        Visibility="{Binding HasAppStorageTab, Converter={StaticResource Visible}}"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="{x:Static vm:SpaceTab.AppStorage}"
+                        Content="{l:T AppStorage_TabTitle}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsAppStorageTab}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource BrandInkBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="BorderThickness" Value="1.5" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SelectedLineBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </WrapPanel>
         </Border>
 
         <!-- Tab 1: Space Map -->
@@ -1096,6 +1117,175 @@
                         </Style>
                     </Border.Style>
                     <TextBlock Style="{StaticResource Secondary}" Text="{l:T Space_History_NoShrink}" />
+                </Border>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Tab 6: App Storage Footprint (Install + Cache + User Data) -->
+        <StackPanel Visibility="{Binding IsAppStorageTab, Converter={StaticResource Visible}}" DataContext="{Binding AppStorage}">
+            <DockPanel Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Outline}" Margin="0,0,8,0"
+                            Command="{Binding OpenUninstallCommand}" Content="{l:T Nav_Uninstall}" />
+                    <Button Style="{StaticResource Primary}"
+                            AutomationProperties.AutomationId="AppStorage_Start"
+                            Visibility="{Binding CanStart, Converter={StaticResource Visible}}"
+                            Command="{Binding StartCommand}" Content="{Binding StartButtonText}" />
+                    <Button Style="{StaticResource Outline}"
+                            AutomationProperties.AutomationId="AppStorage_Cancel"
+                            Visibility="{Binding IsScanning, Converter={StaticResource Visible}}"
+                            Command="{Binding CancelCommand}" Content="{l:T Space_Cancel}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
+                           Text="{l:T AppStorage_Disclaimer}" />
+            </DockPanel>
+
+            <!-- Empty / scanning state -->
+            <Border Style="{StaticResource Card}" Padding="28,32" Margin="0,0,0,14"
+                    Visibility="{Binding ShowState, Converter={StaticResource Visible}}">
+                <StackPanel MaxWidth="600" HorizontalAlignment="Center">
+                    <ui:SymbolIcon Symbol="AppsList24" FontSize="36" Foreground="{DynamicResource BrandInkBrush}" HorizontalAlignment="Center" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Margin="0,12,0,6" TextAlignment="Center" Text="{Binding StateTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding StateMessage}" />
+                    <ProgressBar IsIndeterminate="True" Width="260" Height="4" Margin="0,16,0,0"
+                                 Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" />
+                    <Button Style="{StaticResource Primary}" Padding="24,9" Margin="0,18,0,0" HorizontalAlignment="Center"
+                            Visibility="{Binding CanStart, Converter={StaticResource Visible}}"
+                            Command="{Binding StartCommand}" Content="{Binding StartButtonText}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
+                <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="8"
+                        Background="{DynamicResource WarnSoftBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
+                        Visibility="{Binding HasWarning, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="12.5" Foreground="{DynamicResource WarnInkBrush}" TextWrapping="Wrap" Text="{Binding WarningText}" />
+                </Border>
+                <!-- 4 KPI Cards -->
+                <UniformGrid Columns="4" Margin="0,0,0,14">
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T AppStorage_KpiMatched}" />
+                            <TextBlock FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding MatchedKpiText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T AppStorage_KpiInstall}" />
+                            <TextBlock FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding InstallKpiText}" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,2,0,0" Text="{Binding InstallEstimateNote}"
+                                       Visibility="{Binding HasInstallEstimateNote, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T AppStorage_KpiCache}" />
+                            <TextBlock FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource WarnInkBrush}" Margin="0,4,0,0" Text="{Binding CacheKpiText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="NoWrap" Text="{l:T AppStorage_KpiUserData}" />
+                            <TextBlock FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource GoodInkBrush}" Margin="0,4,0,0" Text="{Binding UserDataKpiText}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <!-- Filter / Search / Legend -->
+                <DockPanel Margin="0,0,0,12">
+                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding CountSummaryText}" />
+                    <WrapPanel VerticalAlignment="Center">
+                        <ui:TextBox Width="200" Margin="0,0,8,0" PlaceholderText="{l:T AppStorage_Search}"
+                                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Width="120" Margin="0,0,8,0" ItemsSource="{Binding KindFilters}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding SelectedKindFilter, Mode=TwoWay}" />
+                        <ComboBox Width="140" Margin="0,0,12,0" ItemsSource="{Binding SortOrders}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding SelectedSortOrder, Mode=TwoWay}" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CleanBrush}" Margin="0,0,4,0" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" TextWrapping="NoWrap" Margin="0,0,10,0" Text="{l:T AppStorage_Bucket_InstallBinary}" />
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource WarnBrush}" Margin="0,0,4,0" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" TextWrapping="NoWrap" Margin="0,0,10,0" Text="{l:T AppStorage_Bucket_Cache}" />
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource GoodBrush}" Margin="0,0,4,0" />
+                            <TextBlock Style="{StaticResource Caption}" FontSize="11" TextWrapping="NoWrap" Text="{l:T AppStorage_Bucket_UserData}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </DockPanel>
+                <!-- Virtualized App List -->
+                <Border Style="{StaticResource Card}">
+                    <ListBox ItemsSource="{Binding Rows}" MaxHeight="560" BorderThickness="0" Background="Transparent"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Line}" Padding="14,10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.6*" />
+                                                <ColumnDefinition Width="1.1*" />
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <WrapPanel VerticalAlignment="Center">
+                                                    <TextBlock FontWeight="SemiBold" Margin="0,0,6,0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                    <c:Chip Tone="{Binding BadgeTone}" Text="{Binding BadgeText}" />
+                                                </WrapPanel>
+                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,2,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <c:SegmentedBar Height="8"
+                                                                Part1="{Binding InstallShare}" Part2="{Binding CacheShare}" Part3="{Binding UserDataShare}"
+                                                                Fill1="{DynamicResource CleanBrush}" Fill2="{DynamicResource WarnBrush}" Fill3="{DynamicResource GoodBrush}" />
+                                                <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,3,0,0" TextWrapping="NoWrap">
+                                                    <Run Text="{Binding InstallText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding CacheText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding UserDataText, Mode=OneWay}" /><Run Text="{Binding SharedInlineText, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding TotalText}" />
+                                            <Button Grid.Column="3" Style="{StaticResource Outline}" Padding="8,4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasLocations, Converter={StaticResource Visible}}"
+                                                    Command="{Binding DataContext.ToggleExpandCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                    CommandParameter="{Binding}" Content="{l:T AppStorage_Details}" />
+                                        </Grid>
+                                        <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="6"
+                                                Background="{DynamicResource GroundBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                                Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                            <ItemsControl Focusable="False" ItemsSource="{Binding Locations}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,3">
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Padding="6,2" FontSize="11.5"
+                                                                    Visibility="{Binding CanReveal, Converter={StaticResource Visible}}"
+                                                                    Command="{Binding DataContext.RevealLocationCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                    CommandParameter="{Binding}" Content="{l:T Space_Reveal}" />
+                                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="0,0,10,0" VerticalAlignment="Center" Text="{Binding SizeText}" />
+                                                            <StackPanel>
+                                                                <WrapPanel>
+                                                                    <c:Chip Tone="Neutral" Margin="0,0,6,0" Text="{Binding BucketLabel}" />
+                                                                    <TextBlock Style="{StaticResource Caption}" FontSize="11" VerticalAlignment="Center">
+                                                                        <Run Text="{Binding OwnershipLabel, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding MeasurementLabel, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding CoverageLabel, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                </WrapPanel>
+                                                                <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="0,2,0,0" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </Border>
             </StackPanel>
         </StackPanel>

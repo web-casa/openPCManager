@@ -6272,4 +6272,253 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   <data name="ThemeStyle_Riso_Desc" xml:space="preserve">
     <value>Drei kräftige Farben, harte Kanten, Sticker.</value>
   </data>
+  <data name="Startup_TabItems" xml:space="preserve">
+    <value>Autostart-Einträge</value>
+  </data>
+  <data name="Boot_TabTitle" xml:space="preserve">
+    <value>Startzeit-Verlauf</value>
+  </data>
+  <data name="Boot_Loading" xml:space="preserve">
+    <value>Lokale Startereignisse werden gelesen …</value>
+  </data>
+  <data name="Boot_EmptyTitle" xml:space="preserve">
+    <value>Noch kein Startverlauf vorhanden</value>
+  </data>
+  <data name="Boot_EmptyDesc" xml:space="preserve">
+    <value>Windows hat für dieses Konto noch keine lesbaren Startzeiten aufgezeichnet.</value>
+  </data>
+  <data name="Boot_AccessDeniedDesc" xml:space="preserve">
+    <value>Standardbenutzer können Diagnostics-Performance nicht lesen. Es werden schreibgeschützte System-/Winlogon-Schätzungen ohne Adminrechte angezeigt.</value>
+  </data>
+  <data name="Boot_Source_Diag" xml:space="preserve">
+    <value>Windows-Starttelemetrie</value>
+  </data>
+  <data name="Boot_Source_Estimate" xml:space="preserve">
+    <value>Systemereignis-Schätzung</value>
+  </data>
+  <data name="Boot_Source_Unavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="Boot_FastStartup_On" xml:space="preserve">
+    <value>Aktiviert</value>
+  </data>
+  <data name="Boot_FastStartup_Off" xml:space="preserve">
+    <value>Deaktiviert</value>
+  </data>
+  <data name="Boot_Unknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+  <data name="Boot_KpiLatest" xml:space="preserve">
+    <value>Letzter Start</value>
+  </data>
+  <data name="Boot_KpiAverage" xml:space="preserve">
+    <value>Vorheriger Schnitt</value>
+  </data>
+  <data name="Boot_KpiFirmware" xml:space="preserve">
+    <value>Firmware-POST</value>
+  </data>
+  <data name="Boot_FirmwareNote" xml:space="preserve">
+    <value>Zuletzt gemeldet (separat)</value>
+  </data>
+  <data name="Boot_KpiFastStartup" xml:space="preserve">
+    <value>Schnellstart</value>
+  </data>
+  <data name="Boot_FastStartupNote" xml:space="preserve">
+    <value>Aktuelle Einstellung</value>
+  </data>
+  <data name="Boot_DeltaVsAvg" xml:space="preserve">
+    <value>{0} ggü. Schnitt</value>
+  </data>
+  <data name="Boot_SampleCount" xml:space="preserve">
+    <value>{0} vergleichbare Starts</value>
+  </data>
+  <data name="Boot_TrendHeading" xml:space="preserve">
+    <value>Startdauer-Verlauf</value>
+  </data>
+  <data name="Boot_AxisNote" xml:space="preserve">
+    <value>Jeder Punkt entspricht einem Start gleicher Metrik und Startart (älteste links, neueste rechts).</value>
+  </data>
+  <data name="Boot_RecentHeading" xml:space="preserve">
+    <value>Letzte Starts</value>
+  </data>
+  <data name="Boot_PhaseDetail" xml:space="preserve">
+    <value>Kern-OS {0} · Nachstart {1}</value>
+  </data>
+  <data name="Boot_Metric_Diag" xml:space="preserve">
+    <value>Diagnose-Startzeit</value>
+  </data>
+  <data name="Boot_Metric_Shell" xml:space="preserve">
+    <value>System → Desktop-Shell</value>
+  </data>
+  <data name="Boot_Metric_EventLog" xml:space="preserve">
+    <value>System → Ereignisprotokoll</value>
+  </data>
+  <data name="Boot_Kind_Cold" xml:space="preserve">
+    <value>Kaltstart</value>
+  </data>
+  <data name="Boot_Kind_Fast" xml:space="preserve">
+    <value>Schnellstart</value>
+  </data>
+  <data name="Boot_Kind_Hibernate" xml:space="preserve">
+    <value>Ruhezustand</value>
+  </data>
+  <data name="Boot_SlowAppsHeading" xml:space="preserve">
+    <value>Langsame Autostart-Apps (Ereignis 101)</value>
+  </data>
+  <data name="Boot_SlowAppsEmpty" xml:space="preserve">
+    <value>Für langsame Apps ist Ereignis 101 aus Diagnostics-Performance nötig. Autostart-Einträge lassen sich weiterhin sicher prüfen.</value>
+  </data>
+  <data name="Boot_ManageStartup" xml:space="preserve">
+    <value>Autostart verwalten</value>
+  </data>
+  <data name="AppStorage_TabTitle" xml:space="preserve">
+    <value>App-Speicher</value>
+  </data>
+  <data name="AppStorage_Disclaimer" xml:space="preserve">
+    <value>Schreibgeschützte Zuordnung von Installation, reinem Cache und Nutzerdaten. Bereinigung richtet sich weiter strikt nach Bereinigungsregeln.</value>
+  </data>
+  <data name="AppStorage_ReadyTitle" xml:space="preserve">
+    <value>Speicherbedarf installierter Apps analysieren</value>
+  </data>
+  <data name="AppStorage_ReadyDesc" xml:space="preserve">
+    <value>Ordnet Desktop- und Store-Apps schreibgeschützt Installations-, Cache- und Nutzerdatenordnern zu (ohne Cloud-Downloads).</value>
+  </data>
+  <data name="AppStorage_ScanningTitle" xml:space="preserve">
+    <value>App-Speicher wird analysiert …</value>
+  </data>
+  <data name="AppStorage_Scanning" xml:space="preserve">
+    <value>App-Katalog wird gelesen …</value>
+  </data>
+  <data name="AppStorage_Progress" xml:space="preserve">
+    <value>{0} / {1} · {2}</value>
+  </data>
+  <data name="AppStorage_FailedTitle" xml:space="preserve">
+    <value>Analyse konnte nicht abgeschlossen werden</value>
+  </data>
+  <data name="AppStorage_CancelledTitle" xml:space="preserve">
+    <value>Analyse abgebrochen</value>
+  </data>
+  <data name="AppStorage_Start" xml:space="preserve">
+    <value>Analyse starten</value>
+  </data>
+  <data name="AppStorage_Rescan" xml:space="preserve">
+    <value>Neu analysieren</value>
+  </data>
+  <data name="AppStorage_KpiMatched" xml:space="preserve">
+    <value>Zugeordnete Apps</value>
+  </data>
+  <data name="AppStorage_KpiInstall" xml:space="preserve">
+    <value>Installationsdaten</value>
+  </data>
+  <data name="AppStorage_EstNote" xml:space="preserve">
+    <value>Registry-Schätzung {0} · {1} unbekannt</value>
+  </data>
+  <data name="AppStorage_KpiCache" xml:space="preserve">
+    <value>Reiner Cache</value>
+  </data>
+  <data name="AppStorage_KpiUserData" xml:space="preserve">
+    <value>Nutzerdaten</value>
+  </data>
+  <data name="AppStorage_PartialNote" xml:space="preserve">
+    <value>Einige Ordner erreichten das Scan-Limit oder waren nicht lesbar (Teilwerte).</value>
+  </data>
+  <data name="AppStorage_SharedNote" xml:space="preserve">
+    <value>App-übergreifende Hardlinks: {0} (einmal gezählt)</value>
+  </data>
+  <data name="AppStorage_Search" xml:space="preserve">
+    <value>Apps suchen …</value>
+  </data>
+  <data name="AppStorage_Sort_Total" xml:space="preserve">
+    <value>Gemessene Summe</value>
+  </data>
+  <data name="AppStorage_Sort_Cache" xml:space="preserve">
+    <value>Cache-Größe</value>
+  </data>
+  <data name="AppStorage_Sort_UserData" xml:space="preserve">
+    <value>Nutzerdaten</value>
+  </data>
+  <data name="AppStorage_Sort_Install" xml:space="preserve">
+    <value>Installationsgröße</value>
+  </data>
+  <data name="AppStorage_RowCount" xml:space="preserve">
+    <value>{0} von {1} angezeigt</value>
+  </data>
+  <data name="AppStorage_Unknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+  <data name="AppStorage_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="AppStorage_Bucket_InstallBinary" xml:space="preserve">
+    <value>Installation</value>
+  </data>
+  <data name="AppStorage_Bucket_Cache" xml:space="preserve">
+    <value>Cache</value>
+  </data>
+  <data name="AppStorage_Bucket_UserData" xml:space="preserve">
+    <value>Nutzerdaten</value>
+  </data>
+  <data name="AppStorage_Badge_Verified" xml:space="preserve">
+    <value>Verifiziert</value>
+  </data>
+  <data name="AppStorage_Badge_High" xml:space="preserve">
+    <value>Hoch</value>
+  </data>
+  <data name="AppStorage_Badge_Ambiguous" xml:space="preserve">
+    <value>Zugeordnet</value>
+  </data>
+  <data name="AppStorage_Badge_Partial" xml:space="preserve">
+    <value>Teilweise</value>
+  </data>
+  <data name="AppStorage_Badge_Unmatched" xml:space="preserve">
+    <value>Unzugeordnet</value>
+  </data>
+  <data name="AppStorage_Own_Verified" xml:space="preserve">
+    <value>Verifizierte Zuordnung</value>
+  </data>
+  <data name="AppStorage_Own_High" xml:space="preserve">
+    <value>Hohe Zuordnung</value>
+  </data>
+  <data name="AppStorage_Own_Ambiguous" xml:space="preserve">
+    <value>Namensabgleich</value>
+  </data>
+  <data name="AppStorage_Meas_Measured" xml:space="preserve">
+    <value>Gemessen</value>
+  </data>
+  <data name="AppStorage_Meas_Partial" xml:space="preserve">
+    <value>Teilweise gemessen</value>
+  </data>
+  <data name="AppStorage_Meas_RegistryEstimate" xml:space="preserve">
+    <value>Schätzung</value>
+  </data>
+  <data name="AppStorage_Meas_Unknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+  <data name="AppStorage_Cov_Complete" xml:space="preserve">
+    <value>Vollständig</value>
+  </data>
+  <data name="AppStorage_Cov_Partial" xml:space="preserve">
+    <value>Teilweise</value>
+  </data>
+  <data name="AppStorage_Cov_Unreadable" xml:space="preserve">
+    <value>Nicht lesbar</value>
+  </data>
+  <data name="Diag_NotCheckedTag" xml:space="preserve">
+    <value>Nicht geprüft</value>
+  </data>
+  <data name="Diag_Summary_Partial" xml:space="preserve">
+    <value>Einige Prüfungen wurden noch nicht ausgeführt oder hatten eingeschränkte Rechte.</value>
+  </data>
+  <data name="Diag_BootNotScanned" xml:space="preserve">
+    <value>Öffnen Sie Autostart → Startzeit-Verlauf, um den lokalen Verlauf zu lesen.</value>
+  </data>
+  <data name="Diag_AppStorageNotScanned" xml:space="preserve">
+    <value>Öffnen Sie Speicher → App-Speicher, um Apps zu analysieren.</value>
+  </data>
+  <data name="Diag_AppStorageDetail" xml:space="preserve">
+    <value>{0} Apps zugeordnet · {1} gemessen · {2} Cache</value>
+  </data>
+  <data name="AppStorage_SharedInline" xml:space="preserve">
+    <value> · Geteilt {0}</value>
+  </data>
 </root>

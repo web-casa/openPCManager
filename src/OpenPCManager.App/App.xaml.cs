@@ -63,6 +63,8 @@ public partial class App : Application
     private Task? _spaceScanning;
     private Task? _largeFilesScanning;
     private Task? _duplicatesScanning;
+    private Task? _bootLoading;
+    private Task? _appStorageScanning;
     private Task? _opening;
     private Func<string, PlanFileResult> _openPlan = null!;
     private Func<ApprovedExecution, IProgress<CleanProgress>, CancellationToken, CleanSummary>? _executeClean;
@@ -121,6 +123,8 @@ public partial class App : Application
     private IExtensionStatsAnalyzer? _extensionStatsAnalyzer;
     private SpaceSnapshotStore? _spaceSnapshotStore;
     private IDevEnvInspector? _devEnvInspector;
+    private BootHistorySession? _bootHistorySession;
+    private AppStorageSession? _appStorageSession;
     private IThirdPartyServiceManager? _thirdPartyServiceManager;
     private IExtendedSystemEstimator? _extendedSystemEstimator;
     private HardwareHistoryStore? _hardwareHistoryStore;
@@ -280,6 +284,8 @@ public partial class App : Application
         {
             _spaceSnapshotStore = new SpaceSnapshotStore(SpaceSnapshotStore.DefaultPath);
             _devEnvInspector = new DevEnvInspector();
+            _bootHistorySession = new BootHistorySession(new BootTimeReader(new BootHistoryStore(BootHistoryStore.DefaultPath)));
+            _appStorageSession = new AppStorageSession(new AppStorageAnalyzer());
             _thirdPartyServiceManager = new ThirdPartyServiceManager();
             _extendedSystemEstimator = new ExtendedSystemEstimator();
             _hardwareHistoryStore = new HardwareHistoryStore(HardwareHistoryStore.DefaultPath);
@@ -446,6 +452,8 @@ public partial class App : Application
         _space?.Cancel();
         _largeFiles?.Cancel();
         _duplicates?.Cancel();
+        _bootHistorySession?.Cancel();
+        _appStorageSession?.Cancel();
         _popupMonitor?.Stop();
         _popupMonitor?.Dispose();
         _popupEngine?.FlushSaves();
@@ -1026,6 +1034,22 @@ public partial class App : Application
             {
                 _main.Space.SelectTabCommand.Execute(SpaceTab.SimilarImages);
             }
+            else if (open == "boot" && _bootHistorySession is not null)
+            {
+                _main.Startup.OpenBootTrend();
+                if (_args.ContainsKey("screenshot"))
+                {
+                    _bootLoading = _bootHistorySession.RefreshAsync();
+                }
+            }
+            else if (open == "appstorage")
+            {
+                _main.Space.OpenAppStorageTab();
+                if (_args.ContainsKey("screenshot") && _appStorageSession is not null)
+                {
+                    _appStorageScanning = _appStorageSession.StartAsync();
+                }
+            }
         }
 
         if (_main is not null && _args.ContainsKey("screenshot"))
@@ -1151,6 +1175,16 @@ public partial class App : Application
                     await _largeFilesScanning;
                 }
 
+                if (_bootLoading is not null)
+                {
+                    await _bootLoading;
+                }
+
+                if (_appStorageScanning is not null)
+                {
+                    await _appStorageScanning;
+                }
+
                 if (_duplicatesScanning is not null)
                 {
                     _main?.Space.SelectTabCommand.Execute(SpaceTab.Duplicates);
@@ -1230,7 +1264,10 @@ public partial class App : Application
             _testSpaceRoot is null ? _hashReputationStore : null,
             _testSpaceRoot is null ? RefreshHashReputationClient : null,
             _testSpaceRoot is null ? _spaceSnapshotStore : null,
-            _testSpaceRoot is null ? _devEnvInspector : null);
+            _testSpaceRoot is null ? _devEnvInspector : null,
+            _testSpaceRoot is null ? _bootHistorySession : null,
+            _testSpaceRoot is null ? _appStorageSession : null,
+            _testSpaceRoot is null ? AppStorageAnalyzer.IsSafeToRevealDirectory : null);
 
     private static HashReputationClient BuildHashReputationClient(IHashReputationConfigStore store)
     {

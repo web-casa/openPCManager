@@ -6273,4 +6273,253 @@ SHA-256：{2}
   <data name="ThemeStyle_Riso_Desc" xml:space="preserve">
     <value>三色專色、硬朗邊框和模切貼紙。</value>
   </data>
+  <data name="Startup_TabItems" xml:space="preserve">
+    <value>啟動項管理</value>
+  </data>
+  <data name="Boot_TabTitle" xml:space="preserve">
+    <value>開機耗時趨勢</value>
+  </data>
+  <data name="Boot_Loading" xml:space="preserve">
+    <value>正在讀取本機啟動事件…</value>
+  </data>
+  <data name="Boot_EmptyTitle" xml:space="preserve">
+    <value>暫無開機耗時紀錄</value>
+  </data>
+  <data name="Boot_EmptyDesc" xml:space="preserve">
+    <value>目前帳戶下暫無可讀取的 Windows 開機耗時事件。</value>
+  </data>
+  <data name="Boot_AccessDeniedDesc" xml:space="preserve">
+    <value>標準使用者無權讀取 Diagnostics-Performance 效能日誌；已改用唯讀的系統與 Winlogon 事件估算，無需提權。</value>
+  </data>
+  <data name="Boot_Source_Diag" xml:space="preserve">
+    <value>Windows 啟動效能紀錄</value>
+  </data>
+  <data name="Boot_Source_Estimate" xml:space="preserve">
+    <value>系統事件估算</value>
+  </data>
+  <data name="Boot_Source_Unavailable" xml:space="preserve">
+    <value>暫不可用</value>
+  </data>
+  <data name="Boot_FastStartup_On" xml:space="preserve">
+    <value>已開啟</value>
+  </data>
+  <data name="Boot_FastStartup_Off" xml:space="preserve">
+    <value>已關閉</value>
+  </data>
+  <data name="Boot_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Boot_KpiLatest" xml:space="preserve">
+    <value>最近一次開機</value>
+  </data>
+  <data name="Boot_KpiAverage" xml:space="preserve">
+    <value>同類型此前均值</value>
+  </data>
+  <data name="Boot_KpiFirmware" xml:space="preserve">
+    <value>BIOS 韌體耗時</value>
+  </data>
+  <data name="Boot_FirmwareNote" xml:space="preserve">
+    <value>上次報告值（獨立參考）</value>
+  </data>
+  <data name="Boot_KpiFastStartup" xml:space="preserve">
+    <value>快速啟動設定</value>
+  </data>
+  <data name="Boot_FastStartupNote" xml:space="preserve">
+    <value>目前系統開關狀態</value>
+  </data>
+  <data name="Boot_DeltaVsAvg" xml:space="preserve">
+    <value>較均值 {0}</value>
+  </data>
+  <data name="Boot_SampleCount" xml:space="preserve">
+    <value>{0} 次同口徑啟動</value>
+  </data>
+  <data name="Boot_TrendHeading" xml:space="preserve">
+    <value>開機耗時變化趨勢</value>
+  </data>
+  <data name="Boot_AxisNote" xml:space="preserve">
+    <value>橫軸為同口徑、同啟動類型的歷次啟動（左早右新），不混算不同來源。</value>
+  </data>
+  <data name="Boot_RecentHeading" xml:space="preserve">
+    <value>近期啟動紀錄</value>
+  </data>
+  <data name="Boot_PhaseDetail" xml:space="preserve">
+    <value>核心啟動 {0} · 登入後階段 {1}</value>
+  </data>
+  <data name="Boot_Metric_Diag" xml:space="preserve">
+    <value>啟動效能總耗時</value>
+  </data>
+  <data name="Boot_Metric_Shell" xml:space="preserve">
+    <value>系統啟動至桌面工作階段</value>
+  </data>
+  <data name="Boot_Metric_EventLog" xml:space="preserve">
+    <value>系統啟動至日誌服務</value>
+  </data>
+  <data name="Boot_Kind_Cold" xml:space="preserve">
+    <value>冷啟動</value>
+  </data>
+  <data name="Boot_Kind_Fast" xml:space="preserve">
+    <value>快速啟動</value>
+  </data>
+  <data name="Boot_Kind_Hibernate" xml:space="preserve">
+    <value>休眠恢復</value>
+  </data>
+  <data name="Boot_SlowAppsHeading" xml:space="preserve">
+    <value>影響啟動的程式（事件 101）</value>
+  </data>
+  <data name="Boot_SlowAppsEmpty" xml:space="preserve">
+    <value>慢啟動歸因需要 Diagnostics-Performance 的事件 101；你仍可直接前往啟動項管理頁安全排查。</value>
+  </data>
+  <data name="Boot_ManageStartup" xml:space="preserve">
+    <value>管理啟動項</value>
+  </data>
+  <data name="AppStorage_TabTitle" xml:space="preserve">
+    <value>應用佔用</value>
+  </data>
+  <data name="AppStorage_Disclaimer" xml:space="preserve">
+    <value>唯讀關聯應用本體、純快取與使用者資料；實際是否可清理仍以清理頁規則為準。</value>
+  </data>
+  <data name="AppStorage_ReadyTitle" xml:space="preserve">
+    <value>分析已安裝應用空間佔用</value>
+  </data>
+  <data name="AppStorage_ReadyDesc" xml:space="preserve">
+    <value>在不修改檔案、不觸發雲端下載的前提下，按全域硬連結去重與嚴格路徑白名單統計各應用佔用。</value>
+  </data>
+  <data name="AppStorage_ScanningTitle" xml:space="preserve">
+    <value>正在分析應用空間佔用…</value>
+  </data>
+  <data name="AppStorage_Scanning" xml:space="preserve">
+    <value>正在讀取應用清單與安全路徑…</value>
+  </data>
+  <data name="AppStorage_Progress" xml:space="preserve">
+    <value>已處理 {0} / {1} · {2}</value>
+  </data>
+  <data name="AppStorage_FailedTitle" xml:space="preserve">
+    <value>未能完成分析</value>
+  </data>
+  <data name="AppStorage_CancelledTitle" xml:space="preserve">
+    <value>已取消分析</value>
+  </data>
+  <data name="AppStorage_Start" xml:space="preserve">
+    <value>開始分析</value>
+  </data>
+  <data name="AppStorage_Rescan" xml:space="preserve">
+    <value>重新分析</value>
+  </data>
+  <data name="AppStorage_KpiMatched" xml:space="preserve">
+    <value>已關聯 / 總應用</value>
+  </data>
+  <data name="AppStorage_KpiInstall" xml:space="preserve">
+    <value>已測應用本體</value>
+  </data>
+  <data name="AppStorage_EstNote" xml:space="preserve">
+    <value>另含登錄估算 {0} · {1} 項未知</value>
+  </data>
+  <data name="AppStorage_KpiCache" xml:space="preserve">
+    <value>可識別純快取</value>
+  </data>
+  <data name="AppStorage_KpiUserData" xml:space="preserve">
+    <value>使用者資料</value>
+  </data>
+  <data name="AppStorage_PartialNote" xml:space="preserve">
+    <value>部分目錄觸達全域掃描上限或無讀取權限，目前顯示為部分統計。</value>
+  </data>
+  <data name="AppStorage_SharedNote" xml:space="preserve">
+    <value>跨應用共享硬連結 {0}（已全域去重，僅計一次）</value>
+  </data>
+  <data name="AppStorage_Search" xml:space="preserve">
+    <value>搜尋應用或發行商…</value>
+  </data>
+  <data name="AppStorage_Sort_Total" xml:space="preserve">
+    <value>按實測總計</value>
+  </data>
+  <data name="AppStorage_Sort_Cache" xml:space="preserve">
+    <value>按快取大小</value>
+  </data>
+  <data name="AppStorage_Sort_UserData" xml:space="preserve">
+    <value>按使用者資料</value>
+  </data>
+  <data name="AppStorage_Sort_Install" xml:space="preserve">
+    <value>按本體大小</value>
+  </data>
+  <data name="AppStorage_RowCount" xml:space="preserve">
+    <value>顯示 {0} / {1} 項</value>
+  </data>
+  <data name="AppStorage_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="AppStorage_Details" xml:space="preserve">
+    <value>詳情</value>
+  </data>
+  <data name="AppStorage_Bucket_InstallBinary" xml:space="preserve">
+    <value>本體</value>
+  </data>
+  <data name="AppStorage_Bucket_Cache" xml:space="preserve">
+    <value>快取</value>
+  </data>
+  <data name="AppStorage_Bucket_UserData" xml:space="preserve">
+    <value>使用者資料</value>
+  </data>
+  <data name="AppStorage_Badge_Verified" xml:space="preserve">
+    <value>已核驗</value>
+  </data>
+  <data name="AppStorage_Badge_High" xml:space="preserve">
+    <value>高置信</value>
+  </data>
+  <data name="AppStorage_Badge_Ambiguous" xml:space="preserve">
+    <value>弱比對</value>
+  </data>
+  <data name="AppStorage_Badge_Partial" xml:space="preserve">
+    <value>部分</value>
+  </data>
+  <data name="AppStorage_Badge_Unmatched" xml:space="preserve">
+    <value>未關聯</value>
+  </data>
+  <data name="AppStorage_Own_Verified" xml:space="preserve">
+    <value>歸屬已核驗</value>
+  </data>
+  <data name="AppStorage_Own_High" xml:space="preserve">
+    <value>高置信歸屬</value>
+  </data>
+  <data name="AppStorage_Own_Ambiguous" xml:space="preserve">
+    <value>名稱比對</value>
+  </data>
+  <data name="AppStorage_Meas_Measured" xml:space="preserve">
+    <value>實測邏輯大小</value>
+  </data>
+  <data name="AppStorage_Meas_Partial" xml:space="preserve">
+    <value>部分實測</value>
+  </data>
+  <data name="AppStorage_Meas_RegistryEstimate" xml:space="preserve">
+    <value>登錄估算</value>
+  </data>
+  <data name="AppStorage_Meas_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="AppStorage_Cov_Complete" xml:space="preserve">
+    <value>完整</value>
+  </data>
+  <data name="AppStorage_Cov_Partial" xml:space="preserve">
+    <value>部分</value>
+  </data>
+  <data name="AppStorage_Cov_Unreadable" xml:space="preserve">
+    <value>不可讀</value>
+  </data>
+  <data name="Diag_NotCheckedTag" xml:space="preserve">
+    <value>未完成檢測</value>
+  </data>
+  <data name="Diag_Summary_Partial" xml:space="preserve">
+    <value>部分項目尚未執行或權限受限，暫不代表全部正常。</value>
+  </data>
+  <data name="Diag_BootNotScanned" xml:space="preserve">
+    <value>前往「啟動項 → 開機耗時趨勢」讀取本機啟動歷史。</value>
+  </data>
+  <data name="Diag_AppStorageNotScanned" xml:space="preserve">
+    <value>前往「空間分析 → 應用佔用」分析各應用本體、快取與使用者資料。</value>
+  </data>
+  <data name="Diag_AppStorageDetail" xml:space="preserve">
+    <value>已關聯 {0} 款應用 · 實測 {1} · 純快取 {2}</value>
+  </data>
+  <data name="AppStorage_SharedInline" xml:space="preserve">
+    <value> · 共用 {0}</value>
+  </data>
 </root>

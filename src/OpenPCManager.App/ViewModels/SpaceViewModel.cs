@@ -9,7 +9,7 @@ using Wpf.Ui.Controls;
 
 namespace OpenPCManager.App.ViewModels;
 
-public enum SpaceTab { Map, LargeFiles, Duplicates, SimilarImages, History }
+public enum SpaceTab { Map, LargeFiles, Duplicates, SimilarImages, History, AppStorage }
 
 public sealed record SpaceHistoryOption(SpaceHistorySnapshot Snapshot, string Label)
 {
@@ -101,7 +101,8 @@ public sealed partial class SpaceViewModel : ObservableObject
         DuplicateFilesViewModel? duplicates = null,
         SimilarImagesViewModel? similarImages = null,
         IExtensionStatsAnalyzer? extensionStatsAnalyzer = null,
-        SpaceSnapshotStore? snapshotStore = null)
+        SpaceSnapshotStore? snapshotStore = null,
+        AppStorageViewModel? appStorage = null)
     {
         Session = session;
         _openCleanup = openCleanup;
@@ -112,6 +113,7 @@ public sealed partial class SpaceViewModel : ObservableObject
         SimilarImages = similarImages;
         _extensionStatsAnalyzer = extensionStatsAnalyzer ?? new ExtensionStatsAnalyzer();
         _snapshotStore = snapshotStore;
+        AppStorage = appStorage;
 
         foreach (var root in roots)
         {
@@ -153,6 +155,8 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public SimilarImagesViewModel? SimilarImages { get; }
 
+    public AppStorageViewModel? AppStorage { get; }
+
     public bool HasLargeFilesTab => LargeFiles is not null;
 
     public bool HasDuplicatesTab => Duplicates is not null;
@@ -161,7 +165,9 @@ public sealed partial class SpaceViewModel : ObservableObject
 
     public bool HasHistoryTab => _snapshotStore is not null;
 
-    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab || HasSimilarImagesTab || HasHistoryTab;
+    public bool HasAppStorageTab => AppStorage is not null;
+
+    public bool HasExtraTabs => HasLargeFilesTab || HasDuplicatesTab || HasSimilarImagesTab || HasHistoryTab || HasAppStorageTab;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMapTab))]
@@ -169,6 +175,8 @@ public sealed partial class SpaceViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsDuplicatesTab))]
     [NotifyPropertyChangedFor(nameof(IsSimilarImagesTab))]
     [NotifyPropertyChangedFor(nameof(IsHistoryTab))]
+    [NotifyPropertyChangedFor(nameof(IsAppStorageTab))]
+    [NotifyPropertyChangedFor(nameof(ShowRootPicker))]
     public partial SpaceTab ActiveTab { get; set; } = SpaceTab.Map;
 
     public bool IsMapTab => ActiveTab == SpaceTab.Map;
@@ -176,6 +184,8 @@ public sealed partial class SpaceViewModel : ObservableObject
     public bool IsDuplicatesTab => ActiveTab == SpaceTab.Duplicates && Duplicates is not null;
     public bool IsSimilarImagesTab => ActiveTab == SpaceTab.SimilarImages && SimilarImages is not null;
     public bool IsHistoryTab => ActiveTab == SpaceTab.History && HasHistoryTab;
+    public bool IsAppStorageTab => ActiveTab == SpaceTab.AppStorage && HasAppStorageTab;
+    public bool ShowRootPicker => !IsAppStorageTab;
 
     public ObservableCollection<SpaceRootOption> Roots { get; } = [];
 
@@ -739,67 +749,72 @@ public sealed partial class SpaceViewModel : ObservableObject
         }
 
         SelectedRoot = existing;
-        if (ActiveTab == SpaceTab.LargeFiles && LargeFiles is not null)
+        switch (ActiveTab)
         {
-            await LargeFiles.StartAt(existing.Path);
+            case SpaceTab.LargeFiles when LargeFiles is not null:
+                await LargeFiles.StartAt(existing.Path);
+                break;
+            case SpaceTab.Duplicates when Duplicates is not null:
+                await Duplicates.StartAt(existing.Path);
+                break;
+            case SpaceTab.SimilarImages when SimilarImages is not null:
+                await SimilarImages.StartAt(existing.Path);
+                break;
+            case SpaceTab.Map:
+                await Session.StartAsync(existing.Path);
+                break;
+            case SpaceTab.History:
+            case SpaceTab.AppStorage:
+            default:
+                break;
         }
-        else if (ActiveTab == SpaceTab.Duplicates && Duplicates is not null)
+    }
+
+    public void OpenAppStorageTab()
+    {
+        if (AppStorage is null)
         {
-            await Duplicates.StartAt(existing.Path);
+            return;
         }
-        else if (ActiveTab == SpaceTab.SimilarImages && SimilarImages is not null)
-        {
-            await SimilarImages.StartAt(existing.Path);
-        }
-        else
-        {
-            await Session.StartAsync(existing.Path);
-        }
+
+        ActiveTab = SpaceTab.AppStorage;
     }
 
     [RelayCommand]
     private void SelectTab(SpaceTab tab)
     {
-        if (tab == SpaceTab.LargeFiles && LargeFiles is null)
+        switch (tab)
         {
-            return;
-        }
-
-        if (tab == SpaceTab.Duplicates && Duplicates is null)
-        {
-            return;
-        }
-
-        if (tab == SpaceTab.SimilarImages && SimilarImages is null)
-        {
-            return;
-        }
-
-        if (tab == SpaceTab.History && _snapshotStore is null)
-        {
-            return;
+            case SpaceTab.LargeFiles when LargeFiles is null:
+            case SpaceTab.Duplicates when Duplicates is null:
+            case SpaceTab.SimilarImages when SimilarImages is null:
+            case SpaceTab.History when _snapshotStore is null:
+            case SpaceTab.AppStorage when AppStorage is null:
+                return;
         }
 
         ActiveTab = tab;
-        if (tab == SpaceTab.LargeFiles)
+        switch (tab)
         {
-            LargeFiles?.Refresh();
-        }
-        else if (tab == SpaceTab.Duplicates)
-        {
-            Duplicates?.Refresh();
-        }
-        else if (tab == SpaceTab.SimilarImages)
-        {
-            SimilarImages?.Refresh();
-        }
-        else if (tab == SpaceTab.History)
-        {
-            RefreshHistory();
-        }
-        else
-        {
-            Refresh();
+            case SpaceTab.LargeFiles:
+                LargeFiles?.Refresh();
+                break;
+            case SpaceTab.Duplicates:
+                Duplicates?.Refresh();
+                break;
+            case SpaceTab.SimilarImages:
+                SimilarImages?.Refresh();
+                break;
+            case SpaceTab.History:
+                RefreshHistory();
+                break;
+            case SpaceTab.AppStorage:
+                break;
+            case SpaceTab.Map:
+                Refresh();
+                break;
+            default:
+                break;
         }
     }
 

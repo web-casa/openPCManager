@@ -204,7 +204,10 @@ public sealed partial class MainViewModel : ObservableObject
         IHashReputationConfigStore? hashReputationStore = null,
         Func<IHashReputationConfigStore, IHashReputationClient>? refreshHashReputationClient = null,
         SpaceSnapshotStore? spaceSnapshotStore = null,
-        IDevEnvInspector? devEnvInspector = null)
+        IDevEnvInspector? devEnvInspector = null,
+        BootHistorySession? bootHistorySession = null,
+        AppStorageSession? appStorageSession = null,
+        Func<string, bool>? validateAppStorageRevealPath = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -286,7 +289,7 @@ public sealed partial class MainViewModel : ObservableObject
         ClassicTabs = [CheckTab, Security, .. Modules, MoreItem, SettingsItem];
         Issues = snapshot.Issues.Select(ToRow).ToList();
         Boost = new(Overlay, processReader, executeProcessClose, Environment.ProcessId, processAncestors, processDetailInspector);
-        Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup);
+        Startup = new(Overlay, startupReader, executeStartup, executeMachineStartup, readStartupBackup, bootHistorySession);
         Leftovers = new(Overlay, leftoverReader, executeLeftoverRemove, executeLeftoverRestore, loadLeftoverBackups, executeMachineLeftover, loadAdminLeftoverBackups);
         Action<RuntimeWinGetCommand, Action>? dispatchWinGet = winGetActionEngine is null
             ? null
@@ -346,6 +349,15 @@ public sealed partial class MainViewModel : ObservableObject
                 OnRealCleanFinished);
         }
 
+        AppStorageViewModel? appStorageVm = appStorageSession is null
+            ? null
+            : new AppStorageViewModel(
+                appStorageSession,
+                () => Navigate(Page.Cleanup),
+                () => Navigate(Page.Uninstall),
+                revealFolder,
+                validateAppStorageRevealPath);
+
         spaceVm = new(
             spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
             spaceRoots ?? [],
@@ -356,7 +368,8 @@ public sealed partial class MainViewModel : ObservableObject
             duplicatesVm,
             similarImagesVm,
             extensionStatsAnalyzer,
-            spaceSnapshotStore);
+            spaceSnapshotStore,
+            appStorageVm);
         Space = spaceVm;
         Popups = new(
             Overlay,
@@ -444,7 +457,9 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 var dlg = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = defaultName };
                 return dlg.ShowDialog() == true ? dlg.FileName : null;
-            });
+            },
+            getBootSummary: Startup.BootTrend is null ? null : Startup.BootTrend.GetDiagnosticSummary,
+            getAppStorageSummary: Space.AppStorage is null ? null : Space.AppStorage.GetDiagnosticSummary);
         DevEnv = new(devEnvInspector, revealFolder, copyText, () => Navigate(Page.Cleanup));
         Plans = new(Overlay, openPlan);
         Report = new(Overlay, session);
@@ -470,6 +485,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (Space.Duplicates is not null)
         {
             Space.Duplicates.Session.Changed += OnDuplicatesChanged;
+        }
+        if (Space.AppStorage is not null)
+        {
+            Space.AppStorage.Session.Changed += OnAppStorageChanged;
         }
         if (_popupEngine is not null)
         {
@@ -531,6 +550,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Space.Duplicates.Session.Changed -= OnDuplicatesChanged;
         }
+        if (Space.AppStorage is not null)
+        {
+            Space.AppStorage.Session.Changed -= OnAppStorageChanged;
+        }
         if (_popupEngine is not null)
         {
             _popupEngine.Changed -= OnPopupsChanged;
@@ -570,6 +593,27 @@ public sealed partial class MainViewModel : ObservableObject
 
         Loc.Use();
         Space.Refresh();
+    }
+
+    private void OnAppStorageChanged()
+    {
+        if (Space.AppStorage is not { } appStorage)
+        {
+            return;
+        }
+
+        var session = appStorage.Session;
+        if (session.Phase == AppStorageSessionPhase.Scanning)
+        {
+            var detail = session.TotalCount > 0
+                ? Loc.Format("AppStorage_Progress", session.DoneCount, session.TotalCount, session.CurrentAppName)
+                : Loc.Get("AppStorage_Scanning");
+            TaskCenter.ReportRunning("appstorage", Loc.Get("AppStorage_TabTitle"), detail, session.Cancel);
+        }
+        else if (session.Phase == AppStorageSessionPhase.Complete)
+        {
+            TaskCenter.ReportCompleted("appstorage", Loc.Get("AppStorage_TabTitle"), Loc.Get("TaskCenter_Done"));
+        }
     }
 
     private void OnLargeFilesChanged()
