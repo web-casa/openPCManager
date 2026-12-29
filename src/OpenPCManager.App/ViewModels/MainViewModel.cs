@@ -207,7 +207,8 @@ public sealed partial class MainViewModel : ObservableObject
         IDevEnvInspector? devEnvInspector = null,
         BootHistorySession? bootHistorySession = null,
         AppStorageSession? appStorageSession = null,
-        Func<string, bool>? validateAppStorageRevealPath = null)
+        Func<string, bool>? validateAppStorageRevealPath = null,
+        Action<DesktopMonitorMode>? onDesktopMonitorModeChanged = null)
     {
         var env = runtimeEnv ?? new AppRuntimeEnvironment(false, false, null);
         IsElevated = env.IsElevated;
@@ -218,6 +219,7 @@ public sealed partial class MainViewModel : ObservableObject
         _onTrayVisibilityChanged = onTrayVisibilityChanged;
         _saveSettingsNow = saveSettingsNow;
         _onDesktopMonitorChanged = onDesktopMonitorChanged;
+        _onDesktopMonitorModeChanged = onDesktopMonitorModeChanged;
         _getActiveRules = getActiveRules;
         _pickRulePackFile = pickRulePackFile;
         _importRulePack = importRulePack;
@@ -233,17 +235,26 @@ public sealed partial class MainViewModel : ObservableObject
         _meter = meter;
         IsRealHome = !isTestRoot && (processReader is not null || startupReader is not null || installedAppReader is not null || leftoverReader is not null);
         Overlay = new(executeClean, OnRealCleanFinished, maxExecutableRisk, isTestRoot);
-        Cockpit = new(security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
+        _spaceSession = spaceSession;
+        _largeFileSession = largeFileSession;
+        _duplicateFileSession = duplicateFileSession;
+        _appStorageSession = appStorageSession;
+
+        _createCockpit = () => new CockpitViewModel(
+            security, meter, Overlay, readPuaBackup, executePua, env.IsInstalledBuild,
             defenderScanner, pickScanFolder, hardeningReader, executeUserHardening, executeMachineHardening,
             hasUserHardeningBackup, hasMachineHardeningBackup, defenderAdvancedReader,
             defenderEventLogReader, persistenceAuditor,
             engineSetupManager, multiEngineOrchestrator, pickFile, settings, saveSettingsNow,
             executeDefenderPolicy);
-        ContextMenu = new(Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
+        _createContextMenu = () => new ContextMenuViewModel(
+            Overlay, contextMenuReader, executeUserContextMenu, executeMachineContextMenu,
             hasUserContextMenuBackup, hasMachineContextMenuBackup, env.IsInstalledBuild,
             listUserContextMenuBackups, listMachineContextMenuBackups, contextMenuExtendedManager);
-        Services = new(Overlay, thirdPartyServiceManager, executeThirdPartyService, env.IsInstalledBuild, () => Navigate(Page.More));
-        Toolbox = new(Overlay, executeRepairAction, env.IsInstalledBuild,
+        _createServices = () => new ServicesViewModel(
+            Overlay, thirdPartyServiceManager, executeThirdPartyService, env.IsInstalledBuild, () => Navigate(Page.More));
+        _createToolbox = () => new ToolboxViewModel(
+            Overlay, executeRepairAction, env.IsInstalledBuild,
             peAnalyzer, peSignatureInspector, fileLockFinder, fileHashVerifier, hashReputationClient, envPathManager,
             pickFile, () => Navigate(Page.More),
             openOfficialRuntimes: runtimeId => { Uninstall?.OpenOfficialRuntimes(runtimeId); Navigate(Page.Uninstall); },
@@ -312,65 +323,68 @@ public sealed partial class MainViewModel : ObservableObject
             openOfficialUrl: openOfficialUrl,
             winGetIgnoreStore: isTestRoot ? null : new WinGetIgnoreStore(WinGetIgnoreStore.DefaultPath),
             isAppRunning: isTestRoot ? null : IsWinGetAppRunning);
-        SpaceViewModel? spaceVm = null;
-        LargeFilesViewModel? largeFilesVm = null;
-        if (largeFileSession is not null)
-        {
-            largeFilesVm = new LargeFilesViewModel(
-                largeFileSession,
-                Overlay,
-                () => spaceVm?.SelectedRoot?.Path,
-                executeUserFileRecycle,
-                revealFile,
-                OnRealCleanFinished);
-        }
 
-        DuplicateFilesViewModel? duplicatesVm = null;
-        if (duplicateFileSession is not null)
+        _createSpace = () =>
         {
-            duplicatesVm = new DuplicateFilesViewModel(
-                duplicateFileSession,
-                Overlay,
-                () => spaceVm?.SelectedRoot?.Path,
-                executeUserFileRecycle,
-                revealFile,
-                OnRealCleanFinished);
-        }
+            LargeFilesViewModel? largeFilesVm = null;
+            if (largeFileSession is not null)
+            {
+                largeFilesVm = new LargeFilesViewModel(
+                    largeFileSession,
+                    Overlay,
+                    () => _space?.SelectedRoot?.Path,
+                    executeUserFileRecycle,
+                    revealFile,
+                    OnRealCleanFinished);
+            }
 
-        SimilarImagesViewModel? similarImagesVm = null;
-        if (similarImageScanner is not null)
-        {
-            similarImagesVm = new SimilarImagesViewModel(
-                Overlay,
-                () => spaceVm?.SelectedRoot?.Path,
-                similarImageScanner,
-                executeUserFileRecycle,
-                revealFile,
-                OnRealCleanFinished);
-        }
+            DuplicateFilesViewModel? duplicatesVm = null;
+            if (duplicateFileSession is not null)
+            {
+                duplicatesVm = new DuplicateFilesViewModel(
+                    duplicateFileSession,
+                    Overlay,
+                    () => _space?.SelectedRoot?.Path,
+                    executeUserFileRecycle,
+                    revealFile,
+                    OnRealCleanFinished);
+            }
 
-        AppStorageViewModel? appStorageVm = appStorageSession is null
-            ? null
-            : new AppStorageViewModel(
-                appStorageSession,
+            SimilarImagesViewModel? similarImagesVm = null;
+            if (similarImageScanner is not null)
+            {
+                similarImagesVm = new SimilarImagesViewModel(
+                    Overlay,
+                    () => _space?.SelectedRoot?.Path,
+                    similarImageScanner,
+                    executeUserFileRecycle,
+                    revealFile,
+                    OnRealCleanFinished);
+            }
+
+            AppStorageViewModel? appStorageVm = appStorageSession is null
+                ? null
+                : new AppStorageViewModel(
+                    appStorageSession,
+                    () => Navigate(Page.Cleanup),
+                    () => Navigate(Page.Uninstall),
+                    revealFolder,
+                    validateAppStorageRevealPath);
+
+            return new SpaceViewModel(
+                spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
+                spaceRoots ?? [],
                 () => Navigate(Page.Cleanup),
-                () => Navigate(Page.Uninstall),
+                pickSpaceFolder,
                 revealFolder,
-                validateAppStorageRevealPath);
+                largeFilesVm,
+                duplicatesVm,
+                similarImagesVm,
+                extensionStatsAnalyzer,
+                spaceSnapshotStore,
+                appStorageVm);
+        };
 
-        spaceVm = new(
-            spaceSession ?? new SpaceSession((_, _, _) => throw new InvalidOperationException("Space scanner not configured.")),
-            spaceRoots ?? [],
-            () => Navigate(Page.Cleanup),
-            pickSpaceFolder,
-            revealFolder,
-            largeFilesVm,
-            duplicatesVm,
-            similarImagesVm,
-            extensionStatsAnalyzer,
-            spaceSnapshotStore,
-            appStorageVm);
-        Space = spaceVm;
         Popups = new(
             Overlay,
             popupEngine,
@@ -380,12 +394,17 @@ public sealed partial class MainViewModel : ObservableObject
             () => _settings.PopupBlockingEnabled,
             value => { _settings.PopupBlockingEnabled = value; _saveSettingsNow?.Invoke(); },
             pickWindowAfterDelay);
-        Network = new(Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader, wifiReader,
+
+        _createNetwork = () => new NetworkViewModel(
+            Overlay, networkReader, executeNetworkFix, hasUserProxyBackup, openHostsFolder, _meter, firewallReader, wifiReader,
             executeProcessClose, isCurrentUserProcess, ancestorPids, Environment.ProcessId, getProcessStartTimeUtc);
-        Hardware = new(Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore, powerDiagReader);
-        SystemClean = new(Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
-        Tidy = new(Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
-        History = new(
+        _createHardware = () => new HardwareViewModel(
+            Overlay, hardwareReader, executeStorageReliability, env.IsInstalledBuild, _meter, hardwareHistoryStore, powerDiagReader);
+        _createSystemClean = () => new SystemCleanViewModel(
+            Overlay, systemCacheReader, executeSystemCacheClean, env.IsInstalledBuild, () => Navigate(Page.CleanupHub), extendedSystemEstimator);
+        _createTidy = () => new TidyViewModel(
+            Overlay, tidyScanner, tidyFileReader, executeTidyRecycle, pickTidyFolder, defaultShortcutRoots, () => Navigate(Page.CleanupHub), revealFolder, defaultEmptyDirRoot);
+        _createHistory = () => new HistoryViewModel(
             Overlay,
             journal,
             quarantine,
@@ -396,9 +415,10 @@ public sealed partial class MainViewModel : ObservableObject
                 executeMachineEnvPath is not null, executeHosts is not null, executeNetworkFix is not null),
             invokeRecoveryAction: item => InvokeRecoveryCenterItem(
                 item, quarantine, userEnvPathEngine, executeMachineEnvPath, executeHosts, executeNetworkFix));
+
         var memExcludedRules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var ruleExclusionStore = isTestRoot ? null : new CleanupExclusionStore(CleanupExclusionStore.DefaultPath);
-        Workbench = new(
+        _createWorkbench = () => new WorkbenchViewModel(
             Overlay,
             session,
             excludeRule: (ruleId, note) =>
@@ -444,31 +464,39 @@ public sealed partial class MainViewModel : ObservableObject
                     e.Enabled && e.Kind == CleanupExclusionKind.RuleId
                     && string.Equals(e.Pattern, ruleId, StringComparison.OrdinalIgnoreCase));
             });
-        Diagnostics = new(
+
+        _createDiagnostics = () => new DiagnosticsViewModel(
             _meter,
             () => Snapshot,
             Navigate,
             getStartupStats: () => (Startup.Suggested.Count + Startup.Keep.Count + Startup.MachineItems.Count, Startup.Suggested.Count),
             getBoostStats: () => (Boost.Rows.Count, Boost.Rows.Sum(r => r.Group?.TotalWorkingSetBytes ?? 0L)),
-            getSecuritySummary: () => Cockpit.Summary,
-            getNetworkSummary: () => string.IsNullOrWhiteSpace(Network.HeroSubtitle) ? Network.HeroTitle : $"{Network.HeroTitle} · {Network.HeroSubtitle}",
-            getHardwareSummary: () => string.IsNullOrWhiteSpace(Hardware.HeroSubtitle) ? Hardware.HeroTitle : $"{Hardware.HeroTitle} · {Hardware.HeroSubtitle}",
+            getSecuritySummary: () => _cockpit?.Summary ?? "",
+            getNetworkSummary: () => _network is null ? "" : (string.IsNullOrWhiteSpace(_network.HeroSubtitle) ? _network.HeroTitle : $"{_network.HeroTitle} · {_network.HeroSubtitle}"),
+            getHardwareSummary: () => _hardware is null ? "" : (string.IsNullOrWhiteSpace(_hardware.HeroSubtitle) ? _hardware.HeroTitle : $"{_hardware.HeroTitle} · {_hardware.HeroSubtitle}"),
             pickExportPath: (filter, defaultName) =>
             {
                 var dlg = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = defaultName };
                 return dlg.ShowDialog() == true ? dlg.FileName : null;
             },
             getBootSummary: Startup.BootTrend is null ? null : Startup.BootTrend.GetDiagnosticSummary,
-            getAppStorageSummary: Space.AppStorage is null ? null : Space.AppStorage.GetDiagnosticSummary);
-        DevEnv = new(devEnvInspector, revealFolder, copyText, () => Navigate(Page.Cleanup));
-        Plans = new(Overlay, openPlan);
-        Report = new(Overlay, session);
-        Wizard = isTestRoot ? new() : new(session, executeClean, maxExecutableRisk, startupReader, executeStartup);
-        Palette = new(NavigateFromPalette, PlanFor, () => session.Snapshot);
-        if (session.Snapshot is { } earlier)
+            getAppStorageSummary: _space?.AppStorage is null ? null : _space.AppStorage.GetDiagnosticSummary);
+
+        _createDevEnv = () => new DevEnvViewModel(devEnvInspector, revealFolder, copyText, () => Navigate(Page.Cleanup));
+        _createPlans = () =>
         {
-            Plans.Load(earlier);
-        }
+            var plans = new PlansViewModel(Overlay, openPlan);
+            if (session.Snapshot is { } snap)
+            {
+                plans.Load(snap);
+            }
+
+            return plans;
+        };
+        _createReport = () => new ReportViewModel(Overlay, session);
+        _createWizard = () => isTestRoot ? new WizardViewModel() : new WizardViewModel(session, executeClean, maxExecutableRisk, startupReader, executeStartup);
+
+        Palette = new(NavigateFromPalette, PlanFor, () => session.Snapshot);
 
         _loaded = session.Snapshot;
         if (IsRealHome)
@@ -477,18 +505,21 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         session.Changed += OnScanChanged;
-        Space.Session.Changed += OnSpaceChanged;
-        if (Space.LargeFiles is not null)
+        if (_spaceSession is not null)
         {
-            Space.LargeFiles.Session.Changed += OnLargeFilesChanged;
+            _spaceSession.Changed += OnSpaceChanged;
         }
-        if (Space.Duplicates is not null)
+        if (_largeFileSession is not null)
         {
-            Space.Duplicates.Session.Changed += OnDuplicatesChanged;
+            _largeFileSession.Changed += OnLargeFilesChanged;
         }
-        if (Space.AppStorage is not null)
+        if (_duplicateFileSession is not null)
         {
-            Space.AppStorage.Session.Changed += OnAppStorageChanged;
+            _duplicateFileSession.Changed += OnDuplicatesChanged;
+        }
+        if (_appStorageSession is not null)
+        {
+            _appStorageSession.Changed += OnAppStorageChanged;
         }
         if (_popupEngine is not null)
         {
@@ -517,43 +548,106 @@ public sealed partial class MainViewModel : ObservableObject
 
     private ScanSnapshot? _loaded;
 
+    private readonly Action<DesktopMonitorMode>? _onDesktopMonitorModeChanged;
+    private readonly SpaceSession? _spaceSession;
+    private readonly LargeFileSession? _largeFileSession;
+    private readonly DuplicateFileSession? _duplicateFileSession;
+    private readonly AppStorageSession? _appStorageSession;
+    private readonly Func<CockpitViewModel> _createCockpit;
+    private readonly Func<SpaceViewModel> _createSpace;
+    private readonly Func<NetworkViewModel> _createNetwork;
+    private readonly Func<HardwareViewModel> _createHardware;
+    private readonly Func<SystemCleanViewModel> _createSystemClean;
+    private readonly Func<TidyViewModel> _createTidy;
+    private readonly Func<ContextMenuViewModel> _createContextMenu;
+    private readonly Func<ServicesViewModel> _createServices;
+    private readonly Func<ToolboxViewModel> _createToolbox;
+    private readonly Func<DiagnosticsViewModel> _createDiagnostics;
+    private readonly Func<DevEnvViewModel> _createDevEnv;
+    private readonly Func<HistoryViewModel> _createHistory;
+    private readonly Func<WorkbenchViewModel> _createWorkbench;
+    private readonly Func<PlansViewModel> _createPlans;
+    private readonly Func<ReportViewModel> _createReport;
+    private readonly Func<WizardViewModel> _createWizard;
+
+    private CockpitViewModel? _cockpit;
+    private SpaceViewModel? _space;
+    private NetworkViewModel? _network;
+    private HardwareViewModel? _hardware;
+    private SystemCleanViewModel? _systemClean;
+    private TidyViewModel? _tidy;
+    private ContextMenuViewModel? _contextMenu;
+    private ServicesViewModel? _services;
+    private ToolboxViewModel? _toolbox;
+    private DiagnosticsViewModel? _diagnostics;
+    private DevEnvViewModel? _devEnv;
+    private HistoryViewModel? _history;
+    private WorkbenchViewModel? _workbench;
+    private PlansViewModel? _plans;
+    private ReportViewModel? _report;
+    private WizardViewModel? _wizard;
+
     public ScanViewModel Scan { get; }
-    public SpaceViewModel Space { get; }
-    public NetworkViewModel Network { get; }
-    public HardwareViewModel Hardware { get; }
-    public SystemCleanViewModel SystemClean { get; }
-    public TidyViewModel Tidy { get; }
+    public SpaceViewModel Space => _space ??= _createSpace();
+    public NetworkViewModel Network => _network ??= _createNetwork();
+    public HardwareViewModel Hardware => _hardware ??= _createHardware();
+    public SystemCleanViewModel SystemClean => _systemClean ??= _createSystemClean();
+    public TidyViewModel Tidy => _tidy ??= _createTidy();
     public PopupsViewModel Popups { get; }
-    public ContextMenuViewModel ContextMenu { get; }
-    public ServicesViewModel Services { get; }
-    public ToolboxViewModel Toolbox { get; }
-    public DiagnosticsViewModel Diagnostics { get; }
-    public DevEnvViewModel DevEnv { get; }
+    public ContextMenuViewModel ContextMenu => _contextMenu ??= _createContextMenu();
+    public ServicesViewModel Services => _services ??= _createServices();
+    public ToolboxViewModel Toolbox => _toolbox ??= _createToolbox();
+    public DiagnosticsViewModel Diagnostics => _diagnostics ??= _createDiagnostics();
+    public DevEnvViewModel DevEnv => _devEnv ??= _createDevEnv();
     public TaskCenterViewModel TaskCenter { get; } = new();
+
+    internal bool IsViewModelMaterialized(string name) => name switch
+    {
+        nameof(Cockpit) => _cockpit is not null,
+        nameof(Space) => _space is not null,
+        nameof(Network) => _network is not null,
+        nameof(Hardware) => _hardware is not null,
+        nameof(SystemClean) => _systemClean is not null,
+        nameof(Tidy) => _tidy is not null,
+        nameof(ContextMenu) => _contextMenu is not null,
+        nameof(Services) => _services is not null,
+        nameof(Toolbox) => _toolbox is not null,
+        nameof(Diagnostics) => _diagnostics is not null,
+        nameof(DevEnv) => _devEnv is not null,
+        nameof(History) => _history is not null,
+        nameof(Workbench) => _workbench is not null,
+        nameof(Plans) => _plans is not null,
+        nameof(Report) => _report is not null,
+        nameof(Wizard) => _wizard is not null,
+        _ => false,
+    };
 
     /// <summary>Stops listening to background sessions, which outlive this window.</summary>
     public void Detach()
     {
-        Cockpit.CancelPendingOperations();
-        if (Space.SimilarImages is { IsScanning: true } similar)
+        _cockpit?.CancelPendingOperations();
+        if (_space?.SimilarImages is { IsScanning: true } similar)
         {
             similar.CancelCommand.Execute(null);
         }
 
         Scan.Session.Changed -= OnScanChanged;
-        Space.Session.Changed -= OnSpaceChanged;
-        if (Space.LargeFiles is not null)
+        if (_spaceSession is not null)
         {
-            Space.LargeFiles.Session.Changed -= OnLargeFilesChanged;
+            _spaceSession.Changed -= OnSpaceChanged;
         }
-        if (Space.Duplicates is not null)
+        if (_largeFileSession is not null)
         {
-            Space.Duplicates.Session.Changed -= OnDuplicatesChanged;
+            _largeFileSession.Changed -= OnLargeFilesChanged;
         }
-        if (Space.AppStorage is not null)
+        if (_duplicateFileSession is not null)
         {
-            Space.AppStorage.Detach();
-            Space.AppStorage.Session.Changed -= OnAppStorageChanged;
+            _duplicateFileSession.Changed -= OnDuplicatesChanged;
+        }
+        if (_appStorageSession is not null)
+        {
+            _space?.AppStorage?.Detach();
+            _appStorageSession.Changed -= OnAppStorageChanged;
         }
         Startup.BootTrend?.Detach();
         if (_popupEngine is not null)
@@ -576,43 +670,52 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSpaceChanged()
     {
-        if (Space.Session.Phase == SpacePhase.Scanning)
+        if (_spaceSession is null)
+        {
+            return;
+        }
+
+        if (_spaceSession.Phase == SpacePhase.Scanning)
         {
             TaskCenter.ReportRunning(
                 "space",
                 Loc.Get("TaskCenter_SpaceTitle"),
-                Loc.Format("Space_Progress", Space.Session.Progress.FoldersScanned, Space.Session.Progress.FilesScanned, Text.Size(Space.Session.Progress.TotalBytes)),
-                Space.Session.Cancel);
+                Loc.Format("Space_Progress", _spaceSession.Progress.FoldersScanned, _spaceSession.Progress.FilesScanned, Text.Size(_spaceSession.Progress.TotalBytes)),
+                _spaceSession.Cancel);
             if (!IsSpace)
             {
                 return;
             }
         }
-        else if (Space.Session.Phase == SpacePhase.Done)
+        else if (_spaceSession.Phase == SpacePhase.Done)
         {
             TaskCenter.ReportCompleted("space", Loc.Get("TaskCenter_SpaceTitle"), Loc.Get("TaskCenter_Done"));
         }
 
-        Loc.Use();
-        Space.Refresh();
-    }
-
-    private void OnAppStorageChanged()
-    {
-        if (Space.AppStorage is not { } appStorage)
+        if (_space is null)
         {
             return;
         }
 
-        var session = appStorage.Session;
-        if (session.Phase == AppStorageSessionPhase.Scanning)
+        Loc.Use();
+        _space.Refresh();
+    }
+
+    private void OnAppStorageChanged()
+    {
+        if (_appStorageSession is null)
         {
-            var detail = session.TotalCount > 0
-                ? Loc.Format("AppStorage_Progress", session.DoneCount, session.TotalCount, session.CurrentAppName)
-                : Loc.Get("AppStorage_Scanning");
-            TaskCenter.ReportRunning("appstorage", Loc.Get("AppStorage_TabTitle"), detail, session.Cancel);
+            return;
         }
-        else if (session.Phase == AppStorageSessionPhase.Complete)
+
+        if (_appStorageSession.Phase == AppStorageSessionPhase.Scanning)
+        {
+            var detail = _appStorageSession.TotalCount > 0
+                ? Loc.Format("AppStorage_Progress", _appStorageSession.DoneCount, _appStorageSession.TotalCount, _appStorageSession.CurrentAppName)
+                : Loc.Get("AppStorage_Scanning");
+            TaskCenter.ReportRunning("appstorage", Loc.Get("AppStorage_TabTitle"), detail, _appStorageSession.Cancel);
+        }
+        else if (_appStorageSession.Phase == AppStorageSessionPhase.Complete)
         {
             TaskCenter.ReportCompleted("appstorage", Loc.Get("AppStorage_TabTitle"), Loc.Get("TaskCenter_Done"));
         }
@@ -620,36 +723,36 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnLargeFilesChanged()
     {
-        if (Space.LargeFiles is null)
+        if (_space?.LargeFiles is null)
         {
             return;
         }
 
-        if (Space.LargeFiles.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        if (_space.LargeFiles.Session.Phase == SpacePhase.Scanning && !IsSpace)
         {
             return;
         }
 
         Loc.Use();
-        Space.LargeFiles.Refresh();
-        Space.Refresh();
+        _space.LargeFiles.Refresh();
+        _space.Refresh();
     }
 
     private void OnDuplicatesChanged()
     {
-        if (Space.Duplicates is null)
+        if (_space?.Duplicates is null)
         {
             return;
         }
 
-        if (Space.Duplicates.Session.Phase == SpacePhase.Scanning && !IsSpace)
+        if (_space.Duplicates.Session.Phase == SpacePhase.Scanning && !IsSpace)
         {
             return;
         }
 
         Loc.Use();
-        Space.Duplicates.Refresh();
-        Space.Refresh();
+        _space.Duplicates.Refresh();
+        _space.Refresh();
     }
 
     private void OnScanChanged()
@@ -674,9 +777,9 @@ public sealed partial class MainViewModel : ObservableObject
         if (Scan.Session.Snapshot is { } snapshot && !ReferenceEquals(snapshot, _loaded))
         {
             _loaded = snapshot;
-            Workbench.Load();
-            Plans.Load(snapshot);
-            Report.Load();
+            _workbench?.Load();
+            _plans?.Load(snapshot);
+            _report?.Load();
             if (IsRealHome)
             {
                 RefreshHealth();
@@ -689,7 +792,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnRealCleanFinished()
     {
-        History.Load();
+        _history?.Load();
         if (IsRealHome)
         {
             RefreshHealth();
@@ -748,7 +851,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         _cleanupHubModule.Status = Loc.Format("Status_Cleanup", Gb(Snapshot.CleanableGb));
         _boostModule.Status = Loc.Format("Status_Boost", Snapshot.BackgroundApps, Gb(Snapshot.BackgroundMemoryGb));
-        _startupModule.Status = Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
+        _startupModule.Status = Startup.BootTrend?.LatestCompactText is { Length: > 0 } bootText
+            ? Loc.Format("Status_StartupWithBoot", Snapshot.StartupEnabled, bootText)
+            : Loc.Format("Status_Startup", Snapshot.StartupEnabled, Snapshot.StartupSuggested);
         _uninstallModule.Status = Loc.Format("Status_Uninstall", Snapshot.InstalledApps);
 
         OnPropertyChanged(nameof(Snapshot));
@@ -838,16 +943,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>External GitHub Release update checker is hidden inside MS Store MSIX packages (Policy 10.2.3).</summary>
     public bool ShowOnlineUpdateSection => !IsPackagedMsix;
-    public CockpitViewModel Cockpit { get; }
+    public CockpitViewModel Cockpit => _cockpit ??= _createCockpit();
     public BoostViewModel Boost { get; }
     public StartupViewModel Startup { get; }
     public UninstallViewModel Uninstall { get; }
     public LeftoversViewModel Leftovers { get; }
-    public HistoryViewModel History { get; }
-    public WorkbenchViewModel Workbench { get; }
-    public PlansViewModel Plans { get; }
-    public ReportViewModel Report { get; }
-    public WizardViewModel Wizard { get; }
+    public HistoryViewModel History => _history ??= _createHistory();
+    public WorkbenchViewModel Workbench => _workbench ??= _createWorkbench();
+    public PlansViewModel Plans => _plans ??= _createPlans();
+    public ReportViewModel Report => _report ??= _createReport();
+    public WizardViewModel Wizard => _wizard ??= _createWizard();
     public PaletteViewModel Palette { get; }
 
     public bool IsClassic => SelectedShell == ShellMode.Classic;
@@ -995,7 +1100,50 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public void RefreshDesktopMonitorToggle() => OnPropertyChanged(nameof(DesktopMonitorEnabled));
+    public void RefreshDesktopMonitorToggle()
+    {
+        OnPropertyChanged(nameof(DesktopMonitorEnabled));
+        OnPropertyChanged(nameof(SelectedDesktopMonitorMode));
+    }
+
+    public void RefreshDesktopMonitorSettings() => RefreshDesktopMonitorToggle();
+
+    public IReadOnlyList<Choice<DesktopMonitorMode>> DesktopMonitorModes { get; } =
+    [
+        new(DesktopMonitorMode.Memory, Loc.Get("DesktopMonitor_Mode_Memory")),
+        new(DesktopMonitorMode.Network, Loc.Get("DesktopMonitor_Mode_Network")),
+        new(DesktopMonitorMode.Game, Loc.Get("DesktopMonitor_Mode_Game")),
+        new(DesktopMonitorMode.Overview, Loc.Get("DesktopMonitor_Mode_Overview")),
+    ];
+
+    public DesktopMonitorMode SelectedDesktopMonitorMode
+    {
+        get => _settings.DesktopMonitor.Mode;
+        set
+        {
+            if (value != _settings.DesktopMonitor.Mode && Enum.IsDefined(value))
+            {
+                _settings.DesktopMonitor.Mode = value;
+                _saveSettingsNow?.Invoke();
+                _onDesktopMonitorModeChanged?.Invoke(value);
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool BootTimeNotificationEnabled
+    {
+        get => _settings.BootTimeNotificationEnabled;
+        set
+        {
+            if (value != _settings.BootTimeNotificationEnabled)
+            {
+                _settings.BootTimeNotificationEnabled = value;
+                _saveSettingsNow?.Invoke();
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public bool DesktopMonitorEnabled
     {
@@ -1484,7 +1632,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var image = new System.Windows.Media.Imaging.BitmapImage();
                 image.BeginInit();
                 image.UriSource = new Uri($"pack://application:,,,/openPCManager;component/{path}");
-                image.DecodePixelWidth = 400;
+                image.DecodePixelWidth = 260;
                 image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
                 image.EndInit();
                 image.Freeze();

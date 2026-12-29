@@ -101,6 +101,9 @@ public sealed partial class BootTrendViewModel : ObservableObject
     [ObservableProperty]
     public partial string SampleRangeText { get; private set; } = "";
 
+    [ObservableProperty]
+    public partial string? LatestCompactText { get; private set; }
+
     public Task EnsureLoadedAsync()
     {
         if (_initialLoadStarted || _session.Phase is BootSessionPhase.Loading or BootSessionPhase.Ready)
@@ -227,6 +230,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
             HasSlowApps = false;
             SparklineValues = [];
             LatestDurationText = "—";
+            LatestCompactText = null;
             AverageText = "—";
             HasDeltaChip = false;
             DeltaChipText = "";
@@ -239,6 +243,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
         if (snap.Trend is { } trend)
         {
             LatestDurationText = FormatSeconds(trend.LatestMs);
+            LatestCompactText = LatestDurationText;
             AverageText = trend.AveragePriorMs is { } avg ? FormatSeconds(avg) : "—";
             if (trend.DeltaVsPriorAvgMs is { } delta)
             {
@@ -254,7 +259,9 @@ public sealed partial class BootTrendViewModel : ObservableObject
                 DeltaTone = Tone.Neutral;
             }
 
-            MetricCaptionText = $"{MetricLabel(trend.MetricKind)} · {KindLabel(trend.BootKind)}";
+            MetricCaptionText = trend.BootKind == BootKind.Unknown
+                ? MetricLabel(trend.MetricKind)
+                : $"{MetricLabel(trend.MetricKind)} · {KindLabel(trend.BootKind)}";
             var comparable = boots
                 .Where(r => r.MetricKind == trend.MetricKind && r.Kind == trend.BootKind && r.DurationMs > 0)
                 .OrderBy(r => r.BootStartUtc)
@@ -267,6 +274,7 @@ public sealed partial class BootTrendViewModel : ObservableObject
         {
             var latest = boots[^1];
             LatestDurationText = FormatSeconds(latest.DurationMs);
+            LatestCompactText = LatestDurationText;
             AverageText = "—";
             HasDeltaChip = false;
             DeltaChipText = "";

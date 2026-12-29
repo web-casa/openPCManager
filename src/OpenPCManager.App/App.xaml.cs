@@ -57,7 +57,10 @@ public partial class App : Application
     private DesktopMonitorWindow? _desktopMonitor;
     private TrayViewModel? _trayVm;
     private bool _isRebuilding;
+    private bool _isHidingToTray;
     private bool _isExiting;
+    private bool _bootNotificationChecked;
+    private string? _lastBalloonKind;
     private string? _testSpaceRoot;
     private Task? _scanning;
     private Task? _spaceScanning;
@@ -190,6 +193,7 @@ public partial class App : Application
             _args.Remove("min-mb");
             _args.Remove("min-kb");
             _args.Remove("style");
+            _args.Remove("mode");
         }
 
         _store = new SettingsStore(_args.GetValueOrDefault("settings") ?? SettingsStore.DefaultPath);
@@ -440,6 +444,7 @@ public partial class App : Application
         if (isInteractive)
         {
             StartReminderTimer();
+            StartBootNotificationCheck();
         }
     }
 
@@ -886,12 +891,20 @@ public partial class App : Application
                 () => { },
                 () => { },
                 () => _settings.DesktopMonitor.Enabled,
-                () => { });
+                () => { },
+                getLastBootText: () => Loc.Format("Tray_LastBoot", "20.5 s"),
+                openBootTrend: () => { });
             var flyout = new TrayFlyoutWindow(trayVm) { StayOpenForScreenshot = true };
             next = flyout;
         }
         else if (_args.GetValueOrDefault("open") == "monitor" && _args.ContainsKey("screenshot"))
         {
+            if (_args.TryGetValue("mode", out var modeArg)
+                && Enum.TryParse<DesktopMonitorMode>(modeArg, ignoreCase: true, out var parsedMode))
+            {
+                _settings.DesktopMonitor.Mode = parsedMode;
+            }
+
             var strip = new DesktopMonitorWindow(
                 new SystemMeter(),
                 _settings.DesktopMonitor,
@@ -912,12 +925,21 @@ public partial class App : Application
         }
         else
         {
-            _main?.Detach();
-            _main = NewMain(_settings, _page);
+            if (_main is null)
+            {
+                _main = NewMain(_settings, _page);
+            }
+            else if (_window is not null)
+            {
+                _main.Detach();
+                _main = NewMain(_settings, _page);
+            }
+
             next = new MainWindow
             {
                 DataContext = _main,
                 ShouldMinimizeToTray = () => !_isRebuilding && !_isExiting && _settings.ShowTrayIcon && _settings.MinimizeToTray,
+                OnMinimizeToTray = BeginMinimizeToTray,
             };
         }
 
@@ -1109,6 +1131,13 @@ public partial class App : Application
                     _window = null;
                 }
 
+                if (_isHidingToTray)
+                {
+                    _isHidingToTray = false;
+                    _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, MemoryTrimmer.TrimForBackground);
+                    return;
+                }
+
                 if (!_isExiting)
                 {
                     _trayFlyout?.Close();
@@ -1267,7 +1296,8 @@ public partial class App : Application
             _testSpaceRoot is null ? _devEnvInspector : null,
             _testSpaceRoot is null ? _bootHistorySession : null,
             _testSpaceRoot is null ? _appStorageSession : null,
-            _testSpaceRoot is null ? AppStorageAnalyzer.IsSafeToRevealDirectory : null);
+            _testSpaceRoot is null ? AppStorageAnalyzer.IsSafeToRevealDirectory : null,
+            onDesktopMonitorModeChanged: _ => _desktopMonitor?.ApplySettings());
 
     private static HashReputationClient BuildHashReputationClient(IHashReputationConfigStore store)
     {
@@ -1461,9 +1491,83 @@ public partial class App : Application
 
         if (_trayHost.ShowBalloon(title, message))
         {
+            _lastBalloonKind = "reminder";
             _settings.LastReminderShownUtc = DateTimeOffset.UtcNow;
             SaveSettingsQuietly();
         }
+    }
+
+    private void StartBootNotificationCheck()
+    {
+        if (_bootNotificationChecked || _bootHistorySession is null || !_settings.BootTimeNotificationEnabled || !_settings.ShowTrayIcon)
+        {
+            return;
+        }
+
+        _bootNotificationChecked = true;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
+                if (_isExiting || !_settings.BootTimeNotificationEnabled || !_settings.ShowTrayIcon)
+                {
+                    return;
+                }
+
+                await _bootHistorySession.RefreshAsync().ConfigureAwait(false);
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isExiting || _trayHost is null || !_settings.ShowTrayIcon)
+                    {
+                        return;
+                    }
+
+                    var snap = _bootHistorySession.Snapshot;
+                    var decision = BootNotificationPolicy.Evaluate(
+                        _settings.BootTimeNotificationEnabled,
+                        _trayHost is not null,
+                        snap,
+                        _settings.LastBootNotifiedKey,
+                        DateTimeOffset.UtcNow);
+                    if (!decision.ShouldNotify)
+                    {
+                        return;
+                    }
+
+                    Loc.Use();
+                    var durText = $"{decision.DurationMs / 1000.0:0.0} s";
+                    var title = Loc.Get("Boot_ToastTitle");
+                    string body;
+                    if (decision.DeltaVsPriorAvgMs is { } delta && Math.Abs(delta) >= 500)
+                    {
+                        var sign = delta > 0 ? "+" : "-";
+                        body = Loc.Format("Boot_ToastBodyDelta", durText, $"{sign}{Math.Abs(delta) / 1000.0:0.0} s");
+                    }
+                    else
+                    {
+                        body = Loc.Format("Boot_ToastBody", durText);
+                    }
+
+                    if (_trayHost?.ShowBalloon(title, body) == true)
+                    {
+                        _lastBalloonKind = "boot";
+                        _settings.LastBootNotifiedKey = decision.BootInstanceKey;
+                        SaveSettingsQuietly();
+                    }
+                });
+            }
+            catch (Exception)
+            {
+                // Best-effort background notification; never disrupt startup.
+            }
+        });
+    }
+
+    private void BeginMinimizeToTray()
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _isHidingToTray = true;
     }
 
     private void SaveSettingsQuietly()
@@ -1497,7 +1601,10 @@ public partial class App : Application
                         SaveSettingsQuietly();
                         ApplyDesktopMonitorVisibility(false);
                         _main?.RefreshDesktopMonitorToggle();
-                    });
+                    },
+                    onModeChanged: _ => _main?.RefreshDesktopMonitorSettings(),
+                    onOpenBoost: () => OpenPageFromTray(Page.Boost),
+                    onOpenNetwork: () => OpenPageFromTray(Page.Network));
             }
 
             _desktopMonitor.ApplySettings();
@@ -1526,18 +1633,65 @@ public partial class App : Application
                     ToggleTrayFlyout,
                     ShowMainWindow,
                     OpenPageFromTray,
-                    ExitFromTray);
+                    ExitFromTray,
+                    isMonitorVisible: () => _desktopMonitor is { IsVisible: true },
+                    onToggleMonitor: ToggleDesktopMonitorFromTray,
+                    onOpenBootTrend: OpenBootTrendFromTray,
+                    onBalloonClicked: () =>
+                    {
+                        if (_lastBalloonKind == "boot")
+                        {
+                            OpenBootTrendFromTray();
+                        }
+                        else
+                        {
+                            OpenPageFromTray(Page.CleanupHub);
+                        }
+                    });
             }
         }
         else
         {
             _trayFlyout?.Close();
-        _desktopMonitor?.Close();
             _trayFlyout = null;
             _trayVm = null;
             _trayHost?.Dispose();
             _trayHost = null;
         }
+    }
+
+    private void ToggleDesktopMonitorFromTray()
+    {
+        var nextVisible = !(_desktopMonitor is { IsVisible: true });
+        _settings.DesktopMonitor.Enabled = nextVisible;
+        SaveSettingsQuietly();
+        ApplyDesktopMonitorVisibility(nextVisible);
+        _main?.RefreshDesktopMonitorToggle();
+    }
+
+    private void OpenBootTrendFromTray()
+    {
+        _trayFlyout?.Hide();
+        ShowMainWindow();
+        if (_main is not null)
+        {
+            _main.NavigateCommand.Execute(Page.Startup);
+            _main.Startup.OpenBootTrend();
+        }
+    }
+
+    private string? GetLastBootCompactText()
+    {
+        var snap = _bootHistorySession?.Snapshot;
+        if (snap is null || snap.RecentBoots.Count == 0)
+        {
+            return null;
+        }
+
+        var latest = snap.RecentBoots.OrderByDescending(static b => b.BootStartUtc).First();
+        return latest.DurationMs > 0
+            ? Loc.Format("Tray_LastBoot", $"{latest.DurationMs / 1000.0:0.0} s")
+            : null;
     }
 
     private void ToggleTrayFlyout()
@@ -1564,14 +1718,9 @@ public partial class App : Application
                 ShowMainWindow,
                 ExitFromTray,
                 isMonitorVisible: () => _desktopMonitor is { IsVisible: true },
-                toggleMonitor: () =>
-                {
-                    var nextVisible = !(_desktopMonitor is { IsVisible: true });
-                    _settings.DesktopMonitor.Enabled = nextVisible;
-                    SaveSettingsQuietly();
-                    ApplyDesktopMonitorVisibility(nextVisible);
-                    _main?.RefreshDesktopMonitorToggle();
-                });
+                toggleMonitor: ToggleDesktopMonitorFromTray,
+                getLastBootText: GetLastBootCompactText,
+                openBootTrend: OpenBootTrendFromTray);
         }
 
         _trayFlyout ??= new TrayFlyoutWindow(_trayVm);
@@ -1587,6 +1736,7 @@ public partial class App : Application
         if (_window is null || !_window.IsLoaded)
         {
             ShowCurrent();
+            ShutdownMode = ShutdownMode.OnLastWindowClose;
         }
 
         if (_window is not null)
@@ -1802,6 +1952,8 @@ public partial class App : Application
         LowDiskReminderThresholdGb = _settings.LowDiskReminderThresholdGb,
         PeriodicReminderDays = _settings.PeriodicReminderDays,
         LastReminderShownUtc = _settings.LastReminderShownUtc,
+        BootTimeNotificationEnabled = _settings.BootTimeNotificationEnabled,
+        LastBootNotifiedKey = _settings.LastBootNotifiedKey,
         DesktopMonitor = _settings.DesktopMonitor.Sanitize(),
     };
 

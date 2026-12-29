@@ -4141,13 +4141,13 @@
     <value>Aktion fehlgeschlagen. Administratorrechte erforderlich.</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>OpenPCManager Status-Monitor</value>
+    <value>OpenPCManager-Schwebekugel</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
-    <value>Schwebender Desktop-Monitor</value>
+    <value>Schwebende Desktop-Kugel</value>
   </data>
   <data name="Settings_DesktopMonitorNote" xml:space="preserve">
-    <value>Kompaktes schwebendes Widget für CPU, Arbeitsspeicher und Netzwerkrate. Standardmäßig aus.</value>
+    <value>Optionales rundes Widget mit Speicher-, Netzwerk-, Spiel- und Übersichtsmodus. Standardmäßig aus.</value>
   </data>
   <data name="Services_PortableHint" xml:space="preserve">
     <value>Der portable Modus ist schreibgeschützt. Installieren Sie OpenPCManager, um Dienste über den erhöhten Helfer zu ändern.</value>
@@ -5853,10 +5853,10 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
     <value>Prüfen</value>
   </data>
   <data name="Tray_MonitorShow" xml:space="preserve">
-    <value>Leiste zeigen</value>
+    <value>Kugel zeigen</value>
   </data>
   <data name="Tray_MonitorHide" xml:space="preserve">
-    <value>Leiste ausblenden</value>
+    <value>Kugel ausblenden</value>
   </data>
   <data name="Tray_QuickClean" xml:space="preserve">
     <value>Bereinigen</value>
@@ -6520,5 +6520,59 @@ Nur Dateien von der offiziellen Release-Seite verwenden.</value>
   </data>
   <data name="AppStorage_SharedInline" xml:space="preserve">
     <value> · Geteilt {0}</value>
+  </data>
+  <data name="DesktopMonitor_ModeMenu" xml:space="preserve">
+    <value>Kugelmodus</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Memory" xml:space="preserve">
+    <value>Speicher</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Network" xml:space="preserve">
+    <value>Netzwerk</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Game" xml:space="preserve">
+    <value>Spiel</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Overview" xml:space="preserve">
+    <value>Übersicht</value>
+  </data>
+  <data name="DesktopMonitor_NetShort" xml:space="preserve">
+    <value>Netz</value>
+  </data>
+  <data name="DesktopMonitor_OpenBoost" xml:space="preserve">
+    <value>Beschleunigung öffnen</value>
+  </data>
+  <data name="DesktopMonitor_OpenNetwork" xml:space="preserve">
+    <value>Netzwerkdiagnose öffnen</value>
+  </data>
+  <data name="Settings_DesktopMonitorMode" xml:space="preserve">
+    <value>Modus der Schwebekugel</value>
+  </data>
+  <data name="Settings_DesktopMonitorModeNote" xml:space="preserve">
+    <value>Anzeigestil wechseln. Auch per Mausrad oder Rechtsklick auf die Kugel änderbar.</value>
+  </data>
+  <data name="Settings_BootTimeNotification" xml:space="preserve">
+    <value>Startzeit-Hinweis</value>
+  </data>
+  <data name="Settings_BootTimeNotificationNote" xml:space="preserve">
+    <value>Zeigt nach dem Systemstart einmalig die Startdauer in der Taskleiste. Standardmäßig aus.</value>
+  </data>
+  <data name="Tray_OpenBootTrend" xml:space="preserve">
+    <value>Startzeit-Verlauf</value>
+  </data>
+  <data name="Tray_LastBoot" xml:space="preserve">
+    <value>Letzter Start {0}</value>
+  </data>
+  <data name="Status_StartupWithBoot" xml:space="preserve">
+    <value>{0} aktiviert · Letzter Start {1}</value>
+  </data>
+  <data name="Boot_ToastTitle" xml:space="preserve">
+    <value>Startzeit</value>
+  </data>
+  <data name="Boot_ToastBody" xml:space="preserve">
+    <value>Dieser Start dauerte {0}. Klicken für den Verlauf.</value>
+  </data>
+  <data name="Boot_ToastBodyDelta" xml:space="preserve">
+    <value>Dieser Start dauerte {0} ({1} ggü. Ø). Klicken für Details.</value>
   </data>
 </root>

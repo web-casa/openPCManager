@@ -1,5 +1,13 @@
 namespace OpenPCManager.Core;
 
+public enum DesktopMonitorMode
+{
+    Memory,
+    Network,
+    Game,
+    Overview,
+}
+
 public enum DesktopMonitorEdge
 {
     None,
@@ -13,6 +21,106 @@ public readonly record struct MonitorRect(double Left, double Top, double Width,
 
 public readonly record struct MonitorPoint(double Left, double Top);
 
+public sealed record DesktopMonitorReadout(
+    DesktopMonitorMode Mode,
+    string PrimaryText,
+    string SecondaryText,
+    string? TertiaryText,
+    double PrimaryRatio,
+    double SecondaryRatio,
+    string ToneKey,
+    string TooltipSummary);
+
+public static class DesktopMonitorFormatter
+{
+    public static string FormatCompactRate(long bytesPerSec) => bytesPerSec switch
+    {
+        >= 1_048_576 => $"{bytesPerSec / 1_048_576.0:0.0}M",
+        >= 1024 => $"{bytesPerSec / 1024.0:0}K",
+        _ => $"{Math.Max(0, bytesPerSec)}B",
+    };
+
+    public static DesktopMonitorReadout Format(
+        DesktopMonitorMode mode,
+        ResourceSample sample,
+        string modeLabel,
+        string memLabel,
+        string cpuLabel,
+        string netLabel)
+    {
+        var cpu = Math.Clamp(sample.CpuPercent ?? 0, 0, 100);
+        var ramPct = sample.MemoryTotal > 0
+            ? Math.Clamp(sample.MemoryUsed * 100.0 / sample.MemoryTotal, 0, 100)
+            : 0;
+        var down = Math.Max(0L, sample.DownPerSecond);
+        var up = Math.Max(0L, sample.UpPerSecond);
+        var totalNet = down + up;
+
+        var tooltip = $"{modeLabel}\n{cpuLabel} {cpu:0}% · {memLabel} {ramPct:0}%\n{netLabel} ↓{FormatCompactRate(down)} ↑{FormatCompactRate(up)}";
+
+        return mode switch
+        {
+            DesktopMonitorMode.Network => new DesktopMonitorReadout(
+                Mode: mode,
+                PrimaryText: $"↓{FormatCompactRate(down)}",
+                SecondaryText: $"↑{FormatCompactRate(up)}",
+                TertiaryText: modeLabel,
+                PrimaryRatio: Math.Clamp(Math.Log10(1 + totalNet / 1024.0) / 4.5, 0.08, 1.0),
+                SecondaryRatio: cpu / 100.0,
+                ToneKey: totalNet >= 10_485_760 ? "Brand" : "Good",
+                TooltipSummary: tooltip),
+
+            DesktopMonitorMode.Game => new DesktopMonitorReadout(
+                Mode: mode,
+                PrimaryText: $"C {cpu:0}%",
+                SecondaryText: $"M {ramPct:0}%",
+                TertiaryText: modeLabel,
+                PrimaryRatio: Math.Max(cpu, ramPct) / 100.0,
+                SecondaryRatio: cpu / 100.0,
+                ToneKey: Math.Max(cpu, ramPct) >= 90 ? "Danger" : Math.Max(cpu, ramPct) >= 75 ? "Warn" : "Good",
+                TooltipSummary: tooltip),
+
+            DesktopMonitorMode.Overview => new DesktopMonitorReadout(
+                Mode: mode,
+                PrimaryText: $"{ramPct:0}%",
+                SecondaryText: $"C {cpu:0}%",
+                TertiaryText: $"⇅{FormatCompactRate(totalNet)}",
+                PrimaryRatio: ramPct / 100.0,
+                SecondaryRatio: cpu / 100.0,
+                ToneKey: (cpu >= 90 || ramPct >= 90) ? "Danger" : (cpu >= 70 || ramPct >= 80) ? "Warn" : "Good",
+                TooltipSummary: tooltip),
+
+            _ => new DesktopMonitorReadout(
+                Mode: DesktopMonitorMode.Memory,
+                PrimaryText: $"{ramPct:0}%",
+                SecondaryText: memLabel,
+                TertiaryText: null,
+                PrimaryRatio: ramPct / 100.0,
+                SecondaryRatio: cpu / 100.0,
+                ToneKey: ramPct >= 90 ? "Danger" : ramPct >= 78 ? "Warn" : "Good",
+                TooltipSummary: tooltip),
+        };
+    }
+
+    public static DesktopMonitorMode NextMode(DesktopMonitorMode current, int delta = 1)
+    {
+        var values = (DesktopMonitorMode[])Enum.GetValues(typeof(DesktopMonitorMode));
+        var idx = Array.IndexOf(values, current);
+        if (idx < 0)
+        {
+            return DesktopMonitorMode.Memory;
+        }
+
+        var next = (idx + delta) % values.Length;
+        if (next < 0)
+        {
+            next += values.Length;
+        }
+
+        return values[next];
+    }
+}
+
 public sealed class DesktopMonitorSettings
 {
     public const double MinOpacity = 0.25;
@@ -24,6 +132,8 @@ public sealed class DesktopMonitorSettings
 
     /// <summary>Off by default to avoid obscuring active work windows.</summary>
     public bool TopMost { get; set; } = false;
+
+    public DesktopMonitorMode Mode { get; set; } = DesktopMonitorMode.Memory;
 
     public double Opacity { get; set; } = DefaultOpacity;
 
@@ -43,6 +153,11 @@ public sealed class DesktopMonitorSettings
 
     public DesktopMonitorSettings Sanitize()
     {
+        if (!Enum.IsDefined(Mode))
+        {
+            Mode = DesktopMonitorMode.Memory;
+        }
+
         if (!Enum.IsDefined(AutoHideEdge))
         {
             AutoHideEdge = DesktopMonitorEdge.None;

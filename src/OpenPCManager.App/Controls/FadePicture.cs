@@ -14,10 +14,31 @@ public sealed class FadePicture : Border
         nameof(Source), typeof(string), typeof(FadePicture),
         new PropertyMetadata(null, (d, _) => ((FadePicture)d).Show()));
 
+    private const int MaxCacheEntries = 2;
+    private const int MaxPackDecodeWidth = 540;
+
     private static readonly Dictionary<string, BitmapImage> Cache = [];
+    private static readonly List<string> CacheOrder = [];
     private readonly Border _front = new();
 
-    public static void ClearCache() => Cache.Clear();
+    public static void ClearCache()
+    {
+        Cache.Clear();
+        CacheOrder.Clear();
+    }
+
+    private static void PutCache(string key, BitmapImage image)
+    {
+        CacheOrder.Remove(key);
+        CacheOrder.Add(key);
+        Cache[key] = image;
+        while (CacheOrder.Count > MaxCacheEntries)
+        {
+            var oldest = CacheOrder[0];
+            CacheOrder.RemoveAt(0);
+            Cache.Remove(oldest);
+        }
+    }
 
     public FadePicture()
     {
@@ -61,9 +82,14 @@ public sealed class FadePicture : Border
             {
                 if (!Cache.TryGetValue(path, out image))
                 {
-                    image = new BitmapImage(new Uri($"pack://application:,,,/openPCManager;component/{path}"));
+                    image = new BitmapImage();
+                    image.BeginInit();
+                    image.UriSource = new Uri($"pack://application:,,,/openPCManager;component/{path}");
+                    image.DecodePixelWidth = MaxPackDecodeWidth;
+                    image.CacheOption = BitmapCacheOption.OnLoad;
+                    image.EndInit();
                     image.Freeze();
-                    Cache[path] = image;
+                    PutCache(path, image);
                 }
             }
         }
@@ -118,9 +144,14 @@ public sealed class FadePicture : Border
 
         try
         {
-            var img = new BitmapImage(new Uri(packUri));
+            var img = new BitmapImage();
+            img.BeginInit();
+            img.UriSource = new Uri(packUri);
+            img.DecodePixelWidth = 320;
+            img.CacheOption = BitmapCacheOption.OnLoad;
+            img.EndInit();
             img.Freeze();
-            Cache[packUri] = img;
+            PutCache(packUri, img);
             return img;
         }
         catch (Exception e) when (e is IOException or NotSupportedException or UriFormatException)
@@ -181,7 +212,7 @@ public sealed class FadePicture : Border
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.EndInit();
                 image.Freeze();
-                Cache[cacheKey] = image;
+                PutCache(cacheKey, image);
                 return image;
             }
         }

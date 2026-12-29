@@ -1,5 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
+using OpenPCManager.App.ViewModels;
+using Page = OpenPCManager.App.ViewModels.Page;
 
 namespace OpenPCManager.App.Views;
 
@@ -8,6 +11,10 @@ public partial class ClassicShell
     // Tall enough for the tabs and the result together. On other pages the header simply shows less of
     // the same sky, so moving between pages never swaps the picture.
     private double _skyHeight = 430;
+    private MainViewModel? _boundMain;
+    private PropertyChangedEventHandler? _pageChanged;
+    private PagesView? _pagesView;
+    private Page? _activeNonHomePage;
 
     public ClassicShell()
     {
@@ -24,6 +31,110 @@ public partial class ClassicShell
             FitSky();
         };
         Header.SizeChanged += (_, _) => FitSky();
+        DataContextChanged += (_, _) =>
+        {
+            Detach();
+            if (DataContext is MainViewModel main)
+            {
+                Attach(main);
+                SyncBody(main);
+            }
+            else
+            {
+                ClearBody();
+            }
+        };
+        Unloaded += (_, _) =>
+        {
+            Detach();
+            ClearBody();
+        };
+    }
+
+    private void Attach(MainViewModel main)
+    {
+        _boundMain = main;
+        _pageChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(main.CurrentPage))
+            {
+                SyncBody(main);
+            }
+        };
+        main.PropertyChanged += _pageChanged;
+    }
+
+    private void Detach()
+    {
+        if (_boundMain is not null && _pageChanged is not null)
+        {
+            _boundMain.PropertyChanged -= _pageChanged;
+        }
+
+        _pageChanged = null;
+        _boundMain = null;
+    }
+
+    private void SyncBody(MainViewModel main)
+    {
+        if (main.IsHome)
+        {
+            ClearBody();
+            return;
+        }
+
+        if (main.IsReport)
+        {
+            if (_activeNonHomePage == Page.Report && ActiveBodyHost.Content is ReportView)
+            {
+                return;
+            }
+
+            ClearBody();
+            ActiveBodyHost.Content = new ReportView();
+            _activeNonHomePage = Page.Report;
+            return;
+        }
+
+        if (main.IsWizard)
+        {
+            if (_activeNonHomePage == Page.Wizard && ActiveBodyHost.Content is WizardView)
+            {
+                return;
+            }
+
+            ClearBody();
+            ActiveBodyHost.Content = new WizardView();
+            _activeNonHomePage = Page.Wizard;
+            return;
+        }
+
+        if (main.IsScrolling)
+        {
+            if (_pagesView is null)
+            {
+                _pagesView = new PagesView { Margin = new Thickness(0, 8, 0, 0) };
+            }
+
+            if (!ReferenceEquals(ActiveBodyHost.Content, _pagesView))
+            {
+                ActiveBodyHost.Content = _pagesView;
+            }
+
+            _activeNonHomePage = main.CurrentPage;
+        }
+    }
+
+    private void ClearBody()
+    {
+        if (ActiveBodyHost.Content is FrameworkElement fe && !ReferenceEquals(fe, _pagesView))
+        {
+            fe.DataContext = null;
+        }
+
+        ActiveBodyHost.Content = null;
+        _pagesView = null;
+        _activeNonHomePage = null;
     }
 
     private void FitSky()

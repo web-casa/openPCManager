@@ -4141,13 +4141,13 @@
     <value>Action failed. Administrator rights may be required.</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>OpenPCManager Status Monitor</value>
+    <value>OpenPCManager Floating Orb</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
-    <value>Desktop floating status monitor</value>
+    <value>Floating desktop orb</value>
   </data>
   <data name="Settings_DesktopMonitorNote" xml:space="preserve">
-    <value>Optional compact floating widget showing live CPU, memory, and network rate. Off by default.</value>
+    <value>Optional circular floating widget with Memory, Network, Game, and Overview modes. Off by default.</value>
   </data>
   <data name="Services_PortableHint" xml:space="preserve">
     <value>Portable mode is read-only. Install OpenPCManager to disable or restore third-party services through the elevated helper.</value>
@@ -5853,10 +5853,10 @@ Only import files downloaded from the official release page.</value>
     <value>Check</value>
   </data>
   <data name="Tray_MonitorShow" xml:space="preserve">
-    <value>Show strip</value>
+    <value>Show orb</value>
   </data>
   <data name="Tray_MonitorHide" xml:space="preserve">
-    <value>Hide strip</value>
+    <value>Hide orb</value>
   </data>
   <data name="Tray_QuickClean" xml:space="preserve">
     <value>Cleanup</value>
@@ -6520,5 +6520,59 @@ Only import files downloaded from the official release page.</value>
   </data>
   <data name="AppStorage_SharedInline" xml:space="preserve">
     <value> · Shared {0}</value>
+  </data>
+  <data name="DesktopMonitor_ModeMenu" xml:space="preserve">
+    <value>Orb mode</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Memory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Network" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Game" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="DesktopMonitor_NetShort" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="DesktopMonitor_OpenBoost" xml:space="preserve">
+    <value>Open Speed up</value>
+  </data>
+  <data name="DesktopMonitor_OpenNetwork" xml:space="preserve">
+    <value>Open Network diagnostics</value>
+  </data>
+  <data name="Settings_DesktopMonitorMode" xml:space="preserve">
+    <value>Floating orb mode</value>
+  </data>
+  <data name="Settings_DesktopMonitorModeNote" xml:space="preserve">
+    <value>Switch display style. You can also scroll the mouse wheel over the orb or right-click it.</value>
+  </data>
+  <data name="Settings_BootTimeNotification" xml:space="preserve">
+    <value>Boot duration notification</value>
+  </data>
+  <data name="Settings_BootTimeNotificationNote" xml:space="preserve">
+    <value>Show a one-time tray notification with your latest Windows boot duration after startup. Off by default.</value>
+  </data>
+  <data name="Tray_OpenBootTrend" xml:space="preserve">
+    <value>Boot time trend</value>
+  </data>
+  <data name="Tray_LastBoot" xml:space="preserve">
+    <value>Last boot {0}</value>
+  </data>
+  <data name="Status_StartupWithBoot" xml:space="preserve">
+    <value>{0} enabled · Last boot {1}</value>
+  </data>
+  <data name="Boot_ToastTitle" xml:space="preserve">
+    <value>Boot time</value>
+  </data>
+  <data name="Boot_ToastBody" xml:space="preserve">
+    <value>This startup took {0}. Click to view boot trend.</value>
+  </data>
+  <data name="Boot_ToastBodyDelta" xml:space="preserve">
+    <value>This startup took {0} ({1} vs average). Click to view details.</value>
   </data>
 </root>

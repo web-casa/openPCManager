@@ -64,6 +64,12 @@ public sealed class AppSettings
     /// <summary>UTC timestamp of the last tray cleanup reminder notification (24h cooldown).</summary>
     public DateTimeOffset? LastReminderShownUtc { get; set; }
 
+    /// <summary>Whether to show a one-time boot duration tray notification after startup. Off by default.</summary>
+    public bool BootTimeNotificationEnabled { get; set; } = false;
+
+    /// <summary>Machine-local instance key of the most recent boot notification already shown.</summary>
+    public string? LastBootNotifiedKey { get; set; }
+
     /// <summary>Optional floating desktop status monitor widget. Off by default.</summary>
     public DesktopMonitorSettings DesktopMonitor { get; set; } = new();
 

@@ -4,8 +4,8 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:l="clr-namespace:OpenPCManager.App"
         Title="{l:T DesktopMonitor_Title}"
-        Width="272"
-        Height="52"
+        Width="70"
+        Height="70"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -14,50 +14,96 @@
         ShowInTaskbar="False"
         ResizeMode="NoResize"
         MouseLeftButtonDown="HandleDragMove"
-        MouseDoubleClick="HandleDoubleClick">
-    <Border Margin="4" CornerRadius="22" Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Opacity="0.96">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.18" Color="Black" />
-        </Border.Effect>
-        <Border.ContextMenu>
+        MouseDoubleClick="HandleDoubleClick"
+        MouseWheel="HandleMouseWheel"
+        MouseEnter="HandleMouseEnter"
+        MouseLeave="HandleMouseLeave">
+    <Grid Background="Transparent" Margin="1">
+        <Grid.ContextMenu>
             <ContextMenu>
+                <MenuItem Header="{l:T DesktopMonitor_ModeMenu}">
+                    <MenuItem x:Name="ModeMemoryMenuItem" Header="{l:T DesktopMonitor_Mode_Memory}" IsCheckable="True" Click="HandleSelectMemoryMode" />
+                    <MenuItem x:Name="ModeNetworkMenuItem" Header="{l:T DesktopMonitor_Mode_Network}" IsCheckable="True" Click="HandleSelectNetworkMode" />
+                    <MenuItem x:Name="ModeGameMenuItem" Header="{l:T DesktopMonitor_Mode_Game}" IsCheckable="True" Click="HandleSelectGameMode" />
+                    <MenuItem x:Name="ModeOverviewMenuItem" Header="{l:T DesktopMonitor_Mode_Overview}" IsCheckable="True" Click="HandleSelectOverviewMode" />
+                </MenuItem>
+                <Separator />
                 <MenuItem Header="{l:T DesktopMonitor_OpenFlyout}" Click="HandleOpenFlyout" />
                 <MenuItem Header="{l:T DesktopMonitor_OpenMain}" Click="HandleOpenMain" />
+                <MenuItem Header="{l:T DesktopMonitor_OpenBoost}" Click="HandleOpenBoost" />
+                <MenuItem Header="{l:T DesktopMonitor_OpenNetwork}" Click="HandleOpenNetwork" />
                 <Separator />
                 <MenuItem x:Name="AlwaysOnTopMenuItem" Header="{l:T DesktopMonitor_AlwaysOnTop}" IsCheckable="True" Click="HandleToggleTopMost" />
                 <MenuItem Header="{l:T DesktopMonitor_Close}" Click="HandleCloseClick" />
             </ContextMenu>
-        </Border.ContextMenu>
-        <Grid Margin="14,0,6,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Ellipse x:Name="HealthDot" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center"
-                     Fill="{DynamicResource GoodBrush}" />
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
-                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Cpu}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <TextBlock x:Name="CpuText" FontSize="12.5" FontWeight="SemiBold" Text="0%" VerticalAlignment="Center" />
+        </Grid.ContextMenu>
+
+        <!-- Compact circular floating orb (56x56 sphere centered inside 70x70 shadow canvas) -->
+        <Grid x:Name="OrbBody" Width="60" Height="60" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse x:Name="OrbShadow" Width="56" Height="56" Fill="{DynamicResource SurfaceBrush}" Opacity="0.96">
+                <Ellipse.Effect>
+                    <DropShadowEffect BlurRadius="8" ShadowDepth="1.5" Opacity="0.22" Color="Black" />
+                </Ellipse.Effect>
+            </Ellipse>
+
+            <!-- Base surface & clipped liquid fill for Memory mode -->
+            <Grid Width="60" Height="60">
+                <Grid.Clip>
+                    <EllipseGeometry Center="30,30" RadiusX="26.5" RadiusY="26.5" />
+                </Grid.Clip>
+                <Ellipse x:Name="OrbFillBase" Width="56" Height="56" Fill="{DynamicResource SurfaceBrush}" />
+                <Rectangle x:Name="MemoryLiquid" VerticalAlignment="Bottom" Height="0"
+                           Fill="{DynamicResource GoodBrush}" Opacity="0.22" />
+                <!-- Subtle top glass highlight -->
+                <Ellipse Width="38" Height="16" VerticalAlignment="Top" Margin="0,4,0,0" IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Color="#44FFFFFF" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+            </Grid>
+
+            <!-- Outer track (56px, stroke 2.5 => centerline radius 26.75) & aligned live progress ring -->
+            <Ellipse Width="56" Height="56" Stroke="{DynamicResource LineBrush}" StrokeThickness="2.5" Opacity="0.65" IsHitTestVisible="False" />
+            <Path x:Name="OuterArc" Width="60" Height="60" Stretch="None"
+                  Stroke="{DynamicResource GoodBrush}" StrokeThickness="2.8"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
+
+            <!-- Optional inner secondary ring (46px, stroke 1.8 => centerline radius 22.1) -->
+            <Ellipse x:Name="InnerTrack" Width="46" Height="46" Stroke="{DynamicResource LineBrush}" StrokeThickness="1.8" Opacity="0.4"
+                     Visibility="Collapsed" IsHitTestVisible="False" />
+            <Path x:Name="InnerArc" Width="60" Height="60" Stretch="None"
+                  Stroke="{DynamicResource BrandBrush}" StrokeThickness="2.0"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" IsHitTestVisible="False" />
+
+            <!-- Crisp centered readout -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,0" IsHitTestVisible="False">
+                <TextBlock x:Name="PrimaryText" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center"
+                           TextAlignment="Center" LineStackingStrategy="BlockLineHeight" LineHeight="15.5"
+                           Text="0%" />
+                <TextBlock x:Name="SecondaryText" FontSize="8.5" FontWeight="SemiBold" HorizontalAlignment="Center"
+                           TextAlignment="Center" Margin="0,0.5,0,0" Opacity="0.88"
+                           Text="" />
+                <TextBlock x:Name="TertiaryText" FontSize="7.5" HorizontalAlignment="Center"
+                           TextAlignment="Center" Margin="0,0.5,0,0" Opacity="0.78"
+                           Visibility="Collapsed" Text="" />
             </StackPanel>
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Margin="6,0,0,0">
-                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="{l:T Meter_Memory}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <TextBlock x:Name="RamText" FontSize="12.5" FontWeight="SemiBold" Text="0%" VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Margin="6,0,0,0">
-                <TextBlock FontSize="11" Foreground="{DynamicResource InkSoftBrush}" Text="⇅" VerticalAlignment="Center" Margin="0,0,3,0" />
-                <TextBlock x:Name="NetText" FontSize="11.5" FontWeight="SemiBold" Text="0B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </StackPanel>
-            <Button Grid.Column="4" Style="{StaticResource Flat}" Width="26" Height="26" Padding="0" Margin="4,0,0,0"
-                    VerticalAlignment="Center" HorizontalContentAlignment="Center"
+        </Grid>
+
+        <!-- Hover-only mini close button -->
+        <Border x:Name="CloseBadge" Width="16" Height="16" CornerRadius="8"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                Opacity="0">
+            <Button Style="{StaticResource Flat}" Width="16" Height="16" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     AutomationProperties.AutomationId="DesktopMonitor_Close"
                     ToolTip="{l:T DesktopMonitor_Close}"
                     Click="HandleCloseClick">
-                <ui:SymbolIcon Symbol="Dismiss16" FontSize="12" Foreground="{DynamicResource InkSoftBrush}" />
+                <ui:SymbolIcon Symbol="Dismiss12" FontSize="8.5" Foreground="{DynamicResource InkSoftBrush}" />
             </Button>
-        </Grid>
-    </Border>
+        </Border>
+    </Grid>
 </Window>

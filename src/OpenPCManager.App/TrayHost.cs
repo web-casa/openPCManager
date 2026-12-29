@@ -71,6 +71,10 @@ public sealed class TrayHost : IDisposable
     private readonly Action _onShowMain;
     private readonly Action<Page> _onOpenPage;
     private readonly Action _onExit;
+    private readonly Func<bool>? _isMonitorVisible;
+    private readonly Action? _onToggleMonitor;
+    private readonly Action? _onOpenBootTrend;
+    private readonly Action? _onBalloonClicked;
     private readonly uint _taskbarCreatedMsg;
     private readonly HwndSource _source;
     private readonly IntPtr _icon;
@@ -85,13 +89,21 @@ public sealed class TrayHost : IDisposable
         Action onToggleFlyout,
         Action onShowMain,
         Action<Page> onOpenPage,
-        Action onExit)
+        Action onExit,
+        Func<bool>? isMonitorVisible = null,
+        Action? onToggleMonitor = null,
+        Action? onOpenBootTrend = null,
+        Action? onBalloonClicked = null)
     {
         _tooltip = TrimTip(tooltip);
         _onToggleFlyout = onToggleFlyout;
         _onShowMain = onShowMain;
         _onOpenPage = onOpenPage;
         _onExit = onExit;
+        _isMonitorVisible = isMonitorVisible;
+        _onToggleMonitor = onToggleMonitor;
+        _onOpenBootTrend = onOpenBootTrend;
+        _onBalloonClicked = onBalloonClicked;
         _taskbarCreatedMsg = RegisterWindowMessageW("TaskbarCreated");
 
         var parameters = new HwndSourceParameters("openPCManagerTraySink")
@@ -217,7 +229,15 @@ public sealed class TrayHost : IDisposable
             }
             else if (mouseMsg == NinBalloonUserClick)
             {
-                _onOpenPage(Page.CleanupHub);
+                if (_onBalloonClicked is not null)
+                {
+                    _onBalloonClicked();
+                }
+                else
+                {
+                    _onOpenPage(Page.CleanupHub);
+                }
+
                 handled = true;
             }
         }
@@ -232,7 +252,9 @@ public sealed class TrayHost : IDisposable
 
     private void ShowContextMenu()
     {
-        var menu = _menu ??= BuildContextMenu();
+        // Always reflect live orb visibility and localized labels when opening the tray menu.
+        var menu = BuildContextMenu();
+        _menu = menu;
         SetForegroundWindow(_source.Handle);
         menu.IsOpen = true;
     }
@@ -244,7 +266,19 @@ public sealed class TrayHost : IDisposable
         menu.Items.Add(MakeItem(Loc.Get("Nav_Check"), () => _onOpenPage(Page.Home)));
         menu.Items.Add(MakeItem(Loc.Get("Nav_Cleanup"), () => _onOpenPage(Page.Cleanup)));
         menu.Items.Add(MakeItem(Loc.Get("Nav_Space"), () => _onOpenPage(Page.Space)));
+        if (_onOpenBootTrend is not null)
+        {
+            menu.Items.Add(MakeItem(Loc.Get("Tray_OpenBootTrend"), _onOpenBootTrend));
+        }
+
         menu.Items.Add(MakeItem(Loc.Get("Nav_Popups"), () => _onOpenPage(Page.Popups)));
+        if (_onToggleMonitor is not null)
+        {
+            var visible = _isMonitorVisible?.Invoke() == true;
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MakeItem(Loc.Get(visible ? "Tray_MonitorHide" : "Tray_MonitorShow"), _onToggleMonitor));
+        }
+
         menu.Items.Add(new Separator());
         menu.Items.Add(MakeItem(Loc.Get("Tray_Exit"), _onExit));
         return menu;

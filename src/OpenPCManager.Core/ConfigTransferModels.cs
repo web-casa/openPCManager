@@ -22,7 +22,8 @@ public sealed record ExportedDesktopMonitorSettings(
     bool ShowCpu = true,
     bool ShowRam = true,
     bool ShowNet = true,
-    bool ShowTemp = true)
+    bool ShowTemp = true,
+    DesktopMonitorMode Mode = DesktopMonitorMode.Memory)
 {
     public static ExportedDesktopMonitorSettings FromSettings(DesktopMonitorSettings? source)
     {
@@ -35,7 +36,8 @@ public sealed record ExportedDesktopMonitorSettings(
             ShowCpu: safe.ShowCpu,
             ShowRam: safe.ShowRam,
             ShowNet: safe.ShowNet,
-            ShowTemp: safe.ShowTemp);
+            ShowTemp: safe.ShowTemp,
+            Mode: safe.Mode);
     }
 
     public DesktopMonitorSettings ApplyTo(DesktopMonitorSettings? existing)
@@ -49,6 +51,7 @@ public sealed record ExportedDesktopMonitorSettings(
         target.ShowRam = ShowRam;
         target.ShowNet = ShowNet;
         target.ShowTemp = ShowTemp;
+        target.Mode = Mode;
         return target.Sanitize();
     }
 }
@@ -72,9 +75,10 @@ public sealed record ExportedSettings(
     int LowDiskReminderThresholdGb = 20,
     int PeriodicReminderDays = 14,
     ExportedDesktopMonitorSettings? DesktopMonitor = null,
-    string? ThemeStyle = null)
+    string? ThemeStyle = null,
+    bool BootTimeNotificationEnabled = false)
 {
-    public const int PortableFieldCount = 22;
+    public const int PortableFieldCount = 24;
 
     public static ExportedSettings FromAppSettings(AppSettings source)
     {
@@ -95,6 +99,7 @@ public sealed record ExportedSettings(
             CleanupReminderEnabled = source.CleanupReminderEnabled,
             LowDiskReminderThresholdGb = source.LowDiskReminderThresholdGb,
             PeriodicReminderDays = source.PeriodicReminderDays,
+            BootTimeNotificationEnabled = source.BootTimeNotificationEnabled,
             DesktopMonitor = ExportedDesktopMonitorSettings.FromSettings(source.DesktopMonitor).ApplyTo(null),
         }.Sanitize();
 
@@ -113,7 +118,8 @@ public sealed record ExportedSettings(
             LowDiskReminderThresholdGb: safe.LowDiskReminderThresholdGb,
             PeriodicReminderDays: safe.PeriodicReminderDays,
             DesktopMonitor: ExportedDesktopMonitorSettings.FromSettings(safe.DesktopMonitor),
-            ThemeStyle: safe.ThemeStyle);
+            ThemeStyle: safe.ThemeStyle,
+            BootTimeNotificationEnabled: safe.BootTimeNotificationEnabled);
     }
 
     /// <summary>Applies portable settings onto <paramref name="target"/> while preserving machine-local state.</summary>
@@ -134,6 +140,7 @@ public sealed record ExportedSettings(
         target.CleanupReminderEnabled = CleanupReminderEnabled;
         target.LowDiskReminderThresholdGb = LowDiskReminderThresholdGb;
         target.PeriodicReminderDays = PeriodicReminderDays;
+        target.BootTimeNotificationEnabled = BootTimeNotificationEnabled;
         target.DesktopMonitor = (DesktopMonitor ?? new ExportedDesktopMonitorSettings()).ApplyTo(target.DesktopMonitor);
         target.Sanitize();
         return PortableFieldCount;

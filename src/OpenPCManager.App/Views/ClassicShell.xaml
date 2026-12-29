@@ -173,9 +173,7 @@
                     </DockPanel>
                 </Border>
                 <Grid>
-                    <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
-                    <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
-                    <v:PagesView Margin="0,8,0,0" Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
+                    <ContentPresenter x:Name="ActiveBodyHost" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
                         <StackPanel MaxWidth="1040" Margin="28,14,28,20">
                             <ItemsControl Focusable="False" ItemsSource="{Binding Issues}" Visibility="{Binding HasIssues, Converter={StaticResource Visible}}">

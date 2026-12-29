@@ -120,8 +120,15 @@ public partial class MainWindow
 
             if (ShouldMinimizeToTray?.Invoke() == true)
             {
-                e.Cancel = true;
-                Hide();
+                if (OnMinimizeToTray is not null)
+                {
+                    OnMinimizeToTray();
+                }
+                else
+                {
+                    e.Cancel = true;
+                    Hide();
+                }
             }
         };
         Closed += (_, _) =>
@@ -144,9 +151,12 @@ public partial class MainWindow
             _classic = null;
             _focusedBefore = null;
             ShouldMinimizeToTray = null;
+            OnMinimizeToTray = null;
             DataContext = null;
         };
     }
+
+    public Action? OnMinimizeToTray { get; set; }
 
     public Func<bool>? ShouldMinimizeToTray { get; set; }
 

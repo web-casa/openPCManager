@@ -127,10 +127,7 @@
         </Grid>
 
         <Grid x:Name="Body">
-            <v:WorkbenchView Visibility="{Binding IsWorkbench, Converter={StaticResource Visible}}" />
-            <v:ReportView Visibility="{Binding IsReport, Converter={StaticResource Visible}}" />
-            <v:WizardView Visibility="{Binding IsWizard, Converter={StaticResource Visible}}" />
-            <v:PagesView Visibility="{Binding IsScrolling, Converter={StaticResource Visible}}" />
+            <ContentPresenter x:Name="ActiveBodyHost" />
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
                 <StackPanel MaxWidth="1200" Margin="12,6,24,28">

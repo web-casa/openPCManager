@@ -4142,13 +4142,13 @@
     <value>操作失败，可能需要管理员权限。</value>
   </data>
   <data name="DesktopMonitor_Title" xml:space="preserve">
-    <value>开放电脑管家悬浮监控</value>
+    <value>开放电脑管家悬浮球</value>
   </data>
   <data name="Settings_DesktopMonitor" xml:space="preserve">
-    <value>桌面悬浮状态小窗</value>
+    <value>桌面悬浮球</value>
   </data>
   <data name="Settings_DesktopMonitorNote" xml:space="preserve">
-    <value>可选轻量悬浮窗，实时显示 CPU、内存和网速，默认关闭。</value>
+    <value>可选圆形桌面悬浮球，支持内存、网络、游戏和综合模式，默认关闭。</value>
   </data>
   <data name="Services_PortableHint" xml:space="preserve">
     <value>便携版仅支持只读查看。请使用安装版以通过提权助手安全禁用或恢复第三方服务。</value>
@@ -5854,10 +5854,10 @@ SHA-256：{2}
     <value>体检</value>
   </data>
   <data name="Tray_MonitorShow" xml:space="preserve">
-    <value>显示悬浮条</value>
+    <value>显示悬浮球</value>
   </data>
   <data name="Tray_MonitorHide" xml:space="preserve">
-    <value>隐藏悬浮条</value>
+    <value>隐藏悬浮球</value>
   </data>
   <data name="Tray_QuickClean" xml:space="preserve">
     <value>清理垃圾</value>
@@ -6521,5 +6521,59 @@ SHA-256：{2}
   </data>
   <data name="AppStorage_SharedInline" xml:space="preserve">
     <value> · 共享 {0}</value>
+  </data>
+  <data name="DesktopMonitor_ModeMenu" xml:space="preserve">
+    <value>悬浮球模式</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Memory" xml:space="preserve">
+    <value>内存模式</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Network" xml:space="preserve">
+    <value>网络模式</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Game" xml:space="preserve">
+    <value>游戏模式</value>
+  </data>
+  <data name="DesktopMonitor_Mode_Overview" xml:space="preserve">
+    <value>综合模式</value>
+  </data>
+  <data name="DesktopMonitor_NetShort" xml:space="preserve">
+    <value>网络</value>
+  </data>
+  <data name="DesktopMonitor_OpenBoost" xml:space="preserve">
+    <value>打开电脑加速</value>
+  </data>
+  <data name="DesktopMonitor_OpenNetwork" xml:space="preserve">
+    <value>打开网络诊断</value>
+  </data>
+  <data name="Settings_DesktopMonitorMode" xml:space="preserve">
+    <value>悬浮球显示模式</value>
+  </data>
+  <data name="Settings_DesktopMonitorModeNote" xml:space="preserve">
+    <value>切换悬浮球显示内容；也可在悬浮球上滚动滚轮或右键切换。</value>
+  </data>
+  <data name="Settings_BootTimeNotification" xml:space="preserve">
+    <value>开机计时轻提示</value>
+  </data>
+  <data name="Settings_BootTimeNotificationNote" xml:space="preserve">
+    <value>每次开机进入桌面后弹一次本次开机耗时通知，点击查看耗时趋势，默认关闭。</value>
+  </data>
+  <data name="Tray_OpenBootTrend" xml:space="preserve">
+    <value>开机耗时趋势</value>
+  </data>
+  <data name="Tray_LastBoot" xml:space="preserve">
+    <value>上次开机 {0}</value>
+  </data>
+  <data name="Status_StartupWithBoot" xml:space="preserve">
+    <value>已启用 {0} 个 · 上次开机 {1}</value>
+  </data>
+  <data name="Boot_ToastTitle" xml:space="preserve">
+    <value>开机计时</value>
+  </data>
+  <data name="Boot_ToastBody" xml:space="preserve">
+    <value>本次开机用时 {0}，点击查看开机耗时趋势。</value>
+  </data>
+  <data name="Boot_ToastBodyDelta" xml:space="preserve">
+    <value>本次开机用时 {0}（较均值 {1}），点击查看详情。</value>
   </data>
 </root>

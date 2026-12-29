@@ -15,6 +15,8 @@ public sealed partial class TrayViewModel : ObservableObject
     private readonly Action _exitApp;
     private readonly Func<bool>? _isMonitorVisible;
     private readonly Action? _toggleMonitor;
+    private readonly Func<string?>? _getLastBootText;
+    private readonly Action? _openBootTrend;
 
     public TrayViewModel(
         ISystemMeter meter,
@@ -24,7 +26,9 @@ public sealed partial class TrayViewModel : ObservableObject
         Action showMain,
         Action exitApp,
         Func<bool>? isMonitorVisible = null,
-        Action? toggleMonitor = null)
+        Action? toggleMonitor = null,
+        Func<string?>? getLastBootText = null,
+        Action? openBootTrend = null)
     {
         _meter = meter;
         _getSnapshot = getSnapshot;
@@ -34,6 +38,8 @@ public sealed partial class TrayViewModel : ObservableObject
         _exitApp = exitApp;
         _isMonitorVisible = isMonitorVisible;
         _toggleMonitor = toggleMonitor;
+        _getLastBootText = getLastBootText;
+        _openBootTrend = openBootTrend;
         Refresh();
     }
 
@@ -72,6 +78,12 @@ public sealed partial class TrayViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsDesktopMonitorVisible { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastBoot))]
+    public partial string? LastBootText { get; private set; }
+
+    public bool HasLastBoot => !string.IsNullOrEmpty(LastBootText);
 
     public bool HasMonitorToggle => _toggleMonitor is not null;
 
@@ -138,6 +150,21 @@ public sealed partial class TrayViewModel : ObservableObject
         {
             IsDesktopMonitorVisible = _isMonitorVisible();
             OnPropertyChanged(nameof(MonitorToggleText));
+        }
+
+        LastBootText = _getLastBootText?.Invoke();
+    }
+
+    [RelayCommand]
+    private void OpenBootTrend()
+    {
+        if (_openBootTrend is not null)
+        {
+            _openBootTrend();
+        }
+        else
+        {
+            _openPage(Page.Startup);
         }
     }
 

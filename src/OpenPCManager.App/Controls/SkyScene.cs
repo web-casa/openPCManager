@@ -18,7 +18,11 @@ public sealed class SkyScene : Grid
     // The pictures are drawn a little larger than the scene, which leaves room to follow the pointer.
     private const double Overscan = 12;
 
+    private const int MaxCacheEntries = 2;
+    private const int MaxPackDecodeWidth = 1280;
+
     private static readonly Dictionary<string, BitmapImage> Cache = [];
+    private static readonly List<string> CacheOrder = [];
 
     public static readonly DependencyProperty WeatherProperty = DependencyProperty.Register(
         nameof(Weather), typeof(Weather), typeof(SkyScene),
@@ -93,7 +97,24 @@ public sealed class SkyScene : Grid
         }
     }
 
-    public static void ClearCache() => Cache.Clear();
+    public static void ClearCache()
+    {
+        Cache.Clear();
+        CacheOrder.Clear();
+    }
+
+    private static void PutCache(string key, BitmapImage image)
+    {
+        CacheOrder.Remove(key);
+        CacheOrder.Add(key);
+        Cache[key] = image;
+        while (CacheOrder.Count > MaxCacheEntries)
+        {
+            var oldest = CacheOrder[0];
+            CacheOrder.RemoveAt(0);
+            Cache.Remove(oldest);
+        }
+    }
 
     protected override void OnInitialized(EventArgs e)
     {
@@ -166,9 +187,13 @@ public sealed class SkyScene : Grid
 
         _back.Source = _front.Source;
         _front.Source = next;
-        if (_back.Source is not null && next is not null)
+        if (_back.Source is not null && next is not null && Motion.Enabled)
         {
             Motion.Play(_front, OpacityProperty, 0, 1, Motion.Sky);
+        }
+        else
+        {
+            _back.Source = null;
         }
     }
 
@@ -207,7 +232,7 @@ public sealed class SkyScene : Grid
 
         if (loaded is not null)
         {
-            Cache[cacheKey] = loaded;
+            PutCache(cacheKey, loaded);
         }
 
         return loaded;
@@ -223,6 +248,7 @@ public sealed class SkyScene : Grid
                 var image = new BitmapImage();
                 image.BeginInit();
                 image.UriSource = uri;
+                image.DecodePixelWidth = MaxPackDecodeWidth;
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.EndInit();
                 image.Freeze();
