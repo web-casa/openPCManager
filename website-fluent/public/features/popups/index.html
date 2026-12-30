@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>弹窗守护 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="参考 PopupBlocker 思路的用户态弹窗观察工具：默认仅记录弹窗窗口与归属进程，支持按需启用可逆的用户态关闭规则，零注入、零驱动。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="弹窗守护 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="参考 PopupBlocker 思路的用户态弹窗观察工具：默认仅记录弹窗窗口与归属进程，支持按需启用可逆的用户态关闭规则，零注入、零驱动。">
+<link rel="canonical" href="https://openpcmanager.com/features/popups/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/popups/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="弹窗守护 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="弹窗守护 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="参考 PopupBlocker 思路的用户态弹窗观察工具：默认仅记录弹窗窗口与归属进程，支持按需启用可逆的用户态关闭规则，零注入、零驱动。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/popups/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/popups/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/popups/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/popups/#page","url":"https://openpcmanager.com/features/popups/","name":"弹窗守护 — 开放电脑管家 OpenPCManager","description":"参考 PopupBlocker 思路的用户态弹窗观察工具：默认仅记录弹窗窗口与归属进程，支持按需启用可逆的用户态关闭规则，零注入、零驱动。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/popups/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/popups/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"弹窗守护（用户态）","item":"https://openpcmanager.com/features/popups/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/popups/#faq","mainEntity":[{"@type":"Question","name":"为什么不内置一个自动全拦的弹窗黑名单？","acceptedAnswer":{"@type":"Answer","text":"弹窗特征经常与正常软件提示重叠，误关成本很高。先观察归属进程、再由你按需添加规则，更安全也更彻底。"}},{"@type":"Question","name":"弹窗守护会导致游戏反作弊误报吗？","acceptedAnswer":{"@type":"Answer","text":"它采用纯用户态窗口观察，不注入任何进程、不加载内核驱动，大幅降低冲突风险。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/popups/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">弹窗守护（用户态）</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/img/app-popups.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">防护与恢复 · POPUP GUARD</p>
+        <div class="feat-pills"><span class="doc-badge ok">默认仅记录</span><span class="doc-badge ok">零代码注入</span><span class="doc-badge ok">规则可逆启停</span></div>
+      </div>
+    </div>
+    <h1>先看清是谁在弹窗，再安静地按规则关掉</h1>
+    <p class="feat-lead">烦人的右下角推广弹窗往往不知道是哪款软件弹出来的。弹窗守护在纯用户态下默认“只观察记录”，帮你抓出真凶，再由你亲手决定要不要配置关闭规则。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../security/">回到安全中心总览</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="diag-flow">
+  <div class="diag-step"><span>01</span><b>用户态窗口观察</b><small>默认仅记录，零误关</small></div>
+  <i class="diag-arrow" aria-hidden="true">→</i>
+  <div class="diag-step"><span>02</span><b>归属进程定位</b><small>查出哪个 EXE 在弹窗</small></div>
+  <i class="diag-arrow" aria-hidden="true">→</i>
+  <div class="diag-step safe"><span>03</span><b>按需添加关闭规则</b><small>零注入，随时可删除</small></div>
+</div>
+  <figcaption class="feat-stage-caption">纯用户态运行：先观察记录弹窗来源进程，再由你决定是否配置可逆关闭规则。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>先观察不误杀</dt><dd>默认记录</dd></div><div><dt>零钩子注入 / 零驱动</dt><dd>用户态</dd></div><div><dt>精确归属窗口来源</dt><dd>进程级</dd></div><div><dt>规则随时删除恢复</dt><dd>可逆</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>默认只观察记录</h3><p>首次开启时不会贸然关掉任何弹窗，而是安静记录窗口标题、尺寸与归属进程，避免误关正常工作提示。</p></article>
+      <article class="card lit feat-cap reveal"><h3>精确进程归属</h3><p>直接告诉你弹窗来自哪个可执行程序，方便你顺藤摸瓜卸载软件或关闭其自身推广设置。</p></article>
+      <article class="card lit feat-cap reveal"><h3>用户态进程级关闭规则</h3><p>仅在你明确添加规则后，于用户态按匹配条件温和关闭对应推广弹窗。</p></article>
+      <article class="card lit feat-cap reveal"><h3>随时暂停或删除规则</h3><p>所有规则均清晰可见，误设规则可立即关闭或删除，绝不留下难以排查的黑盒拦截。</p></article>
+      <article class="card lit feat-cap reveal"><h3>联动安全中心</h3><p>作为安全中心“安全审计与弹窗守护”模块的一部分统一呈现。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>开启观察记录</h3><p>保持默认的“仅记录”模式，正常使用电脑一段时间。</p></li><li class="card reveal"><span>02</span><h3>查看弹窗记录</h3><p>从归属进程与窗口特征中认出真正打扰你的程序。</p></li><li class="card reveal"><span>03</span><h3>按需添加规则</h3><p>只为你确认无用的推广窗口添加用户态关闭规则。</p></li><li class="card reveal"><span>04</span><h3>随时调整或关闭</h3><p>需要时一键暂停或删除规则，无任何系统残留。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>用户态守护 vs 侵入式拦截</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">对比项</th><th scope="col">开放电脑管家弹窗守护</th><th scope="col">传统侵入式拦截</th></tr></thead>
+        <tbody><tr><td>默认行为</td><td>仅观察记录，零误关</td><td>开启即全局盲拦</td></tr><tr><td>实现方式</td><td>纯用户态窗口观察与温和关闭</td><td>常带 DLL 注入或内核驱动</td></tr><tr><td>透明度</td><td>归属进程与规则逐条公开</td><td>黑盒规则库难排查</td></tr><tr><td>可逆性</td><td>随时启停或删除规则</td><td>易与游戏/办公软件冲突</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>默认保持只观察记录模式，避免误关系统与办公弹窗</li><li>清晰列出弹窗对应的归属进程</li><li>在纯用户态下执行你明确确认的关闭规则</li><li>规则全部公开透明、随时可删</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不向其他进程注入 DLL 或安装内核钩子</li><li>绝不默认拦截系统 UAC、更新或聊天提醒窗口</li><li>绝不隐藏自身拦截行为或阻止你关闭规则</li><li>绝不把你的弹窗标题记录上传到云端</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>为什么不内置一个自动全拦的弹窗黑名单？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>弹窗特征经常与正常软件提示重叠，误关成本很高。先观察归属进程、再由你按需添加规则，更安全也更彻底。</p></details>
+    <details class="card qa"><summary>弹窗守护会导致游戏反作弊误报吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>它采用纯用户态窗口观察，不注入任何进程、不加载内核驱动，大幅降低冲突风险。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../security/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/security.png" alt="" width="44" height="44" loading="lazy">
+      <h3>安全中心（六宫格）</h3>
+      <p>基于 Microsoft Defender，覆盖基线检查、6 项家用加固、ASR/受控文件夹策略与持久化审计。</p>
+    </a>
+    <a class="card lit feat-card" href="../services/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-services.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>第三方服务管理</h3>
+      <p>默认只列非微软服务，硬锁核心系统服务，先备份原启动类型再禁用，支持随时一键恢复。</p>
+    </a>
+    <a class="card lit feat-card" href="../contextmenu/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-contextmenu.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>右键菜单管理</h3>
+      <p>覆盖 5 类资源管理器右键菜单位置，通过非破坏 `LegacyDisable` 安全禁用，随时一键恢复。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

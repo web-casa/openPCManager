@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>软件卸载、更新与运行库 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="已安装软件（真实图标与清单导出）、WinGet 软件更新（忽略版本/运行中提示）、微软官方运行库中心（VC++ / .NET，绝不下载散装 DLL）与卸载残留快照对比。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="软件卸载、更新与运行库 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="已安装软件（真实图标与清单导出）、WinGet 软件更新（忽略版本/运行中提示）、微软官方运行库中心（VC++ / .NET，绝不下载散装 DLL）与卸载残留快照对比。">
+<link rel="canonical" href="https://openpcmanager.com/features/apps/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/apps/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="软件卸载、更新与运行库 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="软件卸载、更新与运行库 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="已安装软件（真实图标与清单导出）、WinGet 软件更新（忽略版本/运行中提示）、微软官方运行库中心（VC++ / .NET，绝不下载散装 DLL）与卸载残留快照对比。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/apps/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/apps/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/apps/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/apps/#page","url":"https://openpcmanager.com/features/apps/","name":"软件卸载、更新与运行库 — 开放电脑管家 OpenPCManager","description":"已安装软件（真实图标与清单导出）、WinGet 软件更新（忽略版本/运行中提示）、微软官方运行库中心（VC++ / .NET，绝不下载散装 DLL）与卸载残留快照对比。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/apps/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/apps/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"软件卸载、更新与运行库","item":"https://openpcmanager.com/features/apps/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/apps/#faq","mainEntity":[{"@type":"Question","name":"提示“缺少 xxx.dll”为什么不直接帮我下一个 DLL？","acceptedAnswer":{"@type":"Answer","text":"散装 DLL 存在版本错配、缺失签名与木马投毒风险。正确做法是用 PE 依赖分析确认缺少哪套运行库，再安装微软官方 Redistributable。"}},{"@type":"Question","name":"WinGet 更新会在后台自动帮我升级吗？","acceptedAnswer":{"@type":"Answer","text":"不会。检查与安装均需你主动触发和确认，且可以随时忽略不想升级的特定版本。"}},{"@type":"Question","name":"商店版（MSIX）能正常使用吗？","acceptedAnswer":{"@type":"Answer","text":"可以查看已安装软件与官方运行库信息；系统级变更与外部更新检查会严格遵循微软商店合规策略。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/apps/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">软件卸载、更新与运行库</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/img/app-uninstall.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">效率与个性 · APPS &amp; RUNTIMES</p>
+        <div class="feat-pills"><span class="doc-badge ok">三段标签合一</span><span class="doc-badge ok">真实应用图标</span><span class="doc-badge ok">绝不下散装 DLL</span></div>
+      </div>
+    </div>
+    <h1>看清装了什么，干净卸载、正规更新</h1>
+    <p class="feat-lead">告别来历不明的“DLL 修复站”和捆绑软件商店：卸载保持普通权限并可比对残留，更新走 WinGet 官方源，运行库仅指向微软官方安装包。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../diagnostics/">软件打不开？排查依赖</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="diag-tabs-box">
+  <div class="diag-tab-bar">
+    <span class="active">已安装软件</span>
+    <span>WinGet 更新</span>
+    <span>官方运行库</span>
+  </div>
+  <div class="diag-rows">
+    <div><b>Microsoft Edge</b><code>真实图标 · 清单导出</code><span class="doc-badge ok">普通权限卸载</span></div>
+    <div><b>Git for Windows</b><code>2.48 → 2.49</code><span class="doc-badge muted">可忽略此版本</span></div>
+    <div><b>VC++ 2015–2022 Redist</b><code>微软官方源</code><span class="doc-badge ok">零散装 DLL</span></div>
+  </div>
+</div>
+  <figcaption class="feat-stage-caption">三段标签一体化：已安装软件（含真实图标与清单导出）、WinGet 软件更新与微软官方运行库中心。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>软件管理核心标签</dt><dd>3 个</dd></div><div><dt>卸载启动方式</dt><dd>普通权限</dd></div><div><dt>WinGet &amp; 微软运行库</dt><dd>官方源</dd></div><div><dt>第三方散装 DLL</dt><dd>0 个</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>已安装软件与真实图标</h3><p>自动提取 EXE/MSI 真实图标展示（找不到时再回退字母徽章），支持搜索、查看来源与导出已安装清单。</p></article>
+      <article class="card lit feat-cap reveal"><h3>卸载前后残留快照差异</h3><p>参考 Bulk Crap Uninstaller 思路对比卸载前后变化，发现僵尸卸载项与孤儿目录；只读审查、确认后再清理。</p></article>
+      <article class="card lit feat-cap reveal"><h3>WinGet 软件更新中心</h3><p>列出当前版本与目标版本，支持忽略指定版本、检测正在运行的软件并提示风险，零静默同意协议。</p></article>
+      <article class="card lit feat-cap reveal"><h3>微软官方运行库中心</h3><p>集中检查并引导获取 VC++ Redistributable、.NET 等官方运行库，彻底杜绝来历不明的散装 DLL 文件。</p></article>
+      <article class="card lit feat-cap reveal"><h3>与空间占用联动</h3><p>可配合空间分析中的“应用空间占用关联”视图，看清软件本体、缓存与用户数据各自占了多少。</p></article>
+      <article class="card lit feat-cap reveal"><h3>失败原因透明呈现</h3><p>更新或卸载失败时直接保留并展示真实返回信息，不吞掉错误。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>查看已安装软件</h3><p>按名称、来源或大小筛选，先看清程序信息再决定是否卸载。</p></li><li class="card reveal"><span>02</span><h3>安全卸载与残留检查</h3><p>以普通权限调用软件自身卸载程序，卸载后按快照对比只读列出残留项。</p></li><li class="card reveal"><span>03</span><h3>检查 WinGet 更新</h3><p>手动触发更新检查，确认运行状态与版本差异后再批准更新。</p></li><li class="card reveal"><span>04</span><h3>按需补齐官方运行库</h3><p>在运行库标签确认缺失项，直接通过微软官方渠道安装。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>软件管理三段标签</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">标签页</th><th scope="col">核心能力</th><th scope="col">安全原则</th></tr></thead>
+        <tbody><tr><td>已安装软件</td><td>真实图标、清单导出、僵尸项与卸载残留对比</td><td>卸载始终以普通权限启动</td></tr><tr><td>WinGet 更新</td><td>版本对比、忽略特定版本、运行中软件提醒</td><td>人工确认，零静默接受协议</td></tr><tr><td>官方运行库</td><td>VC++ / .NET 依赖状态与微软官方入口</td><td>绝不提供散装 DLL 下载</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>优先提取并显示软件真实 <code>.ico</code> 图标</li><li>支持导出本地已安装软件清单</li><li>更新前提醒目标软件是否正在运行</li><li>仅引导使用 WinGet 与微软官方运行库源</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不下载或分发来历不明的散装 DLL 文件</li><li>绝不默认静默同意任何软件包协议</li><li>绝不捆绑第三方“软件精选”推广或静默安装</li><li>绝不未经预览直接删除疑似软件残留目录</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>提示“缺少 xxx.dll”为什么不直接帮我下一个 DLL？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>散装 DLL 存在版本错配、缺失签名与木马投毒风险。正确做法是用 PE 依赖分析确认缺少哪套运行库，再安装微软官方 Redistributable。</p></details>
+    <details class="card qa"><summary>WinGet 更新会在后台自动帮我升级吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。检查与安装均需你主动触发和确认，且可以随时忽略不想升级的特定版本。</p></details>
+    <details class="card qa"><summary>商店版（MSIX）能正常使用吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>可以查看已安装软件与官方运行库信息；系统级变更与外部更新检查会严格遵循微软商店合规策略。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../recovery/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-history.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>统一恢复中心与操作记录</h3>
+      <p>将隔离区、各类系统备份与操作日志集中管理，写前备份、写后读回验真并检测外部冲突。</p>
+    </a>
+    <a class="card lit feat-card" href="../diagnostics/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/toolbox.png" alt="" width="44" height="44" loading="lazy">
+      <h3>诊断向导与 7 标签工具箱</h3>
+      <p>7 类常见电脑故障一步步排查，搭配 PE 依赖、文件占用、PATH、Hosts 与哈希校验等 7 大工具。</p>
+    </a>
+    <a class="card lit feat-card" href="../space/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/files.png" alt="" width="44" height="44" loading="lazy">
+      <h3>空间分析与变化追踪</h3>
+      <p>只读 Treemap 地图、大文件清理、30 份快照差异追踪与应用空间占用关联。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

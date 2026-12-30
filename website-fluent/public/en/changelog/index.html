@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Changelog — OpenPCManager</title>
+<meta name="description" content="Notable changes across OpenPCManager releases, including v0.6.0 highlights, reliability fixes, and real-machine verification.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Changelog — OpenPCManager">
+<meta property="og:description" content="Notable changes across OpenPCManager releases, including v0.6.0 highlights, reliability fixes, and real-machine verification.">
+<link rel="canonical" href="https://openpcmanager.com/en/changelog/">
+<meta property="og:site_name" content="OpenPCManager">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:url" content="https://openpcmanager.com/en/changelog/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Changelog — OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Changelog — OpenPCManager">
+<meta name="twitter:description" content="Notable changes across OpenPCManager releases, including v0.6.0 highlights, reliability fixes, and real-machine verification.">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-en.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/changelog/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/changelog/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/changelog/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/en/changelog/#page","url":"https://openpcmanager.com/en/changelog/","name":"Changelog — OpenPCManager","description":"Notable changes across OpenPCManager releases, including v0.6.0 highlights, reliability fixes, and real-machine verification.","inLanguage":"en","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"breadcrumb":{"@id":"https://openpcmanager.com/en/changelog/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/en/changelog/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://openpcmanager.com/en/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://openpcmanager.com/en/changelog/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>Open<em>PCManager</em></span></a>
+    <nav aria-label="OpenPCManager"><a href="../#can">Features</a><a href="../#things">Lookup</a><a href="../#faces">Screens</a><a href="../#fix">Fix</a><a href="../#faq">FAQ</a><a href="../#get">Download</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../changelog/" lang="zh-CN" hreflang="zh-CN">中文</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="Switch light or dark"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell doc-wrap">
+  <nav class="doc-crumb" aria-label="Breadcrumb">
+    <a href="../">Home</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Changelog</span>
+  </nav>
+
+  <header class="doc-header">
+    <p class="label">01 — CHANGELOG</p>
+    <h1>Changelog</h1>
+    <p class="doc-lead">All notable changes to OpenPCManager are documented here.</p>
+    <div class="doc-meta">
+      <span>Latest: v0.6.0 · 2026-12-29</span>
+      <a class="doc-link" href="https://github.com/web-casa/openPCManager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">View on GitHub <code>CHANGELOG.md</code><svg  width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg></a>
+    </div>
+  </header>
+
+  <nav class="doc-tabs" aria-label="Docs and policies"><a href="../changelog/" aria-current="page">Changelog</a><a href="../privacy/">Privacy Policy</a><a href="../security/">Security Policy</a><a href="../notices/">Notices &amp; Credits</a></nav>
+
+  
+
+  <div class="doc-stack">
+    <article class="card doc-card doc-release">
+  <header class="doc-release-head">
+    <h2 class="doc-release-title">
+      <span class="doc-version latest">v0.6.0</span>
+      <time datetime="2026-12-29">2026-12-29</time>
+    </h2>
+    <a class="doc-link" href="https://github.com/web-casa/openPCManager/releases/tag/v0.6.0" target="_blank" rel="noopener">View GitHub Release<svg  width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg></a>
+  </header>
+  <div class="doc-group">
+    <h3>Highlights</h3>
+    <ul class="doc-list"><li><b>Security Center Redesign (6-Card Bento Hub)</b><span>Replaced the legacy security layout with a unified status banner and 6 symmetrical drill-down cards (Virus &amp; Threat Scan, Real-Time Protection &amp; Firewall, System &amp; Hardware Baseline, Home PC Hardening, Defender Advanced Policy, and Security Audit &amp; Popup Guard). Added ASR rules, Controlled Folder Access (CFA), exclusion risk audit, 30-day Defender events, IFEO / Root CA / browser extension persistence audit, and optional disabled-by-default multi-engine read-only scanning.</span></li><li><b>Unified Recovery Center</b><span>Consolidated quarantine items, user / machine PATH backups, Hosts backups, proxy backups, leftover / context-menu backups, and operation logs into a single recoverable dashboard with KPI summaries and category filters.</span></li><li><b>Disk Space Change Tracking &amp; Transparent Cleanup Rules</b><span>Added baseline-selectable disk snapshot diffs (capped at 30 snapshots / 5 MB) to pinpoint which folders grew or shrank, plus plain-language cleanup explanations (what will be removed, recovery path, what is never touched) and one-click rule exclusions.</span></li><li><b>Diagnostic Wizard &amp; Developer Environment Center</b><span>Added a 7-scenario PC problem diagnostic wizard (with sanitized HTML / Markdown / JSON report export) and a read-only developer center inspecting 10 toolchains, WSL / Docker <code>.vhdx</code> disks, and 11 build-cache categories.</span></li><li><b>Boot Time Trend &amp; App Storage Footprint</b><span>Added boot duration history under Startup (Event 100/101 with non-elevated System / Winlogon fallback, keeping metric / kind separated and never persisting slow-app names) and read-only App Storage association under Space Analysis (app install / pure cache / user data with global hard-link deduplication).</span></li><li><b>WinGet, Runtimes &amp; Global Task Center</b><span>Expanded software management into 3 tabs (Installed Apps, WinGet Updates with ignore-version / running-app warnings &amp; list export, and official Microsoft Runtimes), plus a lightweight bottom global task status pill in both shells.</span></li><li><b>9 Built-in Theme Styles &amp; External Theme Pack Framework</b><span>Added Sky Blue, Clay House, Plain Colour, Ink Wash, Pixel Days, Neon Night, Aurora Glass, Botanical, and Riso Poster themes with full artwork and safe external theme-pack loading.</span></li><li><b>Desktop Tray Flyout &amp; 56px Multi-Mode Floating Orb</b><span>Completed the corner flyout panel (3×2 quick actions, live meters, check button) and a crisp 56px circular desktop orb supporting Memory, Network, Game, and Overview modes with mouse-wheel mode switching.</span></li><li><b>Memory Optimization</b><span>Implemented lazy page visual-tree hosting, bitmap decode resizing with cache cap, real <code>MainWindow</code> teardown on minimize-to-tray (<code>MemoryTrimmer</code>), 16 lazy secondary ViewModels, and GC conservation tuning (<code>ConserveMemory=7</code>, <code>RetainVM=false</code>). Measured on Windows 10 2004 x64: Classic Home idle <code>76.7 MB</code> <code>WorkingSetPrivate</code>; Tray + Floating Orb <code>21.1 MB</code> <code>WorkingSetPrivate</code>.</span></li><li><b>Windows 10 2004 Baseline &amp; Microsoft Store MSIX Channel</b><span>Lowered minimum supported OS to Windows 10 2004 (<code>10.0.19041.0</code>), added user-mode-only MSIX packaging (<code>53660AlanM.openpcmanager</code> / Store ID <code>9N115CJ0V05T</code>, hiding external update checks inside Store builds), updated branding to OpenPCManager with product icon #03, and added open-source credits with <code>web.casa</code> / <code>openpcmanager.com</code> attribution.</span></li><li><b>Static Official Website &amp; Release Automation</b><span>Added the bilingual static website for <code>openpcmanager.com</code>, upgraded GitHub Actions workflows to native Node 24 actions, added automated MSIX bundle &amp; GitHub Release publishing, and serialized <code>rulepack-sign</code> test runs to eliminate CI flakiness.</span></li></ul>
+  </div>
+  <div class="doc-group">
+    <h3>Reliability, Security &amp; Localization Fixes</h3>
+    <ul class="doc-list"><li><b>PATH &amp; proxy restore hardening</b><span>Distinguished inaccessible, network, unmounted, and unexpanded PATH entries with 50-backup rotation and post-write read-back verification, and added 5-field conflict detection to proxy restore.</span></li><li><b>Architecture cleanup &amp; cross-model review</b><span>Split oversized <code>ListPages</code> and <code>OverlayViewModel</code> files for maintainability and resolved all Codex / Pi DeepSeek / Pi Kimi pre-release cross-review findings.</span></li><li><b>Localization &amp; grammar polish</b><span>Localized remaining hardcoded strings across <code>en</code>, <code>zh-Hans</code>, <code>zh-Hant</code>, and <code>de</code> (100% <code>.resx</code> key parity) and fixed singular / plural grammar in Home and Boot Trend views.</span></li><li><b>Verification</b><span>Verified with <code>1,186 / 1,186</code> unit tests and real-machine x64 acceptance testing on both Windows 11 LTSC 2024 (<code>26100</code>) and Windows 10 Pro <code>2004</code> (<code>19041.264</code>): silent install / uninstall, <code>--scan-root</code> release gate, 5 <code>pcctl</code> CLI commands, 16 read-only MCP tools, 9/9 elevated <code>qa-probe</code> checks, portable zero-Helper check, GUI screenshots, and zero-residue uninstall.</span></li></ul>
+  </div>
+</article>
+    <article class="card doc-card doc-release">
+  <header class="doc-release-head">
+    <h2 class="doc-release-title">
+      <span class="doc-version">v0.5.0</span>
+      <time datetime="2026-12-28">2026-12-28</time>
+    </h2>
+    
+  </header>
+  <div class="doc-group">
+    
+    <ul class="doc-list"><li class="plain"><span>Completed multi-wave Wave 1–3 development including extended diagnostic toolbox, PE dependency &amp; signature inspector, restart-manager file-lock finder, streaming hash verifier, BYOK DPAPI reputation lookup, third-party services management, Wi-Fi / traceroute diagnostics, firewall auditing, similar-image deduplication, and expanded WinGet / Defender integration.</span></li></ul>
+  </div>
+</article>
+    <article class="card doc-card doc-release">
+  <header class="doc-release-head">
+    <h2 class="doc-release-title">
+      <span class="doc-version">v0.4.0</span>
+      <time datetime="2026-12-28">2026-12-28</time>
+    </h2>
+    
+  </header>
+  <div class="doc-group">
+    
+    <ul class="doc-list"><li class="plain"><span>Added default-offline network diagnostics, driverless hardware health monitoring (<code>Hardware.Info</code> + native battery / storage APIs), offline ECDSA P-256 signed rule packs (<code>tools/rulepack-sign.ps1</code>), read-only <code>pcctl mcp</code> server, and cross-review regression hardening.</span></li></ul>
+  </div>
+</article>
+    <article class="card doc-card doc-release">
+  <header class="doc-release-head">
+    <h2 class="doc-release-title">
+      <span class="doc-version">v0.3.0</span>
+      <time datetime="2026-12-28">2026-12-28</time>
+    </h2>
+    
+  </header>
+  <div class="doc-group">
+    
+    <ul class="doc-list"><li class="plain"><span>Added Treemap space analysis, large-file cleanup, 3-stage duplicate file finder (<code>XxHash3</code> + <code>SHA-256</code>, recycle-bin only with guaranteed kept copy), dual-arch CI <code>ui-smoke</code> verification, and release checklist.</span></li></ul>
+  </div>
+</article>
+    <article class="card doc-card doc-release">
+  <header class="doc-release-head">
+    <h2 class="doc-release-title">
+      <span class="doc-version">v0.2.0</span>
+      <time datetime="2026-12-27">2026-12-27</time>
+    </h2>
+    
+  </header>
+  <div class="doc-group">
+    
+    <ul class="doc-list"><li class="plain"><span>Added isolated elevated Helper (<code>OpenPCManager.Helper.exe</code>) for machine-level actions, popup guard, context-menu manager, home PC hardening checklist, uninstall leftover diff, and real application icon extraction.</span></li></ul>
+  </div>
+</article>
+  </div>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>Back to home</a>
+    <a class="btn accent" href="../#get">Download v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>Open<em>PCManager</em></span></p><p>An open-source PC manager for Windows.</p></div>
+    <nav aria-label="On this page"><p>On this page</p><a href="../#can">Features</a><a href="../#things">Lookup</a><a href="../#faces">Screens</a><a href="../#fix">Fix</a><a href="../#faq">FAQ</a><a href="../#get">Download</a><a href="../features/">All 16 features</a></nav>
+    <nav aria-label="Project"><p>Project</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">Source</a><a href="../changelog/" aria-current="page">Changelog</a><a href="../privacy/">Privacy</a><a href="../security/">Security</a><a href="../notices/">Third-party notices &amp; credits</a></nav>
+  </div>
+  <div class="shell fine"><p>An independent open-source project, not affiliated with Microsoft or Microsoft PC Manager. Windows is a trademark of Microsoft. Illustrations and wallpapers are AI-generated.</p><p><a href="https://web.casa" target="_blank" rel="noopener">By WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

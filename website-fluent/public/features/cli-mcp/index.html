@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>pcctl 与只读 MCP — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="随应用附带只读命令行 pcctl 与本地 stdio MCP 服务器，暴露 16 个脱敏只读工具，零监听端口、零提权、零删除权限。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="pcctl 与只读 MCP — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="随应用附带只读命令行 pcctl 与本地 stdio MCP 服务器，暴露 16 个脱敏只读工具，零监听端口、零提权、零删除权限。">
+<link rel="canonical" href="https://openpcmanager.com/features/cli-mcp/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/cli-mcp/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pcctl 与只读 MCP — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pcctl 与只读 MCP — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="随应用附带只读命令行 pcctl 与本地 stdio MCP 服务器，暴露 16 个脱敏只读工具，零监听端口、零提权、零删除权限。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/cli-mcp/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/cli-mcp/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/cli-mcp/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/cli-mcp/#page","url":"https://openpcmanager.com/features/cli-mcp/","name":"pcctl 与只读 MCP — 开放电脑管家 OpenPCManager","description":"随应用附带只读命令行 pcctl 与本地 stdio MCP 服务器，暴露 16 个脱敏只读工具，零监听端口、零提权、零删除权限。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/cli-mcp/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/cli-mcp/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"pcctl 与只读 MCP","item":"https://openpcmanager.com/features/cli-mcp/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/cli-mcp/#faq","mainEntity":[{"@type":"Question","name":"AI 会不会趁我不注意删掉文件？","acceptedAnswer":{"@type":"Answer","text":"不可能。pcctl 与 MCP 服务在架构层面完全不引用任何写入、删除或提权组件，也没有任何 --approve 参数。"}},{"@type":"Question","name":"配置 MCP 后会不会开放一个本机端口被别人扫到？","acceptedAnswer":{"@type":"Answer","text":"不会。pcctl mcp 严格使用本地 stdio 传输，零监听端口，传 --port 会直接报错退出。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/cli-mcp/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">pcctl 与只读 MCP</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/features/icons/settings.png" alt="" width="64" height="64">
+      <div>
+        <p class="label">效率与个性 · PCCTL &amp; MCP</p>
+        <div class="feat-pills"><span class="doc-badge ok">16 个只读 MCP 工具</span><span class="doc-badge ok">零监听端口</span><span class="doc-badge ok">默认脱敏输出</span></div>
+      </div>
+    </div>
+    <h1>给脚本和 AI 一双只读的眼睛，但不交出钥匙</h1>
+    <p class="feat-lead">想让 AI 助手帮你分析“最近电脑为什么变慢”“C 盘里有什么缓存”？`pcctl mcp` 通过本地 stdio 暴露 16 个严格只读、默认脱敏的工具，绝不监听网络端口，也绝不能批准删除。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../../security/">阅读安全架构策略</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="feat-cli-grid">
+  <div class="feat-code-card">
+    <div class="feat-code-head"><span>PowerShell · pcctl</span><button type="button" class="copy-btn" data-copy="pcctl scan
+pcctl clean inspect --scan-id &lt;id&gt; --candidate-id &lt;item&gt;
+pcctl plan --scan-id &lt;id&gt; --free-gb 20
+pcctl health
+pcctl network
+pcctl hardware
+pcctl audit" data-copied="已复制">复制</button></div>
+    <pre><code>pcctl scan
+pcctl clean inspect --scan-id &lt;id&gt; --candidate-id &lt;item&gt;
+pcctl plan --scan-id &lt;id&gt; --free-gb 20
+pcctl health
+pcctl network
+pcctl hardware
+pcctl audit</code></pre>
+  </div>
+  <div class="feat-code-card">
+    <div class="feat-code-head"><span>MCP stdio config (16 read-only tools)</span><button type="button" class="copy-btn" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;openpcmanager&quot;: {
+      &quot;command&quot;: &quot;C:\\Program Files\\openPCManager\\pcctl.exe&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}" data-copied="已复制">复制</button></div>
+    <pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;openpcmanager&quot;: {
+      &quot;command&quot;: &quot;C:\\Program Files\\openPCManager\\pcctl.exe&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}</code></pre>
+  </div>
+</div>
+  <figcaption class="feat-stage-caption">随应用附带 pcctl.exe：输出脱敏 JSON，并通过本地 stdio 暴露 16 个只读 MCP 工具。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>只读 MCP 工具</dt><dd>16 个</dd></div><div><dt>纯本地通信传输</dt><dd>stdio</dd></div><div><dt>监听网络端口</dt><dd>0 个</dd></div><div><dt>默认脱敏结构化输出</dt><dd>JSON</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>零修改权限边界</h3><p>服务层不引用 <code>ApprovalGate</code>、清理器、回收站写入器、启动项写入器或 Helper 传输层，从代码结构上保证 AI 只能看不能改。</p></article>
+      <article class="card lit feat-cap reveal"><h3>默认脱敏用户名与路径</h3><p>输出文本与错误自动隐藏当前用户名（替换为 <code>&lt;user&gt;</code>），文件候选默认不返回完整路径，仅在显式请求时以目录占位符展示。</p></article>
+      <article class="card lit feat-cap reveal"><h3>严格拒绝多余参数</h3><p>仅支持本地 <code>stdio</code> 模式；传入 <code>--port</code>、<code>--approve</code> 等任何越界参数都会直接以退出码 <code>2</code> 拒绝。</p></article>
+      <article class="card lit feat-cap reveal"><h3>生成建议方案 `.plan.json`</h3><p>AI 可调用 <code>propose_clean_plan</code> 生成符合 Schema 的建议计划，由你在桌面端复核校验并亲自批准。</p></article>
+      <article class="card lit feat-cap reveal"><h3>覆盖系统诊断全维度</h3><p>16 个工具横跨健康状况、清理规则、启动项、软件清单、网络、硬件、Defender 排除项与持久化审计。</p></article>
+      <article class="card lit feat-cap reveal"><h3>脚本自动化友好</h3><p><code>pcctl scan / health / network / hardware / audit</code> 均输出稳定 JSON，方便本地巡检与排障脚本集成。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>配置 MCP 客户端</h3><p>将下方 <code>mcpServers</code> JSON 片段粘贴到 Claude Desktop、VS Code 或 Cursor 等客户端配置中。</p></li><li class="card reveal"><span>02</span><h3>让 AI 发起只读检查</h3><p>AI 可调用 <code>get_system_health</code>、<code>run_clean_scan</code> 等工具获取脱敏诊断信息。</p></li><li class="card reveal"><span>03</span><h3>生成建议方案（可选）</h3><p>如需清理建议，调用 <code>propose_clean_plan</code> 生成 <code>.plan.json</code>。</p></li><li class="card reveal"><span>04</span><h3>回到桌面端亲自决定</h3><p>在 OpenPCManager 窗口内复核方案并亲自点击批准，确保控制权永不外移。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>全部 16 个只读 MCP 工具</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">工具名</th><th scope="col">能力领域</th><th scope="col">权限</th></tr></thead>
+        <tbody><tr><td><code>get_system_health</code></td><td>安全检查项与 CPU / 内存 / 磁盘 / 网络概况</td><td>只读</td></tr><tr><td><code>list_clean_rules</code></td><td>列出启用的公开清理规则与占位符</td><td>只读</td></tr><tr><td><code>list_recent_scans</code></td><td>按时间查询当前用户的有效扫描快照</td><td>只读</td></tr><tr><td><code>run_clean_scan</code></td><td>执行一次只读清理扫描并保存快照</td><td>只读</td></tr><tr><td><code>inspect_clean_candidate</code></td><td>查看单次扫描某个候选项详情（默认隐藏路径）</td><td>只读</td></tr><tr><td><code>propose_clean_plan</code></td><td>基于快照生成符合 Schema 的建议计划 JSON</td><td>只读</td></tr><tr><td><code>list_startup_items</code></td><td>列出启动项状态（不含命令行与路径）</td><td>只读</td></tr><tr><td><code>list_installed_apps</code></td><td>列出已安装软件（不含卸载命令与路径）</td><td>只读</td></tr><tr><td><code>get_network_status</code></td><td>读取网卡、代理、Hosts 与连接概况</td><td>只读</td></tr><tr><td><code>get_hardware_health</code></td><td>读取免驱动硬件与电池健康概况</td><td>只读</td></tr><tr><td><code>get_defender_exclusions</code></td><td>审计 Defender 排除项风险</td><td>只读</td></tr><tr><td><code>get_firewall_summary</code></td><td>读取 Windows 防火墙配置概况</td><td>只读</td></tr><tr><td><code>get_defender_events</code></td><td>查询近 30 天 Defender 安全事件</td><td>只读</td></tr><tr><td><code>get_persistence_audit</code></td><td>只读审计 IFEO、根证书与浏览器扩展持久化</td><td>只读</td></tr><tr><td><code>get_power_diagnostics</code></td><td>读取电池与电源诊断信息</td><td>只读</td></tr><tr><td><code>get_system_audit</code></td><td>汇总系统安全与健康审计快照</td><td>只读</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>仅通过本地 <code>stdio</code> 与 AI 客户端或脚本通信</li><li>默认对用户名与完整用户路径进行脱敏处理</li><li>所有 16 个工具均标记为只读且无破坏性操作</li><li>支持在桌面端对建议计划 JSON 做二次校验</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不监听任何 TCP/UDP 网络端口</li><li>绝不赋予 AI 或 CLI 批准清理、修改设置或提权的能力</li><li>绝不在 <code>list_startup_items</code> 中泄露启动命令行</li><li>绝不在 <code>list_installed_apps</code> 中泄露卸载命令或本地安装路径</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>AI 会不会趁我不注意删掉文件？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不可能。<code>pcctl</code> 与 MCP 服务在架构层面完全不引用任何写入、删除或提权组件，也没有任何 <code>--approve</code> 参数。</p></details>
+    <details class="card qa"><summary>配置 MCP 后会不会开放一个本机端口被别人扫到？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。<code>pcctl mcp</code> 严格使用本地 <code>stdio</code> 传输，零监听端口，传 <code>--port</code> 会直接报错退出。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../developer/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/dllpe.png" alt="" width="44" height="44" loading="lazy">
+      <h3>开发者环境中心</h3>
+      <p>只读查看 10 种开发工具链、WSL / Docker `.vhdx` 虚拟磁盘与 11 类构建缓存。</p>
+    </a>
+    <a class="card lit feat-card" href="../cleanup/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-systemclean.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>透明安全清理</h3>
+      <p>102 条公开规则，扫描、方案、一次性批准与句柄复核四步分离。</p>
+    </a>
+    <a class="card lit feat-card" href="../security/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/security.png" alt="" width="44" height="44" loading="lazy">
+      <h3>安全中心（六宫格）</h3>
+      <p>基于 Microsoft Defender，覆盖基线检查、6 项家用加固、ASR/受控文件夹策略与持久化审计。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

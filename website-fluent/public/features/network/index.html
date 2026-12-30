@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>网络诊断与连接排查 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="默认不发包的网络诊断模块：网卡/代理/Hosts/端口映射只读读取，按需分层连通性探测、Wi-Fi/Traceroute 诊断、防火墙审计及带 5 字段冲突检测的代理恢复。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="网络诊断与连接排查 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="默认不发包的网络诊断模块：网卡/代理/Hosts/端口映射只读读取，按需分层连通性探测、Wi-Fi/Traceroute 诊断、防火墙审计及带 5 字段冲突检测的代理恢复。">
+<link rel="canonical" href="https://openpcmanager.com/features/network/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/network/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="网络诊断与连接排查 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="网络诊断与连接排查 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="默认不发包的网络诊断模块：网卡/代理/Hosts/端口映射只读读取，按需分层连通性探测、Wi-Fi/Traceroute 诊断、防火墙审计及带 5 字段冲突检测的代理恢复。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/network/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/network/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/network/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/network/#page","url":"https://openpcmanager.com/features/network/","name":"网络诊断与连接排查 — 开放电脑管家 OpenPCManager","description":"默认不发包的网络诊断模块：网卡/代理/Hosts/端口映射只读读取，按需分层连通性探测、Wi-Fi/Traceroute 诊断、防火墙审计及带 5 字段冲突检测的代理恢复。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/network/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/network/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"网络诊断与连接排查","item":"https://openpcmanager.com/features/network/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/network/#faq","mainEntity":[{"@type":"Question","name":"我用其他代理软件修改了端口，点恢复代理会被覆盖吗？","acceptedAnswer":{"@type":"Answer","text":"不会。恢复前会对 5 个代理字段执行三方比对；一旦检测到外部修改，会先提示冲突并交由你决定保留当前配置还是恢复旧备份。"}},{"@type":"Question","name":"会一直后台 ping 某个服务器吗？","acceptedAnswer":{"@type":"Answer","text":"不会。默认零后台发包，所有探测都只在你主动点击按钮后执行一次。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/network/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">网络诊断与连接排查</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/img/app-web.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">系统与排障 · NETWORK DIAGNOSTICS</p>
+        <div class="feat-pills"><span class="doc-badge ok">默认零发包</span><span class="doc-badge ok">6 层分层排查</span><span class="doc-badge ok">代理 5 字段冲突检测</span></div>
+      </div>
+    </div>
+    <h1>上不了网时，一层层看出断在哪里</h1>
+    <p class="feat-lead">参考 NETworkManager 与 System Informer 思路构建。平时零后台发包，只在你点击排查时从底层网卡一路检测到 DNS、代理、Hosts 与活动端口。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../diagnostics/">遇到连不上网？打开向导</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="diag-layers">
+  <div class="diag-layer"><i>L1</i><b>网卡与链路（NIC）</b><span class="doc-badge muted">离线只读</span></div>
+  <div class="diag-layer"><i>L2</i><b>本地 Hosts 与 DNS 配置</b><span class="doc-badge muted">离线只读</span></div>
+  <div class="diag-layer"><i>L3</i><b>系统代理 5 字段检查</b><span class="doc-badge ok">冲突检测</span></div>
+  <div class="diag-layer"><i>L4</i><b>进程与端口映射</b><span class="doc-badge muted">离线只读</span></div>
+  <div class="diag-layer"><i>L5</i><b>系统 DNS vs 对照 DNS</b><span class="doc-badge accent">按需点击</span></div>
+  <div class="diag-layer"><i>L6</i><b>TCP / ICMP / Wi-Fi / 路由</b><span class="doc-badge accent">按需点击</span></div>
+</div>
+  <figcaption class="feat-stage-caption">默认零后台发包；点击检测时按 NIC → DNS → 代理 → Hosts → 连通性 → 活动端口 6 层排查。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>默认后台网络探测</dt><dd>0 包</dd></div><div><dt>分层排查链路</dt><dd>6 层</dd></div><div><dt>代理恢复冲突检测</dt><dd>5 字段</dd></div><div><dt>活动连接端口映射</dt><dd>只读</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>网卡与本地配置总览</h3><p>离线读取当前活动网卡、IP / 网关 / DNS、代理状态与 Hosts 概况，不发出任何外部数据包。</p></article>
+      <article class="card lit feat-cap reveal"><h3>按需分层连通性探测</h3><p>使用 <code>DnsClient</code> 对系统 DNS 与对照 DNS 做解析检查，结合 TCP / ICMP 分层定位“局域网断了”“DNS 挂了”还是“代理卡住了”。</p></article>
+      <article class="card lit feat-cap reveal"><h3>活动连接与端口映射</h3><p>通过 Windows 原生 <code>GetExtendedTcpTable</code> / <code>GetExtendedUdpTable</code> 映射每个连接对应的进程，快速发现异常占用端口。</p></article>
+      <article class="card lit feat-cap reveal"><h3>Wi-Fi、Traceroute 与防火墙审计</h3><p>按需查看无线信号指标、路由跳点与 Windows 防火墙三配置文件摘要。</p></article>
+      <article class="card lit feat-cap reveal"><h3>安全关闭与恢复代理</h3><p>关闭代理前先备份；恢复前执行 5 字段（<code>ProxyEnable</code>、<code>ProxyServer</code>、<code>ProxyOverride</code>、<code>AutoConfigURL</code>、<code>AutoDetect</code>）冲突检测，绝不盲目覆盖其他代理软件的新配置。</p></article>
+      <article class="card lit feat-cap reveal"><h3>DNS 刷新与 Hosts 联动</h3><p>提供一键刷新本地 DNS 缓存，并可直连工具箱结构化 Hosts 备份编辑器。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>先看离线状态</h3><p>打开网络页即展示网卡、代理与 Hosts 当前配置，不发起任何联网请求。</p></li><li class="card reveal"><span>02</span><h3>手动点击分层诊断</h3><p>按需探测网关、DNS、代理与目标连通性，用可视化层级卡片呈现结果。</p></li><li class="card reveal"><span>03</span><h3>排查异常端口或代理</h3><p>查看是哪个进程占用了端口，或检查是否残留了失效的系统代理。</p></li><li class="card reveal"><span>04</span><h3>安全修复并保留退路</h3><p>代理关闭 / 恢复自动写入备份与冲突检测，刷新 DNS 不影响其他配置。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>网络排查 6 层链路</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">层级</th><th scope="col">检查内容</th><th scope="col">是否发包</th></tr></thead>
+        <tbody><tr><td>1. 网卡（NIC）</td><td>连接状态、IP、网关、链路</td><td>否（本地只读）</td></tr><tr><td>2. 本地配置</td><td>Hosts 异常项与系统 DNS 配置</td><td>否（本地只读）</td></tr><tr><td>3. 代理（Proxy）</td><td>5 字段代理与 PAC 配置状态</td><td>否（本地只读）</td></tr><tr><td>4. 端口映射</td><td><code>GetExtendedTcpTable</code> / <code>UdpTable</code> 进程归属</td><td>否（本地只读）</td></tr><tr><td>5. DNS 对照解析</td><td>系统 DNS vs 自定义对照 DNS</td><td>仅手动点击时</td></tr><tr><td>6. 连通性与路由</td><td>TCP / ICMP 探测、Wi-Fi 与 Traceroute</td><td>仅手动点击时</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>默认不主动发起任何后台 ping、DNS 或测速请求</li><li>用清晰的分层视觉卡片而非干巴巴的纯文字呈现结果</li><li>恢复代理时进行 5 字段外部修改冲突检测</li><li>支持在网络异常时导出脱敏诊断报告</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不在打开页面时悄悄向外发送遥测或测速包</li><li>绝不静默覆盖你后来用 Clash 等工具改过的新代理设置</li><li>绝不未经确认修改你的 Hosts 或系统路由表</li><li>绝不安装任何网络抓包驱动（如 Npcap）</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>我用其他代理软件修改了端口，点恢复代理会被覆盖吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。恢复前会对 5 个代理字段执行三方比对；一旦检测到外部修改，会先提示冲突并交由你决定保留当前配置还是恢复旧备份。</p></details>
+    <details class="card qa"><summary>会一直后台 ping 某个服务器吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。默认零后台发包，所有探测都只在你主动点击按钮后执行一次。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../diagnostics/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/toolbox.png" alt="" width="44" height="44" loading="lazy">
+      <h3>诊断向导与 7 标签工具箱</h3>
+      <p>7 类常见电脑故障一步步排查，搭配 PE 依赖、文件占用、PATH、Hosts 与哈希校验等 7 大工具。</p>
+    </a>
+    <a class="card lit feat-card" href="../recovery/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-history.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>统一恢复中心与操作记录</h3>
+      <p>将隔离区、各类系统备份与操作日志集中管理，写前备份、写后读回验真并检测外部冲突。</p>
+    </a>
+    <a class="card lit feat-card" href="../security/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/security.png" alt="" width="44" height="44" loading="lazy">
+      <h3>安全中心（六宫格）</h3>
+      <p>基于 Microsoft Defender，覆盖基线检查、6 项家用加固、ASR/受控文件夹策略与持久化审计。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

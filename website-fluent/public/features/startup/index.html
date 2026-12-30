@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>启动项与开机耗时趋势 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="支持当前用户与系统级启动项可逆禁用；记录 Windows 事件 100/101 开机耗时趋势，非提权自动回退 System / Winlogon 估算，磁盘不存慢启动应用名。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="启动项与开机耗时趋势 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="支持当前用户与系统级启动项可逆禁用；记录 Windows 事件 100/101 开机耗时趋势，非提权自动回退 System / Winlogon 估算，磁盘不存慢启动应用名。">
+<link rel="canonical" href="https://openpcmanager.com/features/startup/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/startup/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="启动项与开机耗时趋势 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="启动项与开机耗时趋势 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="支持当前用户与系统级启动项可逆禁用；记录 Windows 事件 100/101 开机耗时趋势，非提权自动回退 System / Winlogon 估算，磁盘不存慢启动应用名。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/startup/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/startup/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/startup/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/startup/#page","url":"https://openpcmanager.com/features/startup/","name":"启动项与开机耗时趋势 — 开放电脑管家 OpenPCManager","description":"支持当前用户与系统级启动项可逆禁用；记录 Windows 事件 100/101 开机耗时趋势，非提权自动回退 System / Winlogon 估算，磁盘不存慢启动应用名。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/startup/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/startup/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"启动项与开机耗时趋势","item":"https://openpcmanager.com/features/startup/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/startup/#faq","mainEntity":[{"@type":"Question","name":"为什么我的电脑显示的是估算值而不是 Event 100？","acceptedAnswer":{"@type":"Answer","text":"标准非管理员账户有时无权读取 Diagnostics-Performance 日志；此时程序会自动回退到只读 System/Winlogon 事件估算，并清楚标记来源。"}},{"@type":"Question","name":"禁用一个启动项会不会影响软件正常使用？","acceptedAnswer":{"@type":"Answer","text":"不会。它只是阻止软件随 Windows 自动开机启动，你依然可以随时手动打开，也可以随时恢复自启。"}},{"@type":"Question","name":"为什么不给“一键优化开机速度”？","acceptedAnswer":{"@type":"Answer","text":"每台电脑需要的后台工具不同。把判断交给你，并用真实耗时趋势验证，比盲目全关更可靠。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/startup/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">启动项与开机耗时趋势</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/img/app-startup.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">系统与排障 · STARTUP &amp; BOOT TREND</p>
+        <div class="feat-pills"><span class="doc-badge ok">启动项随时恢复</span><span class="doc-badge ok">免提权回退估算</span><span class="doc-badge ok">不存慢应用名</span></div>
+      </div>
+    </div>
+    <h1>关掉不必要的开机自启，用趋势验证变没变快</h1>
+    <p class="feat-lead">我们不给出毫无依据的“击败全国 98% 电脑”或虚构加速百分比，而是用真实的开机耗时记录，让你自己看出关掉某个启动项前后的变化。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../diagnostics/">遇到开机很慢？看诊断向导</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage card">
+  <img class="wall light" src="../../assets/img/mica-light.webp" alt="" loading="lazy" width="1920" height="1080">
+  <img class="wall dark" src="../../assets/img/mica-dark.webp" alt="" loading="lazy" width="1920" height="1080">
+  <div class="feat-shot-frame"><img src="../../assets/features/boot-trend.png" alt="开放电脑管家开机耗时历史趋势界面" width="1280" height="800" loading="eager" fetchpriority="high"></div>
+  <figcaption class="feat-stage-caption">严格区分冷启动与估算口径，标准用户无须提权也可通过只读系统事件查看变化趋势。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>Diagnostics-Performance 事件</dt><dd>100/101</dd></div><div><dt>标准用户 System/Winlogon</dt><dd>自动回退</dd></div><div><dt>启动项可逆禁用</dt><dd>100%</dd></div><div><dt>虚构加速百分比</dt><dd>0 个</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>用户级与系统级分离管理</h3><p>清晰区分当前用户启动项与全机启动项；安装版改动系统级启动项时经隔离 Helper 备份执行，便携版保持只读。</p></article>
+      <article class="card lit feat-cap reveal"><h3>真实开机耗时趋势</h3><p>优先读取 Windows 诊断事件 100 / 101，明确区分冷启动口径与指标类型，避免把不同唤醒方式混在一起。</p></article>
+      <article class="card lit feat-cap reveal"><h3>标准用户免提权回退</h3><p>在无管理员权限环境下自动回退为只读 System / Winlogon 事件估算，并诚实标注数据来源差异。</p></article>
+      <article class="card lit feat-cap reveal"><h3>隐私友好的本地记录</h3><p>开机耗时历史仅保存在本地，且磁盘文件严格不持久化慢启动应用名称。</p></article>
+      <article class="card lit feat-cap reveal"><h3>随时一键恢复</h3><p>所有被禁用的启动项均保留原始状态，随时可以恢复启用。</p></article>
+      <article class="card lit feat-cap reveal"><h3>关联服务与诊断向导</h3><p>若启动项已很精简但仍然慢，可一键跳转服务管理或“开机很慢”诊断向导继续排查。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>查看启动项清单</h3><p>按用户 / 系统范围列出程序名称、来源与当前状态。</p></li><li class="card reveal"><span>02</span><h3>对照开机耗时基线</h3><p>先查看最近的开机耗时趋势，确认是真变慢还是偶发波动。</p></li><li class="card reveal"><span>03</span><h3>可逆禁用非必需项</h3><p>关闭用不上的自启程序（如不常用的网盘或更新助手）。</p></li><li class="card reveal"><span>04</span><h3>重启后对比趋势</h3><p>在下次开机后回到趋势图，用真实数据判断改动效果。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>开机耗时数据口径</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">数据来源</th><th scope="col">权限要求</th><th scope="col">精度说明</th><th scope="col">磁盘隐私处理</th></tr></thead>
+        <tbody><tr><td>Event 100 / 101</td><td>能读取 Performance 日志的账户</td><td>官方启动耗时与类型拆分</td><td>仅存数值与时间戳，不存慢应用名</td></tr><tr><td>System / Winlogon 回退</td><td>标准普通用户（免提权）</td><td>只读事件间隔估算（明确标注口径）</td><td>同样仅存数值，不混入精确曲线</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>所有启动项禁用前均保留原始启用状态，随时恢复</li><li>严格区分不同启动指标与数据来源，不混淆口径</li><li>配合优雅关闭后台程序组减少日常卡顿</li><li>同时提供中文与英文单复数严谨的趋势文案</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不虚构“已提速 47%”或“击败 99% 用户”</li><li>绝不在磁盘历史记录中持久化慢启动应用名称</li><li>绝不强杀正在工作的系统关键进程来伪装释放内存</li><li>绝不在便携版中偷偷提权修改全机启动项</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>为什么我的电脑显示的是估算值而不是 Event 100？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>标准非管理员账户有时无权读取 Diagnostics-Performance 日志；此时程序会自动回退到只读 System/Winlogon 事件估算，并清楚标记来源。</p></details>
+    <details class="card qa"><summary>禁用一个启动项会不会影响软件正常使用？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。它只是阻止软件随 Windows 自动开机启动，你依然可以随时手动打开，也可以随时恢复自启。</p></details>
+    <details class="card qa"><summary>为什么不给“一键优化开机速度”？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>每台电脑需要的后台工具不同。把判断交给你，并用真实耗时趋势验证，比盲目全关更可靠。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../services/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-services.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>第三方服务管理</h3>
+      <p>默认只列非微软服务，硬锁核心系统服务，先备份原启动类型再禁用，支持随时一键恢复。</p>
+    </a>
+    <a class="card lit feat-card" href="../diagnostics/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/toolbox.png" alt="" width="44" height="44" loading="lazy">
+      <h3>诊断向导与 7 标签工具箱</h3>
+      <p>7 类常见电脑故障一步步排查，搭配 PE 依赖、文件占用、PATH、Hosts 与哈希校验等 7 大工具。</p>
+    </a>
+    <a class="card lit feat-card" href="../recovery/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-history.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>统一恢复中心与操作记录</h3>
+      <p>将隔离区、各类系统备份与操作日志集中管理，写前备份、写后读回验真并检测外部冲突。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

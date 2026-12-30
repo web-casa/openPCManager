@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>开发者环境中心 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="只读检测 10 种开发工具链、WSL / Docker `.vhdx` 虚拟磁盘体积以及 11 类构建缓存（nuget、npm、pip、cargo、gradle 等）。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="开发者环境中心 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="只读检测 10 种开发工具链、WSL / Docker `.vhdx` 虚拟磁盘体积以及 11 类构建缓存（nuget、npm、pip、cargo、gradle 等）。">
+<link rel="canonical" href="https://openpcmanager.com/features/developer/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/developer/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="开发者环境中心 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="开发者环境中心 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="只读检测 10 种开发工具链、WSL / Docker `.vhdx` 虚拟磁盘体积以及 11 类构建缓存（nuget、npm、pip、cargo、gradle 等）。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/developer/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/developer/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/developer/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/developer/#page","url":"https://openpcmanager.com/features/developer/","name":"开发者环境中心 — 开放电脑管家 OpenPCManager","description":"只读检测 10 种开发工具链、WSL / Docker `.vhdx` 虚拟磁盘体积以及 11 类构建缓存（nuget、npm、pip、cargo、gradle 等）。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/developer/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/developer/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"开发者环境中心","item":"https://openpcmanager.com/features/developer/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/developer/#faq","mainEntity":[{"@type":"Question","name":"为什么开发者缓存默认不归入“低风险一键清理”？","acceptedAnswer":{"@type":"Answer","text":"离线办公、内网开发或大体积 SDK 场景下重新下载成本很高，因此我们诚实标为“需你确认”，由开发者自行决定。"}},{"@type":"Question","name":"WSL 的 ext4.vhdx 会不会直接帮我删掉？","acceptedAnswer":{"@type":"Answer","text":"绝对不会。虚拟磁盘内包含你的全部 Linux 文件系统，开发者中心仅只读展示位置与体积。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/developer/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">开发者环境中心</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/features/icons/dllpe.png" alt="" width="64" height="64">
+      <div>
+        <p class="label">效率与个性 · DEVELOPER CENTER</p>
+        <div class="feat-pills"><span class="doc-badge ok">10 种工具链</span><span class="doc-badge ok">WSL / Docker .vhdx</span><span class="doc-badge ok">11 类构建缓存</span></div>
+      </div>
+    </div>
+    <h1>看清工具链与构建缓存，不误碰源码与仓库</h1>
+    <p class="feat-lead">开发者的 C 盘往往不是被浏览器缓存塞满的，而是 `ext4.vhdx`、多版本 SDK 与构建缓存。开发者中心用纯只读方式帮你把它们一次摊开看清楚。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../cli-mcp/">看看 pcctl 与只读 MCP</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage card">
+  <img class="wall light" src="../../assets/img/mica-light.webp" alt="" loading="lazy" width="1920" height="1080">
+  <img class="wall dark" src="../../assets/img/mica-dark.webp" alt="" loading="lazy" width="1920" height="1080">
+  <div class="feat-shot-frame"><img src="../../assets/features/toolbox-hub.png" alt="开放电脑管家开发者环境与工程工具箱界面" width="1280" height="800" loading="eager" fetchpriority="high"></div>
+  <figcaption class="feat-stage-caption">面向开发者的只读视图：集中看清 10 种工具链、WSL / Docker 虚拟磁盘与 11 类构建缓存。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>开发工具链检测</dt><dd>10 种</dd></div><div><dt>WSL / Docker 磁盘透视</dt><dd>.vhdx</dd></div><div><dt>构建缓存盘点</dt><dd>11 类</dd></div><div><dt>绝不碰源码与 Git</dt><dd>只读</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>10 种工具链总览</h3><p>一处检查 <code>.NET</code>、Node.js、Python、Java、Rust、Go 等常见开发环境的版本与路径状态，免去逐个终端敲命令。</p></article>
+      <article class="card lit feat-cap reveal"><h3>WSL 与 Docker `.vhdx` 分析</h3><p>单独定位占用动辄数十 GB 的虚拟磁盘镜像文件，告诉你真实占用位置与大小。</p></article>
+      <article class="card lit feat-cap reveal"><h3>11 类构建缓存盘点</h3><p>覆盖 <code>nuget</code>、<code>npm</code>、<code>pnpm</code>、<code>pip</code>、<code>cargo</code>、<code>gradle</code> 等常见缓存目录，明确区分可重新下载的缓存与项目依赖。</p></article>
+      <article class="card lit feat-cap reveal"><h3>配合 PATH 异步清理</h3><p>发现旧 SDK 残留路径时，可直接跳转工具箱的异步 PATH 诊断页做差异预览与安全备份。</p></article>
+      <article class="card lit feat-cap reveal"><h3>诚实标记清理风险</h3><p>开发者缓存属于“需你确认”类别，在当前版本保持只读预览或需人工确认，绝不自动清空。</p></article>
+      <article class="card lit feat-cap reveal"><h3>零外发隐私保护</h3><p>所有工具链版本、虚拟磁盘路径与缓存大小均仅在本地读取展示，绝不上传。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>打开开发者环境中心</h3><p>自动只读扫描常见工具链、虚拟磁盘与构建缓存位置。</p></li><li class="card reveal"><span>02</span><h3>识别空间大户</h3><p>重点核查 WSL / Docker <code>.vhdx</code> 和长期积累的包管理器缓存。</p></li><li class="card reveal"><span>03</span><h3>区分缓存与项目</h3><p>确认目标属于可重下载缓存，而非离线依赖或工作区源码。</p></li><li class="card reveal"><span>04</span><h3>按需手动处理</h3><p>可复制路径或配合工具箱、包管理器原生命令安全整理。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>重点覆盖的开发者对象</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">类别</th><th scope="col">典型对象</th><th scope="col">是否默认清理</th></tr></thead>
+        <tbody><tr><td>包管理器缓存</td><td><code>nuget</code>、<code>npm</code>、<code>pnpm</code>、<code>pip</code>、<code>cargo</code>、<code>gradle</code> 等 11 类</td><td>否（只读盘点 / 需你确认）</td></tr><tr><td>虚拟磁盘</td><td>WSL 发行版与 Docker Desktop <code>ext4.vhdx</code></td><td>否（只读定位体积与路径）</td></tr><tr><td>多版本工具链</td><td>10 种常见运行时与 CLI 工具路径</td><td>否（只读健康状态检查）</td></tr><tr><td>源码与 Git 仓库</td><td>你的代码目录、<code>.git</code>、虚拟环境</td><td>绝不触碰</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>纯只读盘点 10 种工具链、WSL / Docker 与 11 类构建缓存</li><li>清晰区分可重新下载的缓存、虚拟磁盘与项目文件</li><li>与工具箱的异步 PATH 诊断和空间分析联动</li><li>所有信息均仅在本地计算与展示</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不自动删除你的 <code>node_modules</code>、<code>target</code> 或虚拟环境</li><li>绝不未经明确指令压缩或修改 WSL / Docker <code>.vhdx</code></li><li>绝不扫描或修改你的 Git 仓库内容与源码</li><li>绝不默认上传你的开发环境清单</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>为什么开发者缓存默认不归入“低风险一键清理”？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>离线办公、内网开发或大体积 SDK 场景下重新下载成本很高，因此我们诚实标为“需你确认”，由开发者自行决定。</p></details>
+    <details class="card qa"><summary>WSL 的 `ext4.vhdx` 会不会直接帮我删掉？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>绝对不会。虚拟磁盘内包含你的全部 Linux 文件系统，开发者中心仅只读展示位置与体积。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../space/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/files.png" alt="" width="44" height="44" loading="lazy">
+      <h3>空间分析与变化追踪</h3>
+      <p>只读 Treemap 地图、大文件清理、30 份快照差异追踪与应用空间占用关联。</p>
+    </a>
+    <a class="card lit feat-card" href="../cli-mcp/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/settings.png" alt="" width="44" height="44" loading="lazy">
+      <h3>pcctl 与只读 MCP</h3>
+      <p>命令行 `pcctl` 与本地 stdio MCP 服务提供 16 个只读工具：AI 能看、能出建议，绝不能动。</p>
+    </a>
+    <a class="card lit feat-card" href="../diagnostics/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/toolbox.png" alt="" width="44" height="44" loading="lazy">
+      <h3>诊断向导与 7 标签工具箱</h3>
+      <p>7 类常见电脑故障一步步排查，搭配 PE 依赖、文件占用、PATH、Hosts 与哈希校验等 7 大工具。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

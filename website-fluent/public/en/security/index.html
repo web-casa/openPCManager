@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Security Policy — OpenPCManager</title>
+<meta name="description" content="Supported versions, private vulnerability reporting via GitHub Security Advisories, and OpenPCManager security design guarantees.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Security Policy — OpenPCManager">
+<meta property="og:description" content="Supported versions, private vulnerability reporting via GitHub Security Advisories, and OpenPCManager security design guarantees.">
+<link rel="canonical" href="https://openpcmanager.com/en/security/">
+<meta property="og:site_name" content="OpenPCManager">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:url" content="https://openpcmanager.com/en/security/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Security Policy — OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Security Policy — OpenPCManager">
+<meta name="twitter:description" content="Supported versions, private vulnerability reporting via GitHub Security Advisories, and OpenPCManager security design guarantees.">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-en.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/security/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/security/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/security/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/en/security/#page","url":"https://openpcmanager.com/en/security/","name":"Security Policy — OpenPCManager","description":"Supported versions, private vulnerability reporting via GitHub Security Advisories, and OpenPCManager security design guarantees.","inLanguage":"en","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"breadcrumb":{"@id":"https://openpcmanager.com/en/security/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/en/security/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://openpcmanager.com/en/"},{"@type":"ListItem","position":2,"name":"Security Policy","item":"https://openpcmanager.com/en/security/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>Open<em>PCManager</em></span></a>
+    <nav aria-label="OpenPCManager"><a href="../#can">Features</a><a href="../#things">Lookup</a><a href="../#faces">Screens</a><a href="../#fix">Fix</a><a href="../#faq">FAQ</a><a href="../#get">Download</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../security/" lang="zh-CN" hreflang="zh-CN">中文</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="Switch light or dark"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell doc-wrap">
+  <nav class="doc-crumb" aria-label="Breadcrumb">
+    <a href="../">Home</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Security Policy</span>
+  </nav>
+
+  <header class="doc-header">
+    <p class="label">03 — SECURITY POLICY</p>
+    <h1>Security Policy</h1>
+    <p class="doc-lead">How to report vulnerabilities responsibly and how OpenPCManager is engineered to keep your system safe.</p>
+    <div class="doc-meta">
+      <span>Supported branch: 0.6.x</span>
+      <a class="doc-link" href="https://github.com/web-casa/openPCManager/blob/main/SECURITY.md" target="_blank" rel="noopener">View on GitHub <code>SECURITY.md</code><svg  width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg></a>
+    </div>
+  </header>
+
+  <nav class="doc-tabs" aria-label="Docs and policies"><a href="../changelog/">Changelog</a><a href="../privacy/">Privacy Policy</a><a href="../security/" aria-current="page">Security Policy</a><a href="../notices/">Notices &amp; Credits</a></nav>
+
+  <aside class="card doc-callout">
+    <div class="doc-callout-icon" aria-hidden="true"><svg  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+    <div>
+      <strong>Do not disclose unpatched vulnerabilities in public issues</strong>
+      <p>If you discover a vulnerability (including privilege-escalation risks in OpenPCManager.Helper.exe, cleanup bypasses, rule-pack verification flaws, or IPC issues), report it privately through GitHub Security Advisories.</p>
+      <a class="doc-link" href="https://github.com/web-casa/openPCManager/security/advisories/new" target="_blank" rel="noopener">Open a private Security Advisory<svg  width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7"/></svg></a>
+      
+    </div>
+  </aside>
+
+  <div class="doc-stack">
+    <section class="card doc-card">
+  <h2>Supported Versions</h2>
+  
+  <div class="table-wrap">
+    <table class="doc-table">
+      <thead><tr><th scope="col">Version</th><th scope="col">Supported</th></tr></thead>
+      <tbody><tr><td><code>0.6.x</code></td><td><span class="doc-badge ok">Yes</span></td></tr><tr><td><code>&lt; 0.6.0</code></td><td><span class="doc-badge muted">No (please upgrade to the latest release)</span></td></tr></tbody>
+    </table>
+  </div>
+  
+</section>
+    <section class="card doc-card">
+  <h2>What to Include in a Report</h2>
+  <p class="doc-intro">When submitting a private report via GitHub Security Advisories, please include where possible:</p>
+  
+  <ol class="doc-list ordered"><li class="plain"><span>Affected version, edition (Installer / Portable / Microsoft Store MSIX), architecture (<code>x64</code> / <code>ARM64</code>), and Windows build.</span></li><li class="plain"><span>Clear reproduction steps or a minimal proof of concept.</span></li><li class="plain"><span>Expected vs. actual behavior and impact assessment.</span></li></ol>
+  
+  
+</section>
+    <section class="card doc-card">
+  <h2>Security Design Guarantees</h2>
+  
+  
+  <ul class="doc-list"><li><b>No third-party kernel drivers</b><span>Hardware health monitoring relies strictly on native Windows APIs and user-mode libraries (<code>Hardware.Info</code>).</span></li><li><b>Isolated elevation</b><span>Portable and MSIX editions never ship <code>OpenPCManager.Helper.exe</code>. The installed edition launches the Helper strictly from <code>Program Files\openPCManager</code> over an authenticated named pipe with fail-closed argument and caller checks.</span></li><li><b>Fail-closed cleanup safety</b><span>Scan, plan, one-time approval (<code>ApprovalGate</code>), and execution are separated, with file-handle identity verification, reparse-point / cloud-placeholder rejection, and mandatory keep-one-copy guards for duplicates.</span></li><li><b>Signed rule packs</b><span>External rule packs are verified offline using ECDSA P-256 (<code>SHA-256</code>) public keys pinned in <code>RulePackPolicy</code>. Signing private keys are never stored in this repository or CI.</span></li><li><b>Read-only CLI / MCP</b><span><code>pcctl</code> and <code>pcctl mcp</code> are strictly read-only and cannot approve, modify settings, or delete files.</span></li><li><b>Release integrity</b><span>Every GitHub Release includes <code>SHA256SUMS.txt</code>. Unsigned direct-download builds should be verified against <code>SHA256SUMS.txt</code> before execution; Microsoft Store MSIX packages are signed by Microsoft.</span></li></ul>
+  
+  
+</section>
+  </div>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>Back to home</a>
+    <a class="btn accent" href="../#get">Download v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>Open<em>PCManager</em></span></p><p>An open-source PC manager for Windows.</p></div>
+    <nav aria-label="On this page"><p>On this page</p><a href="../#can">Features</a><a href="../#things">Lookup</a><a href="../#faces">Screens</a><a href="../#fix">Fix</a><a href="../#faq">FAQ</a><a href="../#get">Download</a><a href="../features/">All 16 features</a></nav>
+    <nav aria-label="Project"><p>Project</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">Source</a><a href="../changelog/">Changelog</a><a href="../privacy/">Privacy</a><a href="../security/" aria-current="page">Security</a><a href="../notices/">Third-party notices &amp; credits</a></nav>
+  </div>
+  <div class="shell fine"><p>An independent open-source project, not affiliated with Microsoft or Microsoft PC Manager. Windows is a trademark of Microsoft. Illustrations and wallpapers are AI-generated.</p><p><a href="https://web.casa" target="_blank" rel="noopener">By WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

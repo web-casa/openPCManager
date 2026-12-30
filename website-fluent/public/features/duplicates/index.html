@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>重复文件与相似图片 — 开放电脑管家 OpenPCManager</title>
+<meta name="description" content="采用大小分组、硬链接去重、XxHash3 首尾指纹与流式 SHA-256 的三级去重流水线，另支持感知哈希相似图片查找；默认零勾选，仅移入回收站。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="重复文件与相似图片 — 开放电脑管家 OpenPCManager">
+<meta property="og:description" content="采用大小分组、硬链接去重、XxHash3 首尾指纹与流式 SHA-256 的三级去重流水线，另支持感知哈希相似图片查找；默认零勾选，仅移入回收站。">
+<link rel="canonical" href="https://openpcmanager.com/features/duplicates/">
+<meta property="og:site_name" content="开放电脑管家 OpenPCManager">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://openpcmanager.com/features/duplicates/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="重复文件与相似图片 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="重复文件与相似图片 — 开放电脑管家 OpenPCManager">
+<meta name="twitter:description" content="采用大小分组、硬链接去重、XxHash3 首尾指纹与流式 SHA-256 的三级去重流水线，另支持感知哈希相似图片查找；默认零勾选，仅移入回收站。">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-zh.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/duplicates/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/duplicates/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/duplicates/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/features/duplicates/#page","url":"https://openpcmanager.com/features/duplicates/","name":"重复文件与相似图片 — 开放电脑管家 OpenPCManager","description":"采用大小分组、硬链接去重、XxHash3 首尾指纹与流式 SHA-256 的三级去重流水线，另支持感知哈希相似图片查找；默认零勾选，仅移入回收站。","inLanguage":"zh-CN","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/features/duplicates/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"开放电脑管家 OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/","description":"开放电脑管家是开源、免费、默认离线的 Windows 10/11 电脑管家。102 条公开清理规则先问后做，集成 Defender、空间地图与只读 MCP，无广告免驱动。","applicationCategory":"UtilitiesApplication","applicationSubCategory":"系统维护与清理工具","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-zh.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 条公开清理规则，先列清单、一次性批准后执行","基于 Microsoft Defender 的六宫格安全中心（ASR / CFA / 持久化审计）","只读 Treemap 空间地图、硬链接去重与 30 份磁盘快照变化追踪","三级去重流水线（XxHash3 + SHA-256），每组强制保留至少 1 份","统一恢复中心（隔离区、PATH 50 份备份轮换、代理 5 字段冲突检测）","免驱动硬件健康监控（零第三方内核驱动，不含 WinRing0）","默认离线零后台发包的网络诊断与 7 大故障诊断向导","pcctl 命令行与 16 个只读脱敏本地 stdio MCP 工具","简约 / 经典双外壳、9 套主题风格与 56px 四模式桌面悬浮球"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/features/duplicates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://openpcmanager.com/"},{"@type":"ListItem","position":2,"name":"功能总览","item":"https://openpcmanager.com/features/"},{"@type":"ListItem","position":3,"name":"重复文件与相似图片","item":"https://openpcmanager.com/features/duplicates/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/features/duplicates/#faq","mainEntity":[{"@type":"Question","name":"两个同名但内容不同的文件会被误删吗？","acceptedAnswer":{"@type":"Answer","text":"不会。判定完全基于文件大小与 XxHash3 / SHA-256 内容哈希，与文件名无关。"}},{"@type":"Question","name":"扫描几万个大文件会占满内存吗？","acceptedAnswer":{"@type":"Answer","text":"不会。通过大小预过滤和流式哈希计算，内存占用保持平稳，且不把整文件读入内存。"}},{"@type":"Question","name":"如果不小心删错了某张重复照片怎么办？","acceptedAnswer":{"@type":"Answer","text":"去 Windows 回收站直接还原即可；并且每组都强制保留了至少一份副本。"}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../assets/logo.png" alt="" width="26" height="26"><span>开放<em>电脑管家</em></span></a>
+    <nav aria-label="开放电脑管家"><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../en/features/duplicates/" lang="en" hreflang="en">English</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="切换深浅色"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="面包屑导航">
+    <a href="../../">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">功能总览</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">重复文件与相似图片</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../assets/img/app-duplicates.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">清理与空间 · DUPLICATES &amp; SIMILAR IMAGES</p>
+        <div class="feat-pills"><span class="doc-badge ok">XxHash3 + SHA-256</span><span class="doc-badge ok">默认零勾选</span><span class="doc-badge ok">强制保留至少 1 份</span></div>
+      </div>
+    </div>
+    <h1>精准找出完全相同的文件，每组强制留一份</h1>
+    <p class="feat-lead">参考 Czkawka 与 fclones 的高效多阶段算法思路，只读扫描并逐字节级别确认内容一致；不会把不同内容的同名文件当成重复项，也绝不允许把同一组文件全部删光。</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+      <a class="btn subtle" href="../space/">回到空间分析总览</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="diag-flow">
+  <div class="diag-step"><span>01</span><b>大小分组 + 硬链接过滤</b><small>剔除唯一大小与共享硬链接</small></div>
+  <i class="diag-arrow" aria-hidden="true">→</i>
+  <div class="diag-step"><span>02</span><b>XxHash3 首尾指纹</b><small>高速初筛，不读全文</small></div>
+  <i class="diag-arrow" aria-hidden="true">→</i>
+  <div class="diag-step"><span>03</span><b>流式 SHA-256 确认</b><small>精确比对，低内存峰值</small></div>
+  <i class="diag-arrow" aria-hidden="true">→</i>
+  <div class="diag-step safe"><span>04</span><b>每组留 ≥ 1 份 · 进回收站</b><small>默认 0 勾选，随时可还原</small></div>
+</div>
+  <figcaption class="feat-stage-caption">三级内容校验流水线：先大小与硬链接过滤，再 XxHash3 局部指纹，最后流式 SHA-256 精确确认。</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="关键指标">
+    <dl><div><dt>内容指纹校验流水线</dt><dd>3 级</dd></div><div><dt>每组强制保留副本</dt><dd>≥ 1 份</dd></div><div><dt>绝不永久直删</dt><dd>回收站</dd></div><div><dt>默认预勾选文件</dt><dd>0 个</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>核心能力</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>大小分组 + 硬链接过滤</h3><p>先按精确文件大小剔除唯一项，再识别指向同一磁盘数据的硬链接，避免误把硬链接当成浪费空间的重复文件。</p></article>
+      <article class="card lit feat-cap reveal"><h3>XxHash3 首尾局部指纹</h3><p>对同大小候选仅读取首尾块计算高速 <code>XxHash3</code> 指纹，在读取大文件全文前过滤掉绝大部分不同文件。</p></article>
+      <article class="card lit feat-cap reveal"><h3>流式 SHA-256 最终确认</h3><p>只有通过前两关的候选才进入流式 <code>SHA-256</code> 完整哈希计算，兼顾速度与密码学级精确度。</p></article>
+      <article class="card lit feat-cap reveal"><h3>感知哈希相似图片查找</h3><p>单独支持发现分辨率不同、略微裁剪或压缩过的连拍与相似照片，便于人工对比挑选。</p></article>
+      <article class="card lit feat-cap reveal"><h3>强制保留副本闸门</h3><p>即使你试图勾选某一组里的全部文件，执行闸门也会拒绝清空整组，确保每组至少留存一份副本。</p></article>
+      <article class="card lit feat-cap reveal"><h3>仅移入 Windows 回收站</h3><p>所有被确认移除的重复文件与相似图片均只移入回收站，可随时撤销。</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>工作流程</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>指定扫描目录</h3><p>推荐选择下载、照片或素材目录，默认跳过系统保护目录。</p></li><li class="card reveal"><span>02</span><h3>三级精确比对</h3><p>大小分组 → 硬链接去重 → <code>XxHash3</code> 首尾指纹 → 流式 <code>SHA-256</code>。</p></li><li class="card reveal"><span>03</span><h3>人工对比勾选</h3><p>默认一个都不勾，你可以逐组展开路径、修改时间与预览信息。</p></li><li class="card reveal"><span>04</span><h3>移入回收站</h3><p>闸门校验每组至少保留 1 份后，将勾选项安全移入回收站。</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>重复文件 vs 相似图片</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">能力</th><th scope="col">判定方式</th><th scope="col">默认勾选</th><th scope="col">保护策略</th></tr></thead>
+        <tbody><tr><td>重复文件查找</td><td>大小 + 硬链接 + <code>XxHash3</code> + <code>SHA-256</code></td><td>0 项（绝不默认全选）</td><td>每组强制保留 ≥ 1 份；仅进回收站</td></tr><tr><td>相似图片查找</td><td>感知哈希（视觉相似度）</td><td>0 项（需人工对比挑选）</td><td>分辨率与路径并排展示；仅进回收站</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>能力与安全边界</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>我们做的</h3>
+        <ul><li>使用 <code>System.IO.Hashing</code> 的 <code>XxHash3</code> 与标准 <code>SHA-256</code> 做多级验证</li><li>剔除硬链接，防止把系统合法硬链接当成重复垃圾</li><li>在删除前强制校验每组至少保留 1 份文件</li><li>所有操作均只移入 Windows 回收站</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>我们绝不做的</h3>
+        <ul><li>绝不仅凭“文件名相同”就判定为重复文件</li><li>绝不默认帮你勾选“自动删掉旧副本”</li><li>绝不允许将同一重复组的所有副本全部删除</li><li>绝不绕过回收站直接永久删除照片或文档</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>相关问题</h2></div>
+    <details class="card qa" open><summary>两个同名但内容不同的文件会被误删吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。判定完全基于文件大小与 <code>XxHash3</code> / <code>SHA-256</code> 内容哈希，与文件名无关。</p></details>
+    <details class="card qa"><summary>扫描几万个大文件会占满内存吗？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>不会。通过大小预过滤和流式哈希计算，内存占用保持平稳，且不把整文件读入内存。</p></details>
+    <details class="card qa"><summary>如果不小心删错了某张重复照片怎么办？<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>去 Windows 回收站直接还原即可；并且每组都强制保留了至少一份副本。</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>相关功能</h2>
+      <a class="doc-link" href="../">浏览全部 16 项功能 ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../space/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/features/icons/files.png" alt="" width="44" height="44" loading="lazy">
+      <h3>空间分析与变化追踪</h3>
+      <p>只读 Treemap 地图、大文件清理、30 份快照差异追踪与应用空间占用关联。</p>
+    </a>
+    <a class="card lit feat-card" href="../cleanup/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-systemclean.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>透明安全清理</h3>
+      <p>102 条公开规则，扫描、方案、一次性批准与句柄复核四步分离。</p>
+    </a>
+    <a class="card lit feat-card" href="../recovery/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../assets/img/app-history.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>统一恢复中心与操作记录</h3>
+      <p>将隔离区、各类系统备份与操作日志集中管理，写前备份、写后读回验真并检测外部冲突。</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>浏览全部 16 项功能</a>
+    <a class="btn accent" href="../../#get">下载 v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../assets/logo.png" alt="" width="20" height="20"><span>开放<em>电脑管家</em></span></p><p>开源的 Windows 电脑管家。</p></div>
+    <nav aria-label="本页"><p>本页</p><a href="../../#can">能做什么</a><a href="../../#things">能删吗</a><a href="../../#faces">界面</a><a href="../../#fix">排障</a><a href="../../#faq">问题</a><a href="../../#get">下载</a><a href="../">全部 16 项功能</a></nav>
+    <nav aria-label="项目"><p>项目</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">源代码</a><a href="../../changelog/">更新日志</a><a href="../../privacy/">隐私政策</a><a href="../../security/">安全策略</a><a href="../../notices/">第三方组件与鸣谢</a></nav>
+  </div>
+  <div class="shell fine"><p>独立开源项目，与 Microsoft 及 Microsoft PC Manager 无关联。Windows 是 Microsoft 的商标。插画与底图由 AI 生成。</p><p><a href="https://web.casa" target="_blank" rel="noopener">出品 WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

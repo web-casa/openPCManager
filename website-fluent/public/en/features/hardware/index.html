@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hardware Health &amp; Power — OpenPCManager</title>
+<meta name="description" content="Driverless hardware monitoring via Hardware.Info and Windows APIs: CPU, RAM, GPU, battery health, power trends, and optional read-only S.M.A.R.T.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hardware Health &amp; Power — OpenPCManager">
+<meta property="og:description" content="Driverless hardware monitoring via Hardware.Info and Windows APIs: CPU, RAM, GPU, battery health, power trends, and optional read-only S.M.A.R.T.">
+<link rel="canonical" href="https://openpcmanager.com/en/features/hardware/">
+<meta property="og:site_name" content="OpenPCManager">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:url" content="https://openpcmanager.com/en/features/hardware/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hardware Health &amp; Power — OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hardware Health &amp; Power — OpenPCManager">
+<meta name="twitter:description" content="Driverless hardware monitoring via Hardware.Info and Windows APIs: CPU, RAM, GPU, battery health, power trends, and optional read-only S.M.A.R.T.">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-en.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/hardware/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/hardware/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/hardware/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../../site.webmanifest">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/en/features/hardware/#page","url":"https://openpcmanager.com/en/features/hardware/","name":"Hardware Health & Power — OpenPCManager","description":"Driverless hardware monitoring via Hardware.Info and Windows APIs: CPU, RAM, GPU, battery health, power trends, and optional read-only S.M.A.R.T.","inLanguage":"en","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/en/features/hardware/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/en/","description":"OpenPCManager is a free, open-source, offline-first Windows 10/11 PC manager with 102 public cleanup rules, Defender hub, space map, and read-only MCP.","applicationCategory":"UtilitiesApplication","applicationSubCategory":"System Utilities","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/en/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-en.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 public cleanup rules with separated scan, plan, one-time approval, and handle verification","6-card Microsoft Defender Security Center with ASR, Controlled Folder Access, and persistence audits","Read-only Treemap space map with hard-link deduplication and 30-snapshot disk change tracking","3-stage duplicate finder (XxHash3 + SHA-256) with mandatory keep-one-copy guard","Unified Recovery Center with 50-version PATH backup rotation and 5-field proxy conflict detection","Driverless hardware health monitoring (zero third-party kernel drivers, no WinRing0)","Offline-first network diagnostics and 7-scenario troubleshooting wizard","pcctl CLI and 16 read-only, redacted local stdio MCP tools","Simple / Classic shells, 9 built-in themes, and opt-in 56px four-mode floating orb"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/en/features/hardware/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://openpcmanager.com/en/"},{"@type":"ListItem","position":2,"name":"All features","item":"https://openpcmanager.com/en/features/"},{"@type":"ListItem","position":3,"name":"Hardware Health & Power","item":"https://openpcmanager.com/en/features/hardware/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/en/features/hardware/#faq","mainEntity":[{"@type":"Question","name":"Why are per-core CPU temperatures missing?","acceptedAnswer":{"@type":"Answer","text":"Reading raw MSR temperatures on Windows typically requires kernel drivers like WinRing0, which carry security risks and Defender blocks. We prioritize safety over risky drivers."}},{"@type":"Question","name":"Does Portable mode read battery and PC specs?","acceptedAnswer":{"@type":"Answer","text":"Yes. Core specs and battery health are standard-user read-only; only certain low-level S.M.A.R.T. queries require the installer Helper."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../../assets/logo.png" alt="" width="26" height="26"><span>Open<em>PCManager</em></span></a>
+    <nav aria-label="OpenPCManager"><a href="../../#can">Features</a><a href="../../#things">Lookup</a><a href="../../#faces">Screens</a><a href="../../#fix">Fix</a><a href="../../#faq">FAQ</a><a href="../../#get">Download</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../../features/hardware/" lang="zh-CN" hreflang="zh-CN">中文</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="Switch light or dark"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="Breadcrumb">
+    <a href="../../">Home</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">All features</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Hardware Health &amp; Power</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../../assets/img/app-hardware.webp" alt="" width="64" height="64">
+      <div>
+        <p class="label">SYSTEM &amp; DIAGNOSTICS · HARDWARE HEALTH</p>
+        <div class="feat-pills"><span class="doc-badge ok">Zero kernel drivers</span><span class="doc-badge ok">No WinRing0</span><span class="doc-badge ok">Battery &amp; S.M.A.R.T.</span></div>
+      </div>
+    </div>
+    <h1>Check hardware and battery health without kernel drivers</h1>
+    <p class="feat-lead">Many monitors ship legacy kernel drivers like `WinRing0` that trigger Defender alerts and security risks. OpenPCManager stays strictly driverless and honest about what user-mode APIs can read.</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">Download v0.6.0</a>
+      <a class="btn subtle" href="../diagnostics/">Battery draining? Open wizard</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="diag-sensors">
+  <div class="diag-sensor"><b>CPU / RAM / GPU</b><span>Driverless via Hardware.Info</span><small class="ok">User-mode read</small></div>
+  <div class="diag-sensor"><b>Battery & power</b><span>Design vs full capacity</span><small class="ok">Native API</small></div>
+  <div class="diag-sensor"><b>S.M.A.R.T. / NVMe</b><span>Temp · health · wear</span><small class="ok">Installer read-only</small></div>
+  <div class="diag-sensor muted"><b>WinRing0 / MSR</b><span>Risky kernel driver</span><small class="off">Intentionally omitted</small></div>
+</div>
+  <figcaption class="feat-stage-caption">Driverless CPU, RAM, GPU, board, and battery health monitoring—zero third-party kernel drivers or WinRing0.</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="Key metrics">
+    <dl><div><dt>Third-party kernel drivers</dt><dd>0</dd></div><div><dt>Installer read-only NVMe</dt><dd>S.M.A.R.T.</dd></div><div><dt>Battery &amp; power readout</dt><dd>Native</dd></div><div><dt>Exportable summaries</dt><dd>Redacted</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>What it includes</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>Core hardware readout</h3><p>Uses MIT-licensed <code>Hardware.Info</code> plus native APIs for CPU, RAM, GPU, motherboard, and BIOS info without drivers.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Battery health &amp; power trends</h3><p>Inspects design vs full-charge capacity and power diagnostics to explain faster battery drain.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Read-only S.M.A.R.T. / NVMe</h3><p>Inspired by CrystalDiskInfo metrics; the installed edition optionally reads health, temperature, and wear via the isolated Helper.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Honest “unable to detect” states</h3><p>Unavailable sensors are labeled honestly instead of faking numbers.</p></article>
+      <article class="card lit feat-cap reveal"><h3>HVCI &amp; Defender friendly</h3><p>Zero <code>WinRing0</code> means zero kernel-driver security warnings or Memory Integrity conflicts.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Redacted hardware export</h3><p>Share clean summaries without leaking private machine identifiers.</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>How it works</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>Open Hardware Health</h3><p>Reads CPU, RAM, GPU, board, and battery state immediately without elevation.</p></li><li class="card reveal"><span>02</span><h3>Check storage health</h3><p>On installer builds, request read-only S.M.A.R.T. / NVMe metrics via the isolated Helper.</p></li><li class="card reveal"><span>03</span><h3>Review battery wear</h3><p>Use capacity and power diagnostics to spot aging batteries or heavy drain.</p></li><li class="card reveal"><span>04</span><h3>Export if needed</h3><p>Save a redacted report for support or comparison.</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>Driverless monitoring coverage</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">Component</th><th scope="col">Source</th><th scope="col">Privilege</th></tr></thead>
+        <tbody><tr><td>CPU / RAM / GPU / board / BIOS</td><td><code>Hardware.Info</code> + native Windows APIs</td><td>Standard user (read-only)</td></tr><tr><td>Battery health &amp; power</td><td>Native Windows battery &amp; power APIs</td><td>Standard user (read-only)</td></tr><tr><td>Disk S.M.A.R.T. / NVMe</td><td>Read-only storage health query</td><td>Installer Helper on demand (read-only)</td></tr><tr><td>Low-level MSR / voltage sensors</td><td>No <code>WinRing0</code> driver shipped</td><td>Intentionally omitted for safety</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>Scope and boundaries</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>What it does</h3>
+        <ul><li>Stays 100% compatible with Windows 11 Memory Integrity (HVCI)</li><li>Reads battery wear, power diagnostics, and S.M.A.R.T. health</li><li>Distinguishes healthy, unknown, and unavailable states</li><li>Exports redacted hardware summaries locally</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>What it never does</h3>
+        <ul><li>Never installs <code>WinRing0</code> or vulnerable kernel drivers</li><li>Never fabricates sensor temperatures or health percentages</li><li>Never pushes blind one-click driver updaters</li><li>Never uploads hardware serial numbers remotely</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>Questions</h2></div>
+    <details class="card qa" open><summary>Why are per-core CPU temperatures missing?<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Reading raw MSR temperatures on Windows typically requires kernel drivers like <code>WinRing0</code>, which carry security risks and Defender blocks. We prioritize safety over risky drivers.</p></details>
+    <details class="card qa"><summary>Does Portable mode read battery and PC specs?<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Yes. Core specs and battery health are standard-user read-only; only certain low-level S.M.A.R.T. queries require the installer Helper.</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>Related features</h2>
+      <a class="doc-link" href="../">Explore all 16 features ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../diagnostics/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/features/icons/toolbox.png" alt="" width="44" height="44" loading="lazy">
+      <h3>Diagnostic Wizard &amp; 7-Tab Toolbox</h3>
+      <p>Step-by-step troubleshooting for 7 common PC issues plus 7 engineering repair tabs.</p>
+    </a>
+    <a class="card lit feat-card" href="../startup/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/img/app-startup.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>Startup &amp; Boot Time Trend</h3>
+      <p>Reversibly disable user and machine startup apps while tracking real boot time history.</p>
+    </a>
+    <a class="card lit feat-card" href="../themes/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/features/icons/clean.png" alt="" width="44" height="44" loading="lazy">
+      <h3>Dual Shells, 9 Themes &amp; Orb</h3>
+      <p>Simple / Classic layouts, 9 illustrated themes, light &amp; dark modes, and a 56px floating orb.</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>Explore all 16 features</a>
+    <a class="btn accent" href="../../#get">Download v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../../assets/logo.png" alt="" width="20" height="20"><span>Open<em>PCManager</em></span></p><p>An open-source PC manager for Windows.</p></div>
+    <nav aria-label="On this page"><p>On this page</p><a href="../../#can">Features</a><a href="../../#things">Lookup</a><a href="../../#faces">Screens</a><a href="../../#fix">Fix</a><a href="../../#faq">FAQ</a><a href="../../#get">Download</a><a href="../">All 16 features</a></nav>
+    <nav aria-label="Project"><p>Project</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">Source</a><a href="../../changelog/">Changelog</a><a href="../../privacy/">Privacy</a><a href="../../security/">Security</a><a href="../../notices/">Third-party notices &amp; credits</a></nav>
+  </div>
+  <div class="shell fine"><p>An independent open-source project, not affiliated with Microsoft or Microsoft PC Manager. Windows is a trademark of Microsoft. Illustrations and wallpapers are AI-generated.</p><p><a href="https://web.casa" target="_blank" rel="noopener">By WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../../assets/site.js" defer></script>
+</body>
+</html>

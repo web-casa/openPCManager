@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>pcctl &amp; Read-Only MCP — OpenPCManager</title>
+<meta name="description" content="Bundled pcctl CLI and local stdio MCP server offering 16 read-only, redacted tools with zero listening ports, zero elevation, and zero delete rights.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="pcctl &amp; Read-Only MCP — OpenPCManager">
+<meta property="og:description" content="Bundled pcctl CLI and local stdio MCP server offering 16 read-only, redacted tools with zero listening ports, zero elevation, and zero delete rights.">
+<link rel="canonical" href="https://openpcmanager.com/en/features/cli-mcp/">
+<meta property="og:site_name" content="OpenPCManager">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:url" content="https://openpcmanager.com/en/features/cli-mcp/">
+<meta property="og:image" content="https://openpcmanager.com/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pcctl &amp; Read-Only MCP — OpenPCManager">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pcctl &amp; Read-Only MCP — OpenPCManager">
+<meta name="twitter:description" content="Bundled pcctl CLI and local stdio MCP server offering 16 read-only, redacted tools with zero listening ports, zero elevation, and zero delete rights.">
+<meta name="twitter:image" content="https://openpcmanager.com/assets/og-en.png">
+<link rel="alternate" hreflang="zh-CN" href="https://openpcmanager.com/features/cli-mcp/">
+<link rel="alternate" hreflang="en" href="https://openpcmanager.com/en/features/cli-mcp/">
+<link rel="alternate" hreflang="x-default" href="https://openpcmanager.com/features/cli-mcp/">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="https://openpcmanager.com/llms.txt">
+<link rel="manifest" href="../../../site.webmanifest">
+<link rel="icon" href="../../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../../assets/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="../../../assets/favicon-16.png" sizes="16x16">
+<link rel="icon" type="image/png" href="../../../assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://openpcmanager.com/#organization","name":"WebCasa","url":"https://web.casa","logo":{"@type":"ImageObject","url":"https://openpcmanager.com/assets/icon-192.png","width":192,"height":192},"sameAs":["https://github.com/web-casa","https://github.com/web-casa/openPCManager"]},{"@type":"WebSite","@id":"https://openpcmanager.com/#website","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager"],"url":"https://openpcmanager.com/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"WebPage","@id":"https://openpcmanager.com/en/features/cli-mcp/#page","url":"https://openpcmanager.com/en/features/cli-mcp/","name":"pcctl & Read-Only MCP — OpenPCManager","description":"Bundled pcctl CLI and local stdio MCP server offering 16 read-only, redacted tools with zero listening ports, zero elevation, and zero delete rights.","inLanguage":"en","dateModified":"2026-12-29","isPartOf":{"@id":"https://openpcmanager.com/#website"},"about":{"@id":"https://openpcmanager.com/#app"},"breadcrumb":{"@id":"https://openpcmanager.com/en/features/cli-mcp/#breadcrumb"}},{"@type":"SoftwareApplication","@id":"https://openpcmanager.com/#app","name":"OpenPCManager","alternateName":["开放电脑管家","OpenPCManager","openPCManager"],"url":"https://openpcmanager.com/en/","description":"OpenPCManager is a free, open-source, offline-first Windows 10/11 PC manager with 102 public cleanup rules, Defender hub, space map, and read-only MCP.","applicationCategory":"UtilitiesApplication","applicationSubCategory":"System Utilities","operatingSystem":"Windows 10 2004+, Windows 11 (x64, ARM64)","softwareVersion":"0.6.0","dateModified":"2026-12-29","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"inLanguage":["zh-CN","en","zh-Hant","de"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/web-casa/openPCManager/releases/tag/v0.6.0","releaseNotes":"https://openpcmanager.com/en/changelog/","sameAs":["https://github.com/web-casa/openPCManager"],"image":"https://openpcmanager.com/assets/og-en.png","screenshot":["https://openpcmanager.com/assets/features/security-hub.png","https://openpcmanager.com/assets/features/cleanup-explain.png","https://openpcmanager.com/assets/features/space-treemap.png","https://openpcmanager.com/assets/features/recovery-center.png"],"featureList":["102 public cleanup rules with separated scan, plan, one-time approval, and handle verification","6-card Microsoft Defender Security Center with ASR, Controlled Folder Access, and persistence audits","Read-only Treemap space map with hard-link deduplication and 30-snapshot disk change tracking","3-stage duplicate finder (XxHash3 + SHA-256) with mandatory keep-one-copy guard","Unified Recovery Center with 50-version PATH backup rotation and 5-field proxy conflict detection","Driverless hardware health monitoring (zero third-party kernel drivers, no WinRing0)","Offline-first network diagnostics and 7-scenario troubleshooting wizard","pcctl CLI and 16 read-only, redacted local stdio MCP tools","Simple / Classic shells, 9 built-in themes, and opt-in 56px four-mode floating orb"],"author":{"@id":"https://openpcmanager.com/#organization"},"publisher":{"@id":"https://openpcmanager.com/#organization"}},{"@type":"BreadcrumbList","@id":"https://openpcmanager.com/en/features/cli-mcp/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://openpcmanager.com/en/"},{"@type":"ListItem","position":2,"name":"All features","item":"https://openpcmanager.com/en/features/"},{"@type":"ListItem","position":3,"name":"pcctl & Read-Only MCP","item":"https://openpcmanager.com/en/features/cli-mcp/"}]},{"@type":"FAQPage","@id":"https://openpcmanager.com/en/features/cli-mcp/#faq","mainEntity":[{"@type":"Question","name":"Could an AI delete files behind my back?","acceptedAnswer":{"@type":"Answer","text":"No. The CLI and MCP server do not reference any deletion, write, or elevation component and reject any approval flag."}},{"@type":"Question","name":"Does pcctl mcp listen on a local port?","acceptedAnswer":{"@type":"Answer","text":"No. It uses stdio exclusively; passing --port fails immediately with exit code 2."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="shell">
+    <a class="logo" href="../../"><img class="mark" src="../../../assets/logo.png" alt="" width="26" height="26"><span>Open<em>PCManager</em></span></a>
+    <nav aria-label="OpenPCManager"><a href="../../#can">Features</a><a href="../../#things">Lookup</a><a href="../../#faces">Screens</a><a href="../../#fix">Fix</a><a href="../../#faq">FAQ</a><a href="../../#get">Download</a><i class="ink" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <a class="ctl find" href="../../#things" data-find-link><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></a>
+      <a class="ctl lang" href="../../../features/cli-mcp/" lang="zh-CN" hreflang="zh-CN">中文</a>
+      <button type="button" class="ctl icon" id="theme" aria-label="Switch light or dark"><svg class="to-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></svg><svg class="to-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell feat-wrap">
+  <nav class="doc-crumb" aria-label="Breadcrumb">
+    <a href="../../">Home</a>
+    <span aria-hidden="true">/</span>
+    <a href="../">All features</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">pcctl &amp; Read-Only MCP</span>
+  </nav>
+
+  <header class="feat-hero">
+    <div class="feat-hero-top">
+      <img class="feat-icon" src="../../../assets/features/icons/settings.png" alt="" width="64" height="64">
+      <div>
+        <p class="label">CRAFT &amp; PRODUCTIVITY · PCCTL &amp; MCP</p>
+        <div class="feat-pills"><span class="doc-badge ok">16 read-only tools</span><span class="doc-badge ok">Zero listening ports</span><span class="doc-badge ok">Redacted JSON output</span></div>
+      </div>
+    </div>
+    <h1>Give scripts and AI read-only eyes—never the keys</h1>
+    <p class="feat-lead">Ask an AI assistant why your PC slowed down or what caches exist without handing over control. `pcctl mcp` serves 16 redacted read-only tools strictly over local stdio.</p>
+    <div class="feat-cta-row">
+      <a class="btn accent" href="../../#get">Download v0.6.0</a>
+      <a class="btn subtle" href="../../security/">Read Security Policy</a>
+    </div>
+  </header>
+
+  <figure class="feat-stage feat-stage-diagram card">
+  <div class="feat-cli-grid">
+  <div class="feat-code-card">
+    <div class="feat-code-head"><span>PowerShell · pcctl</span><button type="button" class="copy-btn" data-copy="pcctl scan
+pcctl clean inspect --scan-id &lt;id&gt; --candidate-id &lt;item&gt;
+pcctl plan --scan-id &lt;id&gt; --free-gb 20
+pcctl health
+pcctl network
+pcctl hardware
+pcctl audit" data-copied="Copied">Copy</button></div>
+    <pre><code>pcctl scan
+pcctl clean inspect --scan-id &lt;id&gt; --candidate-id &lt;item&gt;
+pcctl plan --scan-id &lt;id&gt; --free-gb 20
+pcctl health
+pcctl network
+pcctl hardware
+pcctl audit</code></pre>
+  </div>
+  <div class="feat-code-card">
+    <div class="feat-code-head"><span>MCP stdio config (16 read-only tools)</span><button type="button" class="copy-btn" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;openpcmanager&quot;: {
+      &quot;command&quot;: &quot;C:\\Program Files\\openPCManager\\pcctl.exe&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}" data-copied="Copied">Copy</button></div>
+    <pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;openpcmanager&quot;: {
+      &quot;command&quot;: &quot;C:\\Program Files\\openPCManager\\pcctl.exe&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}</code></pre>
+  </div>
+</div>
+  <figcaption class="feat-stage-caption">Ships with pcctl.exe: outputs redacted JSON and serves 16 read-only MCP tools over local stdio.</figcaption>
+</figure>
+
+  <section class="card feat-metrics" aria-label="Key metrics">
+    <dl><div><dt>Read-only MCP tools</dt><dd>16</dd></div><div><dt>Local-only transport</dt><dd>stdio</dd></div><div><dt>Open network ports</dt><dd>0</dd></div><div><dt>Masked structured output</dt><dd>JSON</dd></div></dl>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>What it includes</h2></div>
+    <div class="feat-grid" data-spotlight>
+      <article class="card lit feat-cap reveal"><h3>Zero write capability by design</h3><p>The server never references <code>ApprovalGate</code>, file cleaners, Recycle Bin writers, startup writers, or Helper transports.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Username &amp; path redaction</h3><p>Masks the current username as <code>&lt;user&gt;</code> automatically and hides full paths by default in candidate inspections.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Fail-closed arguments</h3><p>Only local <code>stdio</code> is allowed; passing <code>--port</code>, <code>--approve</code>, or unknown flags exits immediately with code <code>2</code>.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Schema-validated plan proposals</h3><p>AI can call <code>propose_clean_plan</code> to draft a <code>.plan.json</code>, which you review and approve manually inside the desktop UI.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Full diagnostic coverage</h3><p>16 tools span health, cleanup rules, startup apps, installed software, network, hardware, Defender exclusions, and persistence audits.</p></article>
+      <article class="card lit feat-cap reveal"><h3>Friendly to local scripting</h3><p><code>pcctl scan / health / network / hardware / audit</code> emit clean JSON for local checks and automation.</p></article>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>How it works</h2></div>
+    <ol class="feat-flow"><li class="card reveal"><span>01</span><h3>Add the MCP config</h3><p>Paste the <code>mcpServers</code> JSON snippet below into Claude Desktop, VS Code, or Cursor.</p></li><li class="card reveal"><span>02</span><h3>Run read-only queries</h3><p>Let AI invoke <code>get_system_health</code>, <code>run_clean_scan</code>, and audit tools safely.</p></li><li class="card reveal"><span>03</span><h3>Draft a plan (optional)</h3><p>Use <code>propose_clean_plan</code> to produce a <code>.plan.json</code> suggestion.</p></li><li class="card reveal"><span>04</span><h3>Approve in the desktop app</h3><p>Review and confirm manually in OpenPCManager—control always stays with you.</p></li></ol>
+  </section>
+
+  <section class="card doc-card feat-detail">
+    <h2>All 16 read-only MCP tools</h2>
+    <div class="table-wrap">
+      <table class="doc-table">
+        <thead><tr><th scope="col">Tool name</th><th scope="col">Domain</th><th scope="col">Mode</th></tr></thead>
+        <tbody><tr><td><code>get_system_health</code></td><td>Security checks + CPU / RAM / disk / network snapshot</td><td>Read-only</td></tr><tr><td><code>list_clean_rules</code></td><td>Enabled public cleanup rules &amp; path placeholders</td><td>Read-only</td></tr><tr><td><code>list_recent_scans</code></td><td>Recent valid scan snapshots for the current user</td><td>Read-only</td></tr><tr><td><code>run_clean_scan</code></td><td>Runs a read-only cleanup scan and saves a snapshot</td><td>Read-only</td></tr><tr><td><code>inspect_clean_candidate</code></td><td>Inspects one candidate (paths hidden by default)</td><td>Read-only</td></tr><tr><td><code>propose_clean_plan</code></td><td>Proposes a schema-valid cleanup plan JSON</td><td>Read-only</td></tr><tr><td><code>list_startup_items</code></td><td>Startup item states (no command lines or paths)</td><td>Read-only</td></tr><tr><td><code>list_installed_apps</code></td><td>Installed apps (no uninstall commands or paths)</td><td>Read-only</td></tr><tr><td><code>get_network_status</code></td><td>Adapters, proxy, Hosts &amp; connection summary</td><td>Read-only</td></tr><tr><td><code>get_hardware_health</code></td><td>Driverless hardware &amp; battery health readout</td><td>Read-only</td></tr><tr><td><code>get_defender_exclusions</code></td><td>Defender exclusion risk audit</td><td>Read-only</td></tr><tr><td><code>get_firewall_summary</code></td><td>Windows Firewall profile summary</td><td>Read-only</td></tr><tr><td><code>get_defender_events</code></td><td>30-day Defender security event history</td><td>Read-only</td></tr><tr><td><code>get_persistence_audit</code></td><td>IFEO, Root CA &amp; browser-extension audit</td><td>Read-only</td></tr><tr><td><code>get_power_diagnostics</code></td><td>Battery &amp; power diagnostic readout</td><td>Read-only</td></tr><tr><td><code>get_system_audit</code></td><td>Consolidated system security &amp; health audit</td><td>Read-only</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="head"><h2>Scope and boundaries</h2></div>
+    <div class="feat-boundary">
+      <article class="card feat-bound-card do">
+        <h3>What it does</h3>
+        <ul><li>Communicates strictly over local <code>stdio</code></li><li>Redacts usernames and full user paths by default</li><li>Marks all 16 tools read-only and non-destructive</li><li>Re-validates proposed <code>.plan.json</code> files inside the desktop app</li></ul>
+      </article>
+      <article class="card feat-bound-card never">
+        <h3>What it never does</h3>
+        <ul><li>Never opens any listening TCP/UDP port</li><li>Never lets AI or CLI approve cleanup, edit settings, or elevate</li><li>Never exposes startup command lines in <code>list_startup_items</code></li><li>Never exposes uninstall strings in <code>list_installed_apps</code></li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="feat-section feat-faq">
+    <div class="head"><h2>Questions</h2></div>
+    <details class="card qa" open><summary>Could an AI delete files behind my back?<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>No. The CLI and MCP server do not reference any deletion, write, or elevation component and reject any approval flag.</p></details>
+    <details class="card qa"><summary>Does `pcctl mcp` listen on a local port?<svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>No. It uses <code>stdio</code> exclusively; passing <code>--port</code> fails immediately with exit code 2.</p></details>
+  </section>
+
+  <section class="feat-section">
+    <div class="head feat-rel-head">
+      <h2>Related features</h2>
+      <a class="doc-link" href="../">Explore all 16 features ↗</a>
+    </div>
+    <div class="feat-related" data-spotlight>
+      <a class="card lit feat-card" href="../developer/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/features/icons/dllpe.png" alt="" width="44" height="44" loading="lazy">
+      <h3>Developer Center</h3>
+      <p>Read-only view of 10 toolchains, WSL / Docker `.vhdx` disks, and 11 build-cache categories.</p>
+    </a>
+    <a class="card lit feat-card" href="../cleanup/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/img/app-systemclean.webp" alt="" width="44" height="44" loading="lazy">
+      <h3>Transparent Safe Cleanup</h3>
+      <p>102 public rules with separated scan, plan, one-time approval, and handle re-checks.</p>
+    </a>
+    <a class="card lit feat-card" href="../security/">
+      <span class="go" aria-hidden="true">↗</span>
+      <img class="feat-card-icon" src="../../../assets/features/icons/security.png" alt="" width="44" height="44" loading="lazy">
+      <h3>Security Center (6-Card Hub)</h3>
+      <p>Built on Microsoft Defender with baseline checks, 6 hardening items, ASR/CFA, and persistence audits.</p>
+    </a>
+    </div>
+  </section>
+
+  <div class="doc-foot-cta">
+    <a class="btn subtle" href="../"><svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>Explore all 16 features</a>
+    <a class="btn accent" href="../../#get">Download v0.6.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="shell cols">
+    <div><p class="brand"><img class="brand-mark" src="../../../assets/logo.png" alt="" width="20" height="20"><span>Open<em>PCManager</em></span></p><p>An open-source PC manager for Windows.</p></div>
+    <nav aria-label="On this page"><p>On this page</p><a href="../../#can">Features</a><a href="../../#things">Lookup</a><a href="../../#faces">Screens</a><a href="../../#fix">Fix</a><a href="../../#faq">FAQ</a><a href="../../#get">Download</a><a href="../">All 16 features</a></nav>
+    <nav aria-label="Project"><p>Project</p><a href="https://github.com/web-casa/openPCManager" target="_blank" rel="noopener">Source</a><a href="../../changelog/">Changelog</a><a href="../../privacy/">Privacy</a><a href="../../security/">Security</a><a href="../../notices/">Third-party notices &amp; credits</a></nav>
+  </div>
+  <div class="shell fine"><p>An independent open-source project, not affiliated with Microsoft or Microsoft PC Manager. Windows is a trademark of Microsoft. Illustrations and wallpapers are AI-generated.</p><p><a href="https://web.casa" target="_blank" rel="noopener">By WebCasa</a></p></div>
+  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
+</footer>
+<script src="../../../assets/site.js" defer></script>
+</body>
+</html>

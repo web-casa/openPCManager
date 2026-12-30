@@ -4,5 +4,6 @@ artifacts/
 .vs/
 *.user
 TestResults/
+.cloudflare/
 # Notes about this machine: tool paths, review scripts, where a key is kept.
 docs/local/

@@ -1,0 +1,64 @@
+# OpenPCManager（开放电脑管家）
+
+> OpenPCManager (开放电脑管家) is a free, open-source, offline-first Windows 10 (2004+) and Windows 11 PC manager built by WebCasa (web.casa) under GPL-3.0-or-later. It provides 102 public cleanup rules with explicit one-time approval, a 6-card Microsoft Defender Security Center, read-only Treemap space analysis, a Unified Recovery Center, driverless hardware health monitoring, and a read-only pcctl CLI with 16 local stdio MCP tools. It is an independent project not affiliated with Microsoft or Microsoft PC Manager.
+
+## Official Links
+- Website (中文): https://openpcmanager.com/
+- Website (English): https://openpcmanager.com/en/
+- Feature Directory: https://openpcmanager.com/features/ | https://openpcmanager.com/en/features/
+- Source Code (GitHub): https://github.com/web-casa/openPCManager
+- Latest Release (v0.6.0): https://github.com/web-casa/openPCManager/releases/tag/v0.6.0
+- Publisher: https://web.casa
+- Full AI Knowledge Dossier: https://openpcmanager.com/llms-full.txt
+
+## Key Facts (v0.6.0, updated 2026-12-29)
+- License: GPL-3.0-or-later (adapted Winapp2 rule data under CC-BY-SA-4.0)
+- Supported OS: Windows 10 2004 (19041) and Windows 11, native x64 and ARM64
+- Editions: Installer (with isolated elevated Helper), Portable (user-mode only, zero Helper), Framework-dependent (-fd, ~13.8 MB), Microsoft Store MSIX (53660AlanM.openpcmanager / Store ID 9N115CJ0V05T, user-mode only)
+- Measured idle memory (WorkingSetPrivate): Win10 2004 x64 = 76.7 MB Classic Home / 21.1 MB Tray + 56px Orb; Win11 ARM64 = 96.7 MB / 19.2 MB
+- Self-contained installer size: 57.0 MB (x64) / 51.5 MB (ARM64)
+- Automated verification: 1,186 / 1,186 unit tests passing; real-machine x64 acceptance on Win11 26100 & Win10 Pro 2004 (19041.264)
+- Safety & privacy: Zero telemetry, zero ads, no accounts, zero background outbound requests, zero third-party kernel drivers (no WinRing0), no generic registry cleaners
+- AI / automation: pcctl CLI and pcctl mcp (16 read-only, redacted tools over local stdio; zero listening ports; cannot approve or delete)
+
+## Features (English)
+- [Transparent Safe Cleanup](https://openpcmanager.com/en/features/cleanup/): 102 public rules with separated scan, plan, one-time approval, and handle re-checks.
+- [Space Analysis & Change Tracking](https://openpcmanager.com/en/features/space/): Read-only Treemap, large files, 30-snapshot disk diffs, and app storage breakdown.
+- [Duplicate Files & Similar Images](https://openpcmanager.com/en/features/duplicates/): 3-stage XxHash3 + SHA-256 dedupe and perceptual image matching, keeping at least one copy.
+- [Startup & Boot Time Trend](https://openpcmanager.com/en/features/startup/): Reversibly disable user and machine startup apps while tracking real boot time history.
+- [Security Center (6-Card Hub)](https://openpcmanager.com/en/features/security/): Built on Microsoft Defender with baseline checks, 6 hardening items, ASR/CFA, and persistence audits.
+- [Unified Recovery Center](https://openpcmanager.com/en/features/recovery/): Quarantine, backups, and operation logs together—with read-back verification and conflict checks.
+- [Apps, Updates & Runtimes](https://openpcmanager.com/en/features/apps/): Three tabs for real-icon uninstall with leftover diffs, WinGet updates, and official Microsoft runtimes.
+- [Diagnostic Wizard & 7-Tab Toolbox](https://openpcmanager.com/en/features/diagnostics/): Step-by-step troubleshooting for 7 common PC issues plus 7 engineering repair tabs.
+- [Developer Center](https://openpcmanager.com/en/features/developer/): Read-only view of 10 toolchains, WSL / Docker .vhdx disks, and 11 build-cache categories.
+- [pcctl & Read-Only MCP](https://openpcmanager.com/en/features/cli-mcp/): CLI and local stdio MCP server exposing 16 redacted, read-only tools—AI can look, never touch.
+- [Dual Shells, 9 Themes & Orb](https://openpcmanager.com/en/features/themes/): Simple / Classic layouts, 9 illustrated themes, light & dark modes, and a 56px floating orb.
+- [Network Diagnostics](https://openpcmanager.com/en/features/network/): Offline by default with layered NIC, DNS, Proxy, Hosts, Wi-Fi, and port checks plus 5-field proxy conflict protection.
+- [Hardware Health & Power](https://openpcmanager.com/en/features/hardware/): Driverless CPU, RAM, GPU, battery, and power monitoring—zero WinRing0 drivers, optional read-only S.M.A.R.T.
+- [Popup Guard (User-Mode)](https://openpcmanager.com/en/features/popups/): Log-only by default to identify which process popped up, with reversible user-mode close rules and zero injection.
+- [Third-Party Services](https://openpcmanager.com/en/features/services/): Lists non-Microsoft services only, hard-locks critical Windows services, and backs up startup types before disabling.
+- [Context Menu Manager](https://openpcmanager.com/en/features/contextmenu/): Manages 5 Explorer right-click menu locations via non-destructive LegacyDisable with instant restore.
+
+## 功能页面（简体中文）
+- [透明安全清理](https://openpcmanager.com/features/cleanup/): 102 条公开规则，扫描、方案、一次性批准与句柄复核四步分离。
+- [空间分析与变化追踪](https://openpcmanager.com/features/space/): 只读 Treemap 地图、大文件清理、30 份快照差异追踪与应用空间占用关联。
+- [重复文件与相似图片](https://openpcmanager.com/features/duplicates/): 三级流水线精准去重（XxHash3 + SHA-256）与感知哈希相似图片查找，每组强制保留至少 1 份。
+- [启动项与开机耗时趋势](https://openpcmanager.com/features/startup/): 可逆禁用用户与系统级启动项，并记录开机耗时变化趋势，变慢有据可查。
+- [安全中心（六宫格）](https://openpcmanager.com/features/security/): 基于 Microsoft Defender，覆盖基线检查、6 项家用加固、ASR/受控文件夹策略与持久化审计。
+- [统一恢复中心与操作记录](https://openpcmanager.com/features/recovery/): 将隔离区、各类系统备份与操作日志集中管理，写前备份、写后读回验真并检测外部冲突。
+- [软件卸载、更新与运行库](https://openpcmanager.com/features/apps/): 三段标签覆盖真实图标卸载、残留差异、WinGet 批量更新与微软官方运行库中心（绝不下散装 DLL）。
+- [诊断向导与 7 标签工具箱](https://openpcmanager.com/features/diagnostics/): 7 类常见电脑故障一步步排查，搭配 PE 依赖、文件占用、PATH、Hosts 与哈希校验等 7 大工具。
+- [开发者环境中心](https://openpcmanager.com/features/developer/): 只读查看 10 种开发工具链、WSL / Docker .vhdx 虚拟磁盘与 11 类构建缓存。
+- [pcctl 与只读 MCP](https://openpcmanager.com/features/cli-mcp/): 命令行 pcctl 与本地 stdio MCP 服务提供 16 个只读工具：AI 能看、能出建议，绝不能动。
+- [双外壳、9 套主题与悬浮球](https://openpcmanager.com/features/themes/): 简约 / 经典双外壳、9 套完整插画主题、深浅色切换，外加 56px 多模式桌面悬浮球。
+- [网络诊断与连接排查](https://openpcmanager.com/features/network/): 默认离线零发包，按需分层排查网卡、DNS、代理、Hosts、Wi-Fi 与进程端口映射，代理恢复带 5 字段冲突检测。
+- [硬件健康与电源诊断](https://openpcmanager.com/features/hardware/): 免驱动读取 CPU、内存、显卡、电池健康与电源趋势，零 WinRing0 内核驱动，安装版按需只读 S.M.A.R.T.。
+- [弹窗守护（用户态）](https://openpcmanager.com/features/popups/): 默认仅观察记录，精准找出“是谁在弹窗口”，支持进程级可逆关闭规则，绝不注入他人进程。
+- [第三方服务管理](https://openpcmanager.com/features/services/): 默认只列非微软服务，硬锁核心系统服务，先备份原启动类型再禁用，支持随时一键恢复。
+- [右键菜单管理](https://openpcmanager.com/features/contextmenu/): 覆盖 5 类资源管理器右键菜单位置，通过非破坏 LegacyDisable 安全禁用，随时一键恢复。
+
+## Documentation, Policies & Releases
+- [Changelog (EN)](https://openpcmanager.com/en/changelog/) / [更新日志 (中文)](https://openpcmanager.com/changelog/): Notable changes across OpenPCManager releases, including v0.6.0 highlights, reliability fixes, and real-machine verification.
+- [Privacy Policy (EN)](https://openpcmanager.com/en/privacy/) / [隐私政策 (中文)](https://openpcmanager.com/privacy/): OpenPCManager is offline-first, transparent, and ad-free: zero telemetry, no accounts, and no automatic file uploads.
+- [Security Policy (EN)](https://openpcmanager.com/en/security/) / [安全策略 (中文)](https://openpcmanager.com/security/): Supported versions, private vulnerability reporting via GitHub Security Advisories, and OpenPCManager security design guarantees.
+- [Third-Party Notices & Credits (EN)](https://openpcmanager.com/en/notices/) / [第三方组件与鸣谢 (中文)](https://openpcmanager.com/notices/): Open-source dependencies, cited rule data, design acknowledgements, and license texts for OpenPCManager by WebCasa.

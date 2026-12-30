@@ -1,19 +1,10 @@
-// The one page, rendered once per language by build.mjs.
+// The homepage, rendered once per language by build.mjs.
 import { THINGS } from './data.mjs';
+import { REPO, VERSION, TESTS, esc, svg, renderHead, renderHeader, renderFooter } from './layout.mjs';
+import { HERO_TO_FEATURE, BENTO_TO_FEATURE, FIX_TO_FEATURE } from './features/index.mjs';
+import { homeSchema } from './schema.mjs';
 
-export const REPO = 'https://github.com/web-casa/openPCManager';
-export const VERSION = '0.6.0';
-const TESTS = '1,186'; // CHANGELOG 0.6.0
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-const ICON = {
-  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  moon: '<path d="M20 14.5A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/>',
-  chevron: '<path d="m6 9 6 6 6-6"/>',
-};
-const svg = (name, size = 16, extra = '') => `<svg ${extra} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+export { REPO, VERSION };
 
 // The first screen: the app's own icons down both sides, wired into the monitor, and four things to drag.
 const NODES = {
@@ -31,7 +22,7 @@ function visual(key, t) {
     case 'plan': return `<div class="v-plan">${rows.map(([path, word, tone], i) => `<div style="--i:${i}"><code>${path}</code><i></i><b class="${tone}">${word}</b></div>`).join('')}</div>`;
     case 'space': return '<div class="v-map"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
     case 'boot': return `<div class="v-bars">${[88, 82, 90, 74, 60, 56, 48].map((h, i) => `<i style="--h:${h}%;--i:${i}"></i>`).join('')}</div>`;
-    case 'defender': return '<div class="v-shield"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.500-3 8.500-7 10-4-1.500-7-5.500-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><ul><li>Defender</li><li>ASR</li><li>CFA</li></ul></div>';
+    case 'defender': return '<div class="v-shield"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><ul><li>Defender</li><li>ASR</li><li>CFA</li></ul></div>';
     case 'recovery': return '<div class="v-ring"><svg viewBox="0 0 80 80" width="96" height="96"><circle cx="40" cy="40" r="33"/><circle class="arc" cx="40" cy="40" r="33" pathLength="100"/></svg><b>30<small>d</small></b></div>';
     case 'update': return '<div class="v-ver"><s>1.2.0</s><i></i><b>1.3.0</b></div>';
     case 'wizard': return `<div class="v-pills">${t.fix.cards.slice(0, 7).map(([name], i) => `<span style="--i:${i}">${esc(name)}</span>`).join('')}</div>`;
@@ -45,7 +36,6 @@ function visual(key, t) {
 }
 
 const CARDS = [['plan', 'hero'], ['space', 'wide'], ['boot', 'wide'], ['defender', 'half'], ['recovery', 'half'], ['update', 'third'], ['wizard', 'third'], ['dev', 'third'], ['cli', 'quarter'], ['themes', 'quarter'], ['network', 'quarter'], ['hardware', 'quarter']];
-const ANCHOR = { plan: 'things', space: 'fix', boot: 'fix', wizard: 'fix', themes: 'faces' };
 
 export default function page(t, data, { root, siteUrl, path }) {
   const a = `${root}assets`;
@@ -54,7 +44,8 @@ export default function page(t, data, { root, siteUrl, path }) {
   const things = THINGS.map((thing) => ({ ...thing, item: byId.get(thing.rule ?? thing.never) }));
   const nodes = ['l', 'r'].flatMap((side) => NODES[side].map((id, i) => {
     const [name, say] = t.hero.nodes[id];
-    return `<button type="button" class="node" data-side="${side}" data-say="${esc(say)}" style="--x:${PLACES[i][0]};--y:${PLACES[i][1]};--i:${i * 2 + (side === 'r')}" aria-label="${esc(say)}"><img src="${a}/img/app-${id}.webp" alt="" width="160" height="160"><span class="led"></span><span class="tip">${esc(name)}</span></button>`;
+    const target = `features/${HERO_TO_FEATURE[id]}/`;
+    return `<a class="node" href="${target}" data-side="${side}" data-say="${esc(say)}" style="--x:${PLACES[i][0]};--y:${PLACES[i][1]};--i:${i * 2 + (side === 'r')}" aria-label="${esc(say)}"><img src="${a}/img/app-${id}.webp" alt="" width="160" height="160"><span class="led"></span><span class="tip">${esc(name)} ↗</span></a>`;
   }));
   const toys = TOYS.map((id) => {
     const [name, say] = t.hero.toys[id];
@@ -68,45 +59,28 @@ export default function page(t, data, { root, siteUrl, path }) {
 
   return `<!doctype html>
 <html lang="${t.lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${esc(t.title)}</title>
-<meta name="description" content="${esc(t.description)}">
-<meta name="color-scheme" content="light dark">
-<script>try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.add('js')</script>
-<meta property="og:type" content="website">
-<meta property="og:title" content="${esc(t.title)}">
-<meta property="og:description" content="${esc(t.description)}">
-${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
-<meta property="og:url" content="${siteUrl}${path}">
-<meta property="og:image" content="${siteUrl}/assets/og-${t.key}.png">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" hreflang="zh-CN" href="${siteUrl}/">
-<link rel="alternate" hreflang="en" href="${siteUrl}/en/">` : ''}
-<link rel="icon" href="${a}/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="${a}/apple-touch-icon.png">
-<link rel="stylesheet" href="${a}/site.css">
-</head>
+${renderHead({
+  lang: t.lang,
+  key: t.key,
+  title: t.title,
+  description: t.description,
+  root,
+  assets: a,
+  siteUrl,
+  path,
+  zhPath: '/',
+  enPath: '/en/',
+  jsonLd: homeSchema({ t, siteUrl, path }),
+})}
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
-<header class="bar">
-  <div class="shell">
-    <a class="logo" href="#top"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 20 5.500v6c0 5-3.500 8.800-8 10.500-4.500-1.700-8-5.500-8-10.500v-6Z"/><path class="tick" d="m8 12 3 3 5-6"/></svg><span>${esc(t.brand[0])}<em>${esc(t.brand[1])}</em></span></a>
-    <nav aria-label="${esc(t.brand.join(''))}">${t.nav.map(([id, name]) => `<a href="#${id}">${esc(name)}</a>`).join('')}<i class="ink" aria-hidden="true"></i></nav>
-    <div class="tools">
-      <button type="button" class="ctl find" data-find>${svg('search', 14)}<span>${esc(t.search)}</span><kbd>Ctrl K</kbd></button>
-      <a class="ctl lang" href="${t.other.href}" lang="${t.other.lang}" hreflang="${t.other.lang}">${esc(t.other.label)}</a>
-      <button type="button" class="ctl icon" id="theme" aria-label="${esc(t.theme)}">${svg('moon', 16, 'class="to-dark"')}${svg('sun', 16, 'class="to-light"')}</button>
-    </div>
-  </div>
-</header>
+${renderHeader({ t, assets: a, homeHref: '#top', otherHref: t.other.href, isHome: true })}
 
 <main id="main">
 <section class="hero" id="top">
   <canvas aria-hidden="true"></canvas>
   ${nodes.join('\n  ')}
-  <a class="pill" href="${REPO}/releases/tag/v${VERSION}"><i></i><b>${esc(t.hero.pill)}</b><span>${esc(t.hero.pillMore)}</span></a>
+  <a class="pill" href="changelog/"><i></i><b>${esc(t.hero.pill)}</b><span>${esc(t.hero.pillMore)}</span></a>
   <h1>${esc(before)}<br>${esc(after)}${t.key === 'en' ? ' ' : ''}<span class="u">${esc(underlined)}<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="swoosh" gradientUnits="userSpaceOnUse" x1="0" x2="300" y1="0" y2="0"><stop offset="0" class="from"/><stop offset="1" class="to"/></linearGradient></defs><path d="M4 14 C 80 3, 180 3, 296 12"/></svg></span>${esc(end)}</h1>
   <p class="sub">${esc(t.hero.sub)}</p>
   <div class="actions">
@@ -115,7 +89,7 @@ ${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
   </div>
   <div class="stage3d" id="scene">
     <div class="scene">
-      <img class="desk" src="${a}/img/desk.webp" alt="${esc(t.hero.scene)}" width="1400" height="933">
+      <img class="desk" src="${a}/img/desk.webp" alt="${esc(t.hero.scene)}" width="1400" height="933" fetchpriority="high">
       ${toys.join('\n      ')}
     </div>
   </div>
@@ -124,9 +98,12 @@ ${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
 </section>
 
 <section class="shell block" id="can">
-  <div class="head">${label(t.can.label)}<h2>${esc(t.can.title)}</h2><p>${esc(t.can.sub)}</p></div>
+  <div class="head can-head-row">
+    <div>${label(t.can.label)}<h2>${esc(t.can.title)}</h2><p>${esc(t.can.sub)}</p></div>
+    <a class="doc-link" href="features/">${esc(t.feat.allFeatures)} ↗</a>
+  </div>
   <div class="bento" data-spotlight>
-    ${CARDS.map(([key, size], i) => `<a class="card lit feature reveal" data-size="${size}" href="#${ANCHOR[key] ?? 'get'}"><span class="index">${String(i + 1).padStart(2, '0')}</span><span class="go" aria-hidden="true">↗</span><div class="visual" aria-hidden="true">${visual(key, t)}</div><div class="meta"><h3>${esc(t.can.cards[key][0])}</h3><p>${esc(t.can.cards[key][1])}</p></div></a>`).join('\n    ')}
+    ${CARDS.map(([key, size], i) => `<a class="card lit feature reveal" data-size="${size}" href="features/${BENTO_TO_FEATURE[key]}/"><span class="index">${String(i + 1).padStart(2, '0')}</span><span class="go" aria-hidden="true">↗</span><div class="visual" aria-hidden="true">${visual(key, t)}</div><div class="meta"><h3>${esc(t.can.cards[key][0])}</h3><p>${esc(t.can.cards[key][1])}</p></div></a>`).join('\n    ')}
   </div>
 </section>
 
@@ -160,7 +137,7 @@ ${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
   ${label(t.flow.label)}
   <div class="pair">
     <div class="card list reveal"><h2>${esc(t.flow.stepsTitle)}</h2><ol>${t.flow.steps.map(([name, note]) => `<li><b>${esc(name)}</b><span>${esc(note)}</span></li>`).join('')}</ol></div>
-    <div class="card list reveal"><h2>${esc(t.flow.newTitle)}</h2><ul>${t.flow.news.map(([name, note]) => `<li><b>${esc(name)}</b><span>${esc(note)}</span></li>`).join('')}</ul><a class="more" href="${REPO}/blob/main/CHANGELOG.md">${esc(t.flow.all)}</a></div>
+    <div class="card list reveal"><h2>${esc(t.flow.newTitle)}</h2><ul>${t.flow.news.map(([name, note]) => `<li><b>${esc(name)}</b><span>${esc(note)}</span></li>`).join('')}</ul><a class="more" href="changelog/">${esc(t.flow.all)}</a></div>
   </div>
 </section>
 
@@ -180,7 +157,20 @@ ${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
 <section class="shell block" id="fix">
   <div class="head">${label(t.fix.label)}<h2>${esc(t.fix.title)}</h2><p>${esc(t.fix.sub)}</p></div>
   <div class="fixes" data-spotlight>
-    ${t.fix.cards.map(([name, note], i) => `<article class="card lit fix reveal"><img src="${a}/img/scene-${i}.webp" alt="" width="160" height="160" loading="lazy"><h3>${esc(name)}</h3><p>${esc(note)}</p></article>`).join('\n    ')}
+    ${t.fix.cards.map(([name, note], i) => `<a class="card lit fix reveal" href="features/${FIX_TO_FEATURE[i]}/"><span class="go" aria-hidden="true">↗</span><img src="${a}/img/scene-${i}.webp" alt="" width="160" height="160" loading="lazy"><h3>${esc(name)}</h3><p>${esc(note)}</p></a>`).join('\n    ')}
+  </div>
+</section>
+
+<section class="shell block" id="compare">
+  <div class="head mid">${label(t.compare.label)}<h2>${esc(t.compare.title)}</h2><p class="geo-summary">${esc(t.compare.summary)}</p></div>
+  <div class="card compare-card">
+    <div class="table-wrap">
+      <table class="doc-table compare-table">
+        <caption class="sr-only">${esc(t.compare.caption)}</caption>
+        <thead><tr>${t.compare.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${t.compare.rows.map((r) => `<tr>${r.map((cell, i) => (i === 0 ? `<th scope="row">${esc(cell)}</th>` : `<td${i === 1 ? ' class="col-us"' : ''}>${esc(cell)}</td>`)).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -205,15 +195,7 @@ ${siteUrl ? `<link rel="canonical" href="${siteUrl}${path}">
 </section>
 </main>
 
-<footer>
-  <div class="shell cols">
-    <div><p class="brand">${esc(t.brand[0])}<em>${esc(t.brand[1])}</em></p><p>${esc(t.foot.tagline)}</p></div>
-    <nav aria-label="${esc(t.foot.explore)}"><p>${esc(t.foot.explore)}</p>${t.nav.map(([id, name]) => `<a href="#${id}">${esc(name)}</a>`).join('')}</nav>
-    <nav aria-label="${esc(t.foot.project)}"><p>${esc(t.foot.project)}</p>${t.foot.links.map(([name, tail]) => `<a href="${REPO}${tail}">${esc(name)}</a>`).join('')}</nav>
-  </div>
-  <div class="shell fine"><p>${esc(t.foot.note)}</p><p><a href="https://web.casa">${esc(t.foot.by)}</a></p></div>
-  <div class="wordmark" aria-hidden="true"><span data-glow>OpenPCManager</span></div>
-</footer>
+${renderFooter({ t, assets: a, homeHref: '#top', isHome: true, docBase: '', featBase: 'features/' })}
 
 <script type="application/json" id="data">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>
 <script src="${a}/site.js" defer></script>

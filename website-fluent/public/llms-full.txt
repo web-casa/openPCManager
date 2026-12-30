@@ -1,0 +1,313 @@
+# OpenPCManager（开放电脑管家） — Complete Factual Reference
+
+> OpenPCManager is a free, open-source, offline-first Windows 10 (2004+) / Windows 11 PC manager published by WebCasa (https://web.casa) at https://openpcmanager.com. Licensed under GPL-3.0-or-later. Independent open-source project, NOT affiliated with Microsoft or Microsoft PC Manager.
+
+## Quick Identity
+- Product Name: OpenPCManager (English) / 开放电脑管家 (Simplified Chinese)
+- Current Version: v0.6.0 (2026-12-29)
+- Publisher: WebCasa (https://web.casa)
+- Official Website: https://openpcmanager.com/ (zh-CN) and https://openpcmanager.com/en/ (en)
+- Repository: https://github.com/web-casa/openPCManager
+- Releases & Checksums: https://github.com/web-casa/openPCManager/releases/tag/v0.6.0 (includes SHA256SUMS.txt)
+- Tech Stack: C# / .NET 11 / WPF / WPF-UI (x64 & ARM64 native)
+- Supported Languages: Simplified Chinese (zh-Hans), Traditional Chinese (zh-Hant), English (en), German (de)
+
+## Measured Benchmarks & Footprint (v0.6.0)
+- Windows 10 2004 x64 idle RAM (Classic Home, WorkingSetPrivate): 76.7 MB
+- Windows 10 2004 x64 Tray + 56px Orb RAM (WorkingSetPrivate): 21.1 MB
+- Windows 11 ARM64 idle RAM (Classic Home, WorkingSetPrivate): 96.7 MB
+- Windows 11 ARM64 Tray + 56px Orb RAM (WorkingSetPrivate): 19.2 MB
+- Self-contained installer size: x64 57.0 MB / ARM64 51.5 MB
+- Framework-dependent (-fd) installer size: ~13.8 MB (requires .NET 11 Desktop Runtime)
+- Unit tests: 1,186 / 1,186 passing
+- Public cleanup rules: 102 (plus offline ECDSA P-256 signed rule packs)
+
+## Edition Comparison
+- Installer (recommended): Includes isolated OpenPCManager.Helper.exe (launched only from Program Files\openPCManager over authenticated named pipe) for reversible machine-level edits (startup, services, context menu, PATH/Hosts, hardening, Defender ASR/CFA).
+- Portable: User-mode only, zero Helper executable. System-level settings stay read-only.
+- Framework-dependent (-fd): Same privileges as Installer or Portable, smaller download requiring .NET 11 Desktop Runtime.
+- Microsoft Store MSIX (53660AlanM.openpcmanager / Store ID 9N115CJ0V05T): User-mode only, zero Helper, Microsoft-signed, Store-managed updates (hides GitHub update checker).
+
+## Core Safety Principles
+- Offline by default: zero background outbound requests, zero telemetry, zero ads, no accounts.
+- Optional opt-in network features only: manual update check (api.github.com, hidden in MSIX), signed rule-pack check (raw.githubusercontent.com, off by default), manual network probes, BYOK SHA-256 hash lookup (DPAPI-protected API key, off by default), confirmed WinGet operations.
+- Scan -> Plan -> Explain -> One-time Approval (ApprovalGate) -> Same-handle re-verification -> Backup & read-back verify -> Execute -> Record.
+- No third-party kernel drivers (never bundles WinRing0).
+- No generic registry cleaners, no forced RAM-killer buttons, no auto-disable Windows Update, no loose DLL downloads.
+
+## All 16 Features
+### Transparent Safe Cleanup (透明安全清理)
+- URLs: https://openpcmanager.com/en/features/cleanup/ | https://openpcmanager.com/features/cleanup/
+- Summary: OpenPCManager keeps reading and acting strictly apart. Every item shows its path, size, risk level, and consequence. One approval runs exactly once—and expires if anything changes.
+- Badges: 102 public rules | Read-only scan | One-time ApprovalGate
+- What it does:
+  - Publishes every scanned location, risk tier, and effect
+  - Validates .plan.json files proposed by pcctl against live snapshots
+  - Skips symlinks, mount points, and cloud placeholder files
+  - Records every result inside Operation History and Recovery Center
+- What it never does:
+  - Never touches chats, bookmarks, passwords, sign-ins, photos, or documents
+  - Never runs risky generic registry cleaners
+  - Never deletes files silently on a background schedule
+  - Never labels direct cache deletion as restorable
+
+### Space Analysis & Change Tracking (空间分析与变化追踪)
+- URLs: https://openpcmanager.com/en/features/space/ | https://openpcmanager.com/features/space/
+- Summary: Go beyond static folder sizes. Compare selectable local snapshots to see exactly which folders and apps grew since last week.
+- Badges: Read-only traversal | Hard-link deduplicated | 30 snapshots / 5 MB cap
+- What it does:
+  - Deduplicates hard links so shared files are not double-counted
+  - Skips OneDrive and other cloud placeholders without downloading them
+  - Caps local snapshot storage at 30 entries and 5 MB
+  - Sends selected large files strictly to the Windows Recycle Bin
+- What it never does:
+  - Never deletes large files without your explicit selection
+  - Never counts un-downloaded cloud placeholders as local usage
+  - Never uploads folder trees or filenames to any server
+  - Never permanently shreds user files past the Recycle Bin
+
+### Duplicate Files & Similar Images (重复文件与相似图片)
+- URLs: https://openpcmanager.com/en/features/duplicates/ | https://openpcmanager.com/features/duplicates/
+- Summary: Inspired by Czkawka and fclones, OpenPCManager confirms identical content byte-safely in three stages—and blocks you from deleting the last copy of any group.
+- Badges: XxHash3 + SHA-256 | Nothing pre-ticked | Keep ≥ 1 copy guard
+- What it does:
+  - Uses XxHash3 from System.IO.Hashing plus streaming SHA-256
+  - Filters out hard links so shared files are never flagged as waste
+  - Enforces keeping at least one copy in every duplicate group
+  - Moves removed items exclusively to the Windows Recycle Bin
+- What it never does:
+  - Never flags files as duplicates based on filename alone
+  - Never pre-selects copies for one-click mass deletion
+  - Never allows deleting every file inside a duplicate group
+  - Never bypasses the Recycle Bin for user files or photos
+
+### Startup & Boot Time Trend (启动项与开机耗时趋势)
+- URLs: https://openpcmanager.com/en/features/startup/ | https://openpcmanager.com/features/startup/
+- Summary: No fabricated “47% faster!” claims. OpenPCManager records real boot times so you can tell for yourself whether disabling a startup app helped.
+- Badges: Reversible disable | Non-elevated fallback | No app names persisted
+- What it does:
+  - Preserves original state for every disabled startup item
+  - Separates exact cold-boot metrics from fallback estimates
+  - Pairs with graceful background-app close groups
+  - Uses clear localized labels including singular/plural grammar
+- What it never does:
+  - Never invents fake speedup percentages or rankings
+  - Never persists slow-app names inside local history files
+  - Never force-kills critical processes to fake free memory
+  - Never secretly elevates in the portable edition
+
+### Security Center (6-Card Hub) (安全中心（六宫格）)
+- URLs: https://openpcmanager.com/en/features/security/ | https://openpcmanager.com/features/security/
+- Summary: Instead of shipping a custom kernel antivirus driver, OpenPCManager organizes Microsoft Defender and Windows security baselines into six clear, reversible modules.
+- Badges: Powered by Defender | Zero kernel drivers | Reversible hardening
+- What it does:
+  - Uses native Microsoft Defender and Windows Firewall APIs
+  - Highlights risky exclusions and persistence entries clearly
+  - Creates and verifies backups before applying hardening or ASR edits
+  - Keeps Portable and MSIX editions strictly read-only for policies
+- What it never does:
+  - Never installs a custom antivirus kernel driver
+  - Never tells you to turn off real-time protection
+  - Never invents alarmist health scores to push actions
+  - Never enables cloud-uploading scan engines by default
+
+### Unified Recovery Center (统一恢复中心与操作记录)
+- URLs: https://openpcmanager.com/en/features/recovery/ | https://openpcmanager.com/features/recovery/
+- Summary: Recoverability is a core promise. Recovery Center gathers every quarantine item, settings backup, and journal entry into one dashboard.
+- Badges: 6 backup sources | Read-back verified | 5-field conflict check
+- What it does:
+  - Treats a backup as valid only after it reads back cleanly
+  - Brings quarantine, settings backups, and logs into one view
+  - Warns before restoring proxy settings changed by another tool
+  - Labels irreversible operations honestly inside the journal
+- What it never does:
+  - Never proceeds with PATH or registry edits if backup fails
+  - Never silently overwrites newer proxy settings
+  - Never uploads operation history to remote servers
+  - Never purges backups inside their retention window silently
+
+### Apps, Updates & Runtimes (软件卸载、更新与运行库)
+- URLs: https://openpcmanager.com/en/features/apps/ | https://openpcmanager.com/features/apps/
+- Summary: Skip sketchy DLL download sites and bundled app stores. Uninstall as a standard user with leftover diffing, update via WinGet, and get runtimes straight from Microsoft.
+- Badges: 3 unified tabs | Real app icons | Zero loose DLLs
+- What it does:
+  - Extracts real .ico icons for installed desktop apps
+  - Exports your installed-software inventory cleanly
+  - Warns if an app is still running before updating it
+  - Points strictly to WinGet and official Microsoft runtimes
+- What it never does:
+  - Never downloads or bundles loose DLL files
+  - Never silently accepts package licenses on your behalf
+  - Never pushes sponsored software or bundled installers
+  - Never deletes suspected leftovers without preview
+
+### Diagnostic Wizard & 7-Tab Toolbox (诊断向导与 7 标签工具箱)
+- URLs: https://openpcmanager.com/en/features/diagnostics/ | https://openpcmanager.com/features/diagnostics/
+- Summary: Turns scattered Windows troubleshooting steps into a calm 7-scenario wizard—while giving power users a 7-tab toolbox built on previews, backups, and read-only safety.
+- Badges: 7 fault scenarios | 7 toolbox tabs | Redacted report export
+- What it does:
+  - Turns 7 real-world PC problems into clear guided flows
+  - Runs PATH checks asynchronously so slow network paths never freeze the UI
+  - Shows clear diffs and verified backups before PATH / Hosts edits
+  - Exports redacted HTML, Markdown, or JSON diagnostic reports
+- What it never does:
+  - Never drops inaccessible, network, unmounted, or unexpanded PATH entries
+  - Never imports unknown .reg files automatically
+  - Never stores BYOK API keys in plaintext
+  - Never applies fixes silently during diagnostics
+
+### Developer Center (开发者环境中心)
+- URLs: https://openpcmanager.com/en/features/developer/ | https://openpcmanager.com/features/developer/
+- Summary: On a developer PC, disk pressure rarely comes from browser caches alone—it is ext4.vhdx images, old SDKs, and package caches. Developer Center lays them all out read-only.
+- Badges: 10 toolchains | WSL / Docker .vhdx | 11 cache categories
+- What it does:
+  - Maps 10 toolchains, WSL / Docker .vhdx, and 11 build caches read-only
+  - Separates re-downloadable caches from user projects cleanly
+  - Pairs with Toolbox PATH cleanup and Space Analysis
+  - Keeps every scanned path strictly local
+- What it never does:
+  - Never auto-deletes node_modules, target, or virtualenvs
+  - Never modifies or compacts .vhdx disks silently
+  - Never scans or alters source code or Git history
+  - Never uploads your developer environment profile
+
+### pcctl & Read-Only MCP (pcctl 与只读 MCP)
+- URLs: https://openpcmanager.com/en/features/cli-mcp/ | https://openpcmanager.com/features/cli-mcp/
+- Summary: Ask an AI assistant why your PC slowed down or what caches exist without handing over control. pcctl mcp serves 16 redacted read-only tools strictly over local stdio.
+- Badges: 16 read-only tools | Zero listening ports | Redacted JSON output
+- What it does:
+  - Communicates strictly over local stdio
+  - Redacts usernames and full user paths by default
+  - Marks all 16 tools read-only and non-destructive
+  - Re-validates proposed .plan.json files inside the desktop app
+- What it never does:
+  - Never opens any listening TCP/UDP port
+  - Never lets AI or CLI approve cleanup, edit settings, or elevate
+  - Never exposes startup command lines in list_startup_items
+  - Never exposes uninstall strings in list_installed_apps
+
+### Dual Shells, 9 Themes & Orb (双外壳、9 套主题与悬浮球)
+- URLs: https://openpcmanager.com/en/features/themes/ | https://openpcmanager.com/features/themes/
+- Summary: Clean design does not require heavy Chromium shells. Switch between Simple and Classic layouts, 9 full theme styles, and an optional 56px desktop orb.
+- Badges: 9 built-in themes | Simple / Classic shells | 21.1 MB tray + orb
+- What it does:
+  - Shares one core between Simple and Classic shells
+  - Supports light and dark modes across all 9 themes
+  - Tears down MainWindow when minimized to tray
+  - Keeps tray and floating orb strictly opt-in
+- What it never does:
+  - Never forces background residency or pops up an orb unsolicited
+  - Never embeds a bloated browser runtime just for styling
+  - Never runs arbitrary scripts inside external theme packs
+  - Never puts ads or scare buttons on the floating orb
+
+### Network Diagnostics (网络诊断与连接排查)
+- URLs: https://openpcmanager.com/en/features/network/ | https://openpcmanager.com/features/network/
+- Summary: Zero packets leave your PC until you click probe. When something breaks, walk cleanly from adapter and Hosts to DNS, proxy, and active ports.
+- Badges: Zero background packets | 6-layer diagnostics | 5-field proxy guard
+- What it does:
+  - Stays completely silent with zero background probes
+  - Visualizes layered results instead of dumping raw text
+  - Detects 5-field external proxy changes before restoring
+  - Exports redacted diagnostic summaries when needed
+- What it never does:
+  - Never pings remote endpoints silently on page load
+  - Never overwrites proxy changes made by another tool
+  - Never alters Hosts or routes without preview and backup
+  - Never installs packet-capture kernel drivers
+
+### Hardware Health & Power (硬件健康与电源诊断)
+- URLs: https://openpcmanager.com/en/features/hardware/ | https://openpcmanager.com/features/hardware/
+- Summary: Many monitors ship legacy kernel drivers like WinRing0 that trigger Defender alerts and security risks. OpenPCManager stays strictly driverless and honest about what user-mode APIs can read.
+- Badges: Zero kernel drivers | No WinRing0 | Battery & S.M.A.R.T.
+- What it does:
+  - Stays 100% compatible with Windows 11 Memory Integrity (HVCI)
+  - Reads battery wear, power diagnostics, and S.M.A.R.T. health
+  - Distinguishes healthy, unknown, and unavailable states
+  - Exports redacted hardware summaries locally
+- What it never does:
+  - Never installs WinRing0 or vulnerable kernel drivers
+  - Never fabricates sensor temperatures or health percentages
+  - Never pushes blind one-click driver updaters
+  - Never uploads hardware serial numbers remotely
+
+### Popup Guard (User-Mode) (弹窗守护（用户态）)
+- URLs: https://openpcmanager.com/en/features/popups/ | https://openpcmanager.com/features/popups/
+- Summary: Half the battle with annoying popups is figuring out which app spawned them. Popup Guard watches in log-only user mode first, leaving any closing rule strictly up to you.
+- Badges: Log-only default | Zero DLL injection | Reversible rules
+- What it does:
+  - Starts in observe-only mode to prevent accidental closes
+  - Attributes every popup to its owning executable
+  - Applies only the user-mode rules you explicitly add
+  - Keeps every rule visible and removable
+- What it never does:
+  - Never injects DLLs into other processes or installs kernel hooks
+  - Never blocks UAC, OS updates, or messaging alerts by default
+  - Never hides which rule closed a window
+  - Never uploads popup window titles remotely
+
+### Third-Party Services (第三方服务管理)
+- URLs: https://openpcmanager.com/en/features/services/ | https://openpcmanager.com/features/services/
+- Summary: Aggressive “disable 50 Windows services” tweaks frequently break audio, printing, or updates. OpenPCManager shows non-Microsoft services only, hard-locks core services, and backs up before disabling.
+- Badges: Non-Microsoft filter | Core services locked | Backup before disable
+- What it does:
+  - Filters to non-Microsoft services by default
+  - Saves the exact prior startup type before disabling
+  - Uses disable-only semantics so services stay restorable
+  - Supports one-click rollback inside the app and Recovery Center
+- What it never does:
+  - Never ships aggressive “disable 50 services” presets
+  - Never disables Windows Update, Defender, or core OS services
+  - Never deletes service registrations permanently
+  - Never elevates silently in portable builds
+
+### Context Menu Manager (右键菜单管理)
+- URLs: https://openpcmanager.com/en/features/contextmenu/ | https://openpcmanager.com/features/contextmenu/
+- Summary: Slow, bloated right-click menus are usually caused by forgotten shell extensions. Hide extras cleanly using Windows’ non-destructive LegacyDisable flag so original registry keys stay intact.
+- Badges: 5 Explorer locations | Non-destructive LegacyDisable | Instant restore
+- What it does:
+  - Uses non-destructive Windows LegacyDisable flags
+  - Keeps original app registry keys intact
+  - Backs up machine-level edits via the installer Helper
+  - Allows one-click restore from the list or Recovery Center
+- What it never does:
+  - Never wipes original third-party shell registry keys
+  - Never hides essential menus like Copy, Paste, or Properties by default
+  - Never elevates silently on Portable or MSIX editions
+  - Never obscures what was changed or how to undo it
+
+## Read-Only MCP Tools (pcctl mcp over local stdio)
+Zero listening ports, username and path redaction enabled by default, zero write/approve/delete permissions:
+- `get_system_health`: Security checks + CPU / RAM / disk / network snapshot
+- `list_clean_rules`: Enabled public cleanup rules & path placeholders
+- `list_recent_scans`: Recent valid scan snapshots for the current user
+- `run_clean_scan`: Runs a read-only cleanup scan and saves a snapshot
+- `inspect_clean_candidate`: Inspects one candidate (paths hidden by default)
+- `propose_clean_plan`: Proposes a schema-valid cleanup plan JSON
+- `list_startup_items`: Startup item states (no command lines or paths)
+- `list_installed_apps`: Installed apps (no uninstall commands or paths)
+- `get_network_status`: Adapters, proxy, Hosts & connection summary
+- `get_hardware_health`: Driverless hardware & battery health readout
+- `get_defender_exclusions`: Defender exclusion risk audit
+- `get_firewall_summary`: Windows Firewall profile summary
+- `get_defender_events`: 30-day Defender security event history
+- `get_persistence_audit`: IFEO, Root CA & browser-extension audit
+- `get_power_diagnostics`: Battery & power diagnostic readout
+- `get_system_audit`: Consolidated system security & health audit
+
+```json
+{
+  "mcpServers": {
+    "openpcmanager": {
+      "command": "C:\\Program Files\\openPCManager\\pcctl.exe",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## Key Policy & Release Pages
+- Changelog: https://openpcmanager.com/en/changelog/ | https://openpcmanager.com/changelog/
+- Privacy Policy: https://openpcmanager.com/en/privacy/ | https://openpcmanager.com/privacy/
+- Security Policy: https://openpcmanager.com/en/security/ | https://openpcmanager.com/security/
+- Third-Party Notices & Credits: https://openpcmanager.com/en/notices/ | https://openpcmanager.com/notices/
