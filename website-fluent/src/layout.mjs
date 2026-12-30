@@ -1,6 +1,7 @@
 // Shared HTML shell helpers for the homepage, documentation subpages, and 404 page.
 export const REPO = 'https://github.com/web-casa/openPCManager';
 export const SITE = 'https://openpcmanager.com';
+export const STORE = 'https://apps.microsoft.com/detail/9N115CJ0V05T';
 export const VERSION = '0.6.0';
 export const TESTS = '1,186'; // CHANGELOG 0.6.0
 

@@ -14,6 +14,7 @@
 [![Platform](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011%20(x64%20%2F%20ARM64)-0078D4)](https://github.com/web-casa/openPCManager/releases/latest)
 [![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4)](global.json)
 [![Website](https://img.shields.io/badge/Website-openpcmanager.com-0EA5E9)](https://openpcmanager.com)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-%E8%8E%B7%E5%8F%96-0078D4)](https://apps.microsoft.com/detail/9N115CJ0V05T)
 
 [产品截图](#-产品界面一览) · [核心能力](#-核心能力全景) · [下载安装](#-下载与版本选择) · [CLI 与 MCP](#-只读命令行-pcctl-与本地-mcp-服务) · [安全架构](#-架构分层与安全模型) · [源码构建](#-从源码构建测试与打包)
 
@@ -156,14 +157,14 @@
 
 ## 📦 下载与版本选择
 
-前往 **[GitHub Releases (v0.6.0)](https://github.com/web-casa/openPCManager/releases/tag/v0.6.0)** 下载对应安装包，系统要求 **Windows 10 2004（19041）/ Windows 11 及更高版本**。
+可直接从 **[Microsoft Store](https://apps.microsoft.com/detail/9N115CJ0V05T)** 安装，或前往 **[GitHub Releases (v0.6.0)](https://github.com/web-casa/openPCManager/releases/tag/v0.6.0)** 下载对应安装包，系统要求 **Windows 10 2004（19041）/ Windows 11 及更高版本**。
 
 | 版本 | 文件名 / 渠道 | `OpenPCManager.Helper.exe` | 适用场景 |
 | --- | --- | :---: | --- |
 | **安装版（推荐）** | `*-win-x64-setup.exe`（`57.0 MB`）<br>`*-win-arm64-setup.exe`（`51.5 MB`） | ✅ 包含（按需隔离提权） | 需处理全机启动项、系统右键菜单、PATH/Hosts、Defender 策略等可回滚修改 |
 | **便携版** | `*-win-x64-portable.zip`（`77.9 MB`）<br>`*-win-arm64-portable.zip`（`73.0 MB`） | ❌ 不包含（纯用户态） | 免安装随身使用，系统级设置保持只读 |
 | **框架依赖版（`-fd`）** | `*-fd-setup.exe`（`13.8 MB`）/ `*-fd-portable.zip`（`16.1 MB`） | 随安装/便携形态 | 本机已安装 `.NET 11 Desktop Runtime`，追求极小体积 |
-| **Microsoft Store（MSIX）** | `53660AlanM.openpcmanager`（Store ID `9N115CJ0V05T`） | ❌ 不包含（商店合规） | 由微软官方签名并自动更新，隐藏外部更新检查（见 [packaging/msix/README.md](packaging/msix/README.md)） |
+| **Microsoft Store（MSIX）** | `53660AlanM.openpcmanager`（Store ID [`9N115CJ0V05T`](https://apps.microsoft.com/detail/9N115CJ0V05T)） | ❌ 不包含（商店合规） | 由微软官方签名并自动更新，隐藏外部更新检查（见 [packaging/msix/README.md](packaging/msix/README.md)） |
 | **WinGet 清单** | `WebCasa.openPCManager`（见 [packaging/winget/](packaging/winget/)） | 同安装版 | 已回填 `v0.6.0` 官方安装包 SHA256 |
 
 ### 校验文件完整性（PowerShell）

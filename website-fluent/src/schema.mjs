@@ -1,5 +1,5 @@
 // Schema.org JSON-LD @graph builders (strictly aligned with visible page content; zero fabricated ratings).
-import { REPO, VERSION } from './layout.mjs';
+import { REPO, STORE, VERSION } from './layout.mjs';
 
 const DATE_MODIFIED = '2026-12-29';
 const stripMd = (s) => String(s).replace(/`([^`]+)`/g, '$1').replace(/\s+/g, ' ').trim();
@@ -55,6 +55,7 @@ function softwareNode(t, siteUrl, path) {
       priceCurrency: 'USD',
     },
     downloadUrl: `${REPO}/releases/tag/v${VERSION}`,
+    installUrl: STORE,
     releaseNotes: `${siteUrl}${isZh ? '/changelog/' : '/en/changelog/'}`,
     sameAs: [REPO],
     image: `${siteUrl}/assets/og-${t.key}.png`,

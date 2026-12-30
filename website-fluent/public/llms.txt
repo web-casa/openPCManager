@@ -8,6 +8,7 @@
 - Feature Directory: https://openpcmanager.com/features/ | https://openpcmanager.com/en/features/
 - Source Code (GitHub): https://github.com/web-casa/openPCManager
 - Latest Release (v0.6.0): https://github.com/web-casa/openPCManager/releases/tag/v0.6.0
+- Microsoft Store: https://apps.microsoft.com/detail/9N115CJ0V05T
 - Publisher: https://web.casa
 - Full AI Knowledge Dossier: https://openpcmanager.com/llms-full.txt
 

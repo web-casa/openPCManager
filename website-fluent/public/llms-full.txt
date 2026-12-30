@@ -9,6 +9,7 @@
 - Official Website: https://openpcmanager.com/ (zh-CN) and https://openpcmanager.com/en/ (en)
 - Repository: https://github.com/web-casa/openPCManager
 - Releases & Checksums: https://github.com/web-casa/openPCManager/releases/tag/v0.6.0 (includes SHA256SUMS.txt)
+- Microsoft Store: https://apps.microsoft.com/detail/9N115CJ0V05T
 - Tech Stack: C# / .NET 11 / WPF / WPF-UI (x64 & ARM64 native)
 - Supported Languages: Simplified Chinese (zh-Hans), Traditional Chinese (zh-Hant), English (en), German (de)
 

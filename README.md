@@ -14,6 +14,7 @@
 [![Platform](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011%20(x64%20%2F%20ARM64)-0078D4)](https://github.com/web-casa/openPCManager/releases/latest)
 [![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4)](global.json)
 [![Website](https://img.shields.io/badge/Website-openpcmanager.com-0EA5E9)](https://openpcmanager.com/en/)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-0078D4)](https://apps.microsoft.com/detail/9N115CJ0V05T)
 
 [Screenshots](#-screenshots) · [Features](#-feature-overview) · [Download](#-download--editions) · [CLI & MCP](#-read-only-pcctl-cli--local-mcp-server) · [Architecture](#-architecture--safety-model) · [Build](#-build-test--package)
 
@@ -152,14 +153,14 @@
 
 ## 📦 Download & Editions
 
-Download from **[GitHub Releases (v0.6.0)](https://github.com/web-casa/openPCManager/releases/tag/v0.6.0)**. Requires **Windows 10 2004 (19041) / Windows 11 or later**.
+Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9N115CJ0V05T)**, or download from **[GitHub Releases (v0.6.0)](https://github.com/web-casa/openPCManager/releases/tag/v0.6.0)**. Requires **Windows 10 2004 (19041) / Windows 11 or later**.
 
 | Edition | File / Channel | `OpenPCManager.Helper.exe` | Best For |
 | --- | --- | :---: | --- |
 | **Installer (recommended)** | `*-win-x64-setup.exe` (`57.0 MB`)<br>`*-win-arm64-setup.exe` (`51.5 MB`) | ✅ Included (isolated on-demand elevation) | Reversible machine-scope startup, context menu, PATH/Hosts & Defender settings |
 | **Portable** | `*-win-x64-portable.zip` (`77.9 MB`)<br>`*-win-arm64-portable.zip` (`73.0 MB`) | ❌ Excluded (user-mode only) | Zero-install use; machine settings remain read-only |
 | **Framework-Dependent (`-fd`)** | `*-fd-setup.exe` (`13.8 MB`) / `*-fd-portable.zip` (`16.1 MB`) | Matches edition | Systems that already have `.NET 11 Desktop Runtime` installed |
-| **Microsoft Store (MSIX)** | `53660AlanM.openpcmanager` (Store ID `9N115CJ0V05T`) | ❌ Excluded (Store compliant) | Microsoft-signed with automatic Store updates ([packaging/msix/README.md](packaging/msix/README.md)) |
+| **Microsoft Store (MSIX)** | `53660AlanM.openpcmanager` (Store ID [`9N115CJ0V05T`](https://apps.microsoft.com/detail/9N115CJ0V05T)) | ❌ Excluded (Store compliant) | Microsoft-signed with automatic Store updates ([packaging/msix/README.md](packaging/msix/README.md)) |
 | **WinGet Manifest** | `WebCasa.openPCManager` ([packaging/winget/](packaging/winget/)) | Same as Installer | Updated with official `v0.6.0` installer SHA256 hashes |
 
 ### Verify Download Integrity (PowerShell)

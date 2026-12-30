@@ -1,6 +1,6 @@
 // The homepage, rendered once per language by build.mjs.
 import { THINGS } from './data.mjs';
-import { REPO, VERSION, TESTS, esc, svg, renderHead, renderHeader, renderFooter } from './layout.mjs';
+import { REPO, STORE, VERSION, TESTS, esc,svg, renderHead, renderHeader, renderFooter } from './layout.mjs';
 import { HERO_TO_FEATURE, BENTO_TO_FEATURE, FIX_TO_FEATURE } from './features/index.mjs';
 import { homeSchema } from './schema.mjs';
 
@@ -191,6 +191,10 @@ ${renderHeader({ t, assets: a, homeHref: '#top', otherHref: t.other.href, isHome
     <p class="get-links"><a href="${release}/SHA256SUMS.txt">${esc(t.get.sums)}</a><a href="${REPO}/releases/tag/v${VERSION}">${esc(t.get.all)}</a></p>
     <p class="get-small" id="get-away" hidden>${esc(t.get.notWindows)}</p>
     <p class="get-small">${esc(t.get.warn)}</p>
+    <div class="get-store">
+      <a class="btn subtle" href="${STORE}">${esc(t.get.store)} ↗</a>
+      <p class="get-small">${esc(t.get.storeNote)}</p>
+    </div>
   </div>
 </section>
 </main>

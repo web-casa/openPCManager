@@ -167,7 +167,7 @@ export default {
       ['Will my PC get faster?', 'It frees disk space and turns off startup apps you do not need. How much that helps varies, so we give no percentage.'],
       ['Does it need administrator rights?', 'Not for daily use. Only the installer edition changes system settings, through a separate elevated helper doing fixed operations, with a backup first.'],
       ['Is it related to Microsoft PC Manager?', 'No. It is an independent open-source project.'],
-      ['Why does Windows say “unknown publisher”?', 'The builds are not code-signed yet. Download only from the GitHub release page and check SHA256SUMS.txt.'],
+      ['Why does Windows say “unknown publisher”?', 'The GitHub builds are not code-signed yet. Download them only from the GitHub release page and check SHA256SUMS.txt, or use the Microsoft Store edition, which Microsoft signs.'],
     ],
   },
   get: {
@@ -191,6 +191,8 @@ export default {
     all: 'All release files',
     notWindows: 'This does not look like Windows. Send the link to the PC you want to install on.',
     warn: 'The builds are not code-signed yet, so SmartScreen may say “unknown publisher”.',
+    store: 'Get it from Microsoft Store',
+    storeNote: 'Signed by Microsoft and updated automatically. System settings are read-only.',
   },
   docs: {
     breadcrumb: 'Breadcrumb',

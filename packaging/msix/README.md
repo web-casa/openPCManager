@@ -2,6 +2,8 @@
 
 官网：[openpcmanager.com](https://openpcmanager.com) · 出品：[WebCasa（web.casa）](https://web.casa)
 
+**已上架**（2026-12-31 确认）：<https://apps.microsoft.com/detail/9N115CJ0V05T>。以后发新版是在 Partner Center 给现有应用提交更新。
+
 ## Partner Center 身份信息
 
 | 字段 | 值 |

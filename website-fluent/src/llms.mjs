@@ -1,5 +1,5 @@
 // Generates /llms.txt and /llms-full.txt for AI assistants and retrieval agents.
-import { REPO, VERSION, TESTS } from './layout.mjs';
+import { REPO, STORE, VERSION, TESTS } from './layout.mjs';
 import { FEATURES } from './features/index.mjs';
 import { DOC_SLUGS, DOCS } from './docs.mjs';
 
@@ -23,6 +23,7 @@ export function buildLlmsTxt(siteUrl) {
 - Feature Directory: ${base}/features/ | ${base}/en/features/
 - Source Code (GitHub): ${REPO}
 - Latest Release (v${VERSION}): ${REPO}/releases/tag/v${VERSION}
+- Microsoft Store: ${STORE}
 - Publisher: https://web.casa
 - Full AI Knowledge Dossier: ${base}/llms-full.txt
 
@@ -79,6 +80,7 @@ ${never}`;
 - Official Website: ${base}/ (zh-CN) and ${base}/en/ (en)
 - Repository: ${REPO}
 - Releases & Checksums: ${REPO}/releases/tag/v${VERSION} (includes SHA256SUMS.txt)
+- Microsoft Store: ${STORE}
 - Tech Stack: C# / .NET 11 / WPF / WPF-UI (x64 & ARM64 native)
 - Supported Languages: Simplified Chinese (zh-Hans), Traditional Chinese (zh-Hant), English (en), German (de)
 
